@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shrey Pathak · Connect</title>
+<meta name="description" content="Cinematic intro for Shrey Pathak's portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<!--
+  Cinematic intro. One GSAP timeline drives the sequence: TextPlugin types, ScrambleTextPlugin glitches,
+  One canvas draws the rain, the rabbit's field, the fall and glitch noise.
+  The query plan is real: tools/capture-plan.mjs runs it in Postgres (PGlite) with a cold buffer cache
+  and track_io_timing on, and writes plan.js (text plan + parsed tree + index types). Site details live
+  in intro.config.js.
+  Sound hooks are marked SFX(...); nothing plays yet.
+-->
+<style>
+  :root{
+    --bg:#030503;
+    --g:#45E07F;
+    --g-dim:rgba(69,224,127,.55);
+    --g-faint:rgba(69,224,127,.22);
+    --text:#D7F2DE;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+  body{color:var(--text);font-family:var(--mono);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #stage{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+  #stage.await{cursor:pointer}
+  #cv{position:absolute;inset:0;width:100%;height:100%}
+
+  /* TERMINAL */
+  .term{position:absolute;z-index:5;top:max(18px,env(safe-area-inset-top));left:clamp(16px,3vw,40px);right:16px;font-weight:500;font-size:clamp(12px,1.05vw,15px);line-height:1.65;color:var(--g)}
+  .ln .t{background:var(--bg);white-space:pre-wrap}
+  .ln.err .t{color:#FF4F4F}
+  .ln.err .cur{background:#FF4F4F}
+  .cur{display:none;width:.58em;height:1.08em;background:var(--g);vertical-align:-.17em;margin-left:3px}
+  .ln.active .cur{display:inline-block;animation:blink 1.05s steps(1) infinite}
+  .ln.active .t:empty + .cur{display:none}   /* pauses are pure black: no cursor on an empty line */
+  .term.frozen .cur{animation:none}
+  .term.fastblink .cur{animation:blink .32s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .glitch{animation:shift .5s steps(2) infinite;text-shadow:2px 0 rgba(240,255,244,.75),-2px 0 rgba(69,224,127,.85)}
+  @keyframes shift{0%{transform:translate(0)}25%{transform:translate(-4px,1px) skewX(-10deg)}50%{transform:translate(5px,-1px)}75%{transform:translate(-3px,0) skewX(8deg)}}
+
+  /* QUERY SCENE: plan text and plan tree side by side, the progress box floats over both */
+  #scene{position:absolute;z-index:4;inset:clamp(16px,5vh,56px) clamp(16px,3vw,48px);display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:clamp(16px,3vw,48px);visibility:hidden;opacity:0}
+  #plan{position:relative;min-height:0;font-size:clamp(9px,.8vw,11px);line-height:1.42;white-space:pre;color:var(--g-dim)}
+  #plan .scroll{position:absolute;inset:0;overflow:hidden}
+  #plan::before,#plan::after{content:"";position:absolute;z-index:1;pointer-events:none}
+  #plan::before{left:0;right:0;top:0;height:22%;background:linear-gradient(var(--bg),transparent);opacity:0;transition:opacity .4s}
+  #plan.scrolled::before{opacity:1}   /* the top fade only appears once the text starts scrolling */
+  #plan::after{top:0;bottom:0;right:0;width:22%;background:linear-gradient(90deg,transparent,var(--bg))}
+  #plan .sql{color:var(--g);margin-bottom:12px}
+  #plan .pl{display:none}
+  #plan .node{color:#CFFFDD;font-weight:700}
+  #plan .time{color:#F2FFF5;font-weight:700}
+  #viz{position:relative;min-width:0;min-height:0;font-size:11px;color:var(--g-dim);opacity:.78}   /* slightly dimmed: the progress box stays the focus */
+  #vz-tree{position:absolute;left:50%;top:0;transform-origin:50% 0}
+  #vz-edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  #vz-edges path{fill:none;stroke-width:1;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .3s ease-out,stroke .3s}
+  #vz-edges path.drawn{stroke-dashoffset:0}
+  #vz-edges .tr{stroke:var(--g-faint)}
+  #vz-edges .hw{stroke:rgba(69,224,127,.16)}
+  #vz-edges .on{stroke:var(--g)}
+  .vn,.vbox,.band{position:absolute;background:var(--bg);border:1px solid var(--g-faint);white-space:nowrap;line-height:1.4}
+  .vn{padding:5px 9px;text-align:center;transition:border-color .3s,color .3s,box-shadow .3s}
+  .vn b{display:block;font-weight:700;color:var(--text);opacity:.6;transition:opacity .3s}
+  .vn span,.vn em,.vn i{display:block;font-style:normal}
+  .vn .ik{color:#9FE7B8}
+  .vn.on{border-color:var(--g);color:var(--g);box-shadow:0 0 0 3px rgba(69,224,127,.08)}
+  .vn.on b{opacity:1}
+  .vbox{padding:5px 10px}
+  .band{display:flex;justify-content:space-between;gap:16px;padding:6px 10px}
+  .vbox b,.band b{color:var(--text);font-weight:500;margin-right:10px}
+  .vbox span,.band span{color:var(--g)}
+  .pk{position:absolute;left:0;top:0;width:6px;height:6px;margin:-3px;background:var(--g);z-index:2;opacity:0}
+  .pk.rd{background:#F2FFF5}
+  .pk.out{width:9px;height:9px;margin:-4.5px;background:#F2FFF5}
+  #viz.compact .vn{width:236px;white-space:normal;text-align:left;padding:4px 8px}
+  #viz.compact .vn span{display:inline;margin-left:6px}
+  #viz.compact .vn .ix{display:none}
+  @media (max-width:760px){ #scene{grid-template-columns:1fr;grid-template-rows:minmax(0,28fr) minmax(0,72fr)} }
+
+  #progress{position:absolute;z-index:6;left:50%;top:50%;visibility:hidden;opacity:0;color:var(--g)}
+  #progress .pin{padding:20px 24px;background:rgba(3,5,3,.93);border:1px solid var(--g-faint)}
+  #progress .pin.glitchy{animation:pglitch 1.6s steps(1) infinite}   /* only once the bar is nearly full */
+  @keyframes pglitch{
+    0%,100%{transform:none;text-shadow:none;clip-path:none}
+    7%{transform:translate(-6px,1px) skewX(-6deg);text-shadow:2px 0 rgba(240,255,244,.7),-2px 0 rgba(69,224,127,.8)}
+    9%{transform:translate(4px,-2px);clip-path:inset(30% 0 40% 0)}
+    11%{transform:none;text-shadow:none;clip-path:none}
+    46%{transform:translate(3px,0);text-shadow:-2px 0 rgba(240,255,244,.6),2px 0 rgba(69,224,127,.7)}
+    48%{transform:translate(-9px,2px) skewX(8deg);clip-path:inset(0 0 60% 0)}
+    50%{transform:none;clip-path:none;text-shadow:none}
+    78%{transform:translate(5px,1px);clip-path:inset(55% 0 10% 0);text-shadow:3px 0 rgba(69,224,127,.8)}
+    80%{transform:none;clip-path:none;text-shadow:none}
+  }
+  #plabel{font-size:clamp(12px,1.2vw,16.5px);min-height:1.6em;margin-bottom:10px}
+  #pbar{display:flex;border:1px solid var(--g);padding:5px 7px;font-size:clamp(10.5px,1.16vw,15.75px);line-height:1}
+  #pbar i{display:block;width:.6em;height:1em;overflow:hidden;font-style:normal;text-align:center}
+  #ppct{margin-top:8px;font-size:clamp(9px,.8vw,11.25px);color:var(--g-dim);text-align:right}
+
+  /* STRAYS, FRAGMENTS, WINDOWS */
+  #fx{position:absolute;inset:0;z-index:6;pointer-events:none}
+  .stray{position:absolute;font-size:clamp(10px,.8vw,12px);color:rgba(255,79,79,.8);white-space:nowrap}   /* errors are red */
+  .frag{position:absolute;max-width:min(620px,88vw);filter:url(#mx-tint)}   /* the real site, recoloured: black, green, white */
+  .f-h1{font-size:clamp(26px,4vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1.02;color:var(--text);background:var(--bg);padding:6px 10px}
+  .f-h1 em{font-style:normal;color:var(--g)}
+  .f-card{display:grid;gap:6px;width:min(360px,80vw);padding:18px 20px;background:#0C120E;border:1px solid rgba(120,230,150,.2);border-radius:4px;font-family:"IBM Plex Sans",sans-serif}
+  .f-card b{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--text)}
+  .f-card span{color:#A3C6AD;font-size:15px}
+  .f-card i{font-family:var(--mono);font-style:normal;color:#6E9479;font-size:12px}
+  .f-know{font-size:clamp(22px,3vw,40px);font-weight:800;color:var(--g);background:#0C120E;border:1px solid rgba(120,230,150,.2);padding:14px 18px;border-radius:4px}
+  .f-op{font-size:15px;padding:14px 18px;background:#0C120E;border:1px solid rgba(120,230,150,.25);border-radius:4px;color:var(--text)}
+  .f-op b{color:var(--g);margin-right:18px}
+  .f-nav{font-size:14px;padding:12px 18px;background:rgba(6,9,7,.92);border-bottom:1px solid rgba(120,230,150,.2);color:#A3C6AD;word-spacing:14px;white-space:nowrap}
+  .f-nav b{color:var(--text);word-spacing:0}
+  .f-hero{display:grid;gap:14px;padding:22px 24px;background:var(--bg)}
+  .f-hero p{font-family:"IBM Plex Sans",sans-serif;color:#A3C6AD;font-size:16px}
+  .f-pills{display:flex;gap:12px}
+  .f-pills span{padding:10px 18px;border-radius:999px;font-size:13px;color:#F1F6F2;border:1px solid}
+  .f-pills .r{background:rgba(201,68,62,.16);border-color:rgba(201,68,62,.6)}
+  .f-pills .b{background:rgba(63,111,209,.14);border-color:rgba(63,111,209,.55)}
+  .f-dojo{display:grid;gap:8px;padding:18px 22px;background:#0C120E;border:1px solid rgba(120,230,150,.2);border-radius:4px}
+  .f-dojo i{font-style:normal;color:#6E9479;font-size:12px}
+  .f-dojo b{font-size:clamp(20px,2.6vw,32px);color:var(--g);font-weight:800}
+  .f-ver{padding:16px 20px;background:var(--bg);border-left:1px solid rgba(120,230,150,.3);font-family:"IBM Plex Sans",sans-serif;font-size:16px;line-height:2;color:var(--text)}
+  .f-ver b{font-family:var(--mono);color:var(--g);margin-right:14px}
+  .win{position:absolute;width:min(360px,82vw);background:rgba(3,8,4,.94);border:1px solid var(--g-dim);font-size:11px;line-height:1.55;color:var(--g)}
+  .win .bar{display:flex;justify-content:space-between;padding:4px 8px;border-bottom:1px solid var(--g-faint);color:var(--g-dim);font-size:10px}
+  .win .body{padding:7px 9px;min-height:4.8em;white-space:pre-wrap}
+  .win .e{color:#FF4F4F}
+  .win .w{color:#F2FFF5}   /* warnings are white: the fall is only red, green and white */
+
+  /* DOOR: white frame and leaf, black inside, very far away */
+  #door-scene{position:absolute;inset:0;z-index:7;display:grid;place-items:center;perspective:900px;visibility:hidden;opacity:0;pointer-events:none}
+  .door{position:relative;width:min(26vw,170px);aspect-ratio:9/19;transform-style:preserve-3d;transform:scale(.015);opacity:0}
+  .door .light{position:absolute;inset:0;background:#000;box-shadow:0 0 0 3px #EEF2EE,0 0 40px 10px rgba(235,255,240,.18)}
+  .door .leaf{position:absolute;inset:0;background:linear-gradient(90deg,#E4E9E5,#F4F7F4 60%,#DCE2DD);transform-origin:0 50%;box-shadow:inset 0 0 0 3px #C9D1CA,inset 10px 0 18px rgba(0,0,0,.06)}
+  .door .leaf::after{content:"";position:absolute;right:12%;top:52%;width:7%;aspect-ratio:1;border-radius:50%;background:#7E8A80}
+  #black,#white,#red{position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0}
+  #red{background:#FF2A2A;mix-blend-mode:screen}
+  .banner{position:absolute;font-size:clamp(28px,6vw,92px);font-weight:800;letter-spacing:-.03em;line-height:1;padding:4px 14px;background:rgba(0,0,0,.65);white-space:nowrap}
+  .banner{color:var(--g)}
+  .banner.e{color:#FF4F4F}
+  .win.hex .body{color:rgba(69,224,127,.6)}
+  #black{background:#000}
+  #white{background:#FBFFFC}
+
+  /* CHOICE */
+  #choice{position:absolute;inset:0;z-index:9;display:grid;place-items:center;visibility:hidden;opacity:0;background:#000}
+  .pills{display:flex;gap:clamp(48px,12vw,160px);align-items:flex-end}
+  .pill{display:flex;flex-direction:column;align-items:center;gap:26px;text-decoration:none;color:var(--text);font-size:14px;letter-spacing:.04em;outline:none}
+  .capsule{width:clamp(90px,11vw,130px);aspect-ratio:2.5/1;border-radius:999px;transition:transform .5s cubic-bezier(.16,1,.3,1),box-shadow .5s}
+  .red .capsule{transform:rotate(-24deg);background:radial-gradient(55% 45% at 32% 28%,rgba(255,255,255,.6),transparent 62%),linear-gradient(160deg,#FF6E60,#B8241B 55%,#670E0A);box-shadow:0 22px 44px -14px rgba(220,40,30,.6),inset 0 -7px 14px rgba(0,0,0,.35)}
+  .blue .capsule{transform:rotate(20deg);background:radial-gradient(55% 45% at 32% 28%,rgba(255,255,255,.6),transparent 62%),linear-gradient(160deg,#78A6FF,#2049BA 55%,#0E2466);box-shadow:0 22px 44px -14px rgba(40,90,220,.6),inset 0 -7px 14px rgba(0,0,0,.35)}
+  .red:hover .capsule,.red:focus-visible .capsule{transform:rotate(-24deg) translateY(-8px) scale(1.06)}
+  .blue:hover .capsule,.blue:focus-visible .capsule{transform:rotate(20deg) translateY(-8px) scale(1.06)}
+  .pill:focus-visible .lbl{outline:2px solid var(--g);outline-offset:6px}
+  #replay{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:none;border:none;color:#6E9479;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+  #replay:hover{color:var(--g)}
+
+  /* SKIP: big in the centre before connecting, then lives in the corner */
+  #skip{position:fixed;z-index:20;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));background:rgba(3,5,3,.7);border:1px solid var(--g-faint);color:var(--g-dim);font:500 12px var(--mono);padding:9px 14px;border-radius:4px;cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s,background .2s,opacity .4s}
+  #skip:hover,#skip:focus-visible{color:var(--g);border-color:var(--g);outline:none}
+  #skip{will-change:transform;transition:color .8s,border-color .8s,background .8s,opacity .4s}
+  #skip.hi{color:var(--g);border-color:var(--g);background:rgba(69,224,127,.08);animation:beacon 1.8s ease-in-out infinite}
+  @keyframes beacon{0%,100%{box-shadow:0 0 0 0 rgba(69,224,127,.35)}50%{box-shadow:0 0 0 9px rgba(69,224,127,0)}}
+  #skip.gone{opacity:0;pointer-events:none}
+  #connect{position:absolute;z-index:6;left:50%;top:58%;translate:-50% -50%;padding:14px 26px;font-size:clamp(14px,1.4vw,18px);font-weight:500;color:var(--g);background:rgba(0,0,0,.92);border:1px solid var(--g);white-space:nowrap;visibility:hidden;opacity:0}
+  #connect::after{content:"";position:absolute;inset:-1px;border:1px solid var(--g);pointer-events:none;animation:ring 1.8s ease-out infinite}
+  @keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.08,1.4);opacity:0}}
+  #connect .cur{display:inline-block;animation:blink 1.05s steps(1) infinite}
+  #connect .t:empty + .cur{display:inline-block}
+
+  @media (prefers-reduced-motion:reduce){
+    .ln.active .cur,.glitch,#skip.hi,#progress .pin,#connect::after,#connect .cur{animation:none}
+  }
+</style>
+</head>
+<body>
+<h1 class="sr">Shrey Pathak, portfolio intro</h1>
+<div id="stage" class="await" aria-live="polite">
+  <canvas id="cv" aria-hidden="true"></canvas>
+  <div class="term" id="term"></div>
+  <div id="connect"><span class="t"></span><span class="cur"></span></div>
+  <div id="scene">
+    <div id="plan" aria-label="Postgres query plan"><div class="scroll"><div class="sql"></div><div class="lines"></div></div></div>
+    <div id="viz" aria-label="Query plan, drawn as a tree with the hardware it touched"><div id="vz-tree"><svg id="vz-edges" aria-hidden="true"></svg></div></div>
+  </div>
+  <div id="progress"><div class="pin"><div id="plabel"></div><div id="pbar"></div><div id="ppct">0%</div></div></div>
+  <div id="fx" aria-hidden="true"></div>
+  <div id="door-scene" aria-hidden="true"><div class="door"><div class="light"></div><div class="leaf"></div></div></div>
+  <div id="black"></div>
+  <div id="white"></div>
+  <div id="red"></div>
+  <div id="choice">
+    <nav class="pills" aria-label="Choose">
+      <a class="pill red" href="../main/"><span class="capsule" aria-hidden="true"></span><span class="lbl">Enter</span></a>
+      <a class="pill blue" href="../simulation/"><span class="capsule" aria-hidden="true"></span><span class="lbl">Simulation</span></a>
+    </nav>
+    <button id="replay" type="button">replay cinematic</button>
+  </div>
+</div>
+<!-- maps any colour to the Matrix's own: dark to black, mid tones to green, highlights to white -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mx-tint" color-interpolation-filters="sRGB">
+  <feColorMatrix type="matrix" values=".299 .587 .114 0 0  .299 .587 .114 0 0  .299 .587 .114 0 0  0 0 0 1 0"/>
+  <feComponentTransfer><feFuncR type="table" tableValues="0 .04 .27 .95"/><feFuncG type="table" tableValues="0 .32 .88 1"/><feFuncB type="table" tableValues="0 .1 .5 .96"/></feComponentTransfer>
+</filter></svg>
+<button id="skip" type="button">skip 30s cinematic &rarr;</button>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/TextPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
+<script src="../shared/state.js"></script>
+<script src="intro.config.js"></script>
+<script src="plan.js"></script>
+<script>
+(() => {
+  gsap.registerPlugin(TextPlugin, ScrambleTextPlugin);
+  const $ = s => document.querySelector(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789Z:.=*+-<>¦';
+  const rg = () => GL[Math.random() * GL.length | 0];
+  const ri = () => Math.random() * GL.length | 0;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const SFX = name => { /* sound hook: e.g. sounds[name]?.play() */ };
+
+  const stage = $('#stage'), term = $('#term'), fx = $('#fx'), skip = $('#skip');
+  let ctx = gsap.context(() => {});   // holds everything spawned mid-run, so skip can kill it all
+
+  /* =========================================================
+     CANVAS: rain, the rabbit's field, the fall, glitch noise
+     ========================================================= */
+  const cv = $('#cv'), c = cv.getContext('2d');
+  // The rain: one glyph per screen cell, pre-rendered once. Each frame a stream copies its trail from
+  // this sheet in a few brightness steps (a handful of image copies instead of dozens of text draws),
+  // and the screen is cleared each frame, so nothing is left behind.
+  const sheetCv = document.createElement('canvas'), sc = sheetCv.getContext('2d');
+  let sheetChars = [];
+  let W, H, CELL, COLS, ROWS, rain = [], layers = [];
+  const S = {mode:'off', spawn:0, fill:0, rainA:1, rx:-8, walking:false, look:false, eyes:0,
+             speed:1, shake:0, freak:0, flood:0, noise:0, t:0, dirty:false};
+
+  // The white rabbit. ' ' = transparent. The eye (' or O) is what glows when it looks at you.
+  const ART = {
+    walk:   ['  //', " ('>", ' /rr', '*\\))_'],
+    wide:   ['  //', ' (O>', ' /rr', '*\\))_'],
+    flailA: ['  \\\\', ' (O>', '\\/rr', '*\\))_'],
+    flailB: ['  //', ' (O>', ' /rr/', '*/))_'],
+  };
+  ART.look = ['  //', ' (0>', ' /rr', '*\\))_'];   // stopped, looking at you
+  ART.blink = ['  //', ' (->', ' /rr', '*\\))_'];
+
+  let DPR = 1;
+  function resize(){
+    const dpr = DPR = Math.min(devicePixelRatio || 1, 1.5);   // capped: the rain is the heaviest thing on screen
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    CELL = Math.round(Math.max(10, Math.min(15, W / 100)));
+    COLS = Math.ceil(W / CELL); ROWS = Math.ceil(H / CELL);
+    rain = makeRain();
+    sheetCv.width = W * dpr; sheetCv.height = H * dpr; sc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sheetChars = Array.from({length:COLS * ROWS}, ri);
+    paintSheet();
+    if (S.mode === 'fall') initLayers();
+  }
+  function paintSheet(){
+    sc.clearRect(0, 0, W, H);
+    sc.font = `${CELL - 2}px "JetBrains Mono", monospace`; sc.textBaseline = 'top'; sc.fillStyle = 'rgb(69,224,127)';
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) sc.fillText(GL[sheetChars[y * COLS + x]], x * CELL + 1, y * CELL);
+  }
+  function mutateSheet(n){
+    for (let k = 0; k < n; k++){
+      const i = Math.random() * sheetChars.length | 0, x = i % COLS, y = (i / COLS) | 0;
+      sheetChars[i] = ri();
+      sc.clearRect(x * CELL, y * CELL, CELL, CELL);
+      sc.fillText(GL[sheetChars[i]], x * CELL + 1, y * CELL);
+    }
+  }
+  function drawTrail(d, col, len){
+    const head = Math.floor(d.y), x = col * CELL, STEPS = 8;
+    for (let j = 0; j < STEPS; j++){
+      const r1 = head - Math.floor(j * len / STEPS) - (j === 0 ? 1 : 0);   // the head itself is drawn white below
+      const r0 = Math.max(0, head - Math.floor((j + 1) * len / STEPS) + 1), top = Math.min(ROWS - 1, r1);
+      if (top < r0) continue;
+      c.globalAlpha = S.rainA * Math.pow(1 - (j + .5) / STEPS, .9);
+      c.drawImage(sheetCv, x * DPR, r0 * CELL * DPR, CELL * DPR, (top - r0 + 1) * CELL * DPR, x, r0 * CELL, CELL, (top - r0 + 1) * CELL);
+    }
+    c.globalAlpha = 1;
+    if (head >= 0 && head < ROWS){
+      c.fillStyle = '#030503'; c.fillRect(x, head * CELL, CELL, CELL);
+      c.fillStyle = WHITES[Math.min(20, Math.round(S.rainA * 20))]; c.fillText(GL[sheetChars[head * COLS + col]], x + 1, head * CELL);
+    }
+  }
+  function newDrop(rows, first){
+    return {start:Math.random() * .92, y:first ? -Math.random() * 6 : -Math.random() * 12,
+            v:rand(12, 16), len:rand(8, 20) | 0, extra:rand(.35, .65), chars:Array.from({length:64}, ri), on:true};   // glyph indices into GL
+  }
+  function makeRain(){
+    // two streams per column; the second joins once the screen is half full
+    return Array.from({length:COLS * 2}, (_, i) => {
+      const d = newDrop(ROWS, true);
+      if (i >= COLS){ d.second = true; d.y = -Math.random() * ROWS; }
+      return d;
+    });
+  }
+  // The fall's rain starts as a trickle of normal-size code and floods the screen as S.flood goes 0 -> 1.
+  // Every column has a gate; it joins (at the top) once the layer's density passes it. The small and large
+  // layers only join once the scene is properly chaotic, so the sizes are consistent at first.
+  function initLayers(){
+    layers = [{k:.62, a:.32, v:.55, p:1}, {k:1, a:.7, v:1, p:1, base:true}, {k:2.1, a:.95, v:1.7, p:.22}].map(L => {
+      const size = CELL * L.k, cols = Math.ceil(W / size), rows = Math.ceil(H / size);
+      return {...L, size, rows, drops:Array.from({length:cols}, () => ({...newDrop(rows, true), gate:Math.random(), on:false}))};
+    });
+  }
+  const density = L => L.base ? .05 + .95 * S.flood : Math.max(0, (S.flood - .45) / .55) * L.p;
+  // colours are precomputed in 5% steps, so drawing a glyph never builds a new colour string
+  const GREENS = Array.from({length:21}, (_, i) => `rgba(69,224,127,${(i / 20).toFixed(2)})`);
+  const WHITES = Array.from({length:21}, (_, i) => `rgba(230,255,236,${(i / 20).toFixed(2)})`);
+  function drawDrop(d, x, size, rows, alpha, len = d.len){
+    const head = Math.floor(d.y);
+    for (let k = 0; k < len; k++){
+      const row = head - k;
+      if (row < 0 || row >= rows) continue;
+      const a = Math.pow(1 - k / len, .9) * alpha;
+      if (a < .03) continue;
+      const lv = k === 0 ? 21 + Math.min(20, Math.round(alpha * 22)) : Math.round(a * 20);
+      const g = d.chars[(row % 64 + 64) % 64];
+      c.fillStyle = lv >= 21 ? WHITES[lv - 21] : GREENS[lv]; c.fillText(GL[g], x, row * size);
+    }
+    if (Math.random() < .25) d.chars[Math.random() * 64 | 0] = ri();
+  }
+  function drawArt(art, x0, y0, cell, eyes){
+    // ASCII art keeps the font's own character width (0.6em in JetBrains Mono), so it reads as drawn
+    const fs = Math.round(cell - 2), cw = fs * .6;
+    c.font = `${fs}px "JetBrains Mono", monospace`;
+    art.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === ' ') return;
+      const px = x0 + x * cw, py = y0 + y * cell;
+      c.fillStyle = '#030503'; c.fillRect(px, py, cw, cell);
+      if (ch === '~') return;
+      const e = (ch === "'" || ch === 'O' || ch === '0') ? eyes : 0;
+      c.fillStyle = `rgb(${Math.round(242 - 173 * e)},${Math.round(255 - 31 * e)},${Math.round(245 - 118 * e)})`;
+      c.fillText(ch, px, py);
+    }));
+  }
+  function drawNoise(){
+    c.font = `${CELL - 2}px "JetBrains Mono", monospace`;
+    for (let k = 0, n = Math.round(34 * S.noise); k < n; k++){
+      const row = Math.random() * ROWS | 0, col = Math.random() * COLS | 0, len = 3 + Math.random() * 34 | 0;
+      c.fillStyle = '#030503'; c.fillRect(col * CELL, row * CELL, len * CELL, CELL);
+      c.fillStyle = Math.random() < .35 ? 'rgba(240,255,244,.95)' : 'rgba(69,224,127,.9)';
+      for (let j = 0; j < len; j++) c.fillText(rg(), (col + j) * CELL + 1, row * CELL);
+    }
+  }
+
+  function frame(time, deltaMs){
+    const dt = Math.min(.05, deltaMs / 1000); S.t += dt;
+    if (S.shake > .2) stage.style.transform = `translate(${rand(-S.shake, S.shake).toFixed(1)}px,${rand(-S.shake, S.shake).toFixed(1)}px)`;
+    else if (stage.style.transform) stage.style.transform = '';
+    if (S.mode === 'off' && S.noise < .01){ if (S.dirty){ c.clearRect(0, 0, W, H); S.dirty = false; } return; }
+    c.clearRect(0, 0, W, H);
+    S.dirty = true; c.textBaseline = 'top';
+
+    if (S.mode === 'rain'){
+      c.font = `${CELL - 2}px "JetBrains Mono", monospace`;
+      mutateSheet(Math.ceil(dt * 400));                  // characters flicker and change
+      let alive = 0;
+      rain.forEach((d, i) => {
+        if (S.spawn < d.start) return;
+        if (d.second && !d.live){ if (S.fill > .45 && !S.ending) d.live = true; else return; }
+        if (S.ending && d.y < 0){ d.start = 2; return; }   // not on screen yet: never starts
+        const len = d.len + S.fill * d.extra * ROWS;      // trails lengthen as the screen fills
+        d.y += d.v * dt;                                  // one steady speed, start to finish
+        if (d.y - len > ROWS){                            // the whole trail has left the screen
+          if (S.ending){ d.start = 2; return; }
+          Object.assign(d, newDrop(ROWS, false), {start:0, second:d.second, live:d.live});
+          return;
+        }
+        alive++;
+        drawTrail(d, i % COLS, len);
+      });
+      if (S.ending && !alive && !S.rainDone){
+        S.rainDone = true;
+        if (S.onRainDone){ const go = S.onRainDone; S.onRainDone = null; go(); }
+      }
+    }
+
+    if (S.mode === 'field'){
+      const hop = S.walking && Math.floor(S.t / .18) % 2 === 1;
+      drawArt(S.look ? (S.blink ? ART.blink : ART.look) : ART.walk, Math.round(S.rx) * CELL, (Math.floor(ROWS * .6) - 4 - (hop ? 1 : 0)) * CELL, CELL, S.eyes);
+    }
+
+    if (S.mode === 'fall'){
+      const drawLayer = L => {
+        c.font = `${Math.round(L.size - 2)}px "JetBrains Mono", monospace`;
+        const dens = density(L);
+        L.drops.forEach((d, x) => {
+          if (!d.on){ if (d.gate >= dens) return; d.on = true; d.y = -Math.random() * 4; }   // joins from the top
+          d.y += d.v * L.v * S.speed * dt;
+          if (d.y - d.len > L.rows) Object.assign(d, newDrop(L.rows, false), {gate:d.gate, on:true});
+          drawDrop(d, x * L.size + 1, L.size, L.rows, L.a);
+        });
+      };
+      drawLayer(layers[0]); drawLayer(layers[1]);
+      // same rabbit, same size, upright like the text. It darts in straight lines in any of 8 directions,
+      // snapped to the character grid, and every few darts it teleports, leaving a burst of falling code.
+      const f = S.freak;
+      const art = f < .22 ? ART.look : f < .45 ? ART.wide : (Math.floor(S.t / (.17 - .09 * f)) % 2 ? ART.flailA : ART.flailB);
+      const R2 = S.run, cw = (CELL - 2) * .6;
+      const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+      const minX = W * .06, maxX = W * .88, minY = H * .1, maxY = H * .82;
+      const newDash = () => {
+        // prefer directions that point back into the screen when near an edge
+        const ok = DIRS.filter(([dx, dy]) => !(R2.x < minX + 80 && dx < 0) && !(R2.x > maxX - 80 && dx > 0) && !(R2.y < minY + 60 && dy < 0) && !(R2.y > maxY - 60 && dy > 0));
+        R2.dir = (ok.length ? ok : DIRS)[Math.random() * (ok.length || DIRS.length) | 0];
+        R2.left = rand(.18, .5) * (1 - .5 * f);
+      };
+      R2.left -= dt;
+      if (R2.left <= 0){
+        if (Math.random() < .25 + .3 * f){
+          const cols = Math.max(...art.map(r => r.length));
+          for (let i = 0; i < cols; i++) R2.trails.push({x:R2.x + i * cw, y:R2.y + rand(0, 3) * CELL, v:rand(260, 520), len:rand(5, 11) | 0, a:1, chars:Array.from({length:12}, rg)});
+          let nx, ny, tries = 0;
+          do { nx = rand(minX, maxX); ny = rand(minY, maxY); }
+          while (Math.hypot(nx - R2.x, ny - R2.y) < Math.min(W, H) * .55 && ++tries < 15);   // a long jump, not a hop
+          R2.x = nx; R2.y = ny;
+        }
+        newDash();
+      }
+      const sp = (160 + 760 * f) * dt;
+      R2.x = Math.min(maxX, Math.max(minX, R2.x + R2.dir[0] * sp));
+      R2.y = Math.min(maxY, Math.max(minY, R2.y + R2.dir[1] * sp));
+      // snap to the character grid only once it has started darting, so the hand-off from the walk doesn't jump
+      const moving = R2.dir[0] || R2.dir[1];
+      const gx = moving ? Math.round(R2.x / cw) * cw : R2.x, gy = moving ? Math.round(R2.y / CELL) * CELL : R2.y;
+      c.font = `${CELL - 2}px "JetBrains Mono", monospace`;
+      R2.trails = R2.trails.filter(tr => {
+        tr.y += tr.v * dt; tr.a -= dt * .9;
+        if (tr.a <= 0 || tr.y - tr.len * CELL > H) return false;
+        for (let k = 0; k < tr.len; k++){
+          const a = tr.a * (1 - k / tr.len);
+          c.fillStyle = k === 0 ? `rgba(240,255,244,${tr.a.toFixed(2)})` : `rgba(69,224,127,${a.toFixed(2)})`;
+          c.fillText(tr.chars[k], tr.x, tr.y - k * CELL);
+        }
+        if (Math.random() < .3) tr.chars[Math.random() * 12 | 0] = rg();
+        return true;
+      });
+      drawArt(art, gx, gy, CELL, 1);
+      drawLayer(layers[2]);
+    }
+    if (S.noise > .01) drawNoise();
+  }
+  gsap.ticker.add(frame);
+  resize();
+
+  /* =========================================================
+     TERMINAL helpers
+     ========================================================= */
+  function mkLine(parent = term){
+    const d = document.createElement('div');
+    d.className = 'ln'; d.style.display = 'none';
+    d.innerHTML = '<span class="t"></span><span class="cur"></span>';
+    parent.appendChild(d); return d;
+  }
+  const activate = ln => { document.querySelectorAll('.ln.active').forEach(x => x.classList.remove('active')); ln.style.display = 'block'; ln.classList.add('active'); };
+  function type(tl, ln, str, dur, at){
+    tl.call(activate, [ln], at);
+    tl.to(ln.querySelector('.t'), {duration:dur, text:{value:str}, ease:'none'}, at);
+  }
+  function erase(tl, ln, dur, at){
+    const t = ln.querySelector('.t'), o = {p:0}; let s = '';
+    tl.to(o, {p:1, duration:dur, ease:'none', onStart(){ s = t.textContent; }, onUpdate(){ t.textContent = s.slice(0, Math.round(s.length * (1 - o.p))); }}, at);
+  }
+  // tear an element into horizontal slices that jitter sideways
+  function sliceGlitch(el, dur, amp = 60){
+    ctx.add(() => {
+      const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      if (!r.width) return;
+      for (let i = 0; i < 6; i++){
+        const cl = el.cloneNode(true); cl.removeAttribute('id'); cl.classList.add('slice');
+        Object.assign(cl.style, {position:'absolute', left:(r.left - sr.left) + 'px', top:(r.top - sr.top) + 'px', width:r.width + 'px', right:'auto', margin:0});
+        const a = rand(0, 85), b = rand(6, 22);
+        cl.style.clipPath = `inset(${a}% 0 ${Math.max(0, 100 - a - b)}% 0)`;
+        fx.appendChild(cl);
+        gsap.to(cl, {x:() => rand(-amp, amp), duration:.05, repeat:Math.max(1, Math.round(dur / .05)), repeatRefresh:true, ease:'none', onComplete:() => cl.remove()});
+      }
+    });
+  }
+
+  /* =========================================================
+     QUERY PLAN DATA
+     The recorded run in plan.js, built by tools/capture-plan.mjs (real Postgres via PGlite).
+     ========================================================= */
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const plan = $('#plan'), planSql = plan.querySelector('.sql'), planLines = plan.querySelector('.lines');
+  const viz = $('#viz'), vt = $('#vz-tree'), edges = $('#vz-edges');
+  const kind = ix => `${ix.am === 'btree' ? 'B-tree' : ix.am}${ix.primary ? ', primary key' : ix.unique ? ', unique' : ''}`;
+  const mkBox = (cls, label) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = `<b>${label}</b><span></span>`; vt.appendChild(d); return d; };
+  let D, SQL_TEXT = '', PLAN_HTML = [], V = [], LEAVES = [], leafCount = 0, client, ram, disk;
+
+  function usePlan(data){
+    D = data;
+    const head = `-- recorded run (${data.version}, PGlite)`;
+    SQL_TEXT = head + '\nEXPLAIN (ANALYZE, BUFFERS)\n' + data.query;
+    planSql.textContent = ''; plan.classList.remove('scrolled'); plan.firstElementChild.scrollTop = 0;
+    PLAN_HTML = data.lines.map(l => {
+      let h = esc(l);
+      if (/^(Planning|Execution) Time/.test(l)) h = `<span class="time">${h}</span>`;
+      else h = h.replace(/^(\s*(?:-&gt;\s+)?)([A-Z][A-Za-z ]+?)(\s{1,2}\(cost|\s+using|\s+on\s)/, '$1<span class="node">$2</span>$3');
+      return h;
+    });
+    planLines.innerHTML = data.lines.map(() => '<div class="pl"></div>').join('');
+
+    // plan tree with the hardware built in: leaves connect down to shared buffers (RAM) and storage,
+    // the root connects up to the client
+    vt.querySelectorAll('.vn, .vbox, .band, .pk').forEach(e => e.remove());
+    V = []; leafCount = 0;
+    (function walk(n, depth, parent){
+      const v = {n, depth, parent, kids:[], order:V.length};
+      V.push(v); if (parent) parent.kids.push(v);
+      n.children.forEach(ch => walk(ch, depth + 1, v));
+      v.x = v.kids.length ? v.kids.reduce((a, k) => a + k.x, 0) / v.kids.length : leafCount++;
+    })(data.tree, 0, null);
+    LEAVES = V.filter(v => !v.kids.length);
+    LEAVES.forEach((v, i) => v.li = i);
+    V.forEach(v => {
+      const n = v.n, el = document.createElement('div'), r = +n.rows.toFixed(2);
+      const rows = `${r} row${r === 1 ? '' : 's'}${n.loops > 1 ? ' x' + n.loops : ''}`;
+      el.className = 'vn';
+      el.innerHTML = `<b>${n.op}</b>${n.on ? `<span>${n.on}</span>` : ''}` +
+        (n.index ? `<i class="ix">${n.index.name}</i><i class="ik">${kind(n.index)} index</i>` : '') +
+        `<em>${rows}, ${n.totalMs} ms</em>`;
+      vt.appendChild(el); v.el = el;
+    });
+    client = mkBox('vbox', 'Client'); ram = mkBox('band', 'Shared buffers, RAM'); disk = mkBox('band', 'Storage, data files');
+  }
+  usePlan(window.RECORDED_PLAN);   // fixed data, so the plan text and tree are built once
+
+  const setBox = (el, t) => { el.querySelector('span').textContent = t; };
+  const ioText = ms => `${ms.toFixed(3)} ms I/O`;
+  let G = {};
+  function layoutTree(){
+    const compact = W < 760;
+    viz.classList.toggle('compact', compact);
+    V.forEach(v => v.h = v.el.offsetHeight || 40);
+    const clientY = 18; let w, h, bufY, diskY;
+    if (!compact){
+      const XS = 215, YS = 76, top = 96;
+      V.forEach(v => { v.px = 120 + v.x * XS; v.py = top + v.depth * YS; v.bx = v.px; });
+      const bottom = Math.max(...V.map(v => v.py + v.h / 2));
+      bufY = bottom + 56; diskY = bufY + 52;
+      w = (leafCount - 1) * XS + 240; h = diskY + 22;
+      LEAVES.forEach(v => v.cx = v.px);
+      V.forEach(v => gsap.set(v.el, {left:v.px, top:v.py, xPercent:-50, yPercent:-50}));
+      gsap.set(client, {left:V[0].px, top:clientY, xPercent:-50, yPercent:-50});
+    } else {
+      const IND = 16, YS = 54, NW = 236, top = 66;
+      V.forEach(v => { v.px = 4 + v.depth * IND; v.py = top + v.order * YS; v.bx = v.px + 10; });
+      const right = Math.max(...V.map(v => v.px)) + NW;
+      LEAVES.forEach(v => v.cx = right + 12 + v.li * 10);
+      bufY = V[V.length - 1].py + 62; diskY = bufY + 48;
+      w = right + 14 + LEAVES.length * 10; h = diskY + 20;
+      V.forEach(v => gsap.set(v.el, {left:v.px, top:v.py, xPercent:0, yPercent:-50}));
+      gsap.set(client, {left:V[0].px, top:clientY, xPercent:0, yPercent:-50});
+    }
+    // Flipped vertically: everything is laid out client-first above, then mirrored, so the disk sits at the
+    // top and the build (disk -> RAM -> scans -> root -> client) runs top down. F mirrors a y coordinate.
+    const F = y => h - y;
+    V.forEach(v => gsap.set(v.el, {top:F(v.py)}));
+    gsap.set(client, {top:F(clientY)});
+    gsap.set([ram, disk], {left:0, width:w, yPercent:-50});
+    gsap.set(ram, {top:F(bufY)}); gsap.set(disk, {top:F(diskY)});
+    vt.style.width = w + 'px'; vt.style.height = h + 'px';
+    edges.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    let p = '';
+    V.forEach((v, i) => {
+      if (!v.parent) return;
+      const a = v.parent;
+      const d = compact ? `M${v.px} ${F(v.py)}H${a.bx}V${F(a.py + a.h / 2)}` : `M${v.px} ${F(v.py - v.h / 2)}L${a.px} ${F(a.py + a.h / 2)}`;   // child -> parent
+      p += `<path class="tr" data-i="${i}" pathLength="1" d="${d}"/>`;
+    });
+    LEAVES.forEach(v => {
+      const up = compact ? `M${v.cx} ${F(bufY - 13)}V${F(v.py)}H${v.px + 236}` : `M${v.px} ${F(bufY - 13)}V${F(v.py + v.h / 2)}`;   // RAM -> scan
+      p += `<path class="hw" data-l="${v.li}" pathLength="1" d="${up}"/>`;
+      p += `<path class="hw" data-d="${v.li}" pathLength="1" d="M${v.cx} ${F(diskY - 13)}V${F(bufY + 13)}"/>`;   // storage -> RAM
+    });
+    p += `<path class="hw" data-c="1" pathLength="1" d="M${V[0].bx} ${F(V[0].py - V[0].h / 2)}V${F(clientY + 12)}"/>`;
+    edges.innerHTML = p;
+    G = {compact, bufY, diskY, clientY, w, h, top:Math.max(0, F(diskY) - disk.offsetHeight / 2)};
+    fitViz();
+  }
+  function fitViz(){
+    if (!G.w) return;
+    const s = Math.min(1, viz.clientWidth / G.w, viz.clientHeight / G.h);
+    // the top of the first box (storage) sits level with the top of the query text
+    vt.style.transform = `translate(-50%,${(-G.top * s).toFixed(1)}px) scale(${s.toFixed(3)})`;
+  }
+  function resetViz(){
+    vt.querySelectorAll('.pk').forEach(p => p.remove());
+    V.forEach(v => { v.el.classList.remove('on'); gsap.set(v.el, {autoAlpha:0, scale:.6}); });
+    gsap.set([client, ram, disk], {autoAlpha:0});
+    setBox(client, 'waiting'); setBox(ram, '0 buffer hits'); setBox(disk, '0 blocks read');
+    layoutTree();
+  }
+  // a packet of data travelling along a list of points inside the tree
+  function packet(pts, delay, cls = '', travel = .4){
+    pts = pts.map(([x, y]) => [x, G.h - y]);   // the tree is drawn flipped (see layoutTree)
+    ctx.add(() => {
+      const p = document.createElement('i'); p.className = 'pk ' + cls; vt.appendChild(p);
+      const seg = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]));
+      const total = seg.reduce((a, b) => a + b, 0) || 1;
+      const t = gsap.timeline({delay, onComplete:() => p.remove()});
+      t.set(p, {x:pts[0][0], y:pts[0][1], opacity:1});
+      for (let i = 1; i < pts.length; i++) t.to(p, {x:pts[i][0], y:pts[i][1], duration:travel * seg[i - 1] / total, ease:'none'});
+      t.to(p, {opacity:0, duration:.1});
+    });
+  }
+  // the routes blocks and rows take, matching the paths drawn in layoutTree()
+  const readPath = v => [[v.cx, G.diskY - 13], [v.cx, G.bufY + 13]];
+  const hitPath  = v => G.compact ? [[v.cx, G.bufY - 13], [v.cx, v.py], [v.px + 236, v.py]] : [[v.cx, G.bufY - 13], [v.cx, v.py + v.h / 2]];
+  const rowPath  = (k, v) => G.compact ? [[k.px, k.py], [v.bx, k.py], [v.bx, v.py + v.h / 2]] : [[k.px, k.py - k.h / 2], [v.px, v.py + v.h / 2]];
+  // draw a line at the same pace a block travels along it
+  function drawEdge(sel, travel){
+    const e = edge(sel); if (!e) return;
+    e.style.transition = `stroke-dashoffset ${travel}s linear, stroke .3s`;
+    e.classList.add('drawn', 'on');
+  }
+  const edge = sel => edges.querySelector(sel);
+
+  /* =========================================================
+     FRAGMENTS of the real site and system windows (the fall)
+     ========================================================= */
+  const FRAGS = [
+    '<div class="f-h1">Follow the code <em>all the way down.</em></div>',
+    '<div class="f-card"><b>Tether</b><span>A URL shortener built to never lose a link.</span><i>Python, FastAPI, SQLite</i></div>',
+    '<div class="f-know">I know python.</div>',
+    '<div class="f-op"><b>running</b>Tether, a crash-safe URL shortener</div>',
+    '<div class="f-nav"><b>shrey.pathak</b> Projects Skills Experience Writing</div>',
+    '<div class="f-card"><b>tinyKV</b><span>A log-structured merge-tree key-value store.</span><i>Rust</i></div>',
+    '<div class="f-hero"><div class="f-h1">Follow the code <em>all the way down.</em></div><p>Shrey Pathak, software engineer studying at Northeastern.</p><div class="f-pills"><span class="r">See the work</span><span class="b">Résumé</span></div></div>',
+    '<div class="f-dojo"><i>djb2("python") = 0x15EFC547, mod 16 = 0x7</i><b>I know python.</b></div>',
+    '<div class="f-ver"><b>v5</b>MS Computer Science, Northeastern University<br><b>v6</b>Teaching assistant, Database Design</div>',
+  ];
+  const WIN_LINES = ['ssh: connect to host 10.0.4.12 port 22: timed out', 'kernel: unexpected read at 0x00007ffe3a1c', 'auth: session revoked by remote',
+    'WARN pid 4471 is not responding', 'trace: hop 7  * * *', 'signal lost', 'rerouting through 213.9.0.4', 'identity: unknown',
+    'ERROR checksum mismatch in block 88213', 'agent process started', 'memory corruption detected', 'connection reset by peer',
+    'unable to resolve host: zion', 'who is this'];
+  /* Live fragments: the real site (INTRO_CONFIG.siteUrl) is loaded once in a hidden frame, the chosen
+     elements are copied with the site's own CSS, and the frame is removed. Each copy is shown in a
+     shadow root so the site's styles cannot leak into the intro. FRAGS above is only the fallback. */
+  const CFG = window.INTRO_CONFIG || {};
+  let SITE = null, harvesting = null;
+  function harvestSite(){
+    if (harvesting || !CFG.siteUrl) return harvesting;
+    harvesting = new Promise(resolve => {
+      const fr = document.createElement('iframe');
+      fr.src = CFG.siteUrl; fr.tabIndex = -1; fr.setAttribute('aria-hidden', 'true');
+      Object.assign(fr.style, {position:'fixed', left:'-20000px', top:'0', width:innerWidth + 'px', height:innerHeight + 'px', border:'0', pointerEvents:'none'});
+      const done = v => { clearTimeout(timer); fr.remove(); SITE = v; resolve(v); };
+      const timer = setTimeout(() => done(null), 8000);
+      fr.onload = () => setTimeout(() => {
+        try {
+          const win = fr.contentWindow, doc = fr.contentDocument;
+          // the site's CSS; :root becomes :host so its variables work inside each shadow root
+          const css = [...doc.styleSheets].map(ss => { try { return [...ss.cssRules].map(r => r.cssText).join('\n'); } catch (e) { return ''; } })
+            .join('\n').replace(/:root/g, ':host');
+          // cross-origin stylesheets (web fonts) are added to this page so the fonts load
+          [...doc.querySelectorAll('link[rel="stylesheet"]')].forEach(l => {
+            if (!document.querySelector(`link[href="${l.href}"]`)) { const n = document.createElement('link'); n.rel = 'stylesheet'; n.href = l.href; document.head.appendChild(n); }
+          });
+          const usable = e => { const r = e.getBoundingClientRect(); return r.width > 60 && r.height > 18 && e.textContent.trim(); };
+          let els = [...doc.querySelectorAll('[data-intro-fragment]')].filter(usable);
+          if (!els.length){
+            // take one from each selector in turn, so the mix covers the whole site
+            const pools = (CFG.fragmentSelectors || []).map(sel => [...doc.querySelectorAll(sel)].filter(usable));
+            const seen = new Set();
+            for (let round = 0; pools.some(p => p.length); round++)
+              pools.forEach(p => { const e = p.shift(); if (e && !seen.has(e)){ seen.add(e); els.push(e); } });
+          }
+          els = els.slice(0, CFG.maxFragments || 12);
+          const frags = els.map(e => {
+            const copy = e.cloneNode(true), a = [e, ...e.querySelectorAll('*')], b = [copy, ...copy.querySelectorAll('*')];
+            a.forEach((o, i) => {            // things the site hides until scrolled into view are shown
+              const cs = win.getComputedStyle(o);
+              if (cs.opacity === '0'){ b[i].style.opacity = '1'; b[i].style.transform = 'none'; }
+              if (cs.visibility === 'hidden') b[i].style.visibility = 'visible';
+            });
+            copy.querySelectorAll('canvas, script, iframe, video').forEach(n => n.remove());
+            copy.removeAttribute('id');
+            // wrap in box-less copies of its ancestors, so rules like ".hero h1" still match
+            let node = copy;
+            for (let p = e.parentElement; p && p !== doc.body; p = p.parentElement){
+              const shell = p.cloneNode(false); shell.removeAttribute('id'); shell.style.display = 'contents';
+              shell.appendChild(node); node = shell;
+            }
+            return {node, w:Math.min(e.getBoundingClientRect().width, innerWidth * .88)};
+          });
+          const body = win.getComputedStyle(doc.body), sheet = new CSSStyleSheet();
+          sheet.replaceSync(css + `\n:host{display:block;font-family:${body.fontFamily};color:${body.color};font-size:${body.fontSize};line-height:${body.lineHeight}}`);
+          done(frags.length ? {frags, sheet, bg:body.backgroundColor} : null);
+        } catch (err) { console.warn('could not read the site for fragments, using built-in ones', err); done(null); }
+      }, CFG.settleMs || 1200);
+      document.body.appendChild(fr);
+    });
+    return harvesting;
+  }
+  const fragCount = () => SITE ? SITE.frags.length : FRAGS.length;
+
+  // pos is fixed per spawn, so a repeat lands in the same place: deja vu
+  function spawnFrag(i, pos, repeat){
+    ctx.add(() => {
+      const el = document.createElement('div');
+      el.className = 'frag glitch';
+      let inner;
+      if (SITE){
+        const f = SITE.frags[i % SITE.frags.length], root = el.attachShadow({mode:'open'});
+        root.adoptedStyleSheets = [SITE.sheet];
+        inner = f.node.cloneNode(true);
+        root.appendChild(inner);
+        el.style.width = f.w + 'px'; el.style.background = SITE.bg;
+      } else {
+        el.innerHTML = FRAGS[i % FRAGS.length]; inner = el.firstElementChild;
+      }
+      el.style.left = (pos[0] + (repeat ? .6 : 0)) + 'vw'; el.style.top = pos[1] + 'vh';
+      fx.appendChild(el); SFX('fragment');
+      const len = Math.min(240, inner.textContent.length);
+      gsap.timeline({onComplete:() => el.remove()})
+        .to(inner, {duration:.16, scrambleText:{text:Array.from({length:len}, rg).join(''), chars:GL, speed:2}}, rand(.1, .2))
+        .to(el, {duration:.12, autoAlpha:0, x:rand(-40, 40), skewX:rand(-25, 25)});
+    });
+  }
+  // errors red, warnings yellow; everything else stays green
+  const SEVERITY = {err:/ERROR|timed out|corruption|lost|revoked|reset|unable|mismatch/i, warn:/WARN|agent|rerouting|unknown|who is this|unexpected/i};
+  const hexDump = () => Array.from({length:6 + (Math.random() * 5 | 0)}, () =>
+    '0x' + (Math.random() * 0xffffffff >>> 0).toString(16).padStart(8, '0') + '  ' +
+    Array.from({length:8}, () => (Math.random() * 256 | 0).toString(16).padStart(2, '0')).join(' ')).join('\n');
+  const TRACE = ['Traceback (most recent call last):', '  File "zion/link.py", line 42, in connect', '    raise IdentityError(handle)', 'IdentityError: handle does not match'];
+  // big text is green; only the ones passed red=true (2 or 3 per fall) are red
+  const BANNERS = ['KERNEL PANIC', '0xDEADBEEF', 'CONNECTION LOST', 'SIGNAL INTERRUPTED', 'core dumped', 'NO CARRIER', 'BUFFER OVERFLOW', 'UNKNOWN HOST', 'WAKE UP', 'stack smashing detected', 'TRACE LOST', 'who is this'];
+  const RED_BANNERS = ['SEGMENTATION FAULT', 'FATAL: identity mismatch', 'ACCESS DENIED'];
+  // a big error flashes up for a moment, then breaks back into code
+  function spawnBanner(i, red){
+    ctx.add(() => {
+      const text = red ? RED_BANNERS[i % RED_BANNERS.length] : BANNERS[i % BANNERS.length];
+      const el = document.createElement('div');
+      el.className = 'banner glitch' + (red ? ' e' : ''); el.textContent = text;
+      el.style.left = rand(2, 40) + 'vw'; el.style.top = rand(12, 72) + 'vh';
+      fx.appendChild(el); SFX('glitch');
+      gsap.timeline({onComplete:() => el.remove()})
+        .to(el, {duration:.14, scrambleText:{text:Array.from({length:text.length}, rg).join(''), chars:GL, speed:2}}, rand(.12, .22))
+        .to(el, {duration:.08, autoAlpha:0, x:rand(-60, 60)});
+    });
+  }
+  // tear a random terminal window that is already on screen
+  function tearWin(){
+    const wins = fx.querySelectorAll('.win');
+    if (wins.length) sliceGlitch(wins[Math.random() * wins.length | 0], .3, 45);
+  }
+  function spawnWin(kind = 'log'){
+    ctx.add(() => {
+      const el = document.createElement('div');
+      el.className = 'win ' + kind;
+      el.style.left = rand(0, Math.max(0, W - 360)) + 'px'; el.style.top = rand(0, H - 130) + 'px';
+      el.innerHTML = `<div class="bar"><span>tty${(Math.random() * 9) | 0}</span><span>pid ${(1000 + Math.random() * 8999) | 0}</span></div><div class="body"></div>`;
+      fx.appendChild(el); SFX('window');
+      const body = el.querySelector('.body');
+      gsap.from(el, {duration:.12, scaleY:0, transformOrigin:'50% 0%'});
+      if (kind === 'hex'){ gsap.to(body, {duration:.35, text:{value:hexDump()}, ease:'none'}); return; }
+      const lines = kind === 'trace' ? TRACE : Array.from({length:3}, () => WIN_LINES[Math.random() * WIN_LINES.length | 0]);
+      const redTrace = Math.random() < .35;
+      lines.forEach((line, i) => {
+        const d = document.createElement('div');
+        const sev = SEVERITY.err.test(line) ? 'e' : SEVERITY.warn.test(line) ? 'w' : '';
+        // colour is rare: a trace's last line is red, otherwise only ~1 in 8 error or warning lines
+        d.className = kind === 'trace' ? (i === lines.length - 1 && redTrace ? 'e' : '') : sev && Math.random() < .07 ? sev : '';
+        body.appendChild(d);
+        gsap.to(d, {duration:.45, text:{value:(kind === 'trace' ? '' : '> ') + line}, ease:'none'});
+      });
+    });
+  }
+
+  /* =========================================================
+     MAIN TIMELINE (about 57 seconds)
+     ========================================================= */
+  let tl = null;
+  const clearSlices = () => fx.querySelectorAll('.slice').forEach(e => e.remove());
+  function hideAll(){
+    gsap.set(['#scene', '#progress', '#door-scene', '#choice'], {autoAlpha:0});
+    gsap.set(['#black', '#white', '#red'], {opacity:0});
+    gsap.set(stage, {clearProps:'filter'});
+  }
+  function build(){
+    if (tl) tl.kill();
+    S.onRainDone = null;
+    ctx.kill(); ctx = gsap.context(() => {});
+    term.innerHTML = ''; fx.innerHTML = ''; term.className = 'term'; gsap.set(term, {autoAlpha:1});
+    planSql.textContent = ''; planLines.querySelectorAll('.pl').forEach(p => p.style.display = 'none');
+    plan.classList.remove('scrolled'); plan.firstElementChild.scrollTop = 0;
+    Object.assign(S, {rx:-8, walking:false, look:false, eyes:0, speed:1, shake:0, freak:0, flood:0, noise:0});
+    hideAll();
+    gsap.set('#progress', {xPercent:-50, yPercent:-50, x:0, y:0});
+    gsap.set('.door', {scale:.015, opacity:0}); gsap.set('.door .leaf', {rotateY:0}); gsap.set('.door .light', {clearProps:'boxShadow'});
+
+    tl = gsap.timeline();
+    let t = 0;
+
+    // 1. The rain has been falling behind the connect screen since the page opened. Now the flow
+    //    stops: nothing new spawns, and the timeline waits until the last character has fallen off.
+    tl.call(() => { S.mode = 'rain'; S.ending = true; S.rainDone = false; S.onRainDone = null; SFX('rain-end'); }, null, t);
+    tl.call(() => { if (!S.rainDone){ tl.pause(); S.onRainDone = () => tl.resume(); } }, null, t + .1);
+    tl.call(() => { S.mode = 'off'; S.ending = false; }, null, t + .15);
+    t += .4;
+
+    // The rest is added once the drain is done (its length depends on where the rain was).
+    const sceneAt = t;
+    tl.call(() => extend(sceneAt), null, t - .2);
+    return tl;
+
+    function extend(t){
+    // 2. "Retrieving profile..." starts alone on black and reaches 10%. Then the query shows up
+    //    behind it: the plan text streams in on the left, and on the right each plan node, and
+    //    each piece of hardware, appears only when it is triggered.
+    const pbar = $('#pbar'), ppct = $('#ppct'), plabel = $('#plabel'), NB = W < 600 ? 20 : 30;
+    const P = {v:0}; let cells = [];
+    const drawBar = () => {
+      const n = Math.floor(P.v * NB + 1e-6);
+      cells.forEach((el, i) => { const on = i < n; if (el._on !== on){ el._on = on; el.textContent = on ? '█' : ''; } });
+      ppct.textContent = Math.round(P.v * 100) + '%';
+      $('#progress .pin').classList.toggle('glitchy', P.v >= .85);
+    };
+    tl.call(() => { resetViz(); pbar.innerHTML = '<i></i>'.repeat(NB); cells = [...pbar.children]; P.v = 0; drawBar(); plabel.textContent = ''; }, null, t);
+    tl.to('#progress', {autoAlpha:1, duration:.25}, t);
+    tl.to(plabel, {duration:.5, text:{value:'Retrieving profile...'}, ease:'none'}, t + .05);
+    tl.to(P, {v:.1, duration:1.1, ease:'none', onUpdate:drawBar, onComplete:drawBar}, t + .4);
+
+    // at 10% the scene appears and the plan graph starts; at 20% the plan text starts typing
+    const bg = t + 1.6, typeAt = bg + 1.2;
+    tl.to('#scene', {autoAlpha:1, duration:.4}, bg);
+    tl.to(P, {v:.2, duration:typeAt - bg, ease:'none', onUpdate:drawBar, onComplete:drawBar}, bg);
+
+    // execution, in post-order (children finish before their parent). Every node starts hidden.
+    // For each step the connection draws in while the data travels along it, and the node
+    // appears when the data arrives: storage -> RAM -> scan, child -> parent, root -> client.
+    const order = []; (function po(v){ v.kids.forEach(po); order.push(v); })(V[0]);
+    const tot = {read:0, hit:0, io:0};
+    const TRAVEL = .4, RAM_TRAVEL = .18;   // pages out of RAM move fast
+    let tt = bg - .1, ramShown = false, diskShown = false;
+    tl.call(() => { tot.read = tot.hit = tot.io = 0; }, null, tt);
+    const arrive = (v, at, after) => {
+      tl.to(v.el, {autoAlpha:1, scale:1, duration:.22, ease:'back.out(2)'}, at);
+      tl.call(() => { v.el.classList.add('on'); if (after) after(); }, null, at);
+    };
+    order.forEach(v => {
+      const n = v.n;
+      if (!v.kids.length){
+        // a scan: pages come up from storage (if it had to read) into RAM, then from RAM to the scan
+        if (!ramShown){ ramShown = true; tl.to(ram, {autoAlpha:1, duration:.2}, tt); }
+        let t1 = tt + .15;
+        if (n.read > 0){
+          if (!diskShown){ diskShown = true; tl.to(disk, {autoAlpha:1, duration:.2}, tt); }
+          tl.call(() => {
+            SFX('tick');
+            drawEdge(`[data-d="${v.li}"]`, TRAVEL);
+            for (let i = 0; i < Math.min(n.read, 10); i++) packet(readPath(v), i * .06, 'rd', TRAVEL);
+          }, null, t1);
+          t1 += TRAVEL + Math.min(n.read, 10) * .06;
+          tl.call(() => { tot.read += n.read; tot.io += n.ioReadMs; setBox(disk, `${tot.read} block${tot.read === 1 ? '' : 's'} read, ${ioText(tot.io)}`); }, null, t1);
+        }
+        const pages = Math.min(n.hit + n.read, 12);
+        tl.call(() => {
+          SFX('tick');
+          drawEdge(`[data-l="${v.li}"]`, RAM_TRAVEL);
+          for (let i = 0; i < pages; i++) packet(hitPath(v), i * .02, '', RAM_TRAVEL);
+        }, null, t1);
+        arrive(v, t1 + RAM_TRAVEL + .1, () => { tot.hit += n.hit; setBox(ram, `${tot.hit} buffer hits`); });
+        tt = t1 + RAM_TRAVEL + .4;
+      } else {
+        // a join, sort or aggregate: rows come up from each child, then it appears
+        tl.call(() => v.kids.forEach(k => {
+          drawEdge(`.tr[data-i="${k.order}"]`, TRAVEL);
+          const rows = Math.max(1, Math.min(3, Math.round(k.n.rows * k.n.loops)));
+          for (let i = 0; i < rows; i++) packet(rowPath(k, v), i * .06, '', TRAVEL);
+        }), null, tt);
+        arrive(v, tt + TRAVEL + .1);
+        tt += TRAVEL + .45;
+      }
+    });
+    // the finished row travels from the root to the client
+    const r = D.tree;
+    tl.call(() => { drawEdge('[data-c="1"]', TRAVEL); packet([[V[0].bx, V[0].py - V[0].h / 2], [V[0].bx, G.clientY + 12]], 0, 'out', TRAVEL); }, null, tt);
+    tl.to(client, {autoAlpha:1, duration:.22}, tt + TRAVEL);
+    tl.call(() => {
+      setBox(disk, `${r.read} block${r.read === 1 ? '' : 's'} read, ${ioText(r.ioReadMs)}`);
+      setBox(ram, `${r.hit} buffer hits`);
+      setBox(client, `1 row in ${D.execMs} ms`);
+    }, null, tt + TRAVEL);
+    tt += TRAVEL;
+    const endExec = tt + .5;
+
+    // the plan text: SQL and plan typed as one stream at a constant rate, from 20% until the query is done
+    const FULL = [SQL_TEXT, ...D.lines].join('\n');
+    const starts = []; { let o = SQL_TEXT.length + 1; D.lines.forEach(l => { starts.push(o); o += l.length + 1; }); }
+    const lineEls = [...planLines.children], done = [];
+    const Q = {n:0};
+    tl.call(() => SFX('typing'), null, typeAt);
+    tl.to(Q, {n:FULL.length, duration:Math.max(1, endExec - .2 - typeAt), ease:'none', onUpdate:() => {
+      const n = Math.round(Q.n);
+      planSql.textContent = SQL_TEXT.slice(0, n);
+      starts.forEach((st, i) => {
+        if (n <= st || done[i]) return;
+        const el = lineEls[i], typed = n - st;
+        el.style.display = 'block';
+        if (typed >= D.lines[i].length){ el.innerHTML = PLAN_HTML[i]; done[i] = true; }   // finished: add highlighting
+        else el.textContent = D.lines[i].slice(0, typed);
+      });
+      const sc = plan.firstElementChild;   // keep the newest line in view once the column is full
+      if (sc.scrollHeight > sc.clientHeight){ sc.scrollTop = sc.scrollHeight; plan.classList.add('scrolled'); }
+    }}, typeAt);
+
+    // the bar follows the query from 20% to 100%, with one stall
+    const from = typeAt, span = endExec - from;
+    [[.4, .3], [.5, .12], [.88, .4], [1, .18]].reduce((at, [to, frac]) => {
+      tl.to(P, {v:to, duration:span * frac, ease:'none', onUpdate:drawBar, onComplete:drawBar}, at);
+      return at + span * frac;
+    }, from);
+    tl.to(plabel, {duration:.35, text:{value:'Profile retrieved.'}, ease:'none'}, endExec + .4);
+    tl.call(() => { $('#progress .pin').classList.add('glitch'); sliceGlitch($('#progress .pin'), .35, 30); }, null, endExec + 1);
+    tl.to('#progress', {autoAlpha:0, duration:.1}, endExec + 1.3);
+    tl.call(() => { $('#progress .pin').classList.remove('glitch'); }, null, endExec + 1.45);
+    tl.to('#scene', {autoAlpha:0, duration:.6}, endExec + 1.9);
+    tl.call(clearSlices, null, endExec + 1.9);
+    t = endExec + 2.6;
+
+    // 3. Connection succeeded, then the whole line is deleted. Then black.
+    //    Meanwhile the real site is read in the background for the fall's fragments.
+    tl.call(harvestSite, null, t);
+    const conn = mkLine();
+    type(tl, conn, 'Connection succeeded.', .7, t); t += .7 + .5;
+    erase(tl, conn, .35, t); t += .35;
+    t += 2.5;
+
+    // 4. Wake up.
+    const msg = mkLine();
+    tl.call(() => conn.remove(), null, t);
+    const msg2 = mkLine(), msg3 = mkLine(), msgs = [msg, msg2, msg3];
+    type(tl, msg, 'Wake up.', 1.6, t); t += 1.6 + 1.3;
+    type(tl, msg2, 'The Matrix has you.', 2, t); t += 2 + 1.8;
+    type(tl, msg3, 'They are watchi', 1.05, t); t += 1.05;
+    // the cursor blinks a few times, quicker than usual, then the glitch hits
+    tl.call(() => term.classList.add('fastblink'), null, t); t += 1.3;
+    tl.call(() => term.classList.replace('fastblink', 'frozen'), null, t);
+
+    // 5. Hard glitch: torn slices, noise across the screen, white flashes, shake.
+    tl.call(() => { term.classList.add('glitch'); sliceGlitch(term, 1, 90); SFX('glitch'); }, null, t);
+    tl.to(S, {noise:1, duration:.12}, t); tl.to(S, {noise:0, duration:.35}, t + .75);
+    tl.to(S, {shake:10, duration:.1}, t); tl.to(S, {shake:0, duration:.3}, t + .8);
+    tl.set('#white', {opacity:.85}, t + .18); tl.set('#white', {opacity:0}, t + .23);
+    tl.set('#white', {opacity:.55}, t + .55); tl.set('#white', {opacity:0}, t + .59);
+    msgs.forEach(m => tl.to(m.querySelector('.t'), {duration:.7, scrambleText:{text:' ', chars:GL, speed:2}}, t + .08));
+    tl.to(term, {autoAlpha:0, duration:.1}, t + .9);
+    tl.call(() => { msgs.forEach(m => m.remove()); term.className = 'term'; gsap.set(term, {autoAlpha:1}); }, null, t + 1.05);
+    t += 1.6;
+
+    // 6. Something is wrong. Then it glitches out.
+    // [text, typing time, is an error]; errors are red
+    const sys = [['traceroute to 10.0.0.1 (10.0.0.1), 30 hops max', .5], [' 1  * * *', .18, 1], [' 2  * * *', .18, 1], ['identity: unknown', .3, 1], ['signal: unstable', .3, 1], ['external consciousness detected', .6, 1]];
+    const sysLines = [];
+    tl.call(() => { clearSlices(); SFX('glitch'); }, null, t);
+    sys.forEach(([s, d, err], i) => { const ln = mkLine(); if (err) ln.classList.add('err'); sysLines.push(ln); type(tl, ln, s, d, t); t += d + (i === 2 ? .35 : .22); });
+    const strays = ['kernel: unexpected read at 0x00007ffe3a1c', 'auth: session revoked', 'WARN pid 4471 not found', 'rerouting through 213.9.0.4'].map(s => {
+      const el = document.createElement('div'); el.className = 'stray';
+      el.style.left = rand(6, 60) + 'vw'; el.style.top = rand(38, 88) + 'vh'; el.dataset.s = s; return el;
+    });
+    strays.forEach((el, i) => {
+      const at = t - 1.8 + i * .4;
+      tl.call(() => { fx.appendChild(el); el.textContent = ''; }, null, at);
+      tl.to(el, {duration:.15, text:{value:el.dataset.s}, ease:'none'}, at + .01);
+    });
+    t += .4;
+    tl.call(() => { sysLines.forEach(l => l.remove()); strays.forEach(e => e.remove()); SFX('cut'); }, null, t);   // hard cut to black
+    t += 1.2;
+
+    // 7. Follow the white rabbit. It sits there, cursor blinking, for 2 seconds.
+    const fol = mkLine();
+    type(tl, fol, 'Follow the white rabbit.', 1.5, t); t += 1.5 + 2;
+
+    // 8. Then the rabbit walks in on plain black, stops, looks at you. The line fades out slowly.
+    tl.call(() => { clearSlices(); S.mode = 'field'; S.rx = -8; S.walking = true; S.blink = false; SFX('steps'); }, null, t);
+    tl.to(term, {autoAlpha:0, duration:.35}, t + .5);   // the line goes once the rabbit is here
+    tl.to(S, {rx:() => Math.floor(COLS * .5) - 3, duration:3.2, ease:'none'}, t);
+    t += 3.2;
+    tl.call(() => { S.walking = false; }, null, t);
+    tl.call(() => { S.look = true; SFX('look'); }, null, t + .3);
+    [.95, 1.55].forEach(d => { tl.call(() => { S.blink = true; }, null, t + d); tl.call(() => { S.blink = false; }, null, t + d + .13); });   // it blinks
+    tl.to(S, {eyes:1, duration:.4}, t + .35);
+    t += 2.1;
+
+    // 9. The fall.
+    // the fall starts the rabbit exactly where the walk ended, so it doesn't jump
+    tl.call(() => { S.mode = 'fall'; S.fill = .3; S.flood = 0; initLayers(); S.run = {x:Math.round(S.rx) * CELL, y:(Math.floor(ROWS * .6) - 4) * CELL, dir:[0, 0], left:.9, trails:[]}; SFX('fall'); }, null, t);
+    // ~10 seconds. Everything below is scheduled on a ramp: a few things early, then denser and denser.
+    const FALL = 9.9;
+    const ramp = (n, from, to, p) => Array.from({length:n}, (_, i) => from + (to - from) * Math.pow((i + Math.random() * .5) / n, 1 / p));
+    tl.to(S, {speed:12, duration:FALL, ease:'power3.in'}, t);
+    tl.to(S, {shake:24, duration:FALL, ease:'power4.in'}, t);   // barely moves at first, violent at the end
+    tl.to(S, {freak:1, duration:8, ease:'power1.in'}, t + 1);
+    tl.to(S, {flood:1, duration:FALL - 1.2, ease:'power2.in'}, t);   // a trickle, then a flood
+    // pieces of the real site; every fourth repeats in the same spot (deja vu)
+    let lastPos = [10, 20];
+    ramp(22, 1.5, FALL - .1, 3.4).forEach((d, k) => {
+      const rep = k % 4 === 3, pos = rep ? lastPos : [rand(4, 44), rand(10, 64)]; lastPos = pos;
+      tl.call(() => { const n = fragCount(); spawnFrag(rep ? (k - 1) % n : k % n, pos, rep); }, null, t + d);
+    });
+    // terminals: logs, hex dumps, stack traces
+    ramp(52, 1.2, FALL - .2, 4).forEach(d => {
+      const r = Math.random(), kind = r < .62 ? 'log' : r < .92 ? 'hex' : 'trace';
+      tl.call(spawnWin, [kind], t + d);
+    });
+    // big errors: nine, all green except one red
+    ramp(7, 4.5, FALL - .2, 2.8).forEach((d, i) => tl.call(spawnBanner, [i, i === 5], t + d));
+    // tears, noise bursts and flashes, all getting more frequent and stronger
+    ramp(14, 4.5, FALL - .1, 3).forEach(d => tl.call(tearWin, null, t + d));
+    ramp(16, 3, FALL, 3).forEach(d => {
+      tl.to(S, {noise:.1 + .9 * Math.pow(d / FALL, 2.5), duration:.05}, t + d);
+      tl.to(S, {noise:0, duration:.18}, t + d + .08);
+    });
+    ramp(7, 5, FALL, 2.8).forEach(d => { tl.set('#white', {opacity:rand(.25, .55)}, t + d); tl.set('#white', {opacity:0}, t + d + .05); });
+    ramp(3, 7, FALL - .1, 2).forEach(d => { tl.set('#red', {opacity:rand(.25, .45)}, t + d); tl.set('#red', {opacity:0}, t + d + .07); });
+    ramp(3, 7.5, FALL, 2).forEach(d => { tl.set(stage, {filter:'grayscale(1) brightness(1.9)'}, t + d); tl.set(stage, {filter:'none'}, t + d + .06); });   // a white blow-out (an invert would turn the green magenta)
+    t += FALL + .1;
+
+    // 10. Black flash. A white door, very far away. It sits there, then rushes in, faster and faster.
+    tl.call(() => { S.mode = 'off'; fx.innerHTML = ''; S.shake = 0; S.noise = 0; gsap.set(stage, {filter:'none'}); gsap.set('#red', {opacity:0}); SFX('flash'); }, null, t);
+    tl.set('#black', {opacity:1}, t); tl.set('#black', {opacity:0}, t + .25);
+    t += .25;
+    tl.set('#door-scene', {autoAlpha:1}, t);
+    tl.to('.door', {opacity:1, duration:1.2, ease:'power1.inOut'}, t);
+    t += 1.4;
+    tl.to('.door', {scale:26, duration:4.4, ease:'expo.in'}, t);           // exponential approach
+    tl.call(() => SFX('door'), null, t + 1.9);
+    tl.to('.door .leaf', {rotateY:-108, duration:1.2, ease:'power2.inOut'}, t + 1.9);
+    tl.to('.door .light', {boxShadow:'0 0 0 3px #EEF2EE, 0 0 140px 50px rgba(235,255,240,.35)', duration:1.2}, t + 1.9);
+    t += 4.4;
+
+    // 11. Through the black inside the door: the choice.
+    tl.call(() => { SFX('choice'); skip.classList.add('gone'); watched(); }, null, t);
+    tl.set('#door-scene', {autoAlpha:0}, t);
+    tl.set('#choice', {autoAlpha:1}, t);
+    tl.from('.pill', {autoAlpha:0, y:24, scale:.85, duration:1, stagger:.3, ease:'power3.out'}, t + .3);
+    tl.from('#replay', {autoAlpha:0, duration:.6}, t + 1.4);
+    }
+  }
+
+  function showChoice(){
+    waiting = false;
+    if (introTl) introTl.kill();
+    if (tl) tl.kill();
+    ctx.kill(); ctx = gsap.context(() => {});
+    S.mode = 'off'; S.shake = 0; S.noise = 0; stage.style.transform = '';
+    term.innerHTML = ''; fx.innerHTML = '';
+    hideAll();
+    gsap.set('.pill, #replay', {clearProps:'all'});
+    gsap.fromTo('#choice', {autoAlpha:0}, {autoAlpha:1, duration:reduce ? 0 : .8});
+    skipCalls.forEach(c => c.kill());
+    gsap.killTweensOf(skip); gsap.set(skip, {clearProps:'transform,opacity,visibility'}); skip.classList.remove('hi'); skip.classList.add('gone'); gsap.set('#connect', {autoAlpha:0});
+    stage.classList.remove('await');
+  }
+
+  /* =========================================================
+     CONNECT: typed prompt, big skip button in the centre; click anywhere to start
+     ========================================================= */
+  let waiting = false, introTl = null;
+  function connect(){
+    if (tl) tl.kill();
+    if (introTl) introTl.kill();
+    ctx.kill(); ctx = gsap.context(() => {});
+    resize();
+    c.clearRect(0, 0, W, H);
+    Object.assign(S, {mode:reduce ? 'off' : 'rain', ending:false, rainDone:false, onRainDone:null, spawn:0, fill:0, rainA:1, noise:0});
+    term.innerHTML = ''; fx.innerHTML = ''; term.className = 'term';
+    hideAll(); gsap.set(term, {autoAlpha:1});
+    skipCalls.forEach(c => c.kill());
+    gsap.killTweensOf(skip); gsap.set(skip, {clearProps:'transform,opacity,visibility'}); skip.classList.remove('hi');
+    skip.classList.add('gone');                  // the skip button appears 4 s into the drain
+    const box = $('#connect'), bt = box.querySelector('.t');
+    bt.textContent = '';
+    introTl = gsap.timeline();
+    // the prompt types while the rain trickles in behind it; the rain keeps falling until the click
+    introTl.to(box, {autoAlpha:1, duration:.35}, .2);
+    introTl.to(bt, {duration:.9, text:{value:'click to connect'}, ease:'none'}, .4);
+    introTl.to(S, {spawn:1, duration:2.8, ease:'power1.in'}, .2);
+    introTl.to(S, {fill:1, duration:3.4, ease:'power1.inOut'}, .5);
+    introTl.call(() => { waiting = true; stage.classList.add('await'); }, null, 1.4);   // clickable once the prompt is typed
+  }
+  // 4 s into the drain (after the click) the skip button appears big and highlighted in the centre, then eases to its corner.
+  // It runs on its own timers, because the main timeline pauses while the rain drains.
+  let skipCalls = [];
+  function scheduleSkip(){
+    skipCalls.forEach(c => c.kill());
+    skipCalls = [gsap.delayedCall(4, skipCenter), gsap.delayedCall(6.6, skipToCorner)];   // 2.6 s in the middle
+  }
+  // Only transform and opacity animate, so the move stays smooth.
+  function skipCenter(){
+    gsap.killTweensOf(skip);
+    gsap.set(skip, {clearProps:'transform'});
+    skip.classList.remove('gone'); skip.classList.add('hi');
+    const r = skip.getBoundingClientRect();
+    gsap.fromTo(skip, {x:innerWidth / 2 - (r.left + r.width / 2), y:innerHeight / 2 - (r.top + r.height / 2), scale:1.2, autoAlpha:0},
+      {scale:1.6, autoAlpha:1, duration:reduce ? 0 : .4, ease:'back.out(2)'});
+  }
+  function skipToCorner(){
+    skip.classList.remove('hi');
+    gsap.to(skip, {x:0, y:0, scale:1, duration:reduce ? 0 : 1.1, ease:'power2.inOut'});
+  }
+  function start(){
+    if (!waiting) return;
+    waiting = false; stage.classList.remove('await');
+    SFX('connect');
+    if (reduce){ showChoice(); return; }
+    gsap.to('#connect', {autoAlpha:0, duration:.35});
+    scheduleSkip();
+    build();
+  }
+  stage.addEventListener('pointerdown', start);
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') showChoice();
+    else if ((e.key === 'Enter' || e.key === ' ') && waiting){ e.preventDefault(); start(); }
+  });
+  skip.addEventListener('click', e => { e.stopPropagation(); showChoice(); });
+  skip.addEventListener('pointerdown', e => e.stopPropagation());
+  $('#replay').addEventListener('click', e => { e.stopPropagation(); connect(); });
+  addEventListener('resize', () => { resize(); layoutTree(); });
+  document.fonts.ready.then(() => { paintSheet(); layoutTree(); });
+  layoutTree();
+  if (CFG.enterUrl) document.querySelector('.pill.red').href = CFG.enterUrl;
+  if (CFG.simulationUrl) document.querySelector('.pill.blue').href = CFG.simulationUrl;
+  // the site resolves out of the code only when you arrive through the red pill. If you watched the whole cinematic
+  // and haven't broken out of a pod yet, you wake up inside one instead (main/events/pod.js), and that unlocks the Fields.
+  function watched(){ try { sessionStorage.setItem('cinematic', 'watched'); } catch (e) {} }
+  document.querySelector('.pill.red').addEventListener('click', () => {
+    let pod = false;
+    try { pod = sessionStorage.getItem('cinematic') === 'watched' && !(window.STATE && STATE.themes.has('fields')); } catch (e) {}
+    try { sessionStorage.setItem('redpill', pod ? 'pod' : '1'); } catch (e) {}
+  });
+  connect();
+})();
+</script>
+</body>
+</html>

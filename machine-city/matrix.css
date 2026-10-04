@@ -1,0 +1,96 @@
+/* THE MATRIX LAYER. Everything in this file is an intrusion into the page, plus the Architect's room.
+   Classic green is the Matrix's own code; the site itself stays black and blue. */
+:root{--mx:#45E07F;--mx-ink:#9FF0BE}
+
+/* red pill: the page stays covered until the code grid is drawn over it */
+html.redpill body::after{content:"";position:fixed;inset:0;z-index:9998;background:#000}
+.mx-grid{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none}
+/* a section in the wrong slot: dressed as the right one until you see it, then it breaks into code */
+.mx-truth{position:absolute;left:0;z-index:4;overflow:hidden;background:var(--bg,#05070C)}
+.mx-truth-code{position:absolute;left:0;z-index:5;pointer-events:none}
+/* the square that lingers: the right section, still showing through, glitching like the intro's headings */
+.mx-truth.linger{animation:mxFlicker 2.6s steps(1) infinite}
+.mx-truth.linger > section{animation:mxShift .5s steps(2) infinite;filter:drop-shadow(2px 0 rgba(240,255,244,.5)) drop-shadow(-2px 0 rgba(69,224,127,.7))}
+.mx-truth.linger *{text-shadow:2px 0 rgba(240,255,244,.75),-2px 0 rgba(69,224,127,.85)}
+@keyframes mxFlicker{0%,100%{opacity:1}23%{opacity:.25}26%{opacity:1}61%{opacity:.5}63%{opacity:1}84%{opacity:0}87%{opacity:1}}
+
+/* a small part of the page turns into code, or tears */
+.mx-code{position:absolute;z-index:60;pointer-events:none;border-radius:3px}
+.mx-tear{animation:mxTear .45s steps(1) both}
+@keyframes mxTear{
+  0%{clip-path:inset(12% 0 58% 0);transform:translate(-7px,0);filter:drop-shadow(3px 0 rgba(69,224,127,.85)) drop-shadow(-3px 0 rgba(255,255,255,.45))}
+  18%{clip-path:inset(54% 0 10% 0);transform:translate(6px,0)}
+  36%{clip-path:inset(28% 0 40% 0);transform:translate(-3px,1px)}
+  54%{clip-path:inset(0 0 76% 0);transform:translate(5px,0)}
+  72%{clip-path:inset(68% 0 0 0);transform:translate(-2px,0)}
+  90%{clip-path:inset(40% 0 30% 0);transform:translate(2px,0)}
+  100%{clip-path:none;transform:none;filter:none}}
+
+/* a component's bus loops impossibly: it grows out of the component's left edge, where the bus plugs in */
+.mx-imp{position:absolute;z-index:55;pointer-events:none;opacity:0;transform:scaleX(.06) scaleY(.5);transform-origin:0 50%;transition:opacity .45s,transform .6s cubic-bezier(.16,1,.3,1)}
+.mx-imp.in{opacity:1;transform:none}
+.mx-imp svg{display:block;overflow:visible}
+.mx-imp .loop{fill:none;stroke:#BFD6FF;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:16 59;animation:mxLoop 1.4s linear infinite;filter:drop-shadow(0 0 4px rgba(77,141,255,.95))}
+@keyframes mxLoop{from{stroke-dashoffset:75}to{stroke-dashoffset:0}}
+.mx-dim{opacity:.22!important;transition:opacity .35s!important}
+
+/* a strip of somewhere else in the wrong place, glitching like the headings in the intro's fall:
+   white and green fringes on everything in it, and the same jittering skew */
+.mx-swap{position:absolute;z-index:56;overflow:hidden;pointer-events:none;background:var(--bg,#05070C)}
+.mx-swap.live > *{animation:mxShift .5s steps(2) infinite;filter:drop-shadow(2px 0 rgba(240,255,244,.5)) drop-shadow(-2px 0 rgba(69,224,127,.7))}
+.mx-swap.live *{text-shadow:2px 0 rgba(240,255,244,.75),-2px 0 rgba(69,224,127,.85)}
+.mx-swap.gone{opacity:0;transition:opacity .4s}
+@keyframes mxShift{0%{transform:translate(0)}25%{transform:translate(-4px,1px) skewX(-10deg)}50%{transform:translate(5px,-1px)}75%{transform:translate(-3px,0) skewX(8deg)}}
+
+/* a crack in the page; nothing can be seen through it */
+.mx-crack{position:absolute;z-index:57;cursor:pointer;transition:opacity .6s,transform .5s}
+.mx-crack svg{display:block;overflow:visible}
+.mx-crack.seal{opacity:0;transform:scale(.6)}
+.mx-src{position:fixed;inset:0;z-index:9990;margin:0;padding:18px 22px;background:#010301;color:var(--mx);font:11px/1.4 "IBM Plex Mono",ui-monospace,monospace;white-space:pre;overflow:hidden;pointer-events:none;text-shadow:0 0 6px rgba(69,224,127,.45)}
+.mx-src::after{content:"";position:fixed;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px);pointer-events:none}
+
+/* through the crack: the page seen as code for a moment (Neo in the corridor) */
+html.mx-seeing main,html.mx-seeing .nav,html.mx-seeing footer{filter:grayscale(1) brightness(.55) sepia(1) hue-rotate(70deg) saturate(4);transition:filter .3s}
+.mx-vision{position:fixed;inset:0;z-index:8990;pointer-events:none}
+.mx-deny{position:fixed;left:50%;top:84px;z-index:9500;transform:translateX(-50%);font:600 13px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.24em;color:#FF5F5F;background:rgba(2,6,3,.92);border:1px solid rgba(255,95,95,.45);padding:7px 14px;pointer-events:none;animation:mxTear .45s steps(1)}
+
+/* the white rabbit */
+.mx-rabbit{position:absolute;z-index:58;margin:0;padding:12px;font:600 13px/1.05 "IBM Plex Mono",ui-monospace,monospace;color:#fff;white-space:pre;opacity:0;cursor:pointer;user-select:none;text-shadow:0 0 6px rgba(255,255,255,.85),0 0 14px rgba(255,255,255,.4);transition:opacity .14s ease-out}
+.mx-rabbit.show{opacity:.92;transition:none}
+.mx-white{position:fixed;inset:0;z-index:9995;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
+.mx-white.on{opacity:1;transition:opacity .12s}
+.mx-toast{position:fixed;left:50%;top:22%;z-index:9996;transform:translateX(-50%);font:500 15px "IBM Plex Mono",ui-monospace,monospace;color:#0B0D10;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none}
+.mx-toast.on{opacity:1}
+
+/* the way into the terminal, in the nav once unlocked */
+.nav-r{display:flex;align-items:center;gap:10px}
+.con-btn{height:38px;padding:0 12px;font:500 13px "IBM Plex Mono",ui-monospace,monospace;color:var(--mx);background:rgba(69,224,127,.06);border:1px solid rgba(69,224,127,.35);border-radius:8px;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+.con-btn:hover{background:rgba(69,224,127,.12);border-color:var(--mx);box-shadow:0 0 16px -4px rgba(69,224,127,.6)}
+.con-btn.new{animation:mxTear .5s steps(1) 2}
+
+/* THE ARCHITECT'S ROOM: off the page; a white room with a curved wall of grey monitors */
+.room{position:fixed;inset:0;z-index:9100;overflow-y:auto;padding:clamp(64px,9vh,110px) 0 72px;background:radial-gradient(120% 70% at 50% 0%,#FFFFFF,#E7E7E3 75%);color:#15171C;opacity:0;transition:opacity .4s}
+.room.open{opacity:1}
+.room[hidden]{display:none}
+.room-x{position:fixed;top:18px;right:20px;z-index:1;font:500 12px "IBM Plex Mono",ui-monospace,monospace;color:#4B505B;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.16);border-radius:8px;padding:7px 12px;cursor:pointer;transition:border-color .2s,color .2s}
+.room-x:hover{color:#0C0E12;border-color:rgba(0,0,0,.4)}
+.room h2{color:#0C0E12}
+.room .lede{color:#4B505B}
+.tv-wall{margin-top:46px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;perspective:1800px}
+.tv{position:relative;aspect-ratio:4/3;border-radius:12px;padding:8px 8px 18px;background:linear-gradient(165deg,#DEDEDA,#B6B7B2);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.12),0 14px 26px -16px rgba(0,0,0,.55);transform:rotateY(var(--ry,0deg));transform-origin:center}
+.tv.big{grid-column:3 / span 2;grid-row:1 / span 2;padding:12px 12px 24px}
+.tv .scr{position:relative;height:100%;border-radius:10px/16px;overflow:hidden;background:#151617;box-shadow:inset 0 0 22px rgba(0,0,0,.85)}
+.tv canvas{display:block;width:100%;height:100%;animation:crt 6s ease-in-out infinite}
+.tv .scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.6))}
+.tv .noise{position:absolute;inset:-50%;background-size:160px 120px;opacity:.85;animation:snow .45s steps(5) infinite}
+.tv .cap{position:absolute;left:10px;right:10px;bottom:3px;display:flex;justify-content:space-between;gap:8px;font:500 9px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;color:#5A5E66;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.tv.big .cap{font-size:11px;bottom:5px;left:14px;right:14px}
+.room-note{margin-top:22px;font:12.5px "IBM Plex Mono",ui-monospace,monospace;color:#5A5E66}
+@keyframes crt{0%,100%{filter:brightness(1)}48%{filter:brightness(1.08)}50%{filter:brightness(.9)}52%{filter:brightness(1.05)}}
+@keyframes snow{0%{transform:translate(0,0)}20%{transform:translate(-18%,9%)}40%{transform:translate(11%,-14%)}60%{transform:translate(-7%,17%)}80%{transform:translate(15%,4%)}100%{transform:translate(0,0)}}
+@media (max-width:860px){
+  .tv-wall{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tv{--ry:0deg!important}
+  .tv.big{grid-column:1 / span 3;grid-row:auto}
+}
+@media (prefers-reduced-motion:reduce){ .tv canvas,.tv .noise{animation:none} }

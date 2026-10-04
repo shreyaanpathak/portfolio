@@ -1,0 +1,101 @@
+/* AGENT SMITH's takeover (events/smith/): it runs over whatever world the page is in, so it restyles through the
+   page's tokens and simple filters, never a world's own selectors. His look: black suits, white shirts, his code (the
+   Matrix green, darker and regimented) and nothing else, except the résumé's gold. */
+
+/* the >_ button is the first thing he takes: black, with an earpiece coil hanging off it */
+html.sm-on #conBtn{position:relative;color:#9FD4AE;background:#000;border-color:#1F3A28;box-shadow:none}
+html.sm-on #conBtn::after{content:"";position:absolute;right:6px;top:100%;width:8px;height:26px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 26'%3E%3Cpath d='M4 0c-4 2 4 4 0 6s4 4 0 6 4 4 0 6 4 4 0 6' fill='none' stroke='%23C9D3CC' stroke-width='1'/%3E%3C/svg%3E") center/contain no-repeat}
+/* an earpiece coil on the cursor */
+html.sm-on body{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='32' viewBox='0 0 28 32'%3E%3Cpath d='M2 2l0 17 4.5-4 3 7 2.6-1.1-3-6.8 6-.4z' fill='%23000' stroke='%23fff' stroke-width='1.2'/%3E%3Cpath d='M12 22c3 1 0 3 3 4s0 3 3 4' fill='none' stroke='%239FD4AE' stroke-width='1.2'/%3E%3C/svg%3E") 2 2,auto}
+html.sm-nocursor,html.sm-nocursor *{cursor:none!important}
+
+/* a section he has copied: drained to black, white and his green */
+main > section.sm-copy{--accent:#3E8A57;--acc-rgb:62,138,87;--accent-soft:rgba(62,138,87,.14);--accent-glow:rgba(62,138,87,.4);--on-accent:#010201;
+  --hi:#9FD4AE;--hi-rgb:159,212,174;--hi-2:#D6EEDD;--ink-rgb:150,180,160;--text:#ECEFEC;--text-2:#9DA89F;--muted:#5D6860;--line:rgba(150,180,160,.12);--line-2:rgba(150,180,160,.22)}
+main > section.sm-copy::before{filter:grayscale(1) brightness(.62) contrast(1.1)}
+main > section.sm-copy canvas,main > section.sm-copy img,main > section.sm-copy .ice-stage svg,main > section.sm-copy .graph svg,main > section.sm-copy .phone svg{filter:grayscale(1) sepia(.4) hue-rotate(80deg) saturate(1.5) brightness(.9)}
+main > section.sm-copy canvas.sm-sil{filter:none}
+main > section.sm-copy h1,main > section.sm-copy h2{letter-spacing:-.06em}
+main > section.sm-copy h1 em,main > section.sm-copy h2 em{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#9FD4AE}
+/* his route through the system: black pulses edged in green */
+main > section.sm-copy > .traces .sig{stroke:#000!important;filter:drop-shadow(0 0 2px #3E8A57) drop-shadow(0 0 5px rgba(62,138,87,.8))!important}
+main > section.sm-copy > .chip{filter:grayscale(1) brightness(.85)}
+main > section.sm-copy > .chip .die svg{filter:none}
+.sm-chain{transform:translate(-50%,-50%)}
+.sm-sil{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* the copy-wave and the dust (canvases over the page) */
+.sm-wave{position:fixed;z-index:9200;pointer-events:none}
+.sm-dust{position:fixed;z-index:9201;pointer-events:none}
+.sm-pulse{position:absolute;left:var(--busx,40px);z-index:4;width:9px;height:34px;margin:-17px 0 0 -4.5px;border-radius:5px;pointer-events:none;
+  background:#000;box-shadow:0 0 0 1px #3E8A57,0 0 10px 2px rgba(62,138,87,.8)}
+
+/* rain behind everything, lightning in the worst of it */
+.sm-rain{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity 1.2s}
+.sm-rain.gone{opacity:0}
+.sm-bolt{position:fixed;inset:0;z-index:9150;pointer-events:none;background:rgba(225,240,232,.5);animation:smBolt .7s steps(1) forwards}
+@keyframes smBolt{0%{opacity:1}12%{opacity:0}20%{opacity:.7}30%,100%{opacity:0}}
+
+/* the suits in the margins */
+.sm-suit{position:fixed;bottom:-12px;z-index:3;pointer-events:none;opacity:0;transform:translateY(16px);transition:opacity 2.4s,transform 2.4s}
+.sm-suit.in{opacity:.9;transform:none}
+.sm-suit canvas{display:block;width:100%;height:100%}
+.sm-suit.burst{transition:opacity .9s,filter .2s;filter:brightness(8) sepia(1) saturate(3) hue-rotate(-12deg) drop-shadow(0 0 22px #FFC94A);opacity:0}
+@media (max-width:1199px){ .sm-suit{opacity:.5!important;transform:scale(.6)!important;transform-origin:50% 100%} }
+
+/* his sunglasses, sliding across a panel's glass */
+.sm-glass{position:fixed;z-index:9100;pointer-events:none;opacity:0;transform:translateX(-30px);transition:opacity .7s,transform 2.4s cubic-bezier(.3,.1,.3,1)}
+.sm-glass.on{opacity:.22;transform:translateX(40px)}
+.sm-glass svg{display:block;width:100%;height:auto;filter:blur(1px)}
+
+/* what he says: clipped and polite, bottom left */
+.sm-say{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:9300;max-width:min(520px,calc(100vw - 32px));
+  font:500 14px/1.5 "IBM Plex Mono",ui-monospace,monospace;color:#CFE6D6;background:rgba(1,2,1,.88);border-left:2px solid #3E8A57;padding:10px 14px;
+  opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s;pointer-events:none}
+.sm-say.on{opacity:1;transform:none}
+
+/* the hijacked effects */
+.sm-rabbit{padding:4px}
+.sm-rabbit svg{display:block}
+.mx-crack.sm-crack::after,.mx-crack.sm-crack-gold::after{display:none}
+.sm-leak{position:absolute;left:50%;top:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a3f3c,#000 70%);box-shadow:0 0 4px rgba(62,138,87,.5);animation:smLeak 3.2s ease-in infinite;pointer-events:none}
+.sm-leak.l2{left:44%;animation-delay:1.1s} .sm-leak.l3{left:56%;animation-delay:2s}
+.sm-leak.gold{background:radial-gradient(circle at 35% 30%,#FFF0C0,#FFC24A 55%,#A86A00);box-shadow:0 0 10px rgba(255,194,74,.9)}
+@keyframes smLeak{0%{transform:translateY(0) scale(.4);opacity:0}20%{opacity:1;transform:translateY(4px) scale(1)}100%{transform:translateY(120px) scale(.8,1.8);opacity:0}}
+.mx-crack.pour .sm-leak{animation-duration:1s}
+.mx-crack.sm-crack-gold svg{filter:drop-shadow(0 0 8px rgba(255,194,74,.8))}
+.sm-band canvas{display:block}
+
+/* Act 4: names crossed out to his */
+.sm-name s{text-decoration-thickness:2px;text-decoration-color:#3E8A57;color:var(--muted)}
+
+/* Act 5: everything is his, except the way to the résumé, which stays gold: the last lamp in a dark city */
+html.sm-act-5 .nav,html.sm-act-5 footer{filter:grayscale(1) brightness(.8)}
+html.sm-act-5 .gold-link,html.sm-act-5 .gold-link:hover{color:#FFD27A!important;border-color:#FFC24A!important;background:rgba(36,22,0,.85)!important;
+  text-shadow:0 0 10px rgba(255,194,74,.7);box-shadow:0 0 0 1px rgba(255,194,74,.5),0 0 34px -4px rgba(255,180,50,.75)!important;animation:smLamp 3.4s ease-in-out infinite}
+@keyframes smLamp{50%{box-shadow:0 0 0 1px rgba(255,194,74,.65),0 0 46px -2px rgba(255,180,50,.95)}}
+
+/* Act 7: one button left, his */
+html.sm-final .btn,html.sm-final .nav-r,html.sm-final .phone,html.sm-final .gold-link,html.sm-final .chips,html.sm-final .field{visibility:hidden}
+.sm-offer{position:fixed;left:50%;bottom:clamp(24px,8vh,80px);z-index:9300;transform:translate(-50%,10px);display:grid;justify-items:center;gap:12px;opacity:0;transition:opacity .8s,transform .8s}
+.sm-offer.on{opacity:1;transform:translate(-50%,0)}
+.sm-offer p{font:500 14px "IBM Plex Mono",ui-monospace,monospace;color:#CFE6D6;letter-spacing:.06em}
+.sm-offer button{height:48px;padding:0 26px;font:600 16px "IBM Plex Sans",system-ui,sans-serif;color:#E8F2EB;background:#000;border:1px solid #3E8A57;border-radius:4px;cursor:pointer;box-shadow:0 0 30px -6px rgba(62,138,87,.8)}
+.sm-offer button:hover{background:#06100A}
+.sm-cover{position:fixed;inset:0;z-index:9190;pointer-events:none;background:transparent;transition:opacity 1.6s}
+.sm-cover.black{background:#000}
+.sm-cover.lift{opacity:0}
+.sm-goldcrack{position:fixed;inset:0;z-index:9195;pointer-events:none;transition:opacity 1.4s}
+.sm-goldcrack svg{display:block}
+.sm-goldcrack path{fill:none;stroke:#FFD27A;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 6px #FFC24A) drop-shadow(0 0 16px rgba(255,170,40,.8));transition:stroke-dashoffset 1.5s cubic-bezier(.2,.7,.3,1)}
+.sm-goldcrack circle{fill:#FFF4D2;filter:drop-shadow(0 0 18px #FFC24A)}
+.sm-goldcrack.on path{stroke-dashoffset:0}
+.sm-goldcrack.lift{opacity:0}
+.chip.sm-flare .pkg{box-shadow:0 0 0 2px #FFD27A,0 0 60px 10px rgba(255,194,74,.75)!important}
+/* afterwards: a thin gold scar down the bus, in every world, for good */
+html.sm-scar .bus{box-shadow:inset 0 0 0 0 transparent}
+html.sm-scar .bus > i.sm-scarline,html.sm-scar .bus::marker{display:none}
+html.sm-scar main > .sm-scar-line{position:absolute;top:0;bottom:0;left:var(--busx,40px);width:1px;margin-left:5px;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(255,194,74,.7) 4%,rgba(255,214,140,.85) 50%,rgba(255,194,74,.7) 96%,transparent);box-shadow:0 0 6px rgba(255,190,60,.6)}
+@media (max-width:1199px){ html.sm-scar main > .sm-scar-line{display:none} }
+@media (prefers-reduced-motion:reduce){ .sm-leak,.sm-bolt{animation:none} html.sm-act-5 .gold-link{animation:none} }

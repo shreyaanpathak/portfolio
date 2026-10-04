@@ -1,0 +1,7 @@
+# text files normalised to LF in the repository; binaries left alone
+* text=auto eol=lf
+*.glb binary
+*.webp binary
+*.jpg binary
+*.png binary
+*.gz binary

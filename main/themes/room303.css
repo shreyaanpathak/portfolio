@@ -1,0 +1,368 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+/* ROOM 303: the corridor, seen as code. Pure black; deep code green for the dim mass of glyphs; Matrix green for
+   anything active; white-green for the leading glyph of a stream; white light only at the brightest moments; red only
+   for real danger. There are no lamps: light comes from the code itself. Nothing has a surface: every panel is a
+   denser patch of code, outlined by glyph strips, with a bright stream tracing its edge while its section is the one
+   you're in. JetBrains Mono everywhere; headings are filled with tiny falling glyphs, body text stays crisp.
+   The glyph textures (--r3-*) are drawn at runtime by room303.js; the corridor behind everything is a canvas
+   (room303/corridor.js, or room303/flat.js on phones and with reduced motion). */
+:root{
+  --bg:#000; --bg-rgb:0,0,0; --surface:#010502; --surface-2:#020904; --surface-3:#031008;
+  --accent:#3DFF7C; --acc-rgb:61,255,124; --accent-soft:rgba(61,255,124,.12); --accent-glow:rgba(61,255,124,.5); --on-accent:#00170A;
+  --hi:#B8FFD0; --hi-rgb:184,255,208; --hi-2:#EAFFF1; --ink-rgb:61,220,110;
+  --line:rgba(61,255,124,.16); --line-2:rgba(61,255,124,.3);
+  --text:#D6FBE1; --text-2:#8AD8A4; --muted:#55A06F;
+  --ok:#3DFF7C; --warn:#CFFF7A; --hot:#EAFFF1; --bad:#FF4A4A;
+  --r:0px; --rs:0px;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --kana:"MS Gothic","Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN","Noto Sans JP",monospace;
+  --white:#F4FFF7; --panel:rgba(0,6,2,.84);
+  /* a box outlined in code: a strip of glyphs along each edge */
+  --edges:var(--r3-edgeH) 0 0/216px 9px repeat-x,var(--r3-edgeH) 0 100%/216px 9px repeat-x,var(--r3-edgeV) 0 0/9px 216px repeat-y,var(--r3-edgeV) 100% 0/9px 216px repeat-y;
+  --mass:var(--r3-mass) 0 0/216px 216px;
+  scrollbar-color:#145C2C #000;
+}
+html{background:#000}
+body{background:transparent;font-family:var(--mono);font-size:15.5px;line-height:1.65;color:var(--text)}   /* the corridor shows through */
+::selection{background:var(--accent);color:var(--on-accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* the corridor: one canvas behind everything */
+.r3-bg{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;display:block;pointer-events:none}
+main{overflow-x:clip}
+footer{position:relative;font-size:12.5px;color:var(--muted);background:rgba(0,0,0,.86);border-top:1px solid var(--line)}
+footer .credits{display:block;margin-top:6px;font-size:11px;color:#3F7A55}
+footer .credits a{color:#6FB88A}
+
+/* ---------- type: crisp text, a dark halo so it reads over the code; headings filled with falling glyphs ---------- */
+main p,main li,.lede,.hero p,.cycles,.ice-res p,.rec .d,.qa .txt,.callid{text-shadow:0 0 2px #000,0 0 8px #000,0 0 16px #000}
+.lede{color:var(--text-2);font-size:16px}
+.hero p{font-size:16.5px;color:var(--text-2)}
+main h1,main h2{font-family:var(--mono);font-weight:800;letter-spacing:-.045em;color:transparent;
+  background:var(--r3-bright) 0 0/168px 168px,linear-gradient(#1CA94C,#138A3C);-webkit-background-clip:text;background-clip:text;
+  animation:r3Rain 4.2s steps(24) infinite}
+main h1 em,main h2 em{font-style:normal;color:transparent;background:var(--r3-bright) 0 0/168px 168px,linear-gradient(#5CFF92,#36E072);-webkit-background-clip:text;background-clip:text;
+  animation:r3Rain 3.2s steps(24) infinite}
+@keyframes r3Rain{to{background-position:0 168px,0 0}}
+h2{font-size:clamp(28px,3.1vw,46px);line-height:1.08}
+.hero h1{font-size:clamp(36px,4.4vw,66px);line-height:1.02;max-width:13ch}
+.kicker{font-family:var(--mono);font-weight:600;color:var(--accent);letter-spacing:.14em}
+.kicker::before{content:"\FF8A";width:auto;height:auto;background:none;font:13px/1 var(--kana);color:#fff;transform:scaleX(-1);text-shadow:0 0 6px #3DFF7C}
+h3{font-family:var(--mono)}
+
+/* ---------- panels: denser patches of code, outlined in glyphs; the section you're in has a stream tracing its edge ---------- */
+.panel,.lat,.card,.qa,.ice-res{position:relative;border:none;border-radius:0;contain:paint;
+  background:var(--edges),var(--mass),var(--panel);box-shadow:0 0 0 1px rgba(61,255,124,.07),0 0 46px -14px rgba(61,255,124,.18)}
+.panel::after,.lat::after,.card::after,.qa::after,.ice-res::after{content:"";position:absolute;left:0;top:-100%;z-index:4;width:10px;height:100%;pointer-events:none;opacity:0;
+  background:var(--r3-trail) 0 100%/10px 150px no-repeat}
+section.on .panel::after,section.on .lat::after,section.on .card.a::after,section.on .qa.open::after,section.on .ice-res::after{opacity:1;animation:r3Trace 5.5s linear infinite;will-change:transform}
+section.on .card.c::after{opacity:1;animation:r3Trace 4.6s linear -2s infinite;will-change:transform}
+@keyframes r3Trace{from{transform:translateY(0)}to{transform:translateY(100%)}}
+.btn{border-radius:0;font-family:var(--mono);font-weight:600;font-size:14px;letter-spacing:.01em}
+.btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 1px rgba(184,255,208,.5),0 0 24px -6px rgba(61,255,124,.8)}
+.btn-primary:hover{background:var(--hi-2)}
+.btn-ghost{background:rgba(0,8,3,.78);border:1px solid rgba(61,255,124,.42);color:var(--accent)}
+.btn-ghost:hover{border-color:var(--hi-2);color:var(--hi-2)}
+.field input{border-radius:0;background:rgba(0,5,2,.92);border-color:rgba(61,255,124,.34);color:var(--hi-2);caret-color:var(--accent)}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,255,124,.14),0 0 22px -6px rgba(61,255,124,.6)}
+.chips button{border-radius:0;background:rgba(0,5,2,.8);border-color:rgba(61,255,124,.28);color:var(--text-2)}
+.chips button:hover{border-color:var(--accent);color:var(--hi-2)}
+
+/* ---------- nav ---------- */
+.nav{background:rgba(0,0,0,.9);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:none}
+.nav::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;pointer-events:none;background:var(--r3-edgeH) 0 0/216px 9px repeat-x;opacity:.5}
+.brand{font-weight:700;letter-spacing:-.03em}
+.brand svg rect:first-child{stroke:var(--accent)}
+.brand svg rect:last-child{fill:var(--hi-2)!important}
+.nav ul a{font-size:13.5px;color:var(--text-2)}
+.nav ul a:hover{color:var(--hi-2);text-shadow:0 0 10px rgba(61,255,124,.7)}
+.th-btn,.con-btn{border-radius:0;background:rgba(0,0,0,.7)}
+.th-menu{border-radius:0;background:#000;border-color:rgba(61,255,124,.3)}
+.th-menu li > *{border-radius:0}
+.th-pop{border-radius:0}
+
+/* ---------- the bus: a thick bright stream down the corridor wall; the packet is its white-hot leading glyph ---------- */
+.bus{width:26px;margin-left:-13px;overflow:hidden;-webkit-mask:none;mask:none;background:var(--r3-col) 1px 0/24px 264px repeat-y}
+.bus::after{content:"";position:absolute;left:1px;top:-640px;bottom:0;width:24px;background:var(--r3-heads) 0 0/24px 640px repeat-y;animation:r3Bus 7s linear infinite;will-change:transform}
+@keyframes r3Bus{to{transform:translateY(640px)}}
+.bus-pkt{width:16px;height:18px;margin:-9px 0 0 -8px;border-radius:0;background:none;box-shadow:none;z-index:2}
+.bus-pkt::after{content:attr(data-g);position:absolute;inset:0;display:grid;place-items:center;font:16px/1 var(--kana);color:#fff;transform:scaleX(-1);
+  text-shadow:0 0 3px #fff,0 0 9px #9CFFBE,0 0 22px #3DFF7C}
+.bus-pkt::before{left:50%;bottom:100%;width:10px;height:150px;margin-left:-5px;border-radius:0;background:var(--r3-trail) 0 0/10px 150px no-repeat}
+.bus-pkt span{right:calc(100% + 16px);font-size:10px;color:rgba(184,255,208,.85);text-shadow:0 0 3px #000,0 0 8px #000}
+/* the traces: four thin streams peeling off the bus into the section (scenes.js writes the glyphs along them) */
+.traces .tr{stroke:rgba(61,255,124,.06);stroke-width:1}
+.traces .tr2,.traces .zip,.traces .zip2{display:none}
+.traces .r3-tx{font:6.5px var(--kana);fill:rgba(61,255,124,.2);transition:fill .6s}
+section.on > .traces .r3-tx{fill:rgba(61,255,124,.46)}
+.traces .sig{stroke:#F2FFF6;stroke-width:2.2;filter:drop-shadow(0 0 3px #3DFF7C)}
+.traces .pad{fill:rgba(61,255,124,.3)}
+section.on > .traces .pad{fill:var(--accent)}
+.traces.rx .pad{fill:#fff}
+section.on > .traces{will-change:transform}
+/* the chips: boxes outlined in code, faces of falling glyphs, the die wiring the densest code on the page */
+.chip{--pin:transparent}
+.chip::before,.chip::after{display:none}
+.chip .pkg{border-radius:0;border:none;background:var(--edges),#000;box-shadow:0 0 0 1px rgba(61,255,124,.16),0 0 30px -8px rgba(61,255,124,.3)}
+.chip .die{border:none;border-radius:0;background:var(--r3-dense) 0 0/160px 160px,#000}
+.die .w{stroke:rgba(61,255,124,.18);stroke-width:.4}
+.die .blk{fill:rgba(0,0,0,.72);stroke:rgba(61,255,124,.5);stroke-width:.4}
+.die .cell{stroke:rgba(61,255,124,.2)}
+.die .bp{fill:rgba(61,255,124,.6)}
+.die .r3-dg{font:2.7px var(--kana);fill:rgba(61,255,124,.8)}
+.die .r3-dw{font:2.3px var(--kana);fill:rgba(150,255,190,.85)}
+.die .cur{stroke:#fff}
+.chip .mark{text-shadow:none;gap:2px}
+.chip b{font-family:var(--mono);font-weight:800;font-size:11px;color:var(--hi);background:rgba(0,0,0,.82);padding:1px 3px}
+.chip small{color:rgba(140,220,170,.8);background:rgba(0,0,0,.82);padding:0 2px}
+.chip .led{border-radius:0;background:#0E3D1C}
+.chip:hover .pkg{box-shadow:0 0 0 1px rgba(61,255,124,.5),0 0 30px -6px rgba(61,255,124,.45)}
+section.on > .chip .pkg{border-color:transparent;box-shadow:0 0 0 1px rgba(61,255,124,.55),0 0 44px -6px rgba(61,255,124,.6)}
+section.on > .chip .die{border-color:transparent;background:var(--r3-dense) 0 0/160px 160px,radial-gradient(circle,rgba(61,255,124,.32),rgba(0,0,0,.9) 75%);animation:r3Tick 2.4s steps(20) infinite}
+section.on > .chip .die .r3-dg{fill:var(--hi)}
+section.on > .chip .led{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+section.on > .chip b{color:#fff}
+@keyframes r3Tick{to{background-position:0 160px,0 0}}
+.chip.hit .pkg{border-color:transparent;box-shadow:0 0 0 1px var(--hi-2),0 0 64px 6px rgba(61,255,124,.55)}
+.chip.hit .die{border-color:transparent;background:var(--r3-bright) 0 0/168px 168px,radial-gradient(circle,rgba(233,255,240,.4),rgba(0,0,0,.85) 75%)}
+.chip.hit b{text-shadow:0 0 8px #fff}
+
+/* ---------- HERO: the DRAM bank, every cell a glyph ---------- */
+.bank{padding:16px}
+.bank-h{font-family:var(--mono)}
+.bank-h b{color:var(--hi-2);font-weight:700;letter-spacing:.04em}
+.bank-h #dAddr{color:var(--hi)}
+.bank-h .live{color:var(--accent)}
+.bank-h .live::before{border-radius:0}
+#dram{background:#000;border-radius:0;box-shadow:0 0 0 1px rgba(61,255,124,.12)}
+.bank-f div{color:var(--muted)}
+.bank-f b{color:var(--hi-2);font-weight:600}
+/* latency: four columns of falling code whose heights are the values */
+.lat{width:min(420px,100%);padding:16px 18px 14px}
+.lat-h .dot{border-radius:0;background:var(--accent)}
+.gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.r3-gz{display:grid;justify-items:center;gap:3px;font-family:var(--mono);text-align:center}
+.r3-col{position:relative;width:100%;height:78px;overflow:hidden;background:var(--mass),rgba(0,0,0,.6);box-shadow:inset 0 0 0 1px rgba(61,255,124,.12)}
+.r3-fill{position:absolute;left:0;right:0;bottom:0;height:var(--h,4%);transition:height .7s cubic-bezier(.3,1,.4,1);background:linear-gradient(180deg,rgba(var(--acc-rgb),.16),rgba(var(--acc-rgb),.04))}
+.r3-fill::after{content:"";position:absolute;inset:0;background:var(--c);-webkit-mask:var(--r3-bright) 0 0/168px 168px;mask:var(--r3-bright) 0 0/168px 168px;animation:r3Mask 3s steps(24) infinite}
+.r3-fill::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;z-index:1;background:var(--c);box-shadow:0 0 10px var(--c)}
+@keyframes r3Mask{to{-webkit-mask-position:0 168px;mask-position:0 168px}}
+.r3-nm{margin-top:3px;font-size:10.5px;letter-spacing:.08em;color:var(--text-2)}
+.r3-gz b{font-size:11.5px;font-weight:600;color:var(--c);white-space:nowrap;font-variant-numeric:tabular-nums;text-shadow:0 0 8px rgba(61,255,124,.45)}
+.strip{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+#spark{height:44px;margin-top:0}
+.lat-f{color:var(--muted)}
+
+/* ---------- NOW: SIMD; registers are vertical streams, vpaddq pours two into one ---------- */
+.asm{background:rgba(0,0,0,.6);border-right:1px solid var(--line)}
+.asm-h{color:var(--muted)}
+.asm .l{color:var(--text-2)}
+.asm .l .k{color:var(--hi-2)}
+.asm .l.pc{background:rgba(61,255,124,.15);color:#fff;box-shadow:inset 3px 0 var(--hi-2);text-shadow:0 0 8px rgba(61,255,124,.8)}
+.ruler .cells span{color:var(--muted)}
+.ruler .cells span b{color:var(--text-2)}
+.regrow .bar{border:none;border-radius:0;background:#000;box-shadow:0 0 0 1px rgba(61,255,124,.24)}
+.regrow.out .bar{box-shadow:0 0 0 1px rgba(184,255,208,.45),0 0 26px -8px rgba(61,255,124,.5)}
+.reg-lane{border-left:1px solid rgba(61,255,124,.18);background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),var(--mass)}
+.reg-lane.full{background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),var(--r3-dense) 0 0/160px 160px}
+.reg-lane.fire{background:linear-gradient(rgba(0,8,3,.42),rgba(0,8,3,.42)),var(--r3-bright) 0 0/168px 168px;animation:r3Lane .9s steps(8) infinite;box-shadow:inset 0 0 0 1px var(--accent),0 0 22px -4px rgba(61,255,124,.7)}
+@keyframes r3Lane{to{background-position:0 0,0 56px}}
+.reg-lane code{color:rgba(110,190,140,.55)}
+.reg-lane.full code{color:var(--hi)}
+.reg-lane span{color:var(--white);text-shadow:0 0 3px #000,0 0 8px #000}
+.alu::before{display:none}
+.r3-pour{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.r3-pour path{fill:none;stroke:rgba(61,255,124,.28);stroke-width:2;stroke-dasharray:3 5;stroke-linecap:round}
+.alu.fire .r3-pour path{stroke:var(--hi);animation:r3Pour .45s linear infinite}
+.alu.fire .r3-pour .one{stroke:#fff;stroke-width:3.4}
+@keyframes r3Pour{to{stroke-dashoffset:-16}}
+.alu b{z-index:1;border-radius:0;background:#000;border-color:rgba(61,255,124,.4);color:var(--text-2)}
+.alu.fire b{border-color:var(--hi-2);color:#fff;box-shadow:0 0 18px rgba(61,255,124,.75)}
+.seg{border-radius:0;background:rgba(0,0,0,.75)}
+.seg button{border-radius:0}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.cycles b{color:var(--accent)}
+
+/* ---------- PROJECTS: the photos converted into glyph art ---------- */
+.card .media{margin:9px 9px 0;background:#000}
+.card.d .media{margin:9px 0 9px 9px}
+.card .media::after{background:linear-gradient(180deg,rgba(0,0,0,0) 62%,rgba(0,0,0,.55))}
+.card .media img{filter:grayscale(1) brightness(.55) sepia(1) hue-rotate(75deg) saturate(3.5)}   /* only if the photo can't become code */
+.card .media.r3-coded img{opacity:0}
+.r3-art{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .3s}
+.card:hover{transform:translateY(-3px);box-shadow:0 0 0 1px rgba(61,255,124,.5),0 0 54px -12px rgba(61,255,124,.5)}
+.card .body{gap:7px}
+.card .kind{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.card h3{font-weight:800;font-size:21px;letter-spacing:-.035em;color:var(--hi-2)}
+.card.a h3{font-size:27px}
+.card p{font-size:14.5px;color:var(--text-2)}
+.card .meta span{border-radius:0;border-color:rgba(61,255,124,.3);background:rgba(0,0,0,.6);color:var(--accent)}
+
+/* ---------- SKILLS: the cistern as a cloud of glyphs (scenes.js draws it) ---------- */
+.ice-res .path b{border-radius:0}
+.ice-res .path b.ok{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.ice-res .know{font-weight:800;font-size:24px;letter-spacing:-.04em;color:var(--hi-2)}
+.ice-res .know.hit{color:var(--accent);text-shadow:0 0 14px rgba(61,255,124,.6)}
+.ice-stage{border:none;border-radius:0;background:#000;box-shadow:0 0 0 1px rgba(61,255,124,.18),0 0 60px -20px rgba(61,255,124,.3)}
+.r3-ice{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ice-chip{border-radius:0;background:rgba(0,0,0,.8);border:1px solid rgba(61,255,124,.4);color:var(--hi-2);text-shadow:0 0 6px rgba(61,255,124,.7)}
+.ice-chip:hover{border-color:var(--hi-2)}
+.ice-chip.walk{border-color:var(--hi-2)}
+.ice-chip.found{background:var(--hi-2);color:var(--on-accent);border-color:#fff;text-shadow:none;box-shadow:0 0 24px rgba(61,255,124,.95)}
+.ice-slot{border-radius:0;border:1px dashed rgba(61,255,124,.24);color:rgba(61,255,124,.45);background:rgba(0,0,0,.6)}
+.ice-blk{border-radius:0;border:1px dashed rgba(61,255,124,.24)}
+.ice-blk.checked{border-color:rgba(184,255,208,.6);background:rgba(61,255,124,.05)}
+.ice-blk.probe{border:1px solid var(--accent);background:rgba(61,255,124,.1);box-shadow:0 0 26px rgba(61,255,124,.4)}
+.ice-cap{color:rgba(140,220,170,.75);background:rgba(0,0,0,.7);padding:0 3px}
+.ice-lvl{color:rgba(140,220,170,.7)}
+.ice-lvl b{color:var(--hi-2)}
+.ice-bkt{border-radius:0;background:#000;border-color:rgba(61,255,124,.5);color:var(--hi)}
+.ice-bkt.probe{background:rgba(61,255,124,.25);color:#fff}
+.ice-null{color:rgba(61,255,124,.6)}
+.ping{width:16px;height:16px;margin:-8px;border-radius:0;background:none;box-shadow:none}
+.ping::after{content:"\FF8A";position:absolute;inset:0;display:grid;place-items:center;font:15px/1 var(--kana);color:#fff;transform:scaleX(-1);text-shadow:0 0 4px #fff,0 0 12px #3DFF7C,0 0 24px #3DFF7C}
+
+/* ---------- EXPERIENCE: each record falls into place as a stream, and freezes when it's durable ---------- */
+.wal::before{left:1px;width:11px;background:var(--r3-col) -6px 0/24px 264px repeat-y;opacity:.7}
+.rec{transform:translateY(-16px)}
+.rec.in{transform:none}
+.rec::before{left:-27px;top:21px;width:11px;height:11px;border:none;border-radius:0;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.rec::after{content:"";position:absolute;left:-28px;top:-128px;width:10px;height:150px;pointer-events:none;background:var(--r3-trail) 0 0/10px 150px no-repeat;opacity:.3}
+.rec.in::after{animation:r3Fall .7s steps(7) both}
+@keyframes r3Fall{0%{transform:translateY(-70px);opacity:.9}99%{opacity:.9}100%{transform:none;opacity:.3}}
+.rec .lsn{font-family:var(--mono)}
+.rec .lsn b{color:var(--accent);font-weight:700}
+.rec .title{font-weight:800;font-size:19px;letter-spacing:-.035em;color:var(--hi-2)}
+.rec.in .title{animation:r3Durable .9s both}
+@keyframes r3Durable{0%,72%{color:var(--text-2)}80%{color:#fff;text-shadow:0 0 14px rgba(61,255,124,.9)}100%{color:var(--hi-2)}}
+.rec .d{font-size:14.5px;color:var(--text-2)}
+.rec .sync{color:var(--accent)}
+.rec .sync::before{border-radius:0}
+.rec.in .sync{animation:r3Sync .9s both}
+@keyframes r3Sync{0%,70%{opacity:0}78%{opacity:1;color:#fff}100%{opacity:1}}
+/* the checkpoint: a solid block of still code */
+.rec.ckpt{margin-top:16px;padding:30px 30px 28px;border:none;border-radius:0;
+  background:linear-gradient(rgba(0,6,2,.86),rgba(0,6,2,.86)) 14px 14px/calc(100% - 28px) calc(100% - 28px) no-repeat,var(--r3-dense) 0 0/160px 160px,#000;
+  box-shadow:0 0 0 1px rgba(184,255,208,.3),0 0 50px -14px rgba(61,255,124,.5)}
+.rec.ckpt::before{left:-29px;top:27px;width:15px;height:15px;background:var(--hi-2);box-shadow:0 0 14px #fff}
+.rec.ckpt::after{display:none}
+.rec.ckpt .title,.rec.ckpt .sync{animation:none}
+.pubs{list-style:none;display:grid;gap:8px;margin:14px 0 18px}
+.pubs li{display:flex;gap:10px;align-items:baseline;font-size:14px;color:var(--text)}
+.pubs li i{color:var(--accent)}
+
+/* ---------- WRITING: DiskANN; nodes are glowing clusters hanging in a corridor, edges are streams ---------- */
+.ann .q{border-bottom:1px solid var(--line)}
+.graph{background:none}
+.r3-graph{position:absolute;inset:0;width:100%;height:100%;display:block}
+.edge{stroke:rgba(61,255,124,.3);stroke-width:1.6;stroke-dasharray:1 6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.edge.hot{stroke:rgba(184,255,208,.8)}
+.hop{stroke:var(--hi-2);stroke-width:2.4;filter:drop-shadow(0 0 4px #3DFF7C);vector-effect:non-scaling-stroke}
+.r3-hophead{fill:#fff;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #3DFF7C)}
+.cl-label{font-family:var(--mono);font-weight:700;fill:rgba(61,255,124,.3)}
+.gn i{width:34px;height:34px;border:none;border-radius:0;background:var(--r3-node) center/34px 34px no-repeat;opacity:.7}
+.gn.entry i{border:none;opacity:1}
+.gn.seen i{opacity:1}
+.gn.visited i{background-image:var(--r3-nodeHot);box-shadow:none;transform:scale(1.18);opacity:1}
+.gn.result i{box-shadow:none;background-image:var(--r3-nodeHot);animation:r3Node 1.4s ease-in-out infinite alternate}
+@keyframes r3Node{to{transform:scale(1.32)}}
+.gn span{top:calc(100% + 1px);font-size:11px;background:rgba(0,0,0,.85);border-radius:0;color:var(--text-2)}
+.gn.visited span{color:var(--hi-2)}
+.gn .read{bottom:calc(100% + 1px);border-radius:0;background:rgba(0,0,0,.85);border-color:rgba(61,255,124,.45)}
+.ann aside{border-left:1px solid var(--line)}
+.tier,.hits li,.kvstat div,.slot,.sec-b,.pq{border-radius:0;background:rgba(0,0,0,.55)}
+.tier b{color:var(--accent);text-shadow:0 0 10px rgba(61,255,124,.5)}
+.hits .t{color:var(--hi-2)}
+/* the memory hierarchy as three depths of code: the CPU nearest and brightest, the SSD dimmest and furthest away */
+.mem{border-top:1px solid var(--line);background:rgba(0,0,0,.4)}
+.mrow{position:relative;padding:8px 10px}
+.mem > .mrow:nth-child(2){background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(0,0,0,.86) 30%),var(--r3-bright) 0 0/168px 168px}
+.mem > .mrow:nth-child(3){background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,.88) 30%),var(--r3-mass) 0 0/140px 140px}
+.mem > .mrow:nth-child(4){background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.9) 30%),var(--r3-mass) 0 0/92px 92px;margin:0 14px}
+.mem > .mrow:nth-child(2) .th b{color:#fff;text-shadow:0 0 10px rgba(61,255,124,.8)}
+.mem > .mrow:nth-child(3) .th b{color:var(--hi)}
+.mem > .mrow:nth-child(4) .th b{color:var(--muted)}
+.mem > .mrow:nth-child(4) .sec-b{opacity:.82}
+.cpu-out{border-radius:0;background:rgba(0,0,0,.72);border-color:rgba(61,255,124,.3);color:var(--hi)}
+.cpu-out b{color:#fff}
+.pq i{border-radius:0;background:var(--r3-dense) 0 0/80px 80px,#000;opacity:.6}
+.pq i.cmp{background:var(--r3-bright) 0 0/84px 84px,rgba(61,255,124,.5);opacity:1;box-shadow:0 0 10px rgba(61,255,124,.8)}
+.slot.full{border-style:solid;border-color:rgba(61,255,124,.55);background:rgba(61,255,124,.1)}
+.sec-b.reading{background:var(--hi-2);border-color:#fff;color:var(--on-accent)}
+.sec-b.done{border-color:rgba(61,255,124,.55)}
+.pkt{width:14px;height:14px;margin:-7px;border-radius:0;background:none;box-shadow:none}
+.pkt::after{content:"\FF8B";position:absolute;inset:0;display:grid;place-items:center;font:14px/1 var(--kana);color:#fff;transform:scaleX(-1);text-shadow:0 0 4px #fff,0 0 12px #3DFF7C}
+
+/* ---------- FAQ: KV blocks are glyph blocks; answers decode out of the rain; a cache hit lights them all ---------- */
+.qa .q{font-size:15px;font-weight:600;color:var(--hi-2)}
+.qa.open{background:var(--edges),var(--r3-dense) 0 0/160px 160px,linear-gradient(rgba(0,6,2,.86),rgba(0,6,2,.86))}
+.qa .txt{font-size:15px;color:var(--text)}
+.qa .txt .tk.new{color:#fff;background:none;text-shadow:0 0 2px #fff,0 0 10px #3DFF7C}
+.badge{border-radius:0;background:rgba(0,0,0,.6)}
+.badge.hit{background:rgba(61,255,124,.14)}
+.badge.gone{border-color:rgba(130,160,140,.45);color:#86A893;text-decoration:line-through;text-decoration-color:rgba(134,168,147,.5)}
+.btab i{border-radius:0}
+.kb{border-radius:0;border:1px solid rgba(61,255,124,.14);background:linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,.72)),var(--mass)}
+.kh{color:var(--muted)}
+.kt div{color:var(--text-2)}
+.kb.sys{border-color:rgba(184,255,208,.3);background:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.62)),var(--r3-dense) 0 0/160px 160px}
+.kb.used{border-color:rgba(61,255,124,.4);background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),var(--r3-dense) 0 0/160px 160px}
+.kb.read{box-shadow:inset 0 0 0 1px rgba(61,255,124,.85)}
+.kb.write{border-color:var(--accent);background:linear-gradient(rgba(0,20,8,.45),rgba(0,20,8,.45)),var(--r3-bright) 0 0/168px 168px}
+.kb.hit{border-color:#fff;background:linear-gradient(rgba(0,30,12,.35),rgba(0,30,12,.35)),var(--r3-bright) 0 0/168px 168px;box-shadow:0 0 0 2px rgba(61,255,124,.35),0 0 22px -2px rgba(61,255,124,.9)}
+.kb.hit .kt div,.kb.write .kt div{color:#fff;text-shadow:0 0 3px #000,0 0 6px #000}
+.kb.evict{border-color:rgba(130,160,140,.4);background:#000;opacity:.5}
+
+/* ---------- CONTACT: a phone drawn in code, ringing ---------- */
+.exit{border-top:none}
+.exit h2{font-size:clamp(40px,6.4vw,96px);letter-spacing:-.06em}
+/* a pool of dark behind the heading: it stands in front of the light at the end of the corridor */
+.exit-top > div{position:relative}
+.exit-top > div::before{content:"";position:absolute;inset:-60px -90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.82),rgba(0,0,0,.5) 60%,rgba(0,0,0,0))}
+.callid i{border-radius:0}
+.phone{position:relative;width:184px;height:184px;padding:0;border-radius:0;background:none;box-shadow:none}
+.phone:hover{background:none}
+.phone.answered{background:none;box-shadow:none}
+.phone .r3-phone{position:absolute;left:-60px;top:-60px;width:calc(100% + 120px);height:calc(100% + 120px);display:block;pointer-events:none}
+.exit .links a{font-size:14px}
+.exit .links a:hover{color:var(--hi-2);text-shadow:0 0 10px rgba(61,255,124,.6)}
+
+/* ---------- the Matrix, in here ---------- */
+.r3-flood{position:fixed;inset:0;z-index:9999;pointer-events:none}
+.r3-bullets{position:fixed;inset:0;z-index:58;pointer-events:none}
+.mx-crack::after{display:none}
+.r3-crack .halo{animation:r3Halo 1.4s ease-in-out infinite alternate}
+@keyframes r3Halo{from{opacity:.65}to{opacity:1}}
+.r3-rabbit{padding:8px}
+.r3-rabbit pre{margin:0;font:9px/1 var(--kana);color:#fff;white-space:pre;text-shadow:0 0 3px #fff,0 0 10px rgba(255,255,255,.75),0 0 22px rgba(255,255,255,.35)}
+.mx-imp .loop{display:none}
+.r3-tb{fill:rgba(61,255,124,.9)}
+.r3-tb.hot{fill:var(--hi-2)}
+.mx-swap.r3-strip{background:#000;box-shadow:0 0 0 1px rgba(61,255,124,.4)}
+.mx-swap.r3-strip > section{opacity:.8}
+.r3-strip-rain{position:absolute;inset:0;z-index:3;background:var(--r3-heads) 0 0/24px 640px;animation:r3Strip 1.6s steps(20) infinite}
+@keyframes r3Strip{to{background-position:0 640px}}
+
+/* ---------- narrow screens ---------- */
+@media (max-width:1199px){
+  .mbus{background:rgba(0,0,0,.92);border-bottom:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .mtrack{height:9px;background:var(--r3-edgeH) 0 0/216px 9px repeat-x;opacity:.95}
+  .mlit{background:linear-gradient(90deg,rgba(61,255,124,0),rgba(61,255,124,.3))}
+  .mtick{top:0;height:9px;border-radius:0;border-color:rgba(61,255,124,.5);background:#000}
+  .mtick.on{background:var(--accent);border-color:var(--accent)}
+  .mpkt{top:-2px;width:6px;height:13px;margin-left:-3px;border-radius:0;background:#fff;box-shadow:0 0 8px #fff,0 0 18px #3DFF7C}
+  .mbus b{font-family:var(--mono);color:var(--accent)}
+}
+@media (max-width:1100px){ .asm{border-right:none;border-bottom:1px solid var(--line)} }
+@media (max-width:860px){
+  body{font-size:15px}
+  .lede,.hero p{font-size:15px}
+  .gauges{gap:7px}
+  .r3-col{height:64px}
+  .card .media,.card.d .media{margin:9px 9px 0}
+  .phone{width:132px;height:132px}
+  .reg-lane{border-left:none}
+  .mem > .mrow:nth-child(4){margin:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .panel::after,.lat::after,.card::after,.qa::after,.ice-res::after,.bus::after,.rec::after{display:none}
+}

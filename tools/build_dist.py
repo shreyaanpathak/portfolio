@@ -1,0 +1,91 @@
+"""Build the public site into dist/, ready to upload to any static host.  python tools/build_dist.py
+
+Copies only what visitors need (the pages, shared/, the 404 and the front door), leaving out the docs, tools, test
+harnesses and the old snapshot. Then checks every local path the site refers to: on Windows "Foo.js" and "foo.js" are
+the same file, on a web host they are not, so a case mismatch that works here would 404 once deployed. Exits non-zero
+if anything is missing.
+"""
+import os, re, shutil, sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+DIST = os.path.join(ROOT, 'dist')
+PUBLIC = ['intro', 'main', 'terminal', 'resume', 'simulation', 'shared', 'index.html', '404.html', '.nojekyll']
+LEAVE_OUT = {'node_modules', 'tools', '__pycache__'}            # folders inside the public ones
+LEAVE_OUT_FILES = {'siege-test.html', 'package.json', 'package-lock.json', 'capture-plan.mjs'}
+TEXT = ('.html', '.css', '.js', '.mjs')
+# url(...), src="...", href="...", import ... from '...', import('...'), fetch('...'), loadAsync('...')
+REFS = re.compile(r"""(?:url\(\s*['"]?|(?:src|href)\s*=\s*['"]|from\s+['"]|import\(\s*['"]|fetch\(\s*['"]|loadAsync\(\s*['"])([^'")\s>]+)""")
+
+
+def copy():
+    if os.path.isdir(DIST):
+        shutil.rmtree(DIST)
+    os.makedirs(DIST)
+    for item in PUBLIC:
+        src = os.path.join(ROOT, item)
+        if not os.path.exists(src):
+            print(f'  (no {item})')
+            continue
+        dst = os.path.join(DIST, item)
+        if os.path.isdir(src):
+            shutil.copytree(src, dst, ignore=lambda d, names: [n for n in names if n in LEAVE_OUT or n in LEAVE_OUT_FILES])
+        else:
+            shutil.copy2(src, dst)
+
+
+def exact(path):
+    """True if path exists with exactly this case, folder by folder."""
+    cur = DIST
+    for part in os.path.relpath(path, DIST).split(os.sep):
+        if part in ('.', ''):
+            continue
+        if part == '..':
+            cur = os.path.dirname(cur)
+            continue
+        try:
+            names = os.listdir(cur)
+        except OSError:
+            return False
+        if part not in names:
+            return False
+        cur = os.path.join(cur, part)
+    return True
+
+
+def check():
+    bad = []
+    for d, _, files in os.walk(DIST):
+        for f in files:
+            if not f.endswith(TEXT):
+                continue
+            p = os.path.join(d, f)
+            src = open(p, encoding='utf-8', errors='ignore').read()
+            for ref in REFS.findall(src):
+                if re.match(r'^(https?:|data:|mailto:|#|javascript:|blob:|\$\{|\{)', ref) or '${' in ref or "' +" in ref:
+                    continue
+                ref = ref.split('#')[0].split('?')[0]
+                if not ref or ref.startswith('//'):
+                    continue
+                # a script's own imports resolve from its folder; the paths in the markup it writes resolve from the
+                # page that runs it (the first folder under dist/, e.g. main/), so for scripts either one will do
+                bases = [DIST] if ref.startswith('/') else [d]
+                if f.endswith(('.js', '.mjs')) and not ref.startswith('/'):
+                    bases.append(os.path.join(DIST, os.path.relpath(d, DIST).split(os.sep)[0]))
+                def ok(base):
+                    target = os.path.normpath(os.path.join(base, ref.lstrip('/')))
+                    return exact(os.path.join(target, 'index.html') if ref.endswith('/') else target)
+                if not any(ok(b) for b in bases):
+                    bad.append(f'{os.path.relpath(p, DIST)}: {ref}')
+    return bad
+
+
+if __name__ == '__main__':
+    copy()
+    size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(DIST) for f in fs)
+    print(f'built dist/: {size / 1e6:.1f} MB')
+    bad = check()
+    if bad:
+        print(f'{len(bad)} reference(s) that would break once deployed (missing, or the case differs):')
+        print('\n'.join('  ' + b for b in bad))
+        sys.exit(1)
+    print('every local reference resolves, with the right case.')

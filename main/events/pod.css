@@ -1,0 +1,20 @@
+/* The pod (events/pod.js): the membrane over everything, the word that says to push. */
+.pod{position:fixed;inset:0;z-index:9999;cursor:pointer;touch-action:none;outline:none;background:#000;transition:background .6s}
+.pod.awake{background:transparent}
+.pod canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pod.hit canvas{animation:podHit .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes podHit{0%{transform:scale(1)}20%{transform:scale(1.012) translate(2px,-2px)}55%{transform:scale(.996) translate(-1px,1px)}100%{transform:none}}
+.pod-word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:6px;pointer-events:none;
+  font:500 13px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.5em;text-transform:lowercase;color:rgba(255,226,210,.7);
+  text-shadow:0 0 12px rgba(255,90,40,.7);opacity:0;transition:opacity 1.2s .8s}
+.pod.awake .pod-word{opacity:1;animation:podBeat 1.6s ease-in-out infinite 2s}
+.pod-word.harder b{color:rgba(255,240,230,.9)}
+.pod-word span{letter-spacing:.3em;color:rgba(255,200,180,.6)}
+.pod-word.gone{opacity:0!important;transition:opacity .2s}
+@keyframes podBeat{0%,100%{opacity:.55}12%{opacity:1}24%{opacity:.6}36%{opacity:.9}}
+.pod-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* without WebGL: a red glow lit from the middle, torn and drained with clip-paths */
+.pod.flat{background:radial-gradient(circle at 50% 46%,#FF8A4A,#C8160C 30%,#5A0404 70%,#140000);
+  clip-path:polygon(0 calc(var(--drain,0) * 100%),100% calc(var(--drain,0) * 100%),100% 100%,0 100%)}
+.pod.flat canvas{display:none}
+@media (prefers-reduced-motion:reduce){ .pod.hit canvas{animation:none} .pod.awake .pod-word{animation:none} }

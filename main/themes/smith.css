@@ -1,0 +1,11 @@
+/* AGENT SMITH, his world: black suits, white shirts, and his code, the Matrix green made darker and more regimented.
+   The takeover itself (the spread, the copies, the rain, the suits) is events/smith/, which runs over any world;
+   this file is only his palette for the page around it. Colder type: headings set tighter. */
+:root{
+  --bg:#030403; --surface:#0A0C0B; --surface-2:#0E110F; --surface-3:#131714;
+  --line:rgba(150,190,160,.10); --line-2:rgba(150,190,160,.2);
+  --text:#E8ECE9; --text-2:#9AA59D; --muted:#5E6A61;
+  --accent:#3E8A57; --acc-rgb:62,138,87; --accent-soft:rgba(62,138,87,.14); --accent-glow:rgba(62,138,87,.4); --on-accent:#020402;
+  --hi:#A8D3B4; --hi-rgb:168,211,180; --hi-2:#D8EDDF; --ink-rgb:150,190,160; --bg-rgb:3,4,3;
+}
+h1,h2{letter-spacing:-.05em}

@@ -1,0 +1,581 @@
+The theme system
+In the nav bar there should be a theme changer:
+Nav bar should say which themes you haven’t unlocked each with their primary color:
+Themes:
+You can improve the name, add a sentence which gives a hint on how to unlock and also refer it by its primary color example human farm: red
+Human Farm
+Unlocked by choosing red pill:In the beginning after the red pill the whole screen is covered in a red cover and you cant see anything but it just looks like red circular gradient type thing where the light is coming from the middle. "Click dialog" and when you click it like punches it and ripples and after 5 punches, it tears and a red liquid flushes down from the screen. You unlock Compute Farms theme. (not if they skipped cinematic). On any load of main page now the matrix effect should happen, instead of the first load. It should not happen for the first time red pill is taken.
+Zion:
+Unlocked by killing a sentinel
+Source Code:
+Unlocked by clicking on the crack
+Architect:
+Unlocked by following white rabbit
+Mobil Avenue. 404 (limbo):
+Unlocked by visiting a 404 page
+Machine City:
+Unlocked after finding the architect, and releasing smith and zion during zion many sentinels attack. You will suddenly be inside the inside of the ship (3d rendered fully) nebuchadnezzar but then there will be too many sentinels and you have to shoot them and then you will suddenly escape to machine city and you have to like click a bunch of buttons to set it as the destination and go there quick enough before they kill you, to unlock the theme.
+If they kill you matrix rain and you end up back in Zion. Add some cooler things for this event. Finally in machine city you can go to the resume to connect to the mainframe. This should have some hint telling you to go to the resume in this theme.
+Seraph’s Angel (Mainframe):
+Unlocked by:
+Connecting to the mainframe and defeating smith
+Smith theme:
+Unlocked by typing root
+Also everytime you unlock a theme it should tell you in a pop up or something 
+Like coordinates on a map, make sure it matches the current theme
+Make it something themed well to the theme like this
+- new coordinates received: zion.
+- signal traced. zion is on the map.
+- dock clearance granted: zion, gate 3.
+Choice of going there or staying (keeping current theme)
+Theme specs:Here's a brainstorm for a compute farms theme. I've read "compute farms" as the machines' power plant: the endless fields where people grow in pods and are harvested for energy, and the Machine City towers wrapped in glowing pods under a permanent storm. That reading makes your systems portfolio the machines' infrastructure. The page isn't describing a data centre any more; it is one, and it runs on the people inside it.
+The big idea
+The current page is a clean blue systems site seen from the outside. The compute farm turns the camera around: you're standing in the fields at night, looking up at a tower, and every section is one ring of it. Scrolling down is the descent from the storm at the top to the feed cables at the base. Everything you built (DRAM, SIMD, the WAL, the KV cache) is quietly being powered by the red glow of the pods.
+Look and feel
+- Palette: red is the single accent. It's the colour of the pods, the harvest and the machines' power:
+  - Pod red: about #E0322A for active things.
+  - Deep blood-maroon: idle pods and dim states.
+  - Hot red-white core: highlights and anything at full power.
+Surfaces are night-indigo going near-black, with blue-violet fog. Cold arc blue appears only in lightning, so it reads as an event, not an accent.
+- Light: everything is lit from within, by the pods. Panels carry a faint red rim as if a pod sits behind them, and the sky is lit from below by the towers. Now and then lightning floods the page blue for a single frame.
+- Texture: drifting fog pooled at the base of each section, hanging cable silhouettes in the far background, and a little condensation on glass surfaces. It all sits in one fixed background layer, so it stays cheap to draw.
+- Type: keep IBM Plex for reading. Add a narrow machine mono (e.g. Share Tech Mono) only for small stamped markers like TOWER 07 · RING 03 · DPU and the chip labels, as if etched by the machines.
+- Ambient motion:
+  - the pods on the towers "breathe", with slow waves of red rolling across them;
+  - harvest pulses climb the cables toward the machines;
+  - fog drifts along the bottom of sections;
+  - lightning fires inside the clouds every 20 to 40 seconds.
+Component by component
+Now
+In the compute farm
+System bus and lanes
+A trunk of black feed cables, slightly sagging, with red bio-energy pulses flowing up toward the machines
+Chips
+Pod capsules: curved glass with a dim silhouette inside. The die wiring becomes the veins and umbilical lines inside the pod, and the active pod glows red
+Scroll packet
+A small harvester drone, sentinel-like, clamped to the cable trunk and riding it as you scroll
+DRAM bank
+A pod field: every memory cell is a tiny red pod, and the lit ones spell your name. Leaking cells are occupants fading dark. The refresh is the harvest sweep that re-energises them, and your cursor is a harvester claw
+Latency panel
+A power output meter: p50 to max as red draw gauges, with the bar chart turned into an energy waveform
+SIMD registers
+Four pod columns drained at once. vpaddq is one harvest instruction pulling four streams of energy into a single conduit
+Project cards
+Pods set into the tower wall: photos behind curved red-lit glass, with cables plugged into the top. Hovering warms the glow
+Iceberg
+A pod tower in cross-section. The upper rings are level 1, the deeper rings are the two-choice backyard, and the chained level 3 is the core at the base where the cables feed in. Fog replaces the water
+WAL timeline
+One vertical feed cable, with each record a pod being sealed onto it (LSN 0004 · sealed). The checkpoint card is the tower's manifest, linking to GitHub
+DiskANN graph
+The Machine City from above: towers as nodes linked by cables, with the search hopping tower to tower. The memory panel becomes the grid console, with silos standing in for the SSD
+FAQ / KV cache
+A rack of pods. Tokens fill pods red, and eviction drains a pod dark
+Pick up the phone
+"Unplug": the socket at the back of the neck. Pulling the cable is how you leave the farm, Neo's awakening as a way out
+Matrix effects, adjusted for the farm
+- Green code stays green. In the real world the Matrix is what leaks in, so every glitch reads as the pods' dream bleeding through, and green against red is a sharp contrast.
+- Crack: red light bleeds out of it like a breached pod. Clicking still unlocks the terminal.
+- Rabbit: unchanged; a white rabbit in a red-lit field works perfectly.
+- Impossible bus loop: becomes an impossible loop of feed cables, which fits even better.
+- Section swaps: read as "the tower turned while you weren't looking", with the glimpse squares as neighbouring pods flickering.
+- New, Sentinel sweep: a sentinel drifts behind a section and its searchlight passes across the panels. Pods it passes dim, then recover.
+- New, Harvest: rarely, every pod on the page flares at once and then drops dark for a beat, as the machines take their cut.
+- New, Lightning: an arc-blue flash in the clouds lights the whole page for one frame, with a rumble you can almost hear.
+How the theme system could work
+- Names: themes are named after places in the Matrix universe. The current look becomes the default ("Mainframe"), then Compute farms, with Sewers, the Construct and Zion later.
+- What a theme supplies:
+  - Colour and type settings for the whole page.
+  - Decoration layers, here the tower skyline, fog, cables and lightning.
+  - Small redraws of the components that change shape: cables instead of traces, pods instead of chips, gauges instead of bars.
+Questions before I build
+- How dark should it go? Stylised industrial sci-fi (glowing pods, towers, fog), or the full body-horror version with visible silhouettes, umbilical cables and the "harvest" language? Very dark
+- Which red? A pure machine red, or one that leans ember-orange like the pods in your first reference? Both
+- How deep should it go? Colours, lighting and atmosphere only, or also redraw component shapes (cables, pods, gauges)? The second is much more work, but much more striking. The second
+Architect:The Architect's room is the top of the Matrix: the white room where the program that designed the system receives the One and explains, with perfect calm, that everything has happened before. My reading is that the page becomes that room. Shrey is the architect of systems, the visitor is the anomaly being observed, and the portfolio is the system's own record of its work, played back on a curved wall of monitors.
+The big idea
+The films grade everything inside the Matrix green, and the Architect's room is the cleanest, brightest place in it. The room is white with that faint green cast, nothing has texture, and everything is watched. The site stops being a dark technical page and becomes one long white wall of monitors that you walk along. Each section is a bank of screens, and the visitor appears on them, reacting to what they do, the way Neo's every possible reaction plays across the wall.
+Look and feel
+- Palette: 
+  - white with the films' faint green cast: walls #E9EEEA, panels #F4F7F5, a glossy white floor;
+  - charcoal monitor bezels #2A2D2C as the only large dark masses;
+  - screen content in grayscale with a slight warm sepia, like the footage on the wall;
+  - Neo black #0D0F0E as the single accent, for buttons, focus and the scroll packet. No blue.
+  - Matrix green appears only in code effects.
+- Light: even and shadowless, like the room, with no lamps and no pools of light. The monitors are the only sources, each with a faint glow. Every section sits on the glossy floor with a soft mirrored reflection beneath it.
+- Texture: the walls are pristine, apart from thin seams between wall panels like the room's construction. All texture lives inside screens: scanlines, CRT curvature, a little noise.
+- Type: 
+  - IBM Plex Sans in light weights for reading, with small wide-tracked uppercase labels for a clinical tone;
+  - IBM Plex Serif for the Architect's voice: quotes, FAQ answers, captions on key screens;
+  - Plex Mono for monitor captions such as VERSION 6 · ANOMALY 0x1A2F.
+- Ambient motion: 
+  - monitors occasionally change channel;
+  - your character's reactions on screen shift as you scroll;
+  - every move is slow and deliberate; nothing bounces.
+Component by component
+Now
+In the Architect's room
+System bus and lanes
+A seam in the white wall between monitor columns: a fine charcoal line with tiny status LEDs. The lanes become graphite blueprint lines with small dimension marks, the Architect's drawings
+Chips
+Small CRT monitors mounted on the seam, each captioned with its chip name. The die wiring shows on the screen in sepia, as if the camera were looking at the silicon
+Scroll packet
+A small black mark, Neo in black against white, gliding down the seam. Passing a monitor switches it on
+DRAM bank
+A monitor in the wall showing your name in grayscale pixels. Leaking cells fade into static, and the refresh is the CRT's own vertical sweep line rolling down the screen
+Latency panel
+Four small monitors (p50, p95, p99, max) showing large numerals, with the bar chart as a sepia oscilloscope trace
+SIMD registers
+Four monitors side by side, one per lane. The add switches all four screens at once: one instruction, every screen
+Project cards
+Monitors in the wall, photos in sepia through scanlines. Hovering a project makes nearby screens show your character turning to look at it
+Iceberg
+A white plaster scale model standing on the glossy floor. The floor is the waterline: the tip stands above it, and the levels, two-choice bins and chained bottom show in its reflection
+WAL timeline
+Versions: each record is a version of the system ("version 1 … version 6"), shown as a row of captioned monitors. The checkpoint card is "the seventh version is being written", linking to GitHub
+DiskANN graph
+A blueprint on a light table: the graph in fine charcoal lines with measured hop distances. The memory panel becomes three small monitors for CPU, RAM and SSD
+FAQ / KV cache
+The Architect answers in his voice, in Plex Serif, with each answer appearing on a monitor. The KV block pool is a grid of tiny screens switching on as tokens fill them
+Pick up the phone
+Two doors, the film's final choice: the left door to write to you, the right door to the résumé (the Source). A small monitor above them shows the ringing phone
+Matrix effects, adjusted for the Architect's room
+- Crack: a fracture in the pristine white wall, dark hairlines on white. It's the most striking it can be anywhere. Clicking still triggers code vision, and in this theme the terminal is one of the wall's own monitors, so the camera seems to push into it.
+- Rabbit: it can't be white on white, so it appears on a random monitor in the wall for its second. That's more unsettling, and still clickable.
+- Section swaps: the squares are screens changing channel. The glimpse of the right section shows through sepia static rather than green rain.
+- Glitches: a screen snaps to static, rolls vertically, or briefly goes black.
+- Impossible object: the Penrose bus loop as a smooth white plaster model with soft grey shading, like a sculpture in the room.
+- Red-pill arrival: instead of green code squares, the wall's monitors power on one by one with a CRT flash.
+- New, "Echo": now and then every visible monitor shows the same frame at once, then drifts back out of sync, like the moment the wall mirrors Neo.
+- New, "Observed": your character on the screens reacts to how you browse: scrolling fast shows anger, sitting idle shows denial, hovering shows curiosity. It's quiet, but you'll feel watched.
+How the theme system could work
+- Names: themes are named after places in the Matrix: the current look as the default, then Architect, Sewers, the Construct and so on.
+- What each theme supplies: 
+  - Colour and type settings for the whole page (all colours are already variables).
+  - Decoration layers, here the wall seams, floor reflections and monitor glow.
+  - Small redraws of components that change shape, e.g. sections as monitor banks, the contact section as two doors.
+  - Optional copy changes, like versions in the WAL and the Architect's voice in the FAQ.
+- Shared: the content and the Matrix layer stay the same across themes.
+- Unlocking: the Architect theme unlocks when you first enter the Architect's room (via the rabbit), so it becomes a reward for finding him. After that, theme architect in the terminal switches it, and the choice is remembered.
+- Switching in: a white-out like entering the room, then the wall's monitors switch on.
+Questions before I build
+- White: clinical pure white, or white with the faint green cast the films give the room? I'd go with the green cast for film fidelity. Clinical pure white
+- How deep should it go? Turn the hero and sections into a real monitor wall (much more striking, much more work), or keep today's layout and restyle it white? Yes always the more work one that looks better
+- Copy: should the theme rewrite text (WAL as versions, FAQ in the Architect's voice), or change only the visuals? Both
+- Unlocking: should it unlock by finding the Architect's room, or be available from the start through the terminal or a nav switch? By finding the white rabbit
+Source code theme:
+Here's the Source Code theme in your format, with green as the main colour. I've read "Source Code" as the end of the first film: Neo, back from the dead in the Heart O' the City hotel corridor outside room 303, finally sees the Matrix as it is. Walls, floor, ceiling and the agents at the far end are all streams of green code, and the code follows the shape of every surface. That reading gives the theme a story: this isn't a skin, it's the moment you see through the page.
+The big idea
+Every other theme shows you a world. Source shows you what the world is made of. The page becomes that hotel corridor seen in code: a deep perspective tunnel of falling green glyphs, with a bright vanishing point at the end. Scrolling walks you down it toward the light. Each section is something standing in the corridor, rendered the way Neo sees the agents: denser, brighter code in the shape of a thing. Nothing has a surface any more, only code arranged into forms.
+Look and feel
+- Palette: pure black, deep code green for the dim mass of glyphs, Matrix green for anything active, and white-green for the leading character of each stream. In the film the code vision is monochrome green, so blue is gone entirely. The only other colour is white light, saved for the brightest moments; red stays only for real danger, and rarely.
+- Light: there are no lamps. Light comes from the code itself: the busier a surface, the brighter it glows. The far end of the corridor is the brightest point, and everything near it blooms. Sections sit where the code thickens.
+- Texture: every surface is made of glyph streams that run along its shape. Wall streams fall straight down; floor and ceiling streams run toward the vanishing point, as in the still. Panels are no longer solid. They're denser patches of code with brighter streams tracing their edges.
+- Type: JetBrains Mono everywhere, since this is the code itself. Headings are filled with tiny scrolling glyphs inside the letterforms. Body text stays crisp, bright green-white and easy to read.
+- Ambient motion: 
+  - code falls constantly, at slightly different speeds per surface;
+  - white-hot glyph sparks drift toward you, which sells the depth;
+  - now and then the corridor ripples, as when Neo moves toward Smith and the walls flex around him.
+Component by component
+Now
+In the Source
+System bus and lanes
+A thick, bright stream of code running down the corridor wall, with thinner streams peeling off into each section
+Chips
+Boxes outlined in code, faces made of falling glyphs. The die wiring is the densest, brightest code on the page
+Scroll packet
+The white-hot leading character of the bus stream, falling as you scroll
+DRAM bank
+Every cell is a glyph, and the name is spelled in the brighter ones. Leaking cells fade back into the dim mass; the refresh is a bright stream washing down the bank
+Latency panel
+p50 to max as four columns of falling code whose heights are the values, numbers in glyph digits, the bar chart as a row of short streams
+SIMD registers
+Each register is a vertical stream; vpaddq is two streams pouring together into one brighter stream, lane by lane
+Project cards
+The photos are converted live into green glyph art: people and places drawn in code, like the agents in the still
+Iceberg
+A cloud of glyphs in 3D. The waterline is a sheet of code running away from you like the corridor floor, the skills are bright clusters inside, and the level 3 chains are single streams hanging into the dark
+WAL timeline
+Each record falls into place as a stream, then freezes and brightens when it's durable: fsync is the moment the code stops moving. The checkpoint is a solid block of still code
+DiskANN graph
+Nodes are glowing clusters hanging in the corridor and edges are streams between them; a search is a bright head racing along the path. The memory panel becomes three depths of code, with the SSD the dimmest and furthest away
+FAQ / KV cache
+The KV blocks are glyph blocks, and answers decode out of the rain one token at a time. Cache hits light the blocks up all at once
+Pick up the phone
+A ringing phone drawn in code, with rings rippling outward through the glyphs. Picking up is the way out, as in the films
+Matrix effects, adjusted for the Source
+- Crack: instead of a black hole, light shines through the crack, white light breaking through the code like Smith breaking apart at the end of the film. Clicking still leads to the terminal.
+- Rabbit: drawn in pure white glyphs, the only white figure in a green world, so it's easier to spot but just as brief.
+- Section swaps: reversed. The glimpse squares show the normal blue site instead of the right section, the rendered world bleeding through the code for a moment. The lingering square works the same way, one patch of "real" page that won't let go.
+- Wrong-place strip and impossible loop: both drawn as code streams. The Penrose loop becomes three streams that impossibly fall into each other forever.
+- New, bullets: a rare burst of bright code streaks shoots in from the side of the screen and stops in mid-air near your cursor, as Neo stops them with his hand. They hang for a beat, then drop.
+- New, agents: a figure of denser code walks past behind the content at the far end of the corridor, like the three agents in the still. It never comes closer, yet. It's the natural opening for the Agent Smith storyline when someone types root.
+- New, the flex: rarely, the whole corridor bulges outward in a single ripple from the centre, then snaps back.
+How the theme system could work
+- Themes as ways of seeing: Source sits alongside the other place themes (Sewers, the Construct and so on), but it's a view rather than a location, the Matrix seen as code.
+- What each theme supplies: 
+  - Colour and type settings: green palette, JetBrains Mono, square corners, glow.
+  - Decoration layers: the corridor (one WebGL canvas of glyph streams drawn in perspective), the sparks and the ripple.
+  - Small redraws of the components that change shape: DRAM cells as glyphs, photos as glyph art, the bus as a stream, the latency panel as code columns.
+- Shared across themes: the content, the Matrix layer and the discovery system.
+- Switching: the existing code-vision moment becomes the transition. The page tints green, floods with code, and settles into the corridor; switching back reverses it.
+- Unlocking: Source is the natural reward for opening a crack. You've already glimpsed it for 1.7 seconds in code vision. After that, theme source in the terminal lets you stay there, and the choice is remembered.
+- Phones and reduced motion: a flat, slow code background instead of the 3D corridor.
+Questions before I build
+- How literal? A full 3D corridor where scrolling walks you toward the light (my read), or flatter code walls framing the content? Yes sure try it out
+- How much becomes code? Glyph-filled headings, with body text kept crisp for reading, or push further and render more text as code? Keep text crisp for reading
+- Photos as glyph art? Converting the project photos into green code is striking, but they become harder to read as photos. Yes sure
+- Unlocking and switching: unlocked by the crack and switched with a terminal command, a visible toggle in the nav once unlocked, or both? Visible toggle in the nav once unlocked
+Limbo Train Station:
+This is architectural: a theme system changes how the whole page is styled, and the effects may need to change with it. So I'll brainstorm and ask questions first, then write a short spec for you to approve before any code. Nothing gets implemented yet.
+My understanding
+- What you said: you're adding a theme system, starting with a Limbo theme (the Mobil Ave train station) for the main page, based on these two references. Brainstorm only.
+- What I'm assuming: the current black-and-blue silicon look stays as one theme and Limbo is a second one. The intro, résumé and terminal aren't part of this yet.
+What the references say
+- Everything is graded green: both stills carry the Matrix's sickly green cast. Even the "white" tile is mint, and the shadows go sea-green.
+- Two moods in one place: 
+  - The platform is pale, sterile and empty: small square tiles, recessed fluorescent strips, perfectly symmetric, silent.
+  - The tunnel is the opposite: dark, wet, grimy walls with graffiti and cables, and a train's two headlights cutting through.
+- Repetition: identical bays (pillar, small "MOBIL AVE" sign, bench) repeat down the platform like a pattern. It already feels like a loop.
+- Understated signage: tiny black letters, widely spaced, mounted on tile. Nothing shouts.
+- One broken thing: the torn collage poster on the far left is the only irregular object in a perfect room.
+- The edge: the platform lip with a row of dark alcoves under it, then the empty track bed and rails.
+- The story: Mobil Ave is limbo between the Matrix and the machine world, and "MOBIL" is "LIMBO" rearranged. The Trainman decides who leaves. When Neo runs into the tunnel, he comes out the other end of the same platform.
+How the main page could become Limbo
+1. Palette and light
+- Background: pale mint-white tile, making this the site's first light theme.
+- Panels: tiled wall sections with fine grout lines.
+- Main accent: a deep station green, for links, buttons and active states.
+- The special light: fluorescent white-green, used for anything "powered": the active section, a DRAM refresh, the scroll packet.
+- Warm light: the train's headlights, used only for train moments.
+- Danger: track-signal red.
+- Text: near-black green ink, like the station signage.
+2. The bus becomes the railway line (the strongest mapping)
+- Bus: the four-lane bus turns into a dark recessed track bed in the left gutter, with two rails and sleepers.
+- Chips: station plaques, small black-on-white name plates like "MOBIL AVE" (PCH · PROJECTS). The one you're passing lights up under a fluorescent strip.
+- Lanes: the four-lane bundles become branch lines: points (track switches) curving off the main line to each component.
+- Scroll packet: a train, two headlights and a lit cab front riding the track, which slows as it passes a station.
+3. Surfaces
+- Panels and cards become sections of tiled wall with bullnose tile edging.
+- Project cards become adverts behind glass, framed on the tile.
+- Buttons become enamel sign plates.
+- Section titles become station-name plaques, mounted between "pillars" at the section edges.
+4. Atmosphere (all faint and behind content)
+- A fluorescent strip along the top of each section, with a soft bloom and the occasional flicker.
+- Grime gathering toward the bottom of each section, where the floor would be.
+- The row of dark under-platform alcoves as the divider between sections.
+- The tunnel saved for the page's end: the Contact section sits at the tunnel mouth, darkening to black.
+5. Typography
+- Keep IBM Plex.
+- Station plaques get small uppercase Plex Sans with very wide letter-spacing.
+- Boards (departures, arrivals, timetables) use Plex Mono.
+6. Components: same content, re-lit
+- DRAM bank: a departures board hanging from the ceiling. Fading bits become dimming tiles, and a refresh is a row of fluorescent tubes flickering back on.
+- Latency panel: an arrivals board, for example p50 16.7 ms · ON TIME, p95 · DELAYED, and CANCELLED on a spike.
+- SIMD: a timetable grid where one train serves four platforms at once.
+- Iceberg: becomes depth below the platform: the platform (level 1), the track bed (level 2), and the dark alcoves under the lip (level 3, the rare ones).
+- WAL: a train log, with stops as LSNs, years as departure times, and "departed" instead of "fsync ok".
+- DiskANN: a transit map with black lines, 45° bends, white station dots and the route traced in station green. The memory panel becomes platforms and depots.
+- FAQ: an information booth. The KV block pool becomes numbered luggage lockers holding tokens.
+- Pick up the phone: a wall-mounted station payphone, ringing.
+- Architect's room: stays white. Limbo sits between worlds, so the white room reads as the other side of the wall.
+7. The Matrix effects in Limbo. Limbo is still made of code, but it hides it, so each intrusion becomes something a station would do:
+Matrix effect
+Limbo version
+Glitch
+A fluorescent tube dies over one panel, buzzes and flickers back on
+Crack
+A cracked tile with black void behind it. Clicking it still unlocks the terminal
+Impossible bus
+The Loop line map: a track drawn as an impossible loop, pulses circling forever
+Section swap
+The station repeats: you arrive at a platform you already passed. The sign's MOBIL quietly reads LIMBO
+Wrong-place strip
+A torn scrap of another poster pasted onto the wrong wall, like the collage
+Rabbit
+Stays the same: the one thing that follows you between worlds
+New: the train
+Headlights appear deep in the dark tunnel, grow, then a blur and a shudder pass across the screen
+New: the tunnel loop
+Scroll past the end of the page and you come out at the top again, like Neo in the tunnel
+First question: what is the theme system for?
+- A. Visitor's choice: a switch in the nav, or a terminal command like travel mobil-ave, lets visitors move between the silicon look and Limbo. Both looks are maintained side by side.
+- C. Replacement: Limbo becomes the main page's look, and the silicon look is retired.
+My recommendation is B with a fallback switch once you've reached Limbo, because it fits the progression system you're building (crack → terminal, rabbit → room, root → Smith). But it's your call on purpose.
+Both A and C, but you can change it back to a different theme to bring back the silicon, it is unlocked by going to a 404 version
+This looks architectural: a theme system changes how the whole page is styled, and the effects may need to change with it. So I'll brainstorm and ask questions first, then write a short spec for you to approve before any code. Nothing gets implemented yet.
+My understanding
+- What you said: you're adding a theme system, starting with a Zion theme for the main page, based on these two references. Brainstorm only.
+- What I'm assuming: the current blue Matrix-intrusion look stays as one theme and Zion is a second one. The intro and résumé aren't part of this yet.
+What the references say
+- A single cold light in a warm, dark world: one blue-white shaft falls from the dome into the core. Everything else is gunmetal grey, sepia haze and tiny amber lamps.
+- Radial structure: walkways and bridges converge on a central hub, and docking platforms jut out like angular steel plates.
+- Crisscrossing steel girders: lattices and trusses in brass and sepia haze, layered at different depths.
+- Grime and analog, not code: rivets, plates, cables and lamps. It's the real world, so no green rain.
+- Atmosphere: haze, drifting dust and embers, depth fading into murk.
+How the main page could become Zion
+1. Palette and light
+- Background: gunmetal with a slight warm tint.
+- Panels: brushed-steel plates.
+- Main accent: sodium-lamp amber.
+- The core light: blue-white, used only for things that carry power, like the bus, a DRAM refresh or the scroll packet.
+- Danger: rust red.
+- Text: warm off-white.
+2. The bus becomes Zion's core (the strongest mapping)
+- Bus: the vertical bus turns into the light shaft, a glowing blue-white beam running down the page.
+- Chips: docking platforms bolted to the shaft, as angular steel landings with hazard stripes and an amber lamp that lights up when you arrive.
+- Lanes: the four-lane bundles become girder bridges or catwalks running out to each component.
+- Scroll packet: an elevator car riding the shaft, since Zion runs on lifts.
+3. Surfaces
+- Panels and cards become riveted plates: a bevelled edge, rivets in the corners, and a stencilled bay label like BAY 03 · SKILLS.
+- Buttons become heavy toggle plates.
+- Active states get amber hazard striping.
+4. Atmosphere (all faint and behind content)
+- Layered haze gradients.
+- Slowly drifting dust motes.
+- Faint girder-lattice silhouettes in section backgrounds, like the second image.
+- Distant amber pinpricks deep in the background.
+5. Typography
+- Keep IBM Plex, which already reads engineered.
+- Possibly add Plex Sans Condensed for stencilled signage: section labels, chip names, bay numbers.
+6. Components: same content, re-lit
+- DRAM bank: cells glow amber, and the refresh sweep is the blue-white core light.
+- Latency panel: a pressure-gauge strip.
+- Iceberg: could become "depth": the dock, the city and the core as levels 1 to 3, because Zion really is layered underground.
+- Architect's room: stays white. It's the machines' room, so the contrast becomes even stronger.
+7. The Matrix effects in the real world. Green code shouldn't leak into Zion, so each intrusion gets a real-world counterpart:
+Matrix effect
+Zion version
+Glitch
+Power flicker: a lamp or panel browns out
+Crack
+Structural crack with dust trickling out
+Impossible bus
+Sparking conduit loop
+Section swap
+Tremor: the machines digging toward Zion, with dust falling
+Rabbit
+Stays the same: the one thing that follows you between worlds
+First question: what is the theme system for?
+- A. Visitor's choice: a switch in the nav, or a console command like theme zion, lets visitors flip between Matrix and Zion. Both looks are maintained side by side.
+Here's a brainstorm for a Machine City theme. I've read it as the end of Revolutions: you've broken through the storm on the Logos and are standing on its nose, looking out over the machines' capital. Your work is the infrastructure that keeps that city running: DRAM, SIMD, caches and logs are literally what a machine civilisation is built from. That reading gives the theme a story rather than just a blue palette. I also checked the project first: the live main/ page is currently the Sewers theme, and machine-city/ holds the snapshot of the original black-and-blue page, so that's the starting point.
+The big idea
+The original black-and-blue page already felt electric. The Machine City pushes it into the stills you sent: a storm-lit indigo sky, towering biomechanical spires stretching to the horizon, and lightning as the main light source. In the Sewers you're hiding in tunnels. Here you're out in the open, in the machines' capital, and the page is one of their towers. Each section is a district of the city, and the bus is the power spine that feeds them all.
+Look and feel
+- Palette: deep indigo-ultramarine night, violet storm haze, and cold blue-white for lightning and the city's pinpoint lights. Tiny ember orange-red glows sit deep in the city, exactly as in your stills, but only as distant lights, never as UI. Electric blue stays the UI accent, and Sentinel red is only ever eyes.
+- Light: the storm is the light. Panels are backlit, with a cold rim of light along their top edges as if lightning sits behind them. Now and then a flash floods everything for a split second and throws the towers into silhouette.
+- Texture: behind the page, a layered skyline:
+  - far, mid and near rows of gothic biomechanical spires dotted with lights, drifting at different speeds (parallax) as you scroll;
+  - a churning cloud bank at the top;
+  - haze between the layers;
+  - dark organic machine shapes framing the left and right edges, like the cavern framing Neo in the second still.
+Panels get a wet-metal sheen and a segmented, carapace-like edge instead of a plain border.
+- Type: keep IBM Plex for reading. Small markers (TOWER 04 · DPU, chip labels) could occasionally flicker into machine glyphs and back, as if the city is relabelling itself.
+- Ambient motion:
+  - slow cloud churn;
+  - forked lightning behind distant towers;
+  - city lights blinking;
+  - energy arcs crawling up the tallest spires;
+  - a Sentinel swarm drifting across the sky like a flock of starlings.
+Component by component
+Now
+In the Machine City
+System bus and lanes
+The city's power spine: a segmented, vertebrae-like conduit with blue current crawling along it. Lanes become power lines, and each arrival arcs a small lightning bolt into the component
+Chips
+The base of each tower: dark biomechanical sockets with lit vents. The die wiring becomes glowing veins, like lit windows up a spire
+Scroll packet
+A bead of ball lightning running the spine, crackling with tiny arcs. As it passes under a chip, a bolt jumps up into that tower
+DRAM bank
+The human fields: each cell a glowing pod, the pods spelling the name. Leaking charge dims pods, and the refresh is a harvester sweep re-energising the rows
+Latency panel
+Four energy pylons that fill with light (p50 to max), and the sparkline becomes a strike log of lightning ticks
+SIMD registers
+Four parallel spires, one per lane. vpaddq is a single bolt that forks into all four towers at once; the scalar loop strikes them one by one
+Project cards
+Dark monolithic plates, lit from behind with a sliver of light at the edges. Photos are graded indigo, and lightning flickers across them on hover
+Iceberg
+The same shape, re-read as the great spire. Its tip pierces the cloud layer (the old waterline), level 1 is the upper city, level 2 the mid-city, and the chained level 3 is the furnace depths, glowing ember-red with hanging cables
+WAL timeline
+Lit floors climbing a tower's flank, each record a floor lighting up, with fsync as a strike grounding into it. The checkpoint card is the gate at the top, with GitHub behind it
+DiskANN graph
+The city's grid seen from above at night: nodes are towers, edges are power lines, and the search is a lightning bolt routing tower to tower. The memory panel becomes sky (CPU), mid-city (RAM) and the deep vaults (SSD)
+FAQ / KV cache
+The Deus Ex Machina: a faint face of swarming Sentinels above the questions that stirs as an answer is decoded. KV blocks become swarm clusters holding their tokens
+Pick up the phone
+Making contact: the ringing phone becomes a pulsing swarm sphere. Answering it forms the face for a moment before the contact buttons
+Matrix effects, adjusted for the city
+- Crack: the fracture lines glow electric blue, like lightning frozen in glass. Clicking still flashes the source and unlocks the terminal.
+- Rabbit: a white rabbit you only see when lightning flashes, silhouetted for the length of the flash. That still fits the one-second window.
+- Section swaps: the glimpse squares become frames lit by a flash, so you see the right section by lightning before the wrong one settles.
+- Wrong-place strip and glitches: electromagnetic interference, blue static bands and discharge flicker. Green code stays for things that are truly inside the Matrix (the crack, the red pill entrance).
+- Impossible bus loop: the power spine knots into the Penrose loop with arcs jumping its corners.
+- New, lightning strikes: every 20 to 40 s a bolt forks across the sky behind the page. The screen flashes white-blue, panels throw shadows, and the DRAM pods surge brighter.
+- New, Sentinel swarm: now and then a flock sweeps across behind a section. Its lights flicker as the swarm passes, with the odd red eye glinting.
+- New, Neo's sight: rare and brief. The page drops to black, and every edge, line of text and tower burns in gold light, the way blind Neo sees the city. It would tie this theme to the résumé's gold code.
+How the theme system could work
+- Names: themes are named after places in the films: Sewers (today's main/), Machine City, and later the Construct, the Nebuchadnezzar, Zion and so on.
+- What each theme supplies: 
+  - Colour, type and texture settings (city.css).
+  - The scene behind the page: skyline, storm and swarm (city.js, like tunnel.js for the Sewers).
+  - Small redraws of the components that change shape (pods, pylons, spires) and theme-specific effects (lightning, swarm, Neo's sight).
+- What stays shared: the content, the layout and the Matrix layer. The theme only changes how things look and what lives in the background.
+- Switching: theme machine-city in the terminal, remembered in your browser. Machine City could be the reward for a discovery (for example, finding all three ways in), so the theme system becomes part of the game.
+Questions before I build
+- Point of view: a wide horizon view, standing on the Logos looking out over the city (the second still)? Or down among the towers, with each section a spire you pass? Both
+- Colour: lean into the stills' indigo and violet, which is cooler and more purple than today's electric blue, with the tiny ember lights deep in the city? Or stay close to the original electric blue? Choose: Indigo and violet and tiny ember lights and electricity etc.
+- How deep should it go? Restyle colours, light, the skyline backdrop and lightning only, or also reshape components (pods, pylons, spires, the swarm face)? The second is much more work, but it's what makes it unmistakably the Machine City. Yes for sure the deeper one
+Smith event:Smith: the infection
+root was always the dangerous command. Typing it is the one thing on the site that hands the system to whoever asks. Smith is the one who answers. My read is the Reloaded/Revolutions Smith: an unplugged program that doesn't break things, it copies itself over them, until everything is him. The adventure follows the film's ending. You can't out-fight him. You go to the one program he can't read (the gold code on the résumé), reach the machines through it, and then let him take you, so the surge can run through you and burn every copy out.
+The big idea
+The page doesn't break; it slowly becomes Smith.
+- How it spreads: the infection travels down the bus, the same spine that powers everything, chip by chip. Each component it reaches is overwritten by his black, oily copy-wave and comes back as a version of itself that's all Smith.
+- The only fix: the cure lives on the résumé, the gold card he can't get into. Most of the adventure is realising that the only safe place is the one page you'd never think to visit mid-crisis.
+The adventure, act by act
+Act 1: Contact. You type root in the terminal. The warning prints, then a confirmation: are you sure? [y/N]. On y the monitor goes quiet. A single line types slowly, Hello, Flux., using your visitor name. The CRT's green turns a sickly darker green. A pair of sunglasses reflects in the glass for a beat, it should say You shouldn’t have done that… , the screen shuts off by itself, and you're thrown back to the main page.
+Act 2: The spread. The >_ button in the nav is the first thing he takes: it turns black, with a thin earpiece coil hanging off it. From there the infection runs down the bus.
+- The bus: the lanes carry black pulses edged in green, and every chip they reach gets overwritten. Its die wiring knots into a tiny pair of sunglasses, and its label becomes SMITH.
+- Timing: about one chip every 45 to 60 s when you're idle. Scrolling into an infected section speeds it up, and he says so in the latency panel: you're helping me.
+Act 3: Copies. Infected sections come back overwritten, their content now Smith (see the table below). Silhouettes in suits start lining the page margins, the crowd from the final fight in the rain, one more for each section taken. A thin rain starts behind everything.
+Act 4: You. Once most of the page is his, he comes for the visitor:
+- The Architect's room: every monitor shows a Smith face.
+- Your name: it's crossed out to Smith.
+- The terminal: the prompt becomes smith@matrix:~$, whoami answers Smith. Obviously., and help lists one command: smith.
+There's one hint, and he gives it away himself: there is one program I cannot read. gold. go and look at it while you still can.
+Act 5: The last light. Everything is black and Smith, except one thing: every link to the résumé stays gold. The Résumé button in the hero glows like the last lamp in a city that's gone dark.
+Act 6: The mainframe (on the résumé), described below.
+Act 7: The surge (back on the main page), the ending, also below.
+Look and feel while infected
+- Palette: black suits, white shirts, and his code, which is the Matrix green made darker and more regimented. As it spreads, the page's blue drains out section by section, until the only colours left are black, white, that green, and the résumé's gold.
+- The copy-wave: his signature effect from Revolutions. A glossy black liquid sweeps across a component with green code shimmering inside it, and the component comes out the other side as Smith. Every infection uses it, and the purge plays it backwards in gold.
+- Rain: light at first, heavy by Act 5, streaking over everything, with the odd lightning flash, like the final fight.
+- Type: headings re-set in the same type with tighter, colder spacing, as if a bureaucrat retypeset the page. His lines are clipped and polite, and always address you by your visitor name.
+- Ambient: an earpiece coil appears on the cursor. Sunglasses reflections slide across panel glass. The page title and favicon go too: Smith · Smith.
+Component by component
+Now
+Copied by Smith
+System bus and lanes
+His route through the system. Black pulses with green edges, and every arrival overwrites what it reaches
+Chips
+Each chip reads SMITH, and its die wiring forms a tiny pair of sunglasses
+Scroll packet
+A small black figure in a suit gliding down the bus. It stops and turns toward you when you stop scrolling
+DRAM bank
+The cells rewrite SHREY PATHAK into SMITH, then into SMITH SMITH SMITH until the bank is full. The refresh restores his copy, not yours
+Latency panel
+The percentiles turn into him: p50 me, p95 me, p99 me, max me. The sparkline becomes a heartbeat that flatlines
+SIMD registers
+All four lanes hold SMITH. vpaddq adds him to himself: the hex is real, and so is the result, which is more of him
+Project cards
+Photos become rain-soaked silhouettes in sunglasses, and every project body reads This was always mine.
+Iceberg
+Every skill is smith. The lookup always succeeds, at every level, and the chained level 3 is an endless chain of him
+WAL timeline
+The log is rewritten: every record becomes Smith · Smith, timestamped today. The past being overwritten is the most unsettling beat
+DiskANN graph
+Every node is labelled Smith, and every search finds him in one hop, because he's the entry point now
+FAQ / KV cache
+Every answer decodes into Smith. All 24 KV blocks fill with him, and he's never evicted
+Pick up the phone
+The phone rings and won't stop. Answering gets a dial tone and one line: No one is coming, Flux.
+The Matrix effects, hijacked
+- Rabbit: it shows up in a tiny black suit and sunglasses. Clicking it gets not this time.
+- Cracks: they leak black ooze instead of showing source. One crack in Act 5 leaks gold instead, a hint pointing at the résumé.
+- Section swaps: the wrong section that slides in is always a Smith copy, and the glimpse squares show the real section, your last look at what the page used to be.
+- Wrong-place strip: a band of his face, fringed in white and green, sitting across a component.
+- Impossible bus loop: the Penrose loop fills with suits walking round it forever.
+- The intro: if you reload, the red pill entrance's code grid resolves into Smith faces instead of the page.
+The mainframe (Act 6, on the résumé)
+The résumé is Seraph: golden code he can't read. When you arrive, his black ooze is pressed against the edges of the gold card, unable to get in.
+- The socket: clicking the gold name splits the card open and reveals a gold port, the hardline the machines left behind.
+- Jacking in: you press and hold the port while a gold ring fills, about 4 s. Smith fights it: black drops fall onto the ring, and letting go drains it. It feels like holding on.
+- The key: the machines won't open for just anyone. The gold characters that flicker on the résumé aren't random during the infection: they spell your anomaly tag (e.g. 0x1A2F), one character at a time. Type it into the port.
+- The machines answer: a Deus Ex Machina face built from a swarm of gold and blue particles fills the card and asks: what do you want? There are three choices: peace, nothing, remove him.
+- The bargain: choosing remove him gets the machines' terms, and they're the twist: we cannot reach him. you can. go back. let him take you. A single button appears: go back.
+The surge (Act 7, the ending)
+- The offer: back on the main page, everything is him. The hero's DRAM bank spells IT ENDS NOW, FLUX. Smith offers the only button on the page: Let him in.
+- Letting him in: clicking it sends the copy-wave over the whole screen, cursor included, and the page goes black.
+- The surge: a beat of silence, then gold light cracks out of the black where your cursor was. It runs up the bus chip by chip, and each component's copy-wave plays backwards in gold, restoring it. The suits in the margins burst into light one at a time, the rain stops, and the blue comes back.
+- Afterwards: the bus keeps a permanent thin gold trace as a scar, whoami reports access: fault, follower, root. found 3 of 3., and the terminal prints one line: it is done.
+How it fits the theme system
+- Smith is a takeover, not a theme. He takes over whatever theme is active: a Sewers Smith is soaked and lit by the tubes, a Machine City Smith stands against the lightning. Each component's "copied" version is a single layer applied over the existing page, so the purge can restore it exactly.
+- Infection state is one record in the visitor's storage (the stage and which sections are taken), so the story survives reloads.
+- Reward: beating Smith could unlock a theme, e.g. a gold Seraph theme or the Machine City.
+Questions before I build
+- Persistence: should the infection survive leaving the site, and keep spreading while you're away ("he doesn't sleep")? Or pause until you come back?
+- Difficulty at the mainframe: the full version (hold the port under attack, then read the gold flicker code)? Or just the hold, so anyone who finds it can finish?
+- Safety valve: root is opt-in, but a recruiter could stumble into it. Should there be a hidden way out (e.g. typing unplug in the terminal), or is committing to the story the point?
+- Smith's face: a literal silhouette in suit and sunglasses (drawn line art), or only implied, through his lines, the suits in the margins and sunglasses reflections?
+After you beat  smith you unlock
+Mainframe theme:
+My understanding
+- What you said: you're adding a theme system, starting with a "connecting to the mainframe" theme in gold code, based on these stills. Brainstorm only.
+What the references say
+- Everything is made of light, not surfaces. When the blinded Neo looks at the Machine City, there are no walls, only filaments, streaks and thousands of pinpoint lights. Dark umber gaps sit between molten gold, burning to white at the hottest points.
+- Dark cores, burning edges. Neo's body, Smith's face and Seraph are dark or detailed in the middle and rimmed with fire-like gold. Light outlines things; it doesn't fill them.
+- Radiating from a centre. At the moment Neo connects, the light bursts outward in tendrils from one point: a cross of white light on his chest, with filaments streaming off like wings.
+- Vertical lattices and spires. The city is towers of woven light rising out of a carpet of glittering points, layered into haze.
+- Gold against green. Seraph glows gold inside the green dojo. Gold is what programs and machines truly are; green is the Matrix around them.
+- Alive, not static. Light flows along the filaments, flares bloom and fade, embers drift, and heat shimmers.
+How the main page could become the Mainframe
+1. Palette and light
+- Background: near-black with a warm undertone (#060302) and deep umber haze.
+- Panels: dark glass you can half see through, with the light behind faintly showing.
+- Main accent: molten gold (#FFC24A).
+- Special light: white-hot (#FFF6DD), used only for things carrying power: bus pulses, the DRAM refresh, the scroll packet, an active chip.
+- Secondary: ember orange (#FF8A2A) for heat.
+- Danger: Smith's burning red-black, as in the third still. Red and orange glow around a black void.
+- Text: warm ivory (#F4E6C6), muted bronze (#A88C5E).
+- Green: appears only where the Matrix intrudes, never as UI.
+2. The bus becomes Neo's connection (the strongest mapping)
+- Bus: a braided column of gold light filaments that ripples as energy flows, like the tendrils streaming off Neo.
+- Chips: nodes of light. The die burns gold with a soft corona, and the wiring inside is gold filament.
+- Arriving at a chip: when the scroll packet arrives, the chip flares into a small version of Neo's cross-burst.
+- Lanes: organic filaments that arc and branch out to each component like nerves, rather than straight four-lane bundles.
+- Scroll packet: a white-hot spark with a star-shaped lens flare, like the brightest points in the first still.
+3. Surfaces
+- Panels and cards: dark silhouettes rimmed with light. The border is a glowing gold filament whose brightness slowly travels around the edge, over a very fine gold lattice inside, like the dojo grid but gold.
+- Photos: project photos duotoned black, umber, gold and white, so they look like the Machine City still.
+- Buttons: molten gold, burning white at the centre on hover.
+4. Atmosphere (all behind content, out of focus)
+- Behind the page: a canvas of the Machine City as golden light, with spires of streaking filaments receding into haze above a field of glittering points.
+- Motion: occasional flares bloom; embers drift slowly upward; faint heat shimmer.
+- Scrolling descends toward the city, as Neo approaches it in the film.
+5. Typography
+- Keep IBM Plex for readability.
+- Headings get a light-traced treatment: an ivory core with a thin gold glow.
+- Mono labels (chip names, LSNs, addresses) can flicker briefly into gold code, the same glyph treatment as the résumé.
+6. Components: same content, re-lit
+- DRAM bank: the name is gold code, like Seraph and the résumé. Leaking cells cool from gold to ember to dark, and the bus-triggered refresh is a white-hot sweep.
+- Latency panel: four light columns, each a flare whose height is the value. Colour runs by intensity rather than traffic lights: white for p50, gold for p95, orange for p99, red ember for max.
+- SIMD: lanes as beams of light, with the add drawn as two beams merging into one brighter beam.
+- Iceberg: becomes a tower of light like the Machine City spires. 
+  - Level 1 is the broad glowing base.
+  - Level 2 is the narrower middle.
+  - Level 3 is the spire's tip, where the chain of light runs up.
+  - Copy: "Skills, stored in a tower of light."
+- WAL: each record is a node lighting up along a filament; fsync makes it flare white, and the checkpoint is a bright knot.
+- DiskANN: a natural fit, already a network. It becomes a web of gold nodes and filaments, the search a pulse of white light hopping along it.
+- FAQ / KV cache: a gold lattice of blocks. Answers stream in as gold code, then settle into ivory text.
+- Contact: "Pick up the phone" becomes the connection itself. Answering sends out a radial burst like Neo's.
+- Architect's room: stays white. The machines' architect sits outside even this light.
+7. The Matrix effects in the Mainframe
+Matrix effect
+Mainframe version
+Glitch
+Burn: part of the page flares white, then its edges char black like Smith's face
+Crack
+Seam of white light: the glass splits and light pours through; clicking still flashes the source (in gold) and unlocks the terminal
+Impossible bus
+Light loop: the Penrose triangle woven from gold filaments, pulses circling it
+Wrong-place strip
+A misplaced program: a strip of another section glowing gold, wavering in heat haze
+Section-swap glimpse
+Gold code squares with white-hot edges instead of green
+Rabbit
+Stays white, the one cold light in the gold world
+Code vision (unlocking the terminal)
+Gold sight: the page dissolves into gold code, as Neo sees when blind
+New: Smith
+Smith copies from before start burning and disintegrating into like dust
+First question: what is the theme system for?
+- Part of the story: you reach the Mainframe. You described the root storyline as Agent Smith taking over, then "connecting to the machine where the résumé is with the gold code". This theme is that machine. Typing root would set off Smith, and the climax would be connecting to the mainframe, at which point the whole site turns gold. Smith components start burning away into dust revealing the gold component behind them. This one is immediately applied after connecting to the mainframe in resume

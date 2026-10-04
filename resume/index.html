@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shrey Pathak · Résumé</title>
+<meta name="description" content="The résumé of Shrey Pathak, shown as gold code in the Matrix.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  The blue pill. The résumé is made of gold code, the way Seraph appears to Neo in The Matrix Reloaded:
+  programs that matter show up as golden code. The card's background is a field of code glyphs; the text
+  is carved out of it, so the whole component reads as code. The text is real, selectable text.
+  The CONTENT below is placeholder, built from the portfolio. Replace RESUME with the real thing.
+  Printing (Save as PDF) drops the Matrix and prints a plain black-on-white résumé.
+  Performance: the code field redraws only the cells that change, and the text sits on its own layer,
+  so the animation never repaints the text.
+-->
+<style>
+  :root{
+    --bg:#000;
+    --gold:#FFC94A; --gold-hi:#FFEAB0;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg)}
+  body{font-family:var(--mono);color:var(--gold);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+    background:radial-gradient(60% 45% at 50% 30%,rgba(255,180,40,.07),transparent 70%),var(--bg)}
+  ::selection{background:var(--gold);color:#1A1200}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  #rain{position:fixed;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}   /* the green world around the gold */
+  .bar,.seraph{position:relative;z-index:1}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:900px;margin:0 auto;padding:22px 24px 0;flex-wrap:wrap}
+  .bar small{font-size:12px;letter-spacing:.06em;color:rgba(69,224,127,.85)}
+  .bar nav{display:flex;gap:10px;flex-wrap:wrap}
+  .bar a,.bar button{font:500 13px var(--mono);color:var(--gold);background:rgba(20,14,0,.6);border:1px solid rgba(255,201,74,.45);border-radius:8px;height:38px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;cursor:pointer;transition:background .2s,box-shadow .2s,border-color .2s}
+  .bar a:hover,.bar button:hover{background:rgba(255,201,74,.12);border-color:var(--gold);box-shadow:0 0 18px -4px rgba(255,201,74,.6)}
+  .bar a.red{color:#FF8A8A;border-color:rgba(255,90,90,.45);background:rgba(30,0,0,.55)}
+  .bar a.red:hover{background:rgba(255,90,90,.12);border-color:#FF6B6B;box-shadow:0 0 18px -4px rgba(255,90,90,.6)}
+
+  /* Seraph: a card made of gold code */
+  .seraph{max-width:900px;margin:22px auto 80px;padding:0 24px}
+  .sheet{position:relative;padding:52px 56px 56px;border-radius:14px;overflow:hidden;will-change:transform;   /* own layer: the rain behind never repaints it */
+    background:radial-gradient(120% 90% at 50% 0%,rgba(40,26,0,.9),rgba(6,4,0,.96) 70%);
+    border:1px solid rgba(255,201,74,.4);box-shadow:0 0 0 1px rgba(255,201,74,.08),0 0 80px -12px rgba(255,190,60,.32)}
+  #code{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .doc{position:relative;z-index:1;will-change:transform}   /* its own layer: the code underneath never repaints it */
+  .ln{display:block;white-space:pre-wrap;text-shadow:0 0 7px rgba(255,201,74,.45)}
+  .ln i{font-style:normal}
+  .ln i.c{color:var(--gold-hi)}
+  h1.ln{font-size:clamp(30px,5vw,46px);font-weight:700;letter-spacing:.04em;color:var(--gold-hi);line-height:1.1}
+  .contact{margin-top:10px;font-size:13.5px}
+  h2.ln{margin:34px 0 12px;font-size:13px;font-weight:600;letter-spacing:.22em;color:var(--gold-hi);display:flex;align-items:center;gap:14px}
+  h2.ln::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,201,74,.7),transparent)}
+  .item{margin-bottom:16px}
+  .item .head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .item .t{font-weight:600;font-size:15px;color:var(--gold-hi)}
+  .item .when{font-size:13px}
+  .item .d{margin-top:3px;font-size:13.5px;line-height:1.6}
+  .skills .ln{font-size:13.5px;line-height:1.8}
+
+  @media (max-width:640px){
+    .bar{padding:16px 16px 0}
+    .seraph{padding:0 16px}
+    .sheet{padding:34px 22px 38px}
+  }
+
+  /* paper: no Matrix, just the résumé */
+  @media print{
+    #rain,#code,.bar{display:none!important}
+    html,body{background:#fff}
+    body{color:#000}
+    .seraph{margin:0;max-width:none;padding:0}
+    .sheet{background:none;border:none;box-shadow:none;padding:0}
+    .ln,.ln i.c{text-shadow:none!important;color:#000!important}
+    h2.ln::after{background:#000}
+  }
+</style>
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+<header class="bar">
+  <small>blue pill · the story ends here</small>
+  <nav>
+    <button type="button" id="print">Save as PDF</button>
+    <a class="red" href="../main/" id="red">Take the red pill instead</a>
+  </nav>
+</header>
+
+<main class="seraph">
+  <article class="sheet" aria-label="Résumé">
+    <canvas id="code" aria-hidden="true"></canvas>
+    <div class="doc" id="doc"></div>
+  </article>
+</main>
+
+<script>
+(() => {
+  /* ---------- the résumé (placeholder, built from the portfolio) ---------- */
+  const RESUME = {
+    name:'SHREY PATHAK',
+    contact:'Boston, MA · pathak.shr@northeastern.edu · github.com · linkedin.com',
+    sections:[
+      {title:'EDUCATION', items:[
+        {t:'Northeastern University · MS Computer Science', when:'2025 to present', d:'Database systems, distributed systems and information retrieval.'},
+        {t:'BTech · Computer Engineering', when:'2019 to 2023', d:'Operating systems was the course that hooked me. Built a toy allocator in C.'},
+      ]},
+      {title:'EXPERIENCE', items:[
+        {t:'Teaching Assistant · Database Design', when:'2026', d:'Office hours on indexes, joins, query plans and why a query is slow.'},
+        {t:'Backend Engineering Intern', when:'2023', d:'Put a queue behind a slow reporting job and a read-through cache in front of its hottest reads.'},
+        {t:'Open source contributor', when:'2022', d:'First merged pull request: a one-line fix to a date parser, after three weeks of review.'},
+      ]},
+      {title:'PROJECTS', items:[
+        {t:'Tether · Python, FastAPI, SQLite', when:'', d:'A URL shortener built to never lose a link: SQLite in WAL mode, idempotent writes, and fault-injection tests that kill the process mid-request.'},
+        {t:'tinyKV · Rust', when:'', d:'A log-structured merge-tree key-value store with a memtable, SSTables and background compaction.'},
+        {t:'Recall · Python, pgvector', when:'', d:'Hybrid keyword and embedding search over three semesters of lecture notes; every answer cites its page.'},
+        {t:'Fieldnotes · TypeScript, IndexedDB, CRDTs', when:'', d:'An offline-first notebook that syncs when the network returns and merges conflicts on its own.'},
+      ]},
+    ],
+    skills:[
+      ['Languages', 'Python, Rust, TypeScript, C, SQL'],
+      ['Data', 'Postgres, SQLite, Redis, pgvector, FAISS, Kafka'],
+      ['Systems', 'Linux, Docker, nginx, perf, gdb, valgrind'],
+      ['Testing', 'pytest, Playwright, fault injection'],
+    ],
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- render: real text, one span per character so it can decode and flicker ---------- */
+  const doc = document.getElementById('doc');
+  const line = (tag, cls, text) => `<${tag} class="ln ${cls}" data-t="${text.replace(/"/g, '&quot;')}"></${tag}>`;
+  doc.innerHTML = line('h1', '', RESUME.name) + line('p', 'contact', RESUME.contact)
+    + RESUME.sections.map(s => line('h2', '', s.title) + s.items.map(it => `<div class="item"><div class="head">${line('span', 't', it.t)}${it.when ? line('span', 'when', it.when) : ''}</div>${line('p', 'd', it.d)}</div>`).join('')).join('')
+    + line('h2', '', 'SKILLS') + `<div class="skills">${RESUME.skills.map(([k, v]) => line('p', '', `${k}: ${v}`)).join('')}</div>`;
+  // the text scrambles with ASCII only: every character is the same width in Plex Mono, so nothing reflows
+  const SCR = '01ZXV=*+<>:#%$&@';
+  const rs = () => SCR[Math.random() * SCR.length | 0];
+  const lines = [...doc.querySelectorAll('.ln')].map(el => {
+    const t = el.dataset.t; el.setAttribute('aria-label', t);
+    el.innerHTML = [...t].map(ch => `<i aria-hidden="true">${ch === ' ' || reduce ? ch : rs()}</i>`).join('');
+    return {t, chars:[...el.children], shown:reduce ? t.length : 0};
+  });
+  const real = () => lines.forEach(l => l.chars.forEach((c, i) => { c.textContent = l.t[i]; c.classList.remove('c'); }));
+  addEventListener('beforeprint', real);
+
+  // decode: each line resolves left to right; then a couple of characters at a time slip back into code
+  if (!reduce){
+    const t0 = performance.now(); let frame = 0;
+    (function decode(now){
+      const t = now - t0; let busy = false; frame++;
+      lines.forEach((l, li) => {
+        const n = Math.min(l.t.length, Math.max(0, Math.floor((t - 250 - li * 55) / 7)));
+        for (let i = l.shown; i < n; i++){ l.chars[i].textContent = l.t[i]; l.chars[i].classList.remove('c'); }
+        if (n < l.t.length){
+          busy = true;
+          if (n > 0 && l.t[n] !== ' ') l.chars[n].classList.add('c');
+          if (frame % 4 === 0) for (let i = n + 1; i < l.t.length; i++) if (l.t[i] !== ' ') l.chars[i].textContent = rs();
+        }
+        l.shown = n;
+      });
+      if (busy) requestAnimationFrame(decode);
+      else setInterval(() => {
+        const l = lines[Math.random() * lines.length | 0], i = Math.random() * l.t.length | 0, c = l.chars[i];
+        if (!c || l.t[i] === ' ') return;
+        c.textContent = rs(); c.classList.add('c');
+        setTimeout(() => { c.textContent = l.t[i]; c.classList.remove('c'); }, 150);
+      }, 180);
+    })(t0);
+  }
+
+  /* ---------- the card is made of code: a grid of gold glyphs, with the text carved out of it ---------- */
+  const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789Z:.=*+-<>';
+  const sheet = document.querySelector('.sheet'), cv = document.getElementById('code'), c = cv.getContext('2d');
+  const CELL = 15, L = 8;   // level 0 is a white-gold head; 1..7 fade down to the resting gold
+  let glyphs, cols, rows, dpr = 1, lvl, base, bright, masked, heads = [], active = new Set(), sh = null;
+  function sheetOf(){
+    const s = document.createElement('canvas'), x = s.getContext('2d');
+    s.width = GL.length * CELL * dpr; s.height = L * CELL * dpr; x.scale(dpr, dpr);
+    x.font = `${Math.round(CELL * .8)}px "IBM Plex Mono", ui-monospace, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let l = 0; l < L; l++){
+      x.shadowBlur = l ? 0 : 8; x.shadowColor = '#FFC94A';
+      x.fillStyle = l ? `rgba(255,201,74,${(.9 - (l - 1) * (.9 - .17) / (L - 2)).toFixed(3)})` : '#FFF4D6';
+      for (let i = 0; i < GL.length; i++) x.fillText(GL[i], i * CELL + CELL / 2, l * CELL + CELL / 2);
+    }
+    return s;
+  }
+  function paint(i){
+    const x = i % cols * CELL, y = (i / cols | 0) * CELL, s = CELL * dpr;
+    c.clearRect(x, y, CELL, CELL);
+    if (!masked[i]) c.drawImage(sh, glyphs[i] * s, lvl[i] * s, s, s, x, y, CELL, CELL);
+  }
+  // cells under the text stay empty, so the text reads cleanly and the code fills everything around it
+  function carve(){
+    masked.fill(0);
+    const sr = sheet.getBoundingClientRect(), range = document.createRange();
+    doc.querySelectorAll('.ln').forEach(el => {
+      range.selectNodeContents(el);
+      [...range.getClientRects()].forEach(r => {
+        const x0 = Math.max(0, Math.floor((r.left - sr.left - 3) / CELL)), x1 = Math.min(cols - 1, Math.floor((r.right - sr.left + 3) / CELL));
+        const y0 = Math.max(0, Math.floor((r.top - sr.top - 2) / CELL)), y1 = Math.min(rows - 1, Math.floor((r.bottom - sr.top + 2) / CELL));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) masked[y * cols + x] = 1;
+      });
+    });
+  }
+  function build(){
+    const w = sheet.clientWidth, h = sheet.clientHeight; if (!w) return;
+    dpr = Math.min(devicePixelRatio || 1, 1.5);
+    cv.width = w * dpr; cv.height = h * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.ceil(w / CELL); rows = Math.ceil(h / CELL); const n = cols * rows;
+    sh = sheetOf();
+    glyphs = new Uint8Array(n).map(() => Math.random() * GL.length | 0);
+    base = new Uint8Array(n).map(() => Math.random() < .25 ? L - 2 : L - 1);
+    lvl = base.slice(); bright = new Float32Array(n); masked = new Uint8Array(n); active = new Set();
+    heads = Array.from({length:cols}, () => ({y:-Math.random() * rows, v:5 + Math.random() * 9}));
+    carve();
+    for (let i = 0; i < n; i++) paint(i);
+  }
+  // only cells that change are redrawn: the falling heads, their fading trails and a few mutations
+  function tick(dt){
+    heads.forEach((h, x) => {
+      const from = Math.floor(h.y); h.y += h.v * dt; const to = Math.floor(h.y);
+      for (let y = Math.max(0, from + 1); y <= Math.min(rows - 1, to); y++){ const i = y * cols + x; bright[i] = 1; active.add(i); }
+      if (h.y > rows + 18){ h.y = -Math.random() * rows * .6; h.v = 5 + Math.random() * 9; }
+    });
+    const k = Math.pow(.25, dt);
+    active.forEach(i => {
+      const b = bright[i] *= k, next = b > .9 ? 0 : b < .03 ? base[i] : Math.max(1, Math.min(base[i], Math.round(base[i] - b * (base[i] - 1))));
+      if (b < .03){ bright[i] = 0; active.delete(i); }
+      if (next !== lvl[i]){ lvl[i] = next; paint(i); }
+    });
+    for (let m = Math.round(cols * rows * .03 * dt); m > 0; m--){ const i = Math.random() * glyphs.length | 0; glyphs[i] = Math.random() * GL.length | 0; paint(i); }
+  }
+  new ResizeObserver(build).observe(sheet);
+  document.fonts.ready.then(build);
+  if (!reduce){
+    let last = 0;
+    (function loop(now){
+      requestAnimationFrame(loop);
+      if (!sh || now - last < 33) return;   // ~30 fps is plenty for falling code
+      tick(Math.min(.1, (now - (last || now)) / 1000)); last = now;
+    })(0);
+  }
+
+  /* ---------- green rain behind everything: drawn at 30 fps and normal resolution, which is plenty ---------- */
+  if (!reduce){
+    const rv = document.getElementById('rain'), rc = rv.getContext('2d'), RC = 16;
+    const gs = document.createElement('canvas'), gx = gs.getContext('2d');
+    gs.width = GL.length * RC; gs.height = 7 * RC;
+    gx.font = `${Math.round(RC * .8)}px "IBM Plex Mono", ui-monospace, monospace`; gx.textAlign = 'center'; gx.textBaseline = 'middle';
+    for (let l = 0; l < 7; l++){
+      gx.shadowBlur = l ? 0 : 8; gx.shadowColor = '#45E07F';
+      gx.fillStyle = l ? `rgba(69,224,127,${(1 - (l - 1) / 6 * .82).toFixed(2)})` : '#E8FFF0';
+      for (let i = 0; i < GL.length; i++) gx.fillText(GL[i], i * RC + RC / 2, l * RC + RC / 2);
+    }
+    let RW, RH, rcols, rrows, rg, rheads;
+    const rsize = () => {
+      RW = innerWidth; RH = innerHeight; rv.width = RW; rv.height = RH;
+      rcols = Math.ceil(RW / RC); rrows = Math.ceil(RH / RC);
+      rg = new Uint8Array(rcols * rrows).map(() => Math.random() * GL.length | 0);
+      rheads = Array.from({length:rcols}, () => ({y:Math.random() * rrows * 1.2 - rrows * .2, v:8 + Math.random() * 16, len:8 + Math.random() * 20 | 0}));
+    };
+    rsize(); addEventListener('resize', rsize);
+    let rlast = 0;
+    (function rain(now){
+      requestAnimationFrame(rain);
+      if (now - rlast < 33) return;
+      const dt = Math.min(.1, (now - (rlast || now)) / 1000); rlast = now;
+      rc.clearRect(0, 0, RW, RH);
+      for (let x = 0; x < rcols; x++){
+        const h = rheads[x]; h.y += h.v * dt;
+        if (h.y - h.len > rrows){ h.y = -Math.random() * 10; h.v = 8 + Math.random() * 16; }
+        for (let k = 0; k < h.len; k++){
+          const y = Math.floor(h.y) - k; if (y < 0 || y >= rrows) continue;
+          if (Math.random() < .02) rg[y * rcols + x] = Math.random() * GL.length | 0;
+          rc.drawImage(gs, rg[y * rcols + x] * RC, (k ? Math.min(6, 1 + (k * 6 / h.len | 0)) : 0) * RC, RC, RC, x * RC, y * RC, RC, RC);
+        }
+      }
+    })(0);
+  }
+
+  document.getElementById('print').addEventListener('click', () => { real(); print(); });
+  // the red pill from here goes the same way as from the intro: the site resolves out of the code
+  document.getElementById('red').addEventListener('click', () => { try { sessionStorage.setItem('redpill', '1'); } catch (e) {} });
+})();
+</script>
+</body>
+</html>

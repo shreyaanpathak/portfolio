@@ -1,0 +1,66 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>render</title>
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+scene.environmentIntensity = .9;
+
+// cold, film-like light: a soft key from above, a hard rim from behind, a faint blue fill
+const key = new THREE.DirectionalLight(0xcfe3f5, 2.6); key.position.set(-2, 6, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fcaf5, 4.5); rim.position.set(4, 3, -6); scene.add(rim);
+const fill = new THREE.HemisphereLight(0x3a5a78, 0x05080a, .5); scene.add(fill);
+
+const root = new THREE.Group(); scene.add(root);
+let model, eyes = [], others = [];
+const info = {};
+window.ready = new Promise(res => new GLTFLoader().load('sentinel.glb', g => {
+  model = g.scene; root.add(model);
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  model.position.sub(c);
+  info.size = size.toArray(); info.center = c.toArray();
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const isEye = mats.some(m => /LED_Green/i.test(m.name));   // the lenses on the face; the other LEDs are bands on the tentacles
+    (isEye ? eyes : others).push(o);
+    o.userData.mat = o.material;
+    // the film's Sentinels are dark gunmetal: the model's red-painted tentacle bands go dark bronze
+    if (/LED_(Red|Blue)/.test(o.material.name)){ const m = new THREE.MeshStandardMaterial({color:0x1a1f24, metalness:.85, roughness:.4}); o.userData.fixed = m; }
+    if (/Metallic_Red/.test(o.material.name)){ const m = o.material.clone(); m.map = null; m.color = new THREE.Color(0x2c2622); m.metalness = .9; m.roughness = .38; o.userData.fixed = m; }
+  });
+  info.eyes = eyes.length; info.others = others.length;
+  info.mats = [...new Set([...eyes, ...others].map(o => o.material.name))];
+  res(info);
+}, undefined, e => res({error:String(e)})));
+
+const hidden = new THREE.MeshBasicMaterial({colorWrite:false});   // occludes, draws nothing (for the eyes-only layer)
+const glass = new THREE.MeshStandardMaterial({color:0x1a0303, metalness:.2, roughness:.15});   // a lens with its light off
+// render one view: yaw/pitch in degrees, a camera distance factor, eyes only (for the glow layer) or the whole machine
+window.render = ({w = 800, h = 400, yaw = 0, pitch = 0, roll = 0, fov = 18, dist = 1, layer = 'all', eyeGlow = 1.4, ox = 0, oy = 0} = {}) => {
+  renderer.setSize(w, h, false);
+  const cam = new THREE.PerspectiveCamera(fov, w / h, .01, 1000);
+  const R = Math.max(...info.size) * .5 / Math.tan(fov * Math.PI / 360) * dist;
+  cam.position.set(ox, oy, R); cam.lookAt(ox, oy, 0);
+  root.rotation.set(pitch * Math.PI / 180, yaw * Math.PI / 180, roll * Math.PI / 180);
+  const lit = new THREE.MeshStandardMaterial({color:0x200000, emissive:0xff0000, emissiveIntensity:eyeGlow, toneMapped:false});
+  eyes.forEach(o => o.material = layer === 'body' ? glass : lit);
+  others.forEach(o => o.material = layer === 'eyes' ? hidden : (o.userData.fixed || o.userData.mat));
+  renderer.render(scene, cam);
+  return renderer.domElement.toDataURL('image/png');
+};
+</script>
+</body></html>

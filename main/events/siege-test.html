@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siege test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="siege.css">
+<!-- A standalone harness for main/events/siege.js. Query params: ?win=1 starts at the escape, ?lose=1 starts with
+     the hull nearly gone, ?city=1 jumps to the ending over the Machine City, ?name=Flux sets the operator's name for you. -->
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;min-height:100vh;background:#05070c;color:#e7ecf4;font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;display:grid;place-items:center}
+  main{max-width:560px;padding:32px 20px;text-align:center}
+  h1{font:600 22px "IBM Plex Mono",monospace;letter-spacing:.04em;margin:0 0 6px}
+  p{color:#a0acbf;margin:0 0 22px}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  button{font:500 15px "IBM Plex Mono",monospace;color:#e7ecf4;background:#0f1623;border:1px solid rgba(140,170,230,.25);border-radius:6px;padding:12px 18px;cursor:pointer}
+  button:hover,button:focus-visible{border-color:#4d8dff;outline:none}
+  output{display:block;margin-top:24px;font:500 15px "IBM Plex Mono",monospace;color:#45e07f;min-height:1.6em}
+</style>
+</head>
+<body>
+<main>
+  <h1>THE SIEGE OF THE LAST CITY</h1>
+  <p>Test harness. Click, or Tab and Enter, to fight. E fires the EMP. Escape asks to abandon the ship.</p>
+  <div class="row">
+    <button id="go" type="button">Start siege</button>
+    <button id="go-r" type="button">Start siege (reduced motion)</button>
+  </div>
+  <output id="out" aria-live="polite"></output>
+</main>
+<script type="module">
+  import './siege.js';
+  const q = new URLSearchParams(location.search), out = document.getElementById('out');
+  const test = {win:q.has('win'), lose:q.has('lose'), city:q.has('city')};
+  const name = q.get('name') || 'Flux';
+  SIEGE.preload().then(() => { out.textContent = 'assets ready'; }, e => { out.textContent = 'preload failed: ' + e.message; });
+  async function run(reduce){
+    out.textContent = 'running...';
+    const t0 = performance.now();
+    const r = await SIEGE.start({name, reduce, test});
+    out.textContent = `result: ${r} (${((performance.now() - t0) / 1000).toFixed(1)} s)`;
+    if (r === 'won') setTimeout(() => SIEGE.release(), 2500);   // the caller's popup would show here
+  }
+  document.getElementById('go').onclick = () => run(false);
+  document.getElementById('go-r').onclick = () => run(true);
+  if (q.has('auto')) run(q.has('reduce'));
+</script>
+</body>
+</html>

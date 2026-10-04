@@ -1,0 +1,485 @@
+/* THE SOURCE: the machines' mainframe, made of light (the blinded Neo's view of the Machine City). Nothing here is a
+   surface: things are dark at the core and outlined in light, filaments and pinpoints over umber gaps. Molten gold
+   (#FFC24A) is the light; white-hot (#FFF6DD) only marks what carries power (bus pulses, the packet, the DRAM refresh,
+   an active chip, a fired lane); ember (#FF8A2A) is heat; danger is Smith's burning red-black; text is warm ivory and
+   bronze; green appears only where the Matrix itself intrudes. source.js and source/ build the rest (the city behind
+   the page is a canvas, source/city*.js). Panels are dark glass the city faintly shows through, rimmed by a gold
+   filament with a spark of light travelling round it, over a fine gold lattice. */
+:root{
+  --bg:#060302; --surface:#0C0704; --surface-2:#110A05; --surface-3:#160D06;
+  --line:rgba(255,194,74,.12); --line-2:rgba(255,194,74,.24);
+  --text:#F4E6C6; --text-2:#CDB892; --muted:#A88C5E;
+  --accent:#FFC24A; --acc-rgb:255,194,74; --accent-soft:rgba(255,194,74,.12); --accent-glow:rgba(255,194,74,.42); --on-accent:#1A0E02;
+  --hi:#FFF6DD; --hi-rgb:255,246,221; --hi-2:#FFFBEF; --ink-rgb:240,200,140; --bg-rgb:6,3,2;
+  --ok:#FFC24A; --warn:#FF8A2A; --hot:#FF8A2A; --bad:#D8361C;
+  --r:10px; --rs:7px;
+  --gold:#FFC24A; --white-hot:#FFF6DD; --ember:#FF8A2A; --ivory:#F4E6C6; --bronze:#A88C5E;
+  --glass:linear-gradient(180deg,rgba(17,9,4,.8),rgba(8,4,2,.86));
+  --lattice:repeating-linear-gradient(0deg,rgba(255,194,74,.032) 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,rgba(255,194,74,.032) 0 1px,transparent 1px 14px);
+  --rim-glow:inset 0 0 0 1px rgba(255,214,140,.05),inset 0 0 30px -12px rgba(255,170,60,.35),0 0 0 1px rgba(0,0,0,.55),0 0 36px -16px rgba(255,160,50,.5),0 30px 60px -30px #000;
+}
+body{background:var(--bg);color:var(--text)}
+::selection{background:var(--gold);color:var(--on-accent)}
+:focus-visible{outline-color:var(--gold)}
+/* the Machine City, behind everything (source/city.js) */
+.sx-city{position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
+main{overflow-x:clip}
+
+/* ---------- type: an ivory core traced in a thin gold glow ---------- */
+main h1,main h2{color:var(--ivory);text-shadow:0 0 1px rgba(255,228,170,.55),0 0 12px rgba(255,170,60,.24),0 0 34px rgba(255,140,40,.12)}
+main h2 em{color:var(--gold);text-shadow:0 0 1px rgba(255,244,214,.8),0 0 14px rgba(255,194,74,.5)}
+.hero h1 em{background:linear-gradient(95deg,#FFC24A 0%,#FFD98A 45%,#FFF6DD 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 12px rgba(255,170,60,.38))}
+.hero p,main .lede{color:var(--text-2)}
+main .kicker{color:var(--gold);text-shadow:0 0 10px rgba(255,194,74,.4)}
+main .kicker::before{background:linear-gradient(90deg,rgba(255,194,74,0),var(--gold));box-shadow:0 0 6px rgba(255,194,74,.8)}
+main h3{color:var(--ivory)}
+/* a label flickering into gold code (source/glow.js) */
+.sx-code{color:#FFE7A8!important;text-shadow:0 0 8px rgba(255,194,74,.85)!important;fill:#FFE7A8!important}
+
+/* ---------- nav ---------- */
+.nav{background:linear-gradient(180deg,rgba(9,5,2,.94),rgba(6,3,2,.88));-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid rgba(255,194,74,.08)}
+.nav::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;background:linear-gradient(90deg,rgba(255,194,74,0),rgba(255,194,74,.5) 28%,rgba(255,246,221,.65) 50%,rgba(255,194,74,.5) 72%,rgba(255,194,74,0))}
+.brand svg{filter:drop-shadow(0 0 5px rgba(255,194,74,.55))}
+.brand svg rect:first-child{stroke:var(--gold)}
+.brand svg rect:last-child{fill:var(--white-hot)!important}
+.nav ul a{color:var(--text-2)}
+.nav ul a:hover{color:var(--hi);text-shadow:0 0 10px rgba(255,194,74,.6)}
+.th-btn{background:rgba(10,5,2,.6)}
+
+/* ---------- buttons: molten gold, burning white at the centre on hover ---------- */
+.btn-primary{position:relative;isolation:isolate;color:#1A0E02;font-weight:600;
+  background:radial-gradient(120% 160% at 50% 50%,#FFDB86 0%,#FFC24A 46%,#EE9530 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,234,180,.55),inset 0 -6px 12px -6px rgba(170,70,10,.6),0 0 18px -4px rgba(255,170,60,.65),0 10px 28px -14px rgba(255,138,42,.7)}
+.btn-primary::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;opacity:0;transition:opacity .25s;
+  background:radial-gradient(52% 85% at 50% 50%,#FFFFFF 0%,#FFF6DD 32%,rgba(255,226,150,.55) 58%,rgba(255,194,74,0) 80%)}
+.btn-primary:hover{background:radial-gradient(120% 160% at 50% 50%,#FFDB86 0%,#FFC24A 46%,#EE9530 100%);box-shadow:inset 0 0 0 1px rgba(255,246,221,.8),0 0 26px -2px rgba(255,194,74,.85),0 0 60px -10px rgba(255,138,42,.6)}
+.btn-primary:hover::before{opacity:1}
+.btn-ghost{color:var(--text);border-color:rgba(255,194,74,.28);background:rgba(10,5,2,.5)}
+.btn-ghost:hover{border-color:var(--gold);color:var(--hi);box-shadow:0 0 18px -4px rgba(255,194,74,.55),inset 0 0 14px -6px rgba(255,194,74,.55)}
+.btn-ghost.gold-link{color:var(--gold);border-color:rgba(255,194,74,.6);box-shadow:0 0 20px -6px rgba(255,194,74,.65),inset 0 0 12px -6px rgba(255,194,74,.45)}
+.field input{background:rgba(5,2,1,.85);border-color:rgba(255,194,74,.22);color:var(--ivory)}
+.field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,194,74,.12),0 0 18px -4px rgba(255,194,74,.6)}
+.field input::placeholder{color:rgba(168,140,94,.7)}
+.chips button{background:rgba(10,5,2,.55);border-color:rgba(255,194,74,.22);color:var(--text-2)}
+.chips button:hover{border-color:var(--gold);color:var(--hi);box-shadow:0 0 12px -4px rgba(255,194,74,.6)}
+
+/* ---------- panels: dark glass rimmed with light, a fine gold lattice inside ---------- */
+main .panel,main .lat,main .card,main .rec.ckpt,main .qa,main .ice-res{background:var(--lattice),var(--glass);border:1px solid rgba(255,194,74,.2);border-radius:var(--r);box-shadow:var(--rim-glow)}
+main .panel,main .lat,main .rec.ckpt,main .qa{position:relative}
+/* the spark of light that travels round a rim while it's on screen */
+.sx-rim{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:3}
+.sx-rim::before{content:"";position:absolute;left:0;top:0;width:120px;height:2px;border-radius:2px;opacity:0;will-change:transform;
+  offset-path:inset(0 round var(--r));offset-rotate:auto;offset-anchor:50% 50%;
+  background:linear-gradient(90deg,rgba(255,194,74,0),rgba(255,194,74,.7) 30%,#FFF6DD 50%,rgba(255,194,74,.7) 70%,rgba(255,194,74,0));
+  box-shadow:0 0 8px 1px rgba(255,194,74,.35);animation:sxRim 20s linear infinite paused;animation-delay:var(--d,0s);transition:opacity .8s}
+.sx-vis > .sx-rim::before{opacity:.95;animation-play-state:running}
+@keyframes sxRim{from{offset-distance:0%}to{offset-distance:100%}}
+
+/* ---------- the bus: Neo's connection, a braid of gold filaments ---------- */
+.bus{width:26px;margin-left:-13px;background:none;overflow:hidden}
+.sx-braid,.sx-flow{position:absolute;left:0;bottom:0;width:26px;background-repeat:repeat-y;will-change:transform;pointer-events:none}
+.sx-braid.a{top:-240px;background-size:26px 240px;animation:sxDown240 9s linear infinite}
+.sx-braid.b{top:-160px;background-size:26px 160px;animation:sxDown160 3.6s linear infinite}
+.sx-flow{top:-720px;background-size:26px 720px;animation:sxDown720 2.8s linear infinite}
+@keyframes sxDown240{to{transform:translateY(240px)}}
+@keyframes sxDown160{to{transform:translateY(160px)}}
+@keyframes sxDown720{to{transform:translateY(720px)}}
+/* the world's surge: a white-hot pulse running down the bus (source/lanes.js) */
+.sx-surge{position:absolute;left:50%;top:0;width:14px;height:220px;margin:-110px 0 0 -7px;pointer-events:none;border-radius:7px;
+  background:radial-gradient(50% 50% at 50% 70%,#FFFFFF 0,#FFF6DD 18%,rgba(255,214,140,.55) 40%,rgba(255,194,74,0) 72%),linear-gradient(180deg,rgba(255,194,74,0),rgba(255,214,140,.5) 70%,rgba(255,194,74,0))}
+/* the packet: a white-hot spark with a star-shaped lens flare */
+.bus-pkt{width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#FFFDF6;
+  box-shadow:0 0 4px 1px #FFF6DD,0 0 14px 4px rgba(255,214,140,.7),0 0 44px 14px rgba(255,150,50,.28)}
+.bus-pkt::before{left:50%;top:50%;bottom:auto;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:0;
+  background:linear-gradient(90deg,rgba(255,246,221,0),rgba(255,246,221,.95) 50%,rgba(255,246,221,0)) center/110px 1.4px no-repeat,
+    linear-gradient(0deg,rgba(255,246,221,0),rgba(255,246,221,.95) 50%,rgba(255,246,221,0)) center/1.4px 110px no-repeat,
+    linear-gradient(180deg,rgba(255,194,74,0),rgba(255,214,140,.55)) 50% 0/3px 50% no-repeat;
+  animation:sxTwinkle 2.6s ease-in-out infinite}
+.bus-pkt::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;transform:rotate(45deg);opacity:.75;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,214,140,0),rgba(255,214,140,.75),rgba(255,214,140,0)) center/44px 1px no-repeat,linear-gradient(0deg,rgba(255,214,140,0),rgba(255,214,140,.75),rgba(255,214,140,0)) center/1px 44px no-repeat}
+@keyframes sxTwinkle{0%,100%{transform:scale(.88)}50%{transform:scale(1.06) rotate(2deg)}}
+.bus-pkt span{right:calc(100% + 34px);font-size:10px;color:rgba(255,214,150,.8);text-shadow:0 0 6px #000,0 0 2px #000}
+
+/* the lanes: filaments twisting round each other, reaching the component like nerves (source/lanes.js) */
+.traces .tr,.traces .tr2,.traces .zip,.traces .zip2,.traces .pad{display:none}
+.traces:not([data-sx]){visibility:hidden}
+.traces .sx-glow{fill:none;stroke:rgba(255,160,50,.06);stroke-width:12;stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s}
+.traces .sx-fil{fill:none;stroke:rgba(255,194,74,.3);stroke-width:1;stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s}
+.traces .sx-twig{fill:none;stroke:rgba(255,194,74,.22);stroke-width:.8;stroke-linecap:round;transition:stroke .5s}
+.traces .sx-syn{fill:rgba(255,194,74,.5);transition:fill .5s}
+section.on > .traces .sx-glow{stroke:rgba(255,160,50,.13)}
+section.on > .traces .sx-fil{stroke:rgba(255,206,110,.62)}
+section.on > .traces .sx-twig{stroke:rgba(255,206,110,.45)}
+section.on > .traces .sx-syn{fill:#FFE3A2}
+.traces .sig{stroke:#FFF6DD;stroke-width:1.7;filter:drop-shadow(0 0 3px rgba(255,194,74,.95))}
+.traces.rx .sx-syn{fill:#FFF6DD;transition:fill .1s}
+
+/* ---------- chips: nodes of light, the die burning gold with a soft corona ---------- */
+.chip{--pin:transparent}
+.chip::before{inset:auto;left:-22px;right:-22px;top:50%;height:1px;opacity:.55;background:linear-gradient(90deg,rgba(255,194,74,0),rgba(255,194,74,.6) 30%,rgba(255,194,74,.6) 70%,rgba(255,194,74,0))}
+.chip::after{inset:auto;top:-22px;bottom:-22px;left:50%;width:1px;opacity:.55;background:linear-gradient(180deg,rgba(255,194,74,0),rgba(255,194,74,.6) 30%,rgba(255,194,74,.6) 70%,rgba(255,194,74,0))}
+.chip .pkg{border-radius:16px;border:1px solid rgba(255,194,74,.42);background:radial-gradient(circle at 50% 50%,#170C05,#080402 72%);
+  box-shadow:inset 0 0 14px rgba(255,170,60,.12),0 0 0 1px rgba(0,0,0,.6),0 0 28px -6px rgba(255,170,60,.45)}
+.chip .die{width:52px;height:48px;border-radius:11px;border:1px solid rgba(255,194,74,.16);background:radial-gradient(circle at 50% 48%,rgba(255,194,74,.26),rgba(255,138,42,.07) 55%,rgba(255,138,42,0) 76%)}
+.die .w{stroke:rgba(255,194,74,.34)}
+.die .blk{fill:rgba(255,194,74,.04);stroke:rgba(255,194,74,.26)}
+.die .cell{stroke:rgba(255,194,74,.12)}
+.die .bp{fill:rgba(255,194,74,.5)}
+.die .cur{stroke:#FFF6DD}
+.chip .mark{text-shadow:0 0 3px #060302,0 0 6px #060302}
+.chip b{color:var(--gold);font-weight:600}
+.chip small{color:var(--muted)}
+.chip .led{background:rgba(255,194,74,.45)}
+.chip:hover .pkg{border-color:rgba(255,214,140,.75)}
+section.on > .chip .pkg{border-color:rgba(255,226,160,.9);box-shadow:inset 0 0 16px rgba(255,194,74,.28),0 0 0 3px rgba(255,194,74,.1),0 0 46px -2px rgba(255,180,60,.62)}
+section.on > .chip .die{border-color:rgba(255,226,160,.5);background:radial-gradient(circle at 50% 48%,rgba(255,252,240,.95),rgba(255,226,160,.7) 24%,rgba(255,180,70,.32) 50%,rgba(255,120,30,.06) 76%)}
+section.on > .chip .die .w{stroke:rgba(120,50,10,.45)}
+section.on > .chip .die .blk{stroke:rgba(120,50,10,.45);fill:rgba(255,246,221,.12)}
+section.on > .chip .die .bp{fill:#FFF6DD}
+section.on > .chip .mark{text-shadow:none}
+section.on > .chip b{color:#2A1404}
+section.on > .chip small{color:#5A3410}
+section.on > .chip .led{background:#FFF6DD;box-shadow:0 0 6px #FFF6DD}
+.chip.hit .pkg{border-color:#FFF6DD;box-shadow:inset 0 0 18px rgba(255,214,140,.4),0 0 0 4px rgba(255,214,140,.22),0 0 70px 8px rgba(255,180,60,.5)}
+.chip.hit .die{border-color:#FFF6DD;background:radial-gradient(circle at 50% 48%,#FFFFFF,rgba(255,240,200,.85) 30%,rgba(255,194,74,.4) 56%,rgba(255,138,42,.08) 78%)}
+.chip.hit b{color:#2A1404;text-shadow:none}
+/* arriving at a chip: a small version of Neo's cross of light, with filaments streaming off it like wings */
+.sx-xb{position:absolute;left:50%;top:50%;width:150px;height:100px;margin:-50px 0 0 -75px;pointer-events:none;z-index:4;opacity:0}
+.sx-xb::before,.sx-xb::after{content:"";position:absolute;left:50%;top:50%}
+.sx-xb::before{width:210px;height:2px;margin:-1px 0 0 -105px;background:linear-gradient(90deg,rgba(255,246,221,0),#FFF6DD 50%,rgba(255,246,221,0))}
+.sx-xb::after{width:2px;height:150px;margin:-75px 0 0 -1px;background:linear-gradient(0deg,rgba(255,246,221,0),#FFF6DD 50%,rgba(255,246,221,0))}
+.sx-xb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#FFC24A;stroke-width:1.1;stroke-linecap:round}
+.chip.hit .sx-xb,.chip.sx-surged .sx-xb{animation:sxCross 1.25s cubic-bezier(.2,.7,.3,1) both}
+@keyframes sxCross{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.3)}}
+
+/* ---------- HERO: the DRAM bank, the name in gold code ---------- */
+.bank{padding:16px}
+.bank-h b{color:var(--ivory);font-weight:500;letter-spacing:.04em}
+.bank-h #dAddr{color:rgba(255,194,74,.85)}
+.bank-h .live{color:var(--gold)}
+.bank-h .live::before{background:#FFF6DD;box-shadow:0 0 8px var(--gold),0 0 2px #fff}
+#dram{background:#040201;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,194,74,.12),0 0 0 1px rgba(0,0,0,.7),inset 0 0 40px rgba(0,0,0,.9)}
+.bank-f div{color:var(--muted)}
+.bank-f b{color:var(--ivory)}
+
+/* latency: four columns of light, each a flare as high as its value */
+.lat{padding:14px 16px 12px}
+.lat-h{color:var(--text-2)}
+.lat-h .dot{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.sx-flare{display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--mono);min-width:0}
+.sx-flare .col{position:relative;width:100%;height:92px;margin-bottom:6px;
+  background:radial-gradient(50% 14% at 50% 100%,rgba(255,170,60,.14),rgba(255,170,60,0)),linear-gradient(90deg,transparent calc(50% - .5px),rgba(255,194,74,.14) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px))}
+.sx-flare .beam{position:absolute;left:50%;bottom:0;width:22px;height:100%;margin-left:-11px;transform-origin:50% 100%;transform:scaleY(var(--f,.04));transition:transform .8s cubic-bezier(.2,.8,.3,1)}
+.sx-flare .beam::before{content:"";position:absolute;inset:0;background:radial-gradient(50% 100% at 50% 0%,color-mix(in srgb,var(--c) 40%,transparent),transparent 80%)}
+.sx-flare .beam::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 30%,transparent) 60%,transparent)}
+.sx-flare .star{position:absolute;left:50%;bottom:0;width:34px;height:34px;margin:0 0 -17px -17px;transform:translateY(calc(var(--f,.04) * -92px));transition:transform .8s cubic-bezier(.2,.8,.3,1)}
+.sx-flare .star::before{content:"";position:absolute;inset:0;animation:sxStar 2.4s ease-in-out infinite;
+  background:radial-gradient(circle,#FFFFFF 0 1.3px,var(--c) 2.6px,color-mix(in srgb,var(--c) 30%,transparent) 5px,transparent 10px),
+    linear-gradient(90deg,transparent,var(--c),transparent) center/34px 1px no-repeat,linear-gradient(0deg,transparent,var(--c),transparent) center/1px 26px no-repeat}
+.sx-flare:nth-child(3) .star::before{animation-delay:-.6s} .sx-flare:nth-child(4) .star::before{animation-delay:-1.2s} .sx-flare:nth-child(5) .star::before{animation-delay:-1.8s}
+@keyframes sxStar{0%,100%{transform:scale(.85);opacity:.85}50%{transform:scale(1.12);opacity:1}}
+.sx-flare > span{font-size:10.5px;letter-spacing:.06em;color:var(--muted)}
+.sx-flare b{font-size:11.5px;font-weight:500;color:var(--ivory);font-variant-numeric:tabular-nums;white-space:nowrap}
+#spark{height:40px;border-radius:4px;background:rgba(4,2,1,.7);box-shadow:inset 0 0 0 1px rgba(255,194,74,.1)}
+.lat-f{color:var(--muted)}
+
+/* ---------- SIMD: each lane a column of light; the add is two beams merging into one brighter one ---------- */
+.asm{background:rgba(4,2,1,.5);border-right:1px solid rgba(255,194,74,.12)}
+.asm-h{color:var(--muted)}
+.asm .l{color:var(--text-2)}
+.asm .l .n{color:rgba(168,140,94,.55)}
+.asm .l .k{color:var(--gold)}
+.asm .l.lbl{color:var(--muted)}
+.asm .l.pc{background:linear-gradient(90deg,rgba(255,194,74,.18),rgba(255,194,74,.02));color:var(--hi);box-shadow:inset 2px 0 #FFF6DD,inset 8px 0 12px -8px rgba(255,214,140,.9)}
+.ruler .cells span{color:var(--muted)}
+.ruler .cells span b{color:var(--text-2)}
+.regrow .nm{color:var(--ivory)}
+.regrow .nm small{color:var(--muted)}
+.regrow .bar{border:1px solid rgba(255,194,74,.16);background:rgba(4,2,1,.6);border-radius:8px}
+.reg-lane{text-align:center;border-left:1px solid rgba(255,194,74,.1)}
+.reg-lane > *{position:relative;z-index:1}
+.reg-lane::before,.reg-lane::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0}
+.reg-lane::before{transition:opacity .6s;
+  background:linear-gradient(90deg,transparent calc(50% - .5px),rgba(255,214,140,.7) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px)) 50% 0/100% 8px no-repeat,
+    linear-gradient(90deg,transparent calc(50% - .5px),rgba(255,214,140,.7) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px)) 50% 100%/100% 8px no-repeat,
+    radial-gradient(34% 120% at 50% 50%,rgba(255,194,74,.2),rgba(255,160,50,.05) 60%,transparent 82%)}
+.reg-lane::after{transition:opacity .4s;background:radial-gradient(42% 130% at 50% 50%,rgba(255,246,221,.42),rgba(255,214,140,.14) 52%,transparent 80%)}
+.reg-lane.full::before{opacity:1}
+.reg-lane.fire::after{opacity:1;transition:opacity .06s}
+.reg-lane.fire{background:none;box-shadow:inset 0 0 0 1px rgba(255,246,221,.5)}
+.reg-lane code{color:rgba(168,140,94,.42)}
+.reg-lane.full code{color:var(--gold)}
+.reg-lane span{color:var(--ivory)}
+.regrow.out .bar{border-color:rgba(255,214,140,.34);box-shadow:0 0 26px -10px rgba(255,194,74,.65)}
+.regrow.out .reg-lane::before{background:
+    linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,236,190,.95) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 50% 0/100% 10px no-repeat,
+    radial-gradient(40% 130% at 50% 50%,rgba(255,206,110,.3),rgba(255,170,60,.08) 60%,transparent 84%)}
+.regrow.out .reg-lane.full code{color:#FFE3A2;text-shadow:0 0 8px rgba(255,194,74,.6)}
+.alu{height:54px}
+.alu::before{left:0;right:0;width:auto;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 54' preserveAspectRatio='none'%3E%3Cpath d='M43 0C43 14 50 18 50 27M57 0C57 14 50 18 50 27' fill='none' stroke='%23FFC24A' stroke-opacity='.35' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M50 27V54' fill='none' stroke='%23FFC24A' stroke-opacity='.45' stroke-width='1.6' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.alu::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .3s;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 54' preserveAspectRatio='none'%3E%3Cpath d='M43 0C43 14 50 18 50 27M57 0C57 14 50 18 50 27' fill='none' stroke='%23FFE3A2' stroke-width='1.6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M50 27V54' fill='none' stroke='%23FFF6DD' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(0 0 4px rgba(255,194,74,.9))}
+.alu.fire::before{opacity:0;box-shadow:none}
+.alu.fire::after{opacity:1;transition:opacity .08s}
+.alu b{z-index:1;padding:2px 9px;border-radius:999px;border:1px solid rgba(255,194,74,.4);background:#0C0603;color:var(--muted);font-size:10.5px;box-shadow:0 0 12px -4px rgba(255,194,74,.5)}
+.alu.fire b{border-color:#FFF6DD;color:#1A0E02;background:radial-gradient(circle,#FFFBEF,#FFD878);box-shadow:0 0 20px 3px rgba(255,214,140,.75)}
+.alurow .nm{color:var(--muted)}
+.seg{border-color:rgba(255,194,74,.26);background:rgba(10,5,2,.5)}
+.seg button{color:var(--text-2)}
+.seg button.on{background:radial-gradient(120% 160% at 50% 50%,#FFDB86,#FFC24A 50%,#EE9530);color:#1A0E02}
+.cycles{color:var(--text-2)}
+.cycles b{color:var(--gold)}
+
+/* ---------- projects: dark silhouettes rimmed with light; the photos burned into gold ---------- */
+main .card{overflow:hidden}
+.card:hover{border-color:rgba(255,214,140,.55);transform:translateY(-3px);box-shadow:inset 0 0 0 1px rgba(255,214,140,.12),inset 0 0 40px -14px rgba(255,170,60,.45),0 0 50px -16px rgba(255,170,60,.6),0 30px 60px -30px #000}
+.card .media{background:#070302}
+.card .media::after{background:linear-gradient(180deg,rgba(6,3,2,0) 55%,rgba(6,3,2,.6)),radial-gradient(120% 90% at 50% 40%,rgba(0,0,0,0) 60%,rgba(0,0,0,.45));box-shadow:inset 0 -1px 0 rgba(255,194,74,.25)}
+.card .media img{filter:none;mix-blend-mode:normal;opacity:0;transition:transform .9s var(--ease),opacity .9s,filter .6s}
+.card .media img.sx-tone{opacity:1}
+.card .media img.sx-raw{filter:grayscale(1) sepia(1) saturate(2.4) hue-rotate(-12deg) contrast(1.25) brightness(.75)}
+.card:hover .media img{filter:brightness(1.15)}
+.card .kind{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.card h3{color:var(--ivory);text-shadow:0 0 12px rgba(255,170,60,.2)}
+.card p{color:var(--text-2)}
+.card .meta span{border-color:rgba(255,194,74,.24);color:var(--text-2);background:rgba(10,5,2,.45)}
+
+/* ---------- skills: a tower of light (the stage is drawn upside down, so level 1 is the base; its labels are turned back) ---------- */
+main .ice-stage{overflow:hidden;background:#050201}
+.ice-stage.rv{transform:scaleY(-1) translateY(-20px)}
+.ice-stage.rv.in{transform:scaleY(-1)}
+.ice-stage .ice-chip,.ice-stage .ice-slot,.ice-stage .ice-bkt,.ice-stage .ice-null{transform:translate(-50%,-50%) scaleY(-1)}
+.ice-stage .ice-lvl,.ice-stage .ice-cap{transform:scaleY(-1)}
+.ice-stage .ice-cap{top:auto;bottom:3px}
+.ice-res .path{color:var(--muted)}
+.ice-res .path b{border-color:rgba(255,194,74,.24);color:var(--text-2)}
+.ice-res .path b.ok{background:radial-gradient(circle,#FFE7A8,#FFC24A);color:#1A0E02;border-color:#FFF6DD}
+.ice-res .know{color:var(--ivory)}
+.ice-res .know.hit{color:var(--gold);text-shadow:0 0 14px rgba(255,194,74,.55)}
+.ice-chip{background:rgba(8,4,2,.92);border:1px solid rgba(255,194,74,.34);color:var(--ivory);box-shadow:0 0 10px -4px rgba(255,194,74,.5)}
+.ice-chip:hover{border-color:var(--gold);box-shadow:0 0 14px -2px rgba(255,194,74,.7)}
+.ice-chip.walk{border-color:#FFF6DD;box-shadow:0 0 14px rgba(255,246,221,.55)}
+.ice-chip.found{background:radial-gradient(circle,#FFF3D2,#FFC24A 75%);color:#1A0E02;border-color:#FFF6DD;box-shadow:0 0 24px rgba(255,194,74,.85)}
+.ice-slot{border-color:rgba(255,194,74,.2);color:rgba(168,140,94,.55)}
+.ice-blk{border:1px solid rgba(255,194,74,.22);border-radius:5px;background:rgba(255,194,74,.025)}
+.ice-blk.cage{background:linear-gradient(0deg,rgba(255,194,74,.08),rgba(255,194,74,.01) 40%),rgba(6,3,2,.4)}
+.ice-blk.bin{border-radius:5px;background:linear-gradient(0deg,rgba(255,194,74,.08),rgba(255,194,74,.01) 50%),rgba(6,3,2,.4)}
+.ice-blk.checked{border-color:rgba(255,214,140,.6);background-color:rgba(255,194,74,.07)}
+.ice-blk.probe{border-color:#FFF6DD;background:rgba(255,214,140,.12);box-shadow:0 0 28px rgba(255,194,74,.5),inset 0 0 16px rgba(255,194,74,.28)}
+.ice-cap{color:rgba(168,140,94,.85)}
+.ice-blk.checked .ice-cap{color:var(--hi)}
+.ice-bkt{width:4%;border-radius:50%/40%;border:1px solid rgba(255,194,74,.55);background:#0A0502;color:var(--gold);box-shadow:0 0 14px -2px rgba(255,194,74,.6)}
+.ice-bkt.probe{border-color:#FFF6DD;background:radial-gradient(circle,rgba(255,246,221,.6),rgba(255,194,74,.3));color:#1A0E02;box-shadow:0 0 22px rgba(255,214,140,.8)}
+.ice-null{color:rgba(168,140,94,.75)}
+.ice-null.probe{color:#FFF6DD;text-shadow:0 0 10px var(--gold)}
+.ice-lvl{color:var(--muted)}
+.ice-lvl b{color:var(--ivory)}
+.ping{background:#FFFBEF;box-shadow:0 0 0 5px rgba(255,214,140,.18),0 0 16px 4px rgba(255,194,74,.9),0 0 40px 10px rgba(255,138,42,.35)}
+/* the chain of light running up the spire */
+.sx-chain{position:absolute;width:4px;margin-left:-2px;overflow:hidden;pointer-events:none;z-index:0}
+.sx-chain::before{content:"";position:absolute;left:0;right:0;top:0;height:42%;transform:translateY(-100%);animation:sxClimb 2.6s cubic-bezier(.45,0,.6,1) infinite;animation-delay:inherit;
+  background:linear-gradient(180deg,rgba(255,246,221,0),rgba(255,214,140,.6) 55%,#FFFFFF 82%,rgba(255,246,221,0))}
+@keyframes sxClimb{to{transform:translateY(250%)}}
+.ice-list .ice-chip{position:static}
+
+/* ---------- experience: nodes lighting up along a filament; fsync flares white; the checkpoint is a bright knot ---------- */
+.wal{padding-left:34px}
+.wal::before{left:10px;width:1px;background:linear-gradient(180deg,rgba(255,194,74,0),rgba(255,194,74,.3) 3%,rgba(255,194,74,.18) 96%,rgba(255,194,74,0));box-shadow:0 0 6px rgba(255,194,74,.3)}
+.rec::before{left:-29px;top:20px;width:12px;height:12px;border:1px solid rgba(255,194,74,.35);background:#080402;transition:border-color .4s,box-shadow .6s}
+.rec.in::before{border-color:#FFD98A;background:radial-gradient(circle,#FFE7A8 0 2px,#FFC24A 3px,#3A1C06 6px);box-shadow:0 0 0 3px rgba(255,194,74,.1),0 0 16px rgba(255,194,74,.6);animation:sxNode 1.1s ease-out both}
+@keyframes sxNode{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(255,246,221,0)}22%{transform:scale(1.5);background:#FFFFFF;box-shadow:0 0 0 7px rgba(255,246,221,.22),0 0 34px 8px rgba(255,246,221,.85)}100%{transform:scale(1)}}
+.rec::after{content:"";position:absolute;left:-23.5px;top:32px;bottom:-20px;width:1px;transform:scaleY(0);transform-origin:50% 0;transition:transform .5s cubic-bezier(.3,.6,.3,1) .15s;
+  background:linear-gradient(180deg,#FFE3A2,rgba(255,194,74,.55));box-shadow:0 0 6px rgba(255,194,74,.7)}
+.rec.in::after{transform:scaleY(1)}
+.rec.ckpt::after{display:none}
+.rec .lsn{color:var(--muted)}
+.rec .lsn b{color:var(--gold)}
+.rec .title{color:var(--ivory)}
+.rec .d{color:var(--text-2)}
+.rec .sync{color:var(--muted)}
+.rec .sync::before{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.rec.in .sync::before{animation:sxFsync 1.2s ease-out .25s both}
+@keyframes sxFsync{0%{background:#FFFFFF;box-shadow:0 0 0 0 rgba(255,246,221,.9),0 0 12px 4px #FFF6DD;transform:scale(1.6)}100%{background:var(--gold);box-shadow:0 0 0 9px rgba(255,246,221,0),0 0 6px var(--gold);transform:none}}
+.rec.ckpt{margin-top:16px;padding:22px 24px 24px}
+.rec.ckpt::before{left:-34px;top:22px;width:22px;height:22px;border:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg fill='none' stroke='%23FFC24A' stroke-width='.9'%3E%3Cellipse cx='11' cy='11' rx='9.5' ry='4' transform='rotate(30 11 11)'/%3E%3Cellipse cx='11' cy='11' rx='9.5' ry='4' transform='rotate(-30 11 11)'/%3E%3Cellipse cx='11' cy='11' rx='9.5' ry='4' transform='rotate(90 11 11)'/%3E%3C/g%3E%3Ccircle cx='11' cy='11' r='3' fill='%23FFF6DD'/%3E%3C/svg%3E") center/100% no-repeat,radial-gradient(circle,rgba(255,246,221,.5),rgba(255,194,74,.15) 45%,transparent 70%);
+  box-shadow:none;filter:drop-shadow(0 0 6px rgba(255,194,74,.8))}
+.rec.ckpt.in::before{animation:sxKnot 1.4s ease-out both}
+@keyframes sxKnot{0%{transform:scale(.4) rotate(-60deg);opacity:0}30%{transform:scale(1.4);opacity:1;filter:drop-shadow(0 0 14px #FFF6DD)}100%{transform:none}}
+.rec.ckpt .lsn b{color:#FFE3A2}
+.pubs li{color:var(--text-2)} .pubs i{color:var(--gold)}
+
+/* ---------- writing: a web of gold nodes and filaments; the search a spark of white light ---------- */
+.graph{background:radial-gradient(60% 60% at 50% 50%,rgba(255,170,60,.05),transparent 70%)}
+.tun{fill:none;stroke:rgba(255,170,60,.07);stroke-width:6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.edge{stroke:rgba(255,194,74,.3);stroke-width:1;vector-effect:non-scaling-stroke}
+.edge.hot{stroke:rgba(255,214,140,.75)}
+.hop{stroke:#FFF6DD;stroke-width:2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(255,194,74,.95))}
+.cl-label{fill:rgba(255,194,74,.32);letter-spacing:.2em}
+.gn i{width:12px;height:12px;background:#0A0502;border:1.5px solid rgba(255,194,74,.55);box-shadow:0 0 10px -2px rgba(255,194,74,.55)}
+.gn span{color:var(--muted);background:rgba(6,3,2,.8)}
+.gn.entry i{border-color:var(--gold);border-style:dashed}
+.gn.entry span{color:var(--text-2)}
+.gn.entry span::after{color:var(--gold)}
+.gn.seen i{border-color:#FFD98A;box-shadow:0 0 12px rgba(255,194,74,.6)}
+.gn.visited i{background:radial-gradient(circle,#FFFFFF 0 25%,#FFE3A2 45%,#FFC24A);border-color:#FFF6DD;box-shadow:0 0 0 3px rgba(255,214,140,.18),0 0 22px rgba(255,194,74,.85)}
+.gn.visited span{color:var(--ivory)}
+.gn.result i{box-shadow:0 0 0 6px rgba(255,194,74,.16),0 0 26px rgba(255,194,74,.8);animation:sxResult 2s ease-in-out infinite}
+@keyframes sxResult{50%{box-shadow:0 0 0 10px rgba(255,194,74,.06),0 0 30px rgba(255,194,74,.95)}}
+.gn .read{color:var(--gold);background:rgba(255,194,74,.1);border-color:rgba(255,194,74,.4)}
+.sx-hop{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;pointer-events:none;z-index:2;background:#FFFFFF;
+  box-shadow:0 0 6px 2px #FFF6DD,0 0 18px 6px rgba(255,194,74,.6)}
+.sx-hop.arrive{animation:sxArrive .6s ease-out forwards}
+@keyframes sxArrive{to{transform:scale(3.2);opacity:0}}
+.ann aside{border-left-color:rgba(255,194,74,.12)}
+.ann .q,.mem{border-color:rgba(255,194,74,.12)}
+.tier,.hits li{border-color:rgba(255,194,74,.16);background:rgba(8,4,2,.45)}
+.tier span{color:var(--text-2)} .tier span small{color:var(--muted)}
+.tier b{color:var(--gold);text-shadow:0 0 10px rgba(255,194,74,.45)}
+.hits li:first-child{border-color:rgba(255,214,140,.5);box-shadow:0 0 18px -8px rgba(255,194,74,.7)}
+.hits .k{color:var(--muted)} .hits .t{color:var(--ivory)}
+.side-h,.mem-h{color:var(--muted)}
+.mrow .th b{color:var(--ivory)} .mrow .th small{color:var(--muted)}
+.cpu-out{border-color:rgba(255,194,74,.16);background:rgba(4,2,1,.6);color:var(--text-2)}
+.cpu-out b{color:var(--gold)}
+.pq{border-color:rgba(255,194,74,.14)}
+.pq small{color:var(--muted)}
+.pq i{background:rgba(255,194,74,.1);box-shadow:inset 0 0 0 1px rgba(255,194,74,.12)}
+.pq i.cmp{background:#FFF6DD;box-shadow:0 0 10px rgba(255,214,140,.9)}
+.slot{border-color:rgba(255,194,74,.2);color:var(--muted)}
+.slot.full{border-color:rgba(255,214,140,.55);background:rgba(255,194,74,.08);color:var(--ivory);box-shadow:inset 0 0 14px -6px rgba(255,194,74,.6)}
+.sec-b{border-color:rgba(255,194,74,.14);color:var(--muted)}
+.sec-b b{color:var(--text-2)}
+.sec-b.reading{background:radial-gradient(circle,#FFFFFF,#FFE3A2);border-color:#FFF6DD;color:#2A1404;box-shadow:0 0 16px rgba(255,214,140,.8)}
+.sec-b.reading b{color:#2A1404}
+.sec-b.done{border-color:rgba(255,194,74,.55);color:var(--text-2)}
+.pkt{background:#FFFFFF;box-shadow:0 0 0 4px rgba(255,214,140,.2),0 0 16px 4px rgba(255,194,74,.8)}
+
+/* ---------- FAQ: a gold lattice of blocks; answers stream in as gold code, then settle into ivory ---------- */
+.pool{padding:14px}
+.pool-h{color:var(--muted)} .pool-h b{color:var(--text-2)}
+.blocks{gap:1px;padding:1px;background:rgba(255,194,74,.2);border-radius:4px;box-shadow:0 0 18px -8px rgba(255,194,74,.5)}
+.kb{border:none;border-radius:0;background:#0A0503;transition:background .3s,box-shadow .3s}
+.kh{color:rgba(168,140,94,.7)}
+.kt div{color:var(--text-2)}
+.kb.sys{background:linear-gradient(180deg,rgba(168,140,94,.14),rgba(168,140,94,.04)),#0A0503}
+.kb.sys .own{color:var(--text-2)}
+.kb.used{background:linear-gradient(180deg,rgba(255,194,74,.16),rgba(255,194,74,.04)),#0A0503}
+.kb.used .own{color:var(--gold)}
+.kb.read{box-shadow:inset 0 0 0 1px rgba(255,214,140,.65)}
+.kb.write{background:radial-gradient(circle,rgba(255,246,221,.55),rgba(255,194,74,.25)),#0A0503;box-shadow:inset 0 0 0 1px #FFF6DD}
+.kb.hit{box-shadow:inset 0 0 0 1px var(--gold),inset 0 0 16px rgba(255,194,74,.5)}
+.kb.evict{background:radial-gradient(circle,rgba(216,54,28,.4),rgba(40,6,2,.9)),#120302;box-shadow:inset 0 0 0 1px rgba(255,90,40,.6)}
+.kvstat div{border-color:rgba(255,194,74,.16);background:rgba(8,4,2,.5);color:var(--muted)}
+.kvstat b{color:var(--ivory)}
+.qa.open{border-color:rgba(255,214,140,.42)}
+.qa button.q{color:var(--ivory)}
+.qa button.q i{color:var(--muted)}
+.qa.open button.q i{color:var(--gold)}
+.qa .txt{color:var(--text-2)}
+.qa .txt .tk{transition:color .6s,text-shadow .6s}
+.qa .txt .tk.new{color:var(--gold);background:none;text-shadow:0 0 8px rgba(255,194,74,.65)}
+.qa .txt .tk.sx-g{position:relative;color:transparent;text-shadow:none}
+.qa .txt .tk.sx-g::after{content:attr(data-g);position:absolute;left:0;top:0;width:100%;overflow:hidden;white-space:pre;font-family:var(--mono);font-size:.92em;color:#FFE7A8;text-shadow:0 0 6px rgba(255,194,74,.9)}
+.badge{border-color:rgba(255,194,74,.24);color:var(--text-2)}
+.badge.hit{border-color:rgba(255,214,140,.55);color:var(--gold);background:rgba(255,194,74,.1)}
+.badge.run::before{background:#FFF6DD;box-shadow:0 0 6px var(--gold)}
+.badge.gone{border-color:rgba(216,54,28,.55);color:#FF7A50;background:rgba(40,6,2,.6)}
+.btab{color:var(--muted)}
+.btab i{border-color:rgba(255,194,74,.4);color:var(--gold)}
+.btab i.s{border-color:rgba(168,140,94,.3);color:var(--text-2)}
+
+/* ---------- contact: the connection itself; answering bursts like Neo's cross ---------- */
+.exit{border-top:none}
+.exit::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,rgba(255,194,74,0),rgba(255,194,74,.4) 50%,rgba(255,194,74,0))}
+.callid{color:var(--text-2)}
+.callid i{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.callid.on i{background:#FFF6DD;box-shadow:0 0 12px #FFF6DD,0 0 4px #fff}
+.phone{width:168px;height:168px;border-radius:50%;background:none;box-shadow:none;color:inherit;padding:0;display:block}
+.phone:hover .core{stroke:#FFE3A2}
+.phone svg{display:block;width:100%;height:100%;overflow:visible}
+.phone .aura{animation:sxAura 2.2s ease-in-out infinite;transform-box:view-box;transform-origin:80px 80px}
+.phone .rays{opacity:.55;animation:sxRays 2.2s ease-in-out infinite}
+.phone .core{transition:stroke .3s}
+.phone .waves path{stroke-width:1.8;opacity:0;animation:sxWave 2.2s ease-out infinite}
+.phone .waves path:nth-child(2),.phone .waves path:nth-child(4){animation-delay:.2s}
+.phone .handset{transform-box:view-box;transform-origin:80px 80px;animation:sxRingH 2.2s ease-in-out infinite;transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
+.phone .burst{opacity:0;transform-box:view-box;transform-origin:80px 80px;pointer-events:none}
+.phone.answered .burst{animation:sxBurst 1.5s cubic-bezier(.15,.7,.3,1) both}
+.phone.answered .handset{animation:none;transform:translate(4px,-8px) rotate(-16deg)}
+.phone.answered .waves{display:none}
+.phone.answered .core{stroke:#FFF6DD;stroke-width:2}
+.phone.answered .aura{animation:none;opacity:1}
+.phone.answered .rays{animation:none;opacity:.95;stroke:#FFE3A2}
+@keyframes sxAura{0%,100%{opacity:.7;transform:scale(.96)}12%{opacity:1;transform:scale(1.02)}}
+@keyframes sxRays{0%,100%{opacity:.4}12%{opacity:.85}}
+@keyframes sxWave{0%,8%{opacity:0}16%{opacity:.9}45%,100%{opacity:0}}
+@keyframes sxRingH{0%,32%,100%{transform:none}4%{transform:rotate(-7deg)}8%{transform:rotate(6deg)}12%{transform:rotate(-5deg)}16%{transform:rotate(4deg)}20%{transform:rotate(-2deg)}24%{transform:rotate(1deg)}}
+@keyframes sxBurst{0%{opacity:0;transform:scale(.2)}10%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+.sx-flash{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;animation:sxFlash 1.2s ease-out forwards;
+  background:radial-gradient(circle at var(--x) var(--y),rgba(255,252,240,.6),rgba(255,214,140,.22) 14%,rgba(255,150,50,.07) 34%,rgba(255,138,42,0) 58%)}
+@keyframes sxFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+.exit .links a{color:var(--text-2)}
+.exit .links a:hover{color:var(--gold)}
+.exit .links a.gold-link{color:var(--gold);text-shadow:0 0 10px rgba(255,194,74,.45)}
+.exit .copied{color:var(--gold)}
+footer{color:var(--muted);position:relative}
+footer .credits{display:block;margin-top:6px;font-size:11.5px;color:rgba(168,140,94,.75)}
+footer .credits a{color:var(--text-2)}
+
+/* ---------- the Matrix, seen in gold (source/fx.js) ---------- */
+.mx-src{background:#050201;color:var(--gold);text-shadow:0 0 6px rgba(255,194,74,.5)}
+html.mx-seeing main,html.mx-seeing .nav,html.mx-seeing footer{filter:grayscale(1) brightness(.6) sepia(1) saturate(2.8) hue-rotate(-6deg)}
+.mx-truth::after{background:radial-gradient(90% 70% at 50% 25%,rgba(255,206,120,.14),rgba(255,160,60,.05) 70%)}
+.mx-truth.linger > section{filter:drop-shadow(2px 0 rgba(255,246,221,.5)) drop-shadow(-2px 0 rgba(255,194,74,.7))}
+.mx-truth.linger *{text-shadow:2px 0 rgba(255,246,221,.7),-2px 0 rgba(255,194,74,.85)}
+.mx-tear{animation-name:sxTear}
+@keyframes sxTear{
+  0%{clip-path:inset(12% 0 58% 0);transform:translate(-7px,0);filter:drop-shadow(3px 0 rgba(255,194,74,.85)) drop-shadow(-3px 0 rgba(255,255,255,.45))}
+  18%{clip-path:inset(54% 0 10% 0);transform:translate(6px,0)}
+  36%{clip-path:inset(28% 0 40% 0);transform:translate(-3px,1px)}
+  54%{clip-path:inset(0 0 76% 0);transform:translate(5px,0)}
+  72%{clip-path:inset(68% 0 0 0);transform:translate(-2px,0)}
+  100%{clip-path:none;transform:none;filter:none}}
+.sx-burn{position:absolute;z-index:60;pointer-events:none}
+/* the crack: a seam of white light; light pours out and falls from it */
+.mx-crack.sx-crack::after{left:calc(50% - 22px);top:50%;width:44px;height:120%;border-radius:22px;filter:none;
+  background:radial-gradient(50% 60% at 50% 0%,rgba(255,226,150,.28),rgba(255,194,74,.08) 50%,rgba(255,194,74,0) 80%)}
+.mx-crack.sx-crack svg{filter:drop-shadow(0 0 6px rgba(255,194,74,.7))}
+.mx-crack.sx-crack .sx-pour{animation:sxPour 2.2s ease-in-out infinite}
+.mx-crack.sx-crack .sx-rays{animation:sxRays 2.2s ease-in-out infinite}
+@keyframes sxPour{0%,100%{opacity:.75}50%{opacity:1}}
+/* the impossible loop, woven from gold filaments */
+.mx-imp svg{filter:drop-shadow(0 0 10px rgba(255,170,60,.35))}
+.mx-imp .sx-p1,.mx-imp .sx-p2{stroke:#FFE3A2;stroke-width:1.6;stroke-dasharray:10 65;filter:drop-shadow(0 0 3px rgba(255,194,74,.95))}
+.mx-imp .sx-p1{animation:mxLoop 2.3s linear infinite reverse}
+.mx-imp .sx-p2{animation:mxLoop 1.9s linear infinite;stroke-dasharray:6 44}
+/* a strip of somewhere else, glowing gold, wavering in heat haze */
+.mx-swap.sx-strip{background:#080402;box-shadow:0 0 0 1px rgba(255,194,74,.55),0 0 34px rgba(255,170,60,.4);filter:url(#sxHeat) sepia(.55) saturate(1.6) brightness(1.12)}
+.mx-swap.live.sx-strip > *{animation:none;filter:none}
+.mx-swap.live.sx-strip *{text-shadow:0 0 10px rgba(255,194,74,.75)}
+.mx-swap.sx-strip::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,194,74,.14),rgba(255,138,42,.08))}
+/* the white rabbit stays white: the one cold light here */
+.mx-rabbit{color:#F6FAFF;text-shadow:0 0 6px rgba(230,242,255,.9),0 0 16px rgba(180,210,255,.5)}
+.mx-deny{color:#FF6A3A;background:rgba(14,2,1,.94);border-color:rgba(216,54,28,.55);box-shadow:0 0 24px -6px rgba(255,80,30,.6)}
+.con-btn{color:var(--gold);background:rgba(255,194,74,.06);border-color:rgba(255,194,74,.4)}
+.con-btn:hover{background:rgba(255,194,74,.12);border-color:var(--gold);box-shadow:0 0 16px -4px rgba(255,194,74,.65)}
+
+/* ---------- narrow screens: the bus is the strip under the nav ---------- */
+@media (max-width:1199px){
+  .mbus{background:rgba(6,3,2,.92);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid rgba(255,194,74,.12)}
+  .mtrack{height:1px;background:linear-gradient(90deg,rgba(255,194,74,.12),rgba(255,194,74,.4),rgba(255,194,74,.12))}
+  .mlit{background:linear-gradient(90deg,rgba(255,194,74,0),#FFC24A)}
+  .mtick{border-color:rgba(255,194,74,.45);background:#060302;border-radius:50%}
+  .mtick.on{border-color:#FFF6DD;background:#FFC24A;box-shadow:0 0 8px #FFC24A}
+  .mpkt{background:#FFFDF6;box-shadow:0 0 5px 2px rgba(255,246,221,.9),0 0 16px 5px rgba(255,194,74,.55)}
+  .mbus b{color:var(--gold)}
+}
+@media (max-width:860px){
+  .gauges{gap:6px}
+  .sx-flare .col{height:76px}
+  .sx-flare .star{transform:translateY(calc(var(--f,.04) * -76px))}
+  .phone{width:128px;height:128px}
+  .reg-lane:nth-child(3){border-left:none}
+  .reg-lane:nth-child(n+3){border-top:1px solid rgba(255,194,74,.1)}
+}

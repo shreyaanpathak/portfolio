@@ -189,3 +189,18 @@
 .nav ul a.gold{color:#FFD27A;text-shadow:0 0 10px rgba(255,194,74,.9),0 0 22px rgba(255,170,40,.55);animation:navGold 2.2s ease-in-out infinite}
 @keyframes navGold{50%{text-shadow:0 0 16px rgba(255,214,120,1),0 0 34px rgba(255,170,40,.75)}}
 @media (prefers-reduced-motion:reduce){ .nav ul a.gold{animation:none} }
+
+/* Smith has it: the place drained to black and his green, SMITH across it */
+.nc-place.infected .nc-badge{background:#020302!important;box-shadow:0 0 0 2px #3E8A57,0 0 16px rgba(62,138,87,.8)!important;color:#9FD4AE!important}
+.nc-place.infected .nc-badge svg{filter:grayscale(1) brightness(.8)}
+.nc-place.infected .nc-label b{color:#9FD4AE}
+.nc-place.infected .nc-label small{color:#3E8A57;letter-spacing:.22em}
+.nc-place.infected .nc-label small::before{content:"SMITH · "}
+/* an urgent call: the header beats red */
+.nav-chart.urgent .nc-op{animation:ncUrgent 1s steps(1) infinite;border-left-color:#FF3A2A}
+.nav-chart.urgent .nc-op-h{color:#FF6A55}
+@keyframes ncUrgent{50%{box-shadow:0 0 0 1px rgba(255,58,42,.6),0 0 30px rgba(255,58,42,.35)}}
+@media (prefers-reduced-motion:reduce){ .nav-chart.urgent .nc-op{animation:none} }
+/* a long message never gets cut: the operator's panel keeps its size, the map gives way (it scales, keeping its shape) */
+.nc-op,.nc-foot,.nc-head{flex:none}
+.nc-board{flex:none;align-self:center;margin-left:auto;margin-right:auto;width:min(calc(100% - 44px),calc((100dvh - 32px - 400px) * 1.613));height:auto;min-height:0}

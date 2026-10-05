@@ -39,11 +39,11 @@
     await wait(300);
     await slowLine('You shouldn’t have done that…', 70);
     await wait(1300);
-    // it switches itself off, and you're back on the page, in his world
+    // it switches itself off, and you're back in the tunnels, to watch him take them (main/events/smith/main.js)
     T.screen.classList.remove('on'); T.screen.classList.add('off');
-    S.themes.unlock('smith'); S.themes.set('smith');
-    S.story.patch(v => { v.smith = {act:2, taken:[], at:Date.now(), started:Date.now(), away:0}; });
-    try { sessionStorage.setItem('travel', 'smith'); sessionStorage.setItem('smith.arrive', '1'); } catch (e) {}
+    S.themes.set('depth');
+    S.story.patch(v => { v.smith = {act:2, worlds:{}, at:Date.now(), started:Date.now(), away:0}; });
+    try { sessionStorage.setItem('smith.corrupt', '1'); } catch (e) {}
     await wait(1500);
     location.href = '../main/';
   }

@@ -1,33 +1,42 @@
-/* AGENT SMITH: the infection, on the main page. root was always the dangerous command; typing it (the terminal, Act 1)
-   lets him in, and he doesn't break the page, he copies himself over it, until everything is him. This runs over
-   whatever world the page is in (Smith is a takeover, not a look), and only once the story has started.
-     Act 2  the spread: the >_ button is his first. Then black pulses edged in green run down the bus, and each chip
-            they reach is overwritten, about one every 45 to 60 s while you're here; scrolling into his sections
-            speeds him up, and he tells you so in the latency panel.
-     Act 3  copies: his sections come back as him; suits line the margins, one for each; a thin rain begins.
-     Act 4  you: once most of the page is his, the Architect's screens show him, your name is crossed out, the
-            terminal is his, and he gives away the one hint: gold.
-     Act 5  the last light: everything black and Smith, except the links to the résumé, which stay gold.
-     Act 6  the mainframe, on the résumé (resume/mainframe.js).   Act 7  the surge (surge.js).
-   The story lives in STATE.story.smith: {act, taken:[section ids], clock, next}; it survives reloads and waits while
-   you're away. After he's gone ('done'), choosing the Agent Smith world shows his copy of everything, standing still. */
+/* AGENT SMITH: the takeover, on the main page. root was always the dangerous command; typing it (the terminal, Act 1)
+   lets him in. He doesn't break things, he copies himself over them.
+     root      you're sent back to the tunnels, and you watch him take them: section after section overwritten, the page
+               following each one, until about 80% of it is his. Then the operator breaks in on the navigation chart,
+               urgent: the Last City needs every ship.
+     the rest  every world is his now, except Mobil Ave (limbo, outside the system), the Last City and 01 Machine City
+               (the real world). In each infected world he starts small and spreads, slowly at first and faster as he
+               takes more (one section about a minute apart early on, every quarter minute by the end); his copies
+               stay through reloads and wait while you're away. The acts (rain, suits, lightning, your name crossed out,
+               the terminal his) follow how much of everything he has.
+     Act 6     the mainframe, on the résumé (resume/mainframe.js).   Act 7  the fight and the burn (events/fight/).
+   The story lives in STATE.story.smith: {act, worlds:{id:[section ids]}, clock, next}. Once he's beaten ('done') the
+   infection is gone everywhere; only his own world, Agent Smith, keeps his remains. */
 import {copySection, copyWave} from './copy.js';
 import {setRain, setSuits, reflections, lightning} from './crowd.js';
 import {install as hijack} from './hijack.js';
 import {drawSmith} from './faces.js';
-import {surge} from './surge.js';
 
 const S = window.STATE, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ORDER = ['hero', 'now', 'projects', 'skills', 'experience', 'writing', 'faq', 'contact'];
+export const ORDER = ['hero', 'now', 'projects', 'skills', 'experience', 'writing', 'faq', 'contact'];
+export const CLEAN = ['mobil', 'lastcity', 'city'];   // never his
 const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
 const sec = id => document.getElementById(id);
-const st = S ? S.story.load().smith : {act:0};
+const WORLD = window.THEME_ID || 'depth';
+const story = () => (S ? S.story.load().smith : {act:0});
+const st = story();
 const active = typeof st.act === 'number' && st.act >= 2;
-const memorial = !active && st.act === 'done' && window.THEME_ID === 'smith';
+const done = st.act === 'done';
+const here = active && !CLEAN.includes(WORLD);                    // this world is infected
+const remains = WORLD === 'smith' && (active || done);           // his own world: all his, always
 const name = () => (window.MATRIX && MATRIX.me && MATRIX.me().name) || 'stranger';
 
-const actFor = n => n >= ORDER.length ? 5 : n >= 5 ? 4 : n >= 1 ? 3 : 2;
-function save(patch){ S.story.patch(v => { Object.assign(v.smith, patch); }); }
+// the old saves kept one list for the page; it was the tunnels'
+const worldsOf = v => { if (!v.worlds){ v.worlds = {}; if (Array.isArray(v.taken) && v.taken.length) v.worlds.depth = v.taken.slice(); } return v.worlds; };
+const takenHere = () => worldsOf(story())[WORLD] || [];
+const total = () => Object.values(worldsOf(story())).reduce((n, l) => n + l.length, 0);
+// the act follows how much of everything he has (eight worlds can be his, eight sections each)
+const actFor = n => n >= 40 ? 5 : n >= 18 ? 4 : n >= 1 ? 3 : 2;
+function save(fn){ S.story.patch(v => { worldsOf(v.smith); fn(v.smith); }); }
 
 // his lines: clipped, polite, always your name
 async function say(text, ms = 4200){
@@ -42,7 +51,7 @@ const TAKEN_LINES = ['Mine.', 'This one too, {n}.', 'You built all of this for m
 function stage(act, taken){
   const html = document.documentElement;
   html.classList.add('sm-on'); [2, 3, 4, 5, 6, 7].forEach(a => html.classList.toggle('sm-act-' + a, act >= a));
-  setRain(act >= 7 ? 3 : act >= 5 ? 3 : act >= 4 ? 2 : act >= 3 ? 1 : 0);
+  setRain(act >= 5 ? 3 : act >= 4 ? 2 : act >= 3 ? 1 : 0);
   setSuits(Math.min(8, taken));
   lightning(act >= 5); reflections(act >= 3);
   if (act >= 4) possess();
@@ -61,7 +70,7 @@ function possess(){
   }
 }
 
-/* ---------- the spread ---------- */
+/* ---------- taking a section ---------- */
 // black pulses edged in green, from the last chip he took down the bus to the next
 async function pulse(fromId, toId){
   const a = fromId && sec(fromId) && sec(fromId).querySelector(':scope > .chip'), b = sec(toId) && sec(toId).querySelector(':scope > .chip');
@@ -72,60 +81,86 @@ async function pulse(fromId, toId){
   const anim = p.animate([{top:y0 + 'px', opacity:0}, {opacity:1, offset:.1}, {top:y1 + 'px', opacity:1}], {duration:Math.min(2600, 600 + Math.abs(y1 - y0) * .6), easing:'cubic-bezier(.5,0,.5,1)'});
   await anim.finished.catch(() => {}); p.remove();
 }
-async function infect(id){
-  const v = S.story.load().smith, taken = [...new Set([...(v.taken || []), id])], prev = (v.taken || []).slice(-1)[0];
-  save({taken, act:Math.max(actFor(taken.length), typeof v.act === 'number' ? v.act : 2), clock:0, next:(45 + Math.random() * 15) * 1000});
+async function infect(id, {quietly = false, ms} = {}){
+  const prev = takenHere().slice(-1)[0];
+  save(v => { const l = v.worlds[WORLD] = [...new Set([...(v.worlds[WORLD] || []), id])]; v.act = Math.max(typeof v.act === 'number' ? v.act : 2, actFor(Object.values(v.worlds).reduce((n, x) => n + x.length, 0))); v.clock = 0; v.next = gap(); });
   const el = sec(id); if (!el) return;
   const r = el.getBoundingClientRect(), seen = r.bottom > 60 && r.top < innerHeight - 60;
-  if (seen){ await pulse(prev, id); await copyWave(el, {mid:() => copySection(el)}); }
+  if (seen && !quietly){ await pulse(prev, id); await copyWave(el, {mid:() => copySection(el), ms}); }
   else copySection(el);
-  const act = actFor(taken.length);
-  stage(act, taken.length);
-  const line = TAKEN_LINES[taken.length - 1];
+  const n = takenHere().length;
+  stage(story().act, n);
+  if (quietly) return;
+  const line = TAKEN_LINES[n - 1];
   if (line) say(line.replace('{n}', name()));
-  if (taken.length === 5) setTimeout(() => say('there is one program I cannot read. gold. go and look at it while you still can.', 6500), 5200);
-  if (taken.length === ORDER.length) setTimeout(() => say(`Look around, ${name()}. Only the gold is left.`, 5000), 5200);
+  if (total() >= 18 && !story().hinted){ save(v => { v.hinted = true; }); setTimeout(() => say('there is one program I cannot read. gold. go and look at it while you still can.', 6500), 5200); }
 }
-// he spreads while you're here: about one chip a minute, faster while you look at what's already his
+// how long until the next: a minute apart at first, faster the more of everything he has (a quarter minute at the end)
+const gap = () => Math.max(15000, 70000 / (1 + .3 * total()));
+
+// he spreads while you're here; faster while you look at what's already his
 function spread(){
-  let last = performance.now(), saveAt = 0;
+  let last = performance.now(), saveAt = 0, helping = false;
   const latLine = document.querySelector('.lat-h > span:first-child'), latWas = latLine ? latLine.innerHTML : '';
   const watching = () => [...document.querySelectorAll('main > section.sm-copy')].some(s => { const r = s.getBoundingClientRect(); return r.top < innerHeight * .6 && r.bottom > innerHeight * .4; });
-  let helping = false;
   setInterval(() => {
     const now = performance.now(), dt = Math.min(1000, now - last); last = now;
-    const v = S.story.load().smith;
-    if (typeof v.act !== 'number' || v.act >= 6 || document.hidden) return;
-    const next = ORDER.find(id => !(v.taken || []).includes(id)); if (!next) return;
+    const v = story();
+    if (typeof v.act !== 'number' || v.act >= 6 || document.hidden || busy) return;
+    const next = ORDER.find(id => !takenHere().includes(id)); if (!next) return;
     const fast = watching();
     if (latLine && fast !== helping){ helping = fast; latLine.dataset.smKeep = ''; latLine.innerHTML = fast ? '<i class="dot"></i>you’re helping me' : latWas; }
-    const clock = (v.clock || 0) + dt * (fast ? 3 : 1), need = v.next || ((v.taken || []).length ? 50000 : 16000);
+    const clock = (v.clock || 0) + dt * (fast ? 3 : 1), need = v.next || gap();
     if (clock >= need){ infect(next); return; }
-    if (now - saveAt > 2000){ saveAt = now; save({clock, next:need}); } else v.clock = clock;
-    S.story.patch(x => { x.smith.clock = clock; x.smith.next = need; });
+    if (now - saveAt > 2000){ saveAt = now; save(x => { x.clock = clock; x.next = need; }); }
   }, 500);
+}
+
+/* ---------- root: back in the tunnels, watching him take them ---------- */
+let busy = false;
+async function corrupt(){
+  busy = true;
+  await new Promise(r => { const ok = () => document.documentElement.dataset.enter === 'done'; if (ok()) return r(); const t = setInterval(() => { if (ok()){ clearInterval(t); r(); } }, 100); setTimeout(() => { clearInterval(t); r(); }, 8000); });
+  document.documentElement.classList.add('no-hunt');   // nothing else comes for you now
+  await wait(900);
+  say(`Thank you for the invitation, ${name()}.`, 2400);
+  await wait(1400);
+  const target = ORDER.slice(0, 6);   // about 80% of it
+  for (const id of target){
+    if (takenHere().includes(id)) continue;
+    const el = sec(id); if (!el) continue;
+    el.scrollIntoView({behavior:reduce ? 'auto' : 'smooth', block:'start'});
+    await wait(650);
+    await infect(id, {ms:900});
+    await wait(250);
+  }
+  scrollTo({top:0, behavior:reduce ? 'auto' : 'smooth'});
+  await wait(900);
+  document.documentElement.classList.remove('no-hunt');
+  // the operator, breaking in: the Last City
+  if (S) S.themes.unlock('lastcity');
+  if (window.THEMES) await THEMES.navigate({to:'lastcity', urgent:true, lines:['URGENT. this is the last city. all ships.', 'he’s in everything. the tunnels are gone. so is every world we had.', 'the machines are coming for the dock and we need every ship that can still fly.', 'get to the last city. now. we need help.']});
+  busy = false;
 }
 
 /* ---------- start ---------- */
 function begin(){
-  const v = S.story.load().smith, taken = active ? (v.taken || []) : ORDER;
   hijack();
   document.title = 'Smith · Smith';
   const fav = document.querySelector('link[rel="icon"]') || document.head.appendChild(Object.assign(document.createElement('link'), {rel:'icon'}));
   fav.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#000"/><rect x="5" y="12" width="9" height="6" rx="1.5" fill="#3E8A57"/><rect x="18" y="12" width="9" height="6" rx="1.5" fill="#3E8A57"/><rect x="14" y="13" width="4" height="1.6" fill="#3E8A57"/></svg>');
-  taken.forEach(id => copySection(sec(id)));
-  const act = active ? Math.max(v.act, actFor(taken.length)) : 5;
-  stage(memorial ? 5 : act, taken.length);
-  if (memorial) return;
-  let arrive = false; try { arrive = !!sessionStorage.getItem('smith.arrive'); sessionStorage.removeItem('smith.arrive'); } catch (e) {}
-  if (arrive) setTimeout(() => say(`Thank you for the invitation, ${name()}.`), 1600);
-  if (act >= 7) return surge({name:name(), order:ORDER});
+  if (remains){ ORDER.forEach(id => copySection(sec(id))); stage(5, ORDER.length); return; }
+  takenHere().forEach(id => copySection(sec(id)));
+  stage(Math.max(story().act, 2), takenHere().length);
+  let corrupting = false; try { corrupting = sessionStorage.getItem('smith.corrupt') === '1'; sessionStorage.removeItem('smith.corrupt'); sessionStorage.removeItem('smith.arrive'); } catch (e) {}
+  if (corrupting && WORLD === 'depth'){ corrupt().then(spread); return; }
+  // a world he hasn't reached yet: he arrives, one section first
+  if (!takenHere().length) setTimeout(() => { infect('hero'); say(`You can't leave me behind, ${name()}.`, 3000); }, 2800);
   spread();
 }
-if (S && (active || memorial)){
-  // the effects are his before the Matrix layer starts (it starts right after this module)
-  hijack();
+if (S && (here || remains)){
+  // the effects are his before the Matrix layer starts (early.js), and the page is his when it's built
   document.documentElement.classList.add('sm-on');
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else setTimeout(begin);
 }
-window.SMITH = {active, memorial, infect:id => infect(id), ORDER};
+window.SMITH = {active, done, here, remains, infect:id => infect(id), ORDER, CLEAN, worlds:() => worldsOf(story())};

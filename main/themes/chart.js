@@ -133,9 +133,12 @@
   }
   function places(){
     const T = window.THEMES, v = window.STATE.themes.load(), here = T.current, me = T.byId(here);
+    // while Smith spreads, every world is his but limbo and the real world (and his own is always his)
+    const sm = window.STATE.story.load().smith, spreading = typeof sm.act === 'number' && sm.act >= 2;
+    const infected = id => (spreading && !['mobil', 'lastcity', 'city'].includes(id)) || (id === 'smith' && (spreading || sm.act === 'done'));
     dlg.querySelector('.nc-places').innerHTML = T.list.map(t => {
       const [x, y] = AT[t.id] || [500, 300], open = v.unlocked.includes(t.id);
-      return `<button type="button" class="nc-place${open ? ' open' : ''}${t.id === here ? ' here' : ''}" data-id="${t.id}" style="left:${x / 10}%;top:${y / 6.2}%;--c:${t.color}"
+      return `<button type="button" class="nc-place${open ? ' open' : ''}${t.id === here ? ' here' : ''}${open && infected(t.id) ? ' infected' : ''}" data-id="${t.id}" style="left:${x / 10}%;top:${y / 6.2}%;--c:${t.color}"
         aria-label="${esc(open ? t.name + ', ' + t.place : t.word + ', signal unknown')}${t.id === here ? ', you are here' : ''}">${badge(t.id, open)}<span class="nc-label">${open ? `<b>${esc(t.name)}</b><small>${t.id === here ? 'you are here' : esc(t.word)}</small>` : `<b>signal unknown</b><small>${esc(t.word)}</small>`}</span></button>`;
     }).join('');
     dlg.querySelectorAll('.nc-place').forEach(b => {
@@ -216,14 +219,15 @@
     show(opts);
     return closed;
   }
-  async function show({to = null, lines = ['Where to?'], auto = false}){
+  async function show({to = null, lines = ['Where to?'], auto = false, urgent = false}){
     places();
     if (!dlg.open) dlg.showModal();
     dlg.classList.toggle('auto', auto);
     // a message (new coordinates, a warning) comes in as a transmission; opening the chart yourself is just the prompt
     const msg = lines.length > 1 || lines[0] !== 'Where to?';
     dlg.classList.toggle('msg', msg);
-    dlg.querySelector('.nc-op-t').textContent = msg ? 'incoming transmission' : 'operator';
+    dlg.classList.toggle('urgent', urgent);
+    dlg.querySelector('.nc-op-t').textContent = urgent ? 'urgent · all ships' : msg ? 'incoming transmission' : 'operator';
     choose(to || window.THEMES.current);
     const focusOn = dlg.querySelector(`.nc-place[data-id="${to || window.THEMES.current}"]`);
     if (focusOn) focusOn.focus({preventScroll:true});

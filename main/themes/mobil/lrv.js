@@ -17,6 +17,10 @@ export const CAR = {W, H, doors:[DOORS.map(d => s0 + d), DOORS.map(d => s1 + SEC
 
 const R = 46;   // the cab's rounded top corner
 const rect = (x, y, w, h) => `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+// a pane of the side windows: light tinted glass, a streak of reflection; through it you see what's behind the car
+const pane = (x, y, w, h, cls = 'pane') => `<rect class="${cls}" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" rx="6" fill="#1B2A24" fill-opacity=".22"/>
+  <path d="M${(x + w * .12).toFixed(1)} ${y + h - 6}L${(x + w * .38).toFixed(1)} ${y + 6}" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>`;
 // a section's outline: square at the bellows end, the cab's corner rounded at the other
 const shell = (x, cab) => cab === 'l'
   ? `M${x + R} ${TOP}H${x + SEC}V${BOT}H${x}V${TOP + R}Q${x} ${TOP} ${x + R} ${TOP}Z`
@@ -29,24 +33,27 @@ export function lrv({lead = null, tail = null, n = 1} = {}){
   let inside = '', leaves = '', bodies = '', bands = '', glass = '', frames = '', roof = '', doors = '';
   secs.forEach(([x, cab, ds], si) => {
     // the lit car behind every opening
-    inside += `<rect x="${x + 8}" y="${TOP + 20}" width="${SEC - 16}" height="${BOT - TOP - 20}" fill="url(#${id}in)"/>
-      ${ds.map(d => `<rect x="${d - 4}" y="${TOP + 30}" width="8" height="${BOT - TOP - 60}" fill="#A9B4AE"/><rect x="${d - half}" y="${BOT - 34}" width="${DOOR}" height="34" fill="#6E7A73"/>`).join('')}`;
+    inside += ds.map(d => `<rect x="${d - half}" y="${WIN0 - 22}" width="${DOOR}" height="${BOT - WIN0 + 22}" fill="url(#${id}in)"/><rect x="${d - 4}" y="${WIN0 - 12}" width="8" height="${BOT - WIN0 - 22}" fill="#A9B4AE"/><rect x="${d - half}" y="${BOT - 34}" width="${DOOR}" height="34" fill="#6E7A73"/>`).join('');
     // the leaves: cream, a tall window in each, a black rubber edge where they meet
     leaves += ds.map(d => [[d - half, 'l'], [d, 'r']].map(([lx, side]) => `<g class="leaf ${side}"><path d="${rect(lx, WIN0 - 22, half, BOT - WIN0 + 22)}M${lx + 14} ${WIN0}H${lx + half - 14}V${BOT - 52}H${lx + 14}Z" fill="#EEEADD" fill-rule="evenodd"/>
-      <rect x="${lx + 14}" y="${WIN0}" width="${half - 28}" height="${BOT - 52 - WIN0}" fill="#1B201E" fill-opacity=".86"/>
+      ${pane(lx + 14, WIN0, half - 28, BOT - 52 - WIN0, 'pane door-pane')}
       <rect x="${side === 'l' ? lx + half - 4 : lx}" y="${WIN0 - 22}" width="4" height="${BOT - WIN0 + 22}" fill="#141816"/></g>`).join('')).join('');
-    // the body, with a hole for every door
-    bodies += `<path d="${shell(x, cab)}${ds.map(d => rect(d - half, WIN0 - 22, DOOR, BOT - WIN0 + 22)).join('')}" fill="url(#${id}bd)" fill-rule="evenodd"/>`;
-    // between the doors: the window band above, the green band below
-    const spans = [[x, ds[0] - half], [ds[0] + half, ds[1] - half], [ds[1] + half, ds[2] - half], [ds[2] + half, x + SEC]].map(([a, b]) => a < b ? [a, b] : [b, a]);
+    // between the doors: the window band above, the green band below; the side windows are holes through the body and
+    // the band, with glass in them, so whatever is behind the car shows through
+    const sd = [...ds].sort((a, b) => a - b);   // the second section lists its doors from its cab end, right to left
+    const spans = [[x, sd[0] - half], [sd[0] + half, sd[1] - half], [sd[1] + half, sd[2] - half], [sd[2] + half, x + SEC]];
+    let holes = '';
     spans.forEach(([a, b]) => {
       const cabEnd = (cab === 'l' && a === x) || (cab === 'r' && b === x + SEC);
-      const ga = cabEnd && cab === 'l' ? a + 18 : a, gb = cabEnd && cab === 'r' ? b - 18 : b;
-      bands += `<rect x="${ga}" y="${WIN0}" width="${gb - ga}" height="${WIN1 - WIN0}" fill="#1B201E"/><rect x="${a}" y="${GREEN}" width="${b - a}" height="${BOT - GREEN - 12}" fill="url(#${id}gr)"/><rect x="${a}" y="${GREEN - 6}" width="${b - a}" height="3" fill="#00843D" opacity=".55"/>`;
-      // panes in the band, the lit car faintly behind the tinted glass
-      const n = Math.max(1, Math.round((gb - ga - 24) / 150)), pw = (gb - ga - 12 * (n + 1)) / n;
-      for (let k = 0; k < n; k++) glass += `<rect x="${(ga + 12 + k * (pw + 12)).toFixed(1)}" y="${WIN0 + 10}" width="${pw.toFixed(1)}" height="${WIN1 - WIN0 - 20}" rx="6" fill="url(#${id}gl)"/>`;
+      const ga = cabEnd && cab === 'l' ? a + (cab === 'l' && a === x ? 190 : 18) : a, gb = cabEnd && cab === 'r' ? b - 190 : b;
+      const n = Math.max(1, Math.round((gb - ga - 24) / 150)), pw = (gb - ga - 12 * (n + 1)) / n, py = WIN0 + 10, ph = WIN1 - WIN0 - 20;
+      let ps = '';
+      for (let k = 0; k < n; k++){ const px = ga + 12 + k * (pw + 12); ps += rr(+px.toFixed(1), py, +pw.toFixed(1), ph, 6); glass += pane(px, py, pw, ph); }
+      holes += ps;
+      bands += `<path d="${rect(ga, WIN0, gb - ga, WIN1 - WIN0)}${ps}" fill="#1B201E" fill-rule="evenodd"/><rect x="${a}" y="${GREEN}" width="${b - a}" height="${BOT - GREEN - 12}" fill="url(#${id}gr)"/><rect x="${a}" y="${GREEN - 6}" width="${b - a}" height="3" fill="#00843D" opacity=".55"/>`;
     });
+    // the body, with a hole for every door and every side window
+    bodies += `<path d="${shell(x, cab)}${ds.map(d => rect(d - half, WIN0 - 22, DOOR, BOT - WIN0 + 22)).join('')}${holes}" fill="url(#${id}bd)" fill-rule="evenodd"/>`;
     // the door frames, and the doors as groups (their opening) for trolley.js
     frames += ds.map(d => `<rect x="${d - half - 3}" y="${WIN0 - 25}" width="${DOOR + 6}" height="${BOT - WIN0 + 25}" fill="none" stroke="#2A302D" stroke-width="5"/>`).join('');
     doors += ds.map((d, k) => `<g class="door" data-door="${si}-${k}"><rect x="${d - half}" y="${WIN0 - 22}" width="${DOOR}" height="${BOT - WIN0 + 22}" fill="none"/></g>`).join('');

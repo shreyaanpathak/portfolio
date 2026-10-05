@@ -45,6 +45,21 @@ with sync_playwright() as p:
         time.sleep(5.2); o1 = pg.evaluate("() => !!document.querySelector('.mb-lrv.open')")
         on = pg.evaluate(ON_TOP)
         shot(pg, f'trolley_open_{w}')
+        # the windows: light glass, with nothing of the car behind them (the wall shows through)
+        win = pg.evaluate("""() => { const t = document.querySelector('.mb-lrv'); if (!t) return 'no trolley';
+          const panes = [...t.querySelectorAll('.pane')], side = panes.filter(p => !p.classList.contains('door-pane')); if (!side.length) return 'no panes';
+          const heavy = panes.filter(p => +(p.getAttribute('fill-opacity') || 1) > .3).length;
+          const on = side.filter(p => { const r = p.getBoundingClientRect(); return Math.min(r.right, innerWidth - 4) - Math.max(r.left, 4) > 8 && r.top > 0 && r.bottom < innerHeight; });
+          if (!on.length) return 'no pane on screen';
+          const ui = [...document.querySelectorAll('main, .nav, .mbus')]; ui.forEach(e => e.style.visibility = 'hidden');
+          t.querySelectorAll('svg *').forEach(e => e.style.pointerEvents = 'auto');   // the shapes, not the svg's box
+          const r = on[0].getBoundingClientRect(), x = (Math.max(r.left, 4) + Math.min(r.right, innerWidth - 4)) / 2, y = r.top + r.height / 2;
+          const a = document.elementFromPoint(x, y);
+          panes.forEach(p => p.style.visibility = 'hidden');
+          const b = document.elementFromPoint(x, y);
+          panes.forEach(p => p.style.visibility = ''); ui.forEach(e => e.style.visibility = ''); t.style.pointerEvents = ''; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = '');
+          return {heavy, hitPane: a.classList.contains('pane'), behind: t.contains(b) ? 'trolley ' + (b.getAttribute('class') || b.tagName) + ' ' + (b.getAttribute('fill') || '') + ' ' + (b.getAttribute('x') || '') : 'scene'}; }""")
+        check(isinstance(win, dict) and win['heavy'] == 0 and win['hitPane'] and win['behind'] == 'scene', f'{w}: see-through windows ({win})', fails)
         time.sleep(2.6)
         check(on == 'h1', f'{w}: the headline stays on top while it waits ({on})', fails)
         dc = pg.evaluate("""() => { const d = document.querySelector('.mb-lrv .door-mid'); if (!d) return null; const r = d.getBoundingClientRect(); return Math.round(r.left + r.width / 2 - innerWidth / 2); }""")

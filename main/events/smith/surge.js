@@ -82,7 +82,7 @@ export async function surge({name, order}){
   cover.remove(); crack.remove();
   html.classList.remove('sm-final', 'sm-on', 'sm-act-2', 'sm-act-3', 'sm-act-4', 'sm-act-5', 'sm-act-6', 'sm-act-7');
   html.classList.add('sm-scar');
-  document.title = document.title.replace('Smith · Smith', 'Shrey Pathak · Systems engineer');
+  document.title = document.title.replace('Smith · Smith', 'Shreyaan Pathak · Systems engineer');
   window.STATE.story.patch(v => { v.smith.act = 'done'; v.smith.at = Date.now(); v.scar = true; });
   if (window.THEMES){ THEMES.unlock('source', {quiet:true}); setTimeout(() => THEMES.coords('source', true), 900); }
 }

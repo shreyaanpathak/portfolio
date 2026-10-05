@@ -32,7 +32,7 @@ export function seedSql(scale = 1){
   INSERT INTO project_skills SELECT p.id, 1 + ((p.id * 7 + k) % 416) FROM projects p, generate_series(0, 2) k ON CONFLICT DO NOTHING;
   INSERT INTO experience (profile_id, year, role) SELECT 1 + (g % ${profiles}), 2010 + (g % 16), 'role_' || g FROM generate_series(1, ${exp}) g;
 
-  INSERT INTO profiles (handle, name, title) VALUES ('shrey', 'Shrey Pathak', 'Software engineer');
+  INSERT INTO profiles (handle, name, title) VALUES ('shrey', 'Shreyaan Pathak', 'Software engineer');
   INSERT INTO projects (profile_id, name, year)
     SELECT id, x.name, x.year FROM profiles, (VALUES ('Tether', 2026), ('tinyKV', 2026), ('Recall', 2025), ('Fieldnotes', 2025)) AS x(name, year)
     WHERE handle = 'shrey';

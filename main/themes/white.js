@@ -1,5 +1,5 @@
 /* THE WHITE ROOM (id white): the Architect's room, where the system is designed. The page becomes one long white
-   wall of monitors you walk along; each section is a bay of it, standing on a glossy floor. Shrey is the architect of
+   wall of monitors you walk along; each section is a bay of it, standing on a glossy floor. Shreyaan is the architect of
    systems, the visitor is the anomaly the room observes, and the portfolio is the system's own record, played back on
    the screens. Clinical pure white walls and light grey seams; charcoal bezels are the only large dark masses; every
    screen is grayscale with a warm sepia cast; Neo black is the single accent; Matrix green appears only in code.

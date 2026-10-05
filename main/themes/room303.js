@@ -210,7 +210,7 @@
   SKIN.cisternBubbles = false;
   SKIN.phone = btn => { btn.innerHTML = '<canvas class="r3-phone" aria-hidden="true"></canvas>'; };
   SKIN.wal = {sync:'fsync ok · still'};
-  SKIN.sysPrompt = ['<s>', 'You', 'are', "Shrey's", 'portfolio,', 'read', 'as', 'code.'];
+  SKIN.sysPrompt = ['<s>', 'You', 'are', "Shreyaan's", 'portfolio,', 'read', 'as', 'code.'];
   SKIN.ann = {backdrop:''};
 
   /* ---------- the Matrix effects: thin hooks into fx.js, with the default look until it has loaded ---------- */

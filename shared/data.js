@@ -1,7 +1,7 @@
-// What the site says about Shrey, in one place. The main page, the terminal and the résumé all read it.
+// What the site says about Shreyaan, in one place. The main page, the terminal and the résumé all read it.
 // Themes may restyle and re-voice it (SKIN.content in main/), but the facts live here.
 window.PORTFOLIO = {
-  name:'Shrey Pathak',
+  name:'Shreyaan Pathak',
   email:'pathak.shr@northeastern.edu',
   linkedin:'https://www.linkedin.com/in/shreyaanpathak/',
   where:'Seattle, WA',

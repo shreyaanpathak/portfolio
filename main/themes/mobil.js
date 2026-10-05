@@ -213,7 +213,7 @@
     <path d="M-20 300C140 280 220 330 340 322S560 250 660 300S860 430 1020 410" fill="none" stroke="#D3E6DE" stroke-width="44"/>    <g class="am-key"><rect x="842" y="590" width="140" height="48" fill="#fff" stroke="#0E1A14" stroke-width="1.4"/><text x="854" y="609">LINE MAP</text><text x="854" y="627" class="s">writing · one hop, one read</text></g>`};
 
   // the KV pool's shared prompt, as the booth says it
-  SKIN.sysPrompt = ['<s>', 'You', 'are', "Shrey's", 'information', 'booth.', 'Be', 'brief.'];
+  SKIN.sysPrompt = ['<s>', 'You', 'are', "Shreyaan's", 'information', 'booth.', 'Be', 'brief.'];
 
   /* ---------- contact: a wall-mounted station payphone, ringing ---------- */
   SKIN.phone = btn => {

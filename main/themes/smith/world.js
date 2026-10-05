@@ -38,6 +38,8 @@ function code(){
 export async function mount(){
   if (started || window.top !== window) return; started = true;
   code();
+  // the street is heavy to build: it waits until the entrance has played, so the rain and the lightning stay smooth
+  await new Promise(res => { const ok = () => document.documentElement.dataset.enter === 'done'; if (ok()) return res(); const t = setInterval(() => { if (ok()){ clearInterval(t); res(); } }, 100); setTimeout(() => { clearInterval(t); res(); }, 9000); });
   const cv = document.createElement('canvas'); cv.className = 'sm-street'; cv.setAttribute('aria-hidden', 'true');
   document.body.prepend(cv);
   let S;

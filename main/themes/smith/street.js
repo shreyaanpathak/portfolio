@@ -84,7 +84,7 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
   const towers = new THREE.Group(); scene.add(towers);
   for (const s of [-1, 1]) for (let z = 12, i = 0; z > -L + 20; i++){
     const d = 8 + R() * 10, h = 22 + R() * 60, w = 9 + R() * 8, brick = R() < .45;
-    const c = (brick ? brickC : glassC).clone(), n = (brick ? brickN : glassN).clone(); [c, n].forEach(t => { t.repeat.set(d / 8, h / 10); t.needsUpdate = true; });
+    const c = (brick ? brickC : glassC).clone(), n = (brick ? brickN : glassN).clone(); [c, n].forEach(t => t.repeat.set(d / 8, h / 10));   // clones share the image: it updates them when it loads
     const e = windowLights(i * 31 + (s > 0 ? 7 : 3)); e.wrapS = e.wrapT = THREE.RepeatWrapping; e.repeat.set(d / 16, h / 30);
     const m = new THREE.MeshStandardMaterial({map:c, normalMap:n, roughness:brick ? .8 : .18, metalness:brick ? 0 : .7, emissive:0xffffff, emissiveMap:e, emissiveIntensity:brick ? .4 : .55, color:brick ? 0x3a403b : 0x3b4a41, envMapIntensity:brick ? .15 : .5});
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);

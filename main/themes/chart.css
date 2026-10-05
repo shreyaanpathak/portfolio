@@ -68,8 +68,30 @@
 @keyframes ncRoute{to{stroke-dashoffset:0}}
 @keyframes ncHead{0%{stroke-dashoffset:.03;opacity:1}96%{opacity:1}100%{stroke-dashoffset:-.97;opacity:0}}
 @keyframes ncFlow{from{stroke-dashoffset:.17;stroke-opacity:.8}to{stroke-dashoffset:0;stroke-opacity:.8}}
+/* a stop reached: a ring flares out from it; the destination keeps pulsing */
+.nc-lit .flare{fill:none;stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center;animation:ncFlare .7s ease-out forwards}
+.nc-lit .flare.last{animation:ncFlare .7s ease-out forwards,ncDest 1.6s ease-out infinite}
+@keyframes ncFlare{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes ncDest{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.6)}}
 .nav-chart.going .nc-lit .line{stroke-width:3.4}
 .nav-chart.going .nc-lit .flow{animation-duration:.45s}
+/* the chart's finer detail */
+.nc-tick{stroke:rgba(205,235,215,.22);stroke-width:1}
+.nc-coord{font:9px "IBM Plex Mono",monospace;fill:rgba(205,235,215,.3)}
+.nc-scale{stroke:rgba(220,200,180,.35);stroke-width:1}
+.nc-depth{font:9.5px "IBM Plex Mono",monospace;fill:rgba(220,200,180,.42);letter-spacing:.06em}
+.nc-cap{font:italic 400 11px "IBM Plex Sans",system-ui,sans-serif;fill:rgba(215,225,220,.34);letter-spacing:.04em}
+.nc-tunnel{fill:none;stroke:rgba(140,170,190,.14);stroke-width:7;stroke-linecap:round}
+.nc-ship circle{fill:#BFE2FF}
+.nc-ship .ring{fill:none;stroke:rgba(150,200,240,.35);stroke-width:1}
+.nc-sent circle{fill:#FF3A2A;filter:drop-shadow(0 0 4px #FF2A1A)}
+.nc-bolt{fill:none;stroke:#D8D2FF;stroke-width:1.6;opacity:0;filter:drop-shadow(0 0 6px #A894FF);animation:ncBolt 5.5s steps(1) infinite}
+.nc-bolt.b2{animation-delay:2.4s}
+@keyframes ncBolt{0%,86%,100%{opacity:0}87%{opacity:1}89%{opacity:.2}90%{opacity:.9}92%{opacity:0}}
+.nc-legend text{font:10px "IBM Plex Mono",monospace;fill:rgba(205,235,215,.5)}
+.nc-legend .lg-here{fill:none;stroke:#fff;stroke-width:1.5}
+.nc-legend .lg-found{fill:#45E07F}
+.nc-legend .lg-unknown{fill:none;stroke:rgba(205,235,215,.5);stroke-dasharray:2 2}
 .nc-count{position:absolute;right:16px;bottom:12px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(205,235,215,.45)}
 
 /* a place: its mark in a badge, its name under it */
@@ -104,6 +126,9 @@
 .nc-name{font:600 20px/1.2 "IBM Plex Sans",system-ui,sans-serif;color:#F4F8F6}
 .nc-desc{font:400 13.5px/1.45 "IBM Plex Sans",system-ui,sans-serif;color:#9BB0A6;max-width:60ch}
 .nc-foot.locked .nc-desc{font-style:italic}
+.nc-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:11.5px;color:#C2D2CA}
+.nc-meta:empty{display:none}
+.nc-meta i{font-style:normal;margin-right:6px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#6E8278}
 .nc-act{display:flex;gap:10px}
 .nc-act button{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:46px;padding:0 22px;border-radius:10px;cursor:pointer;font:600 14.5px "IBM Plex Sans",system-ui,sans-serif;transition:background .2s,border-color .2s,box-shadow .2s,transform .15s,opacity .2s}
 .nc-act button:active{transform:translateY(1px)}
@@ -130,9 +155,9 @@
   .nc-label{padding:2px 6px} .nc-label b{font-size:9.5px} .nc-label small{display:none}
   .nc-place:not(.open) .nc-label{display:none}
   .nc-realm{font-size:16px}
-  .nc-count{display:none}
+  .nc-count,.nc-legend,.nc-cap,.nc-coord,.nc-depth{display:none}
   .nc-foot{margin:10px;padding:12px}
   .nc-act{width:100%} .nc-act button{flex:1;padding:0 12px;white-space:nowrap}
   .nav-go span{display:none}
 }
-@media (prefers-reduced-motion:reduce){ .nav-chart[open],.nav-chart.closing,.nc-stain,.nc-code,.nc-place.here .nc-badge::before,.nc-place.here .nc-badge::after,.nc-sig i,.nc-lit .flow,.nc-say div:last-child::after{animation:none} .nc-lit .line{animation:none;stroke-dashoffset:0} }
+@media (prefers-reduced-motion:reduce){ .nav-chart[open],.nav-chart.closing,.nc-stain,.nc-code,.nc-place.here .nc-badge::before,.nc-place.here .nc-badge::after,.nc-sig i,.nc-lit .flow,.nc-say div:last-child::after,.nc-bolt,.nc-lit .flare{animation:none} .nc-lit .line{animation:none;stroke-dashoffset:0} }

@@ -21,6 +21,18 @@
     fields:[200, 378], city:[810, 378], depth:[455, 458], lastcity:[640, 548]};
   const ROUTES = [['fields', 'depth'], ['city', 'depth'], ['depth', 'lastcity'], ['lastcity', 'city'], ['depth', 'mobil'], ['mobil', 'room303'], ['mobil', 'white'],
     ['mobil', 'source'], ['room303', 'white'], ['white', 'source'], ['smith', 'room303'], ['smith', 'mobil'], ['city', 'source']];
+  // what each place is like: where it is, what's dangerous there, how well the signal carries
+  const META = {
+    fields:{where:'surface · tower 07, ring 03', danger:'harvesters · Sentinels', signal:'strong'},
+    depth:{where:'0.4 km down · the sewer lines', danger:'Sentinels patrol, but can’t see you', signal:'broadcast depth'},
+    lastcity:{where:'2.1 km down · gate 3', danger:'quiet, for now', signal:'clear'},
+    city:{where:'surface · past the storm wall', danger:'everything here is a machine', signal:'storm noise'},
+    room303:{where:'the Matrix · heart of the city, floor 3', danger:'agents', signal:'code'},
+    white:{where:'the Matrix · above everything', danger:'none. you are expected', signal:'perfect'},
+    mobil:{where:'limbo · between the worlds', danger:'the train decides', signal:'none'},
+    smith:{where:'the Matrix · everywhere, eventually', danger:'him', signal:'his'},
+    source:{where:'the machines’ mainframe', danger:'none', signal:'gold'},
+  };
   // each place's mark, drawn on a 24 px grid
   const MARK = {
     fields:'<path d="M12 3c3.2 0 5 3.6 5 9s-1.8 9-5 9-5-3.6-5-9 1.8-9 5-9z"/><circle cx="12" cy="9" r="1.6"/><path d="M12 11v5M10 13.5h4"/>',
@@ -71,9 +83,27 @@
       <path d="M0 410H1000" class="nc-ground"/><text x="500" y="402" class="nc-realm surface" text-anchor="middle">SURFACE</text>
       <g class="nc-art">${pods}${spires}${arches}<path d="M570 616a70 40 0 0 1 140 0" class="nc-dome"/></g>
       <rect y="284" width="1000" height="32" fill="url(#ncLimbo)"/><path d="M0 300H1000" class="nc-limbo"/>
-      <text x="24" y="40" class="nc-realm">THE MATRIX</text><text x="24" y="291" class="nc-realm limbo">LIMBO</text><text x="24" y="604" class="nc-realm">THE REAL WORLD</text>
+      <text x="24" y="40" class="nc-realm">THE MATRIX</text><text x="24" y="291" class="nc-realm limbo">LIMBO</text><text x="24" y="552" class="nc-realm">THE REAL WORLD</text>
+      ${detail()}
       <g class="nc-routes">${ROUTES.map(([a, b]) => `<path d="${curve(a, b)}" data-r="${a}-${b}"/>`).join('')}</g>
       <g class="nc-lit"></g></svg>`;
+  }
+  // the chart's finer detail: edge ticks with coordinates, a depth scale down the real world, a caption for each
+  // region, ships running the tunnels, Sentinels patrolling near the Fields, lightning in the storm over 01
+  function detail(){
+    let ticks = '';
+    for (let x = 50; x < 1000; x += 50) ticks += `<path d="M${x} 0v${x % 200 ? 5 : 10}M${x} 620v-${x % 200 ? 5 : 10}" class="nc-tick"/>` + (x % 200 ? '' : `<text x="${x + 3}" y="18" class="nc-coord">${(x / 10).toFixed(0)}°</text>`);
+    for (let y = 50; y < 620; y += 50) ticks += `<path d="M0 ${y}h${y % 200 ? 5 : 10}M1000 ${y}h-${y % 200 ? 5 : 10}" class="nc-tick"/>`;
+    const scale = [[410, '0 m'], [458, '0.4 km'], [548, '2.1 km']].map(([y, t]) => `<path d="M958 ${y}h14" class="nc-scale"/><text x="954" y="${y + 3}" class="nc-depth" text-anchor="end">${t}</text>`).join('');
+    const caps = [[200, 432, 'the power plant'], [455, 512, 'sewer lines'], [640, 604, 'the dock'], [810, 296, 'the storm wall'], [200, 168, 'heart of the city'], [800, 182, 'the mainframe']]
+      .map(([x, y, t]) => `<text x="${x}" y="${y}" class="nc-cap" text-anchor="middle">${t}</text>`).join('');
+    const tunnel = 'M240 488C330 500 400 480 470 488S600 500 700 486S860 470 930 480';
+    const ships = [0, 3.8].map(d => `<g class="nc-ship"><circle r="2.6"/><circle r="6" class="ring"/><animateMotion dur="7.5s" begin="-${d}s" repeatCount="indefinite" path="${tunnel}"/></g>`).join('');
+    const patrol = 'M120 330C180 300 260 300 300 340S260 420 190 410S90 370 120 330Z';
+    const sentinels = [0, 2.6, 5.1].map(d => `<g class="nc-sent"><circle r="2.4"/><animateMotion dur="8s" begin="-${d}s" repeatCount="indefinite" rotate="auto" path="${patrol}"/></g>`).join('');
+    return `<g class="nc-detail">${ticks}${scale}${caps}<path d="${tunnel}" class="nc-tunnel"/>${ships}${sentinels}
+      <path d="M842 262l-14 22 10 2-16 28" class="nc-bolt"/><path d="M770 250l8 16-6 2 10 18" class="nc-bolt b2"/>
+      <g class="nc-legend" transform="translate(24 572)"><circle cx="5" cy="-4" r="4" class="lg-here"/><text x="14" y="0">you are here</text><circle cx="104" cy="-4" r="4" class="lg-found"/><text x="113" y="0">found</text><circle cx="160" cy="-4" r="4" class="lg-unknown"/><text x="169" y="0">signal unknown</text></g></g>`;
   }
   const badge = (id, open) => `<span class="nc-badge"><svg viewBox="0 0 24 24" aria-hidden="true">${open ? MARK[id] || '' : '<text x="12" y="17" text-anchor="middle" font-size="14" font-family="IBM Plex Mono" stroke="none" fill="currentColor">?</text>'}</svg></span>`;
 
@@ -85,7 +115,7 @@
         <span class="nc-here"><i class="nc-dot"></i><span></span></span><button type="button" class="nc-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
       <div class="nc-say" role="status" aria-live="polite"></div>
       <div class="nc-board">${mapSVG()}<div class="nc-places"></div><div class="nc-count"></div></div>
-      <div class="nc-foot"><div class="nc-dest"><span class="nc-tile"></span><div class="nc-txt"><small class="nc-kind">destination</small><b class="nc-name">Choose a place</b><span class="nc-desc">Every world you have found is on the map.</span></div></div>
+      <div class="nc-foot"><div class="nc-dest"><span class="nc-tile"></span><div class="nc-txt"><small class="nc-kind">destination</small><b class="nc-name">Choose a place</b><span class="nc-desc">Every world you have found is on the map.</span><span class="nc-meta"></span></div></div>
         <div class="nc-act"><button type="button" class="nc-stay">Stay here</button><button type="button" class="nc-go" disabled><span>Set course</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div></div></div>`;
     document.body.appendChild(dlg);
     dlg.querySelector('.nc-x').addEventListener('click', close);
@@ -126,23 +156,33 @@
     dlg.querySelector('.nc-kind').textContent = here ? 'you are here' : !open ? 'no signal' : `destination · ${legs.length} ${legs.length === 1 ? 'jump' : 'jumps'}${legs.length > 1 ? ' · via ' + legs.slice(0, -1).map(([, b]) => T.byId(b).name).join(', ') : ''}`;
     dlg.querySelector('.nc-name').textContent = open ? t.name : `${t.word[0].toUpperCase() + t.word.slice(1)} · signal unknown`;
     dlg.querySelector('.nc-desc').textContent = here ? `${t.place[0].toUpperCase() + t.place.slice(1)}.` : open ? `${t.place[0].toUpperCase() + t.place.slice(1)}.` : t.hint;
+    const m = META[id] || {};
+    dlg.querySelector('.nc-meta').innerHTML = open ? `<span><i>location</i>${esc(m.where || '')}</span><span><i>danger</i>${esc(m.danger || '')}</span><span><i>signal</i>${esc(m.signal || '')}</span>` : '';
     dlg.querySelector('.nc-go').disabled = !sel;
-    light(sel, t.color);
+    light(sel);
   }
-  // the route from where you are to the place, traced as one line from start to end, a bright head leading it; then a
-  // pulse keeps flowing along it toward the destination
-  function light(id, color){
-    const g = dlg.querySelector('.nc-lit'); g.innerHTML = '';
+  // the route, drawn stop by stop: the first leg leaves where you are, reaches the next place (which flares), and the
+  // next leg sets out from there, until it arrives. Each leg fades from the colour of the world it leaves into the
+  // colour of the world it reaches. Then pulses keep running along the whole way, toward the destination.
+  const LEG = 520;
+  function light(id){
+    const g = dlg.querySelector('.nc-lit'); g.innerHTML = ''; clearTimeout(light.t);
     if (!id) return;
-    const legs = path(window.THEMES.current, id); if (!legs.length) return;
-    const [sx, sy] = AT[legs[0][0]];
-    const d = `M${sx} ${sy}` + legs.map(([a, b]) => { const [cx, cy] = bend(a, b), [x, y] = AT[b]; return `Q${cx} ${cy} ${x} ${y}`; }).join('');
-    const ms = 420 + legs.length * 380;
-    ['glow', 'line', 'head', 'flow'].forEach(cls => {
-      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      p.setAttribute('d', d); p.setAttribute('pathLength', '1'); p.setAttribute('class', cls);
-      p.style.stroke = color; p.style.setProperty('--trace', ms + 'ms'); g.appendChild(p);
+    const T = window.THEMES, legs = path(T.current, id); if (!legs.length) return;
+    const NS = 'http://www.w3.org/2000/svg', el = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+    const defs = el('defs', {}); g.appendChild(defs);
+    let whole = `M${AT[legs[0][0]].join(' ')}`;
+    legs.forEach(([a, b], k) => {
+      const [x1, y1] = AT[a], [x2, y2] = AT[b], [cx, cy] = bend(a, b), d = `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`, gid = `ncLeg${k}`;
+      whole += `Q${cx} ${cy} ${x2} ${y2}`;
+      const grad = el('linearGradient', {id:gid, gradientUnits:'userSpaceOnUse', x1, y1, x2, y2});
+      grad.append(el('stop', {offset:'0', 'stop-color':T.byId(a).color}), el('stop', {offset:'1', 'stop-color':T.byId(b).color}));
+      defs.appendChild(grad);
+      const delay = (k * LEG) + 'ms';
+      ['glow', 'line', 'head'].forEach(cls => { const p = el('path', {d, pathLength:'1', class:cls}); p.style.stroke = cls === 'head' ? '' : `url(#${gid})`; p.style.animationDelay = delay; p.style.setProperty('--trace', LEG + 'ms'); g.appendChild(p); });
+      const f = el('circle', {cx:x2, cy:y2, r:'12', class:k === legs.length - 1 ? 'flare last' : 'flare'}); f.style.stroke = T.byId(b).color; f.style.animationDelay = ((k + 1) * LEG - 60) + 'ms'; g.appendChild(f);
     });
+    const flow = el('path', {d:whole, pathLength:'1', class:'flow'}); flow.style.animationDelay = (legs.length * LEG) + 'ms'; g.appendChild(flow);
   }
   async function say(lines){
     const box = dlg.querySelector('.nc-say'); box.innerHTML = '';

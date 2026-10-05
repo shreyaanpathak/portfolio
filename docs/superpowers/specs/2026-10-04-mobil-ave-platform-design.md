@@ -12,7 +12,8 @@ Date: 2026-10-04. Status: waiting for review. Replaces the tile-bay look shipped
 - The site's content sits straight on top of the scene (an earlier idea of frosted glass panels was dropped): the
   DRAM board and every other component, with the train going behind the text and the components.
 - The train is the Boston Green Line trolley (cream body, green band along the bottom, black window band, rounded cab,
-  destination sign). It is as tall as the screen and runs on the track behind the content: usually it passes through,
+  destination sign), two articulated cars like the real line (four body sections in all; the car count is one
+  constant). It is as tall as the screen and runs on the track behind the content: usually it passes through,
   sometimes it stops and opens its doors.
 
 ## Layers, back to front

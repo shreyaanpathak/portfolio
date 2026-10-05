@@ -96,6 +96,24 @@ with sync_playwright() as p:
     time.sleep(8.5)
     check(not errs, f'look 1440: no errors {errs[:3]}', fails)
     pg.context.browser.close()
+    # the tiled look (plan 2): plaques on every section, no glass, the wall is the scene
+    for w in (1440, 375):
+        pg, errs = page(p, w=w, query='tiled=1')
+        pg.wait_for_function("() => document.querySelector('.mb-scene') && document.querySelectorAll('.mb-plaque').length", timeout=8000)
+        t = pg.evaluate("""() => ({
+          glass: [...document.querySelectorAll('main > section > .wrap')].filter(e => { const c = getComputedStyle(e); return (c.backdropFilter || c.webkitBackdropFilter || 'none') !== 'none'; }).map(e => e.parentElement.id),
+          plaques: [...document.querySelectorAll('main > section')].filter(s => s.querySelectorAll('.mb-plaque').length !== 1).map(s => s.id),
+          bg: [...document.querySelectorAll('main > section:not(#contact)')].filter(b => getComputedStyle(b).backgroundImage !== 'none').map(b => b.id)})""")
+        check(not t['glass'] and not t['plaques'] and not t['bg'], f'{w} tiled: no glass, one plaque per section, wall from the scene ({t})', fails)
+        for b in pg.evaluate("() => [...document.querySelectorAll('main > section')].map(b => b.id)"):
+            if w > 1200: pg.evaluate(f"() => scrollTo(0, MOBIL_RAIL.offsetOf('{b}'))")
+            else: pg.evaluate(f"() => document.getElementById('{b}').scrollIntoView()")
+            time.sleep(.8); shot(pg, f'tiled_{w}_{b}')
+        pg.evaluate("() => scrollTo(0, 0)"); time.sleep(.5)
+        pg.evaluate("async () => { const T = await import('/main/themes/mobil/trolley.js'); T.run({dir:-1, stop:true}); }"); time.sleep(5.5)
+        shot(pg, f'tiled_{w}_trolley'); time.sleep(8.5)
+        check(not errs, f'{w} tiled: no errors {errs[:3]}', fails)
+        pg.context.browser.close()
     # phones: no rail, the station drifts
     pg, errs = page(p, w=375)
     check(not pg.evaluate("() => document.documentElement.classList.contains('mb-rail')"), '375: no rail', fails)

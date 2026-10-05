@@ -1,5 +1,6 @@
 /* MOBIL AVE, the station's dressing and its lights. The station itself is drawn behind the page (scene.js); this adds
    what stands on the page, once, after it's built (SKIN.mount):
+     every section   the enamel plaque: MOBIL AVE, then the platform and the section (the tiled look)
      experience      the torn collage poster, the only irregular thing on the platform
      contact         the tunnel mouth: the portal, the wet wall, cables, old graffiti, a red signal; a lamp over the phone
    The lights are the scene's strip lights: SKIN.scene (lamps.dim, lamps.cut, hold) and tubeOver(el) for the effects.
@@ -8,6 +9,14 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.random() * a.length | 0];
 const root = document.documentElement;
+const NAME = '<span class="mb-name">MOBIL</span> AVE';
+
+/* ---------- the plaque: MOBIL AVE, the platform and the section (the tiled look) ---------- */
+function plaque(sec, i){
+  const html = `<div class="mb-plaque" aria-hidden="true"><b>${NAME}</b><small>platform ${String(i + 1).padStart(2, '0')} · ${sec.dataset.name}</small></div>`;
+  if (sec.id === 'hero'){ const col = sec.querySelector('.hero > div'); if (col) col.insertAdjacentHTML('afterbegin', html); return; }
+  const wrap = sec.querySelector(':scope > .wrap'); if (wrap) wrap.insertAdjacentHTML('afterbegin', html);
+}
 const tubes = () => [...document.querySelectorAll('.mb-scene .mb-tube')].filter(t => { const r = t.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; });
 
 /* ---------- the tunnel mouth at the end of the page ---------- */
@@ -70,6 +79,7 @@ function ambient(){
 }
 
 export function dress(){
+  if (root.classList.contains('mb-tiled')) [...document.querySelectorAll('main > section[data-chip]')].forEach((sec, i) => plaque(sec, i));
   tunnelMouth(); poster();
   window.SKIN.scene = {lamps, hold};
   if (!reduce) (function next(){ setTimeout(() => { if (!quiet()) ambient(); next(); }, rand(6, 14) * 1000); })();

@@ -71,7 +71,8 @@ function front(W, H){
 
 // THE TILED LOOK (html.mb-tiled): the original Mobil Ave bay. The tile wall itself is the stylesheet's (mobil.css,
 // .mb-scene-art under html.mb-tiled: the light graded over tile.webp); this draws what stands on it, one bay wide:
-// the recessed housing of the strip lights under the platform strip, and a square tiled pillar at each bay's edge.
+// the recessed housing of the strip lights under the platform strip, and a square tiled pillar at each bay's edge
+// (wide screens only, as the original: on a phone they'd drift behind the text).
 // The platform's edge with its alcoves (in front of the trolley) is the stylesheet's too, on .mb-scene-front.
 const tiled = () => root.classList.contains('mb-tiled');
 export const HOUSING = 92;   // the housing hangs just under the nav and the platform strip
@@ -94,7 +95,7 @@ function tiledBay(W, H){
     <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6FFF9" stop-opacity=".55"/><stop offset="1" stop-color="#F6FFF9" stop-opacity="0"/></linearGradient></defs>
     <rect y="${HOUSING + 16}" width="${W}" height="180" fill="url(#glow)"/>
     <rect y="${HOUSING}" width="${W}" height="16" fill="#26302B"/><rect y="${HOUSING + 16}" width="${W}" height="2" fill="#F6FFF9" opacity=".6"/>
-    ${pillar(0)}${pillar(W)}
+    ${W >= 1200 ? pillar(0) + pillar(W) : ''}
   </svg>`;
 }
 

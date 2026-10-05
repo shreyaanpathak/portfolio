@@ -24,7 +24,6 @@ with sync_playwright() as p:
         check(pg.evaluate("() => document.documentElement.classList.contains('mb-trolley')"), f'{w}: html.mb-trolley while it runs', fails)
         time.sleep(.5); on = pg.evaluate(ON_TOP)
         check(on == 'h1', f'{w}: the headline stays on top during the shake ({on})', fails)
-        shot(pg, f'trolley_pass_{w}')
         wh = pg.evaluate("""() => { const t = document.querySelector('.mb-lrv'); if (!t) return 'no trolley';
           t.style.pointerEvents = 'auto'; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = 'auto');
           const f = document.querySelector('.mb-scene-front'); f.style.pointerEvents = 'auto';
@@ -33,20 +32,28 @@ with sync_playwright() as p:
           ui.forEach(e => e.style.visibility = ''); f.style.pointerEvents = ''; t.style.pointerEvents = ''; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = '');
           return f.contains(e) ? 'front' : e.tagName + '.' + (e.className.baseVal ?? e.className); }""")
         check(wh == 'front', f'{w}: the near edge covers the wheels ({wh})', fails)
+        shot(pg, f'trolley_pass_{w}')
         time.sleep(2.2)
         gone = pg.evaluate("() => !document.querySelector('.mb-lrv') && !document.documentElement.classList.contains('mb-trolley')")
         check(gone, f'{w}: through: gone and cleared by 3.6 s', fails)
         # stop
-        pg.evaluate("() => { window._p = T.run({dir:1, stop:true}); }")
+        # log when the doors open and close, in the page's own time
+        pg.evaluate("""() => { window._doors = []; const t0 = performance.now();
+          new MutationObserver(ms => ms.forEach(m => { if (m.target.classList && m.target.classList.contains('mb-lrv')) window._doors.push([Math.round(performance.now() - t0), m.target.classList.contains('open')]); }))
+            .observe(document.querySelector('.mb-scene-train'), {attributes: true, subtree: true, attributeFilter: ['class']});
+          window._p = T.run({dir:1, stop:true}); }""")
         time.sleep(5.2); o1 = pg.evaluate("() => !!document.querySelector('.mb-lrv.open')")
         on = pg.evaluate(ON_TOP)
         shot(pg, f'trolley_open_{w}')
-        time.sleep(2.6); o2 = pg.evaluate("() => !!document.querySelector('.mb-lrv.open')")
-        check(o1 and o2, f'{w}: stop: doors open from 5 s to 8 s ({o1}, {o2})', fails)
+        time.sleep(2.6)
         check(on == 'h1', f'{w}: the headline stays on top while it waits ({on})', fails)
         dc = pg.evaluate("""() => { const d = document.querySelector('.mb-lrv .door-mid'); if (!d) return null; const r = d.getBoundingClientRect(); return Math.round(r.left + r.width / 2 - innerWidth / 2); }""")
         check(dc is not None and abs(dc) < 24, f'{w}: stop: the middle door rests at the centre ({dc} px off)', fails)
         time.sleep(5.7)
+        d = pg.evaluate("() => window._doors")
+        op = [t for t, o in d if o]; cl = [t for t, o in d if not o]
+        ok = bool(op) and bool(cl) and op[0] <= 5000 and cl[0] >= 8000 and cl[0] - op[0] >= 4900
+        check(ok, f'{w}: stop: doors open by 5 s and stay open past 8 s ({d})', fails)
         check(pg.evaluate("() => !document.querySelector('.mb-lrv')"), f'{w}: stop: gone by 13.5 s', fails)
         # never while the chart is open
         pg.evaluate("() => { THEMES.navigate(); }"); time.sleep(.5)

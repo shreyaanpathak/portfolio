@@ -1,75 +1,120 @@
 /* The navigation chart (chart.js): the operator's display, in the middle of the screen. It looks the same in every
-   world (it's the ship's equipment, not the world's); each place glows in its own world's colour. */
-.nav-chart{margin:auto;width:min(1040px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:none;background:none;color:#D9E3DE;overflow:visible}
-.nav-chart::backdrop{background:radial-gradient(ellipse at center,rgba(0,6,3,.62),rgba(0,0,0,.86));backdrop-filter:blur(2px)}
-.nav-chart[open]{animation:ncIn .32s cubic-bezier(.16,1,.3,1)}
+   world (it's the ship's equipment, not the world's); each place, its route and the Set course button take the colour
+   of the world they lead to. */
+.nav-chart{margin:auto;width:min(1080px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:none;background:none;color:#D9E3DE;overflow:visible}
+.nav-chart::backdrop{background:radial-gradient(ellipse at center,rgba(2,8,5,.66),rgba(0,0,0,.9));backdrop-filter:blur(3px)}
+.nav-chart[open]{animation:ncIn .38s cubic-bezier(.16,1,.3,1)}
 .nav-chart.closing{animation:ncOut .22s ease-in forwards}
-@keyframes ncIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
-@keyframes ncOut{to{opacity:0;transform:scale(.97)}}
-.nc-frame{position:relative;display:flex;flex-direction:column;max-height:calc(100dvh - 32px);border-radius:12px;overflow:hidden;
-  background:linear-gradient(180deg,#0B100E,#050806);border:1px solid rgba(160,220,185,.18);
-  box-shadow:0 40px 90px -30px #000,0 0 0 1px #000,inset 0 1px 0 rgba(255,255,255,.05);font-family:"IBM Plex Mono",ui-monospace,monospace}
-.nc-frame::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:repeating-linear-gradient(180deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
-/* the corner brackets of the display */
-.nc-frame::before{content:"";position:absolute;inset:8px;pointer-events:none;z-index:2;
-  background:linear-gradient(rgba(160,220,185,.5),rgba(160,220,185,.5)) 0 0/18px 1px no-repeat,linear-gradient(rgba(160,220,185,.5),rgba(160,220,185,.5)) 0 0/1px 18px no-repeat,
-    linear-gradient(rgba(160,220,185,.5),rgba(160,220,185,.5)) 100% 0/18px 1px no-repeat,linear-gradient(rgba(160,220,185,.5),rgba(160,220,185,.5)) 100% 0/1px 18px no-repeat,
-    linear-gradient(rgba(160,220,185,.5),rgba(160,220,185,.5)) 0 100%/18px 1px no-repeat,linear-gradient(rgba(160,220,185,.5),rgba(160,220,185,.5)) 0 100%/1px 18px no-repeat,
-    linear-gradient(rgba(160,220,185,.5),rgba(160,220,185,.5)) 100% 100%/18px 1px no-repeat,linear-gradient(rgba(160,220,185,.5),rgba(160,220,185,.5)) 100% 100%/1px 18px no-repeat}
-.nc-head{display:flex;align-items:center;gap:12px;padding:14px 20px 10px;font-size:11px;letter-spacing:.22em;color:#7E918A}
-.nc-head b{font-weight:600;color:#CDE9D8}
-.nc-here{margin-left:auto;letter-spacing:.08em;text-transform:none;color:#9AB0A6}
-.nc-sig{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
-.nc-sig i{width:3px;background:#45E07F;box-shadow:0 0 6px #45E07F;animation:ncSig 1.6s steps(1) infinite}
-.nc-sig i:nth-child(1){height:5px} .nc-sig i:nth-child(2){height:8px;animation-delay:.2s} .nc-sig i:nth-child(3){height:12px;animation-delay:.4s}
-@keyframes ncSig{50%{opacity:.3}}
-.nc-x{width:30px;height:30px;border-radius:6px;border:1px solid rgba(160,220,185,.2);background:none;color:#9AB0A6;font:400 18px/1 "IBM Plex Mono",monospace;cursor:pointer}
-.nc-x:hover{color:#fff;border-color:rgba(160,220,185,.5)}
-.nc-say{min-height:3.2em;padding:4px 20px 12px;font-size:13.5px;line-height:1.55;color:#7FF0AE;text-shadow:0 0 8px rgba(69,224,127,.35)}
+@keyframes ncIn{from{opacity:0;transform:scale(.965) translateY(12px)}to{opacity:1;transform:none}}
+@keyframes ncOut{to{opacity:0;transform:scale(.975)}}
+.nc-frame{position:relative;display:flex;flex-direction:column;max-height:calc(100dvh - 32px);border-radius:16px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(14,20,18,.97),rgba(6,9,8,.98));
+  box-shadow:0 0 0 1px rgba(170,230,195,.14),0 0 0 2px rgba(0,0,0,.8),0 50px 120px -40px #000,0 0 80px -30px rgba(69,224,127,.25),inset 0 1px 0 rgba(255,255,255,.06);
+  font-family:"IBM Plex Mono",ui-monospace,monospace}
+.nc-frame::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:inherit;background:repeating-linear-gradient(180deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px)}
+
+/* header: the channel, where you are, close */
+.nc-head{display:flex;align-items:center;gap:14px;padding:18px 22px 6px}
+.nc-sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px}
+.nc-sig i{width:3px;border-radius:1px;background:#45E07F;box-shadow:0 0 8px rgba(69,224,127,.8);animation:ncSig 2.2s steps(1) infinite}
+.nc-sig i:nth-child(1){height:5px} .nc-sig i:nth-child(2){height:8px;animation-delay:.25s} .nc-sig i:nth-child(3){height:12px;animation-delay:.5s} .nc-sig i:nth-child(4){height:16px;animation-delay:.75s}
+@keyframes ncSig{60%{opacity:.25}}
+.nc-title b{display:block;font:600 19px/1.1 "IBM Plex Sans",system-ui,sans-serif;letter-spacing:-.01em;color:#F2F7F4}
+.nc-title small{display:block;margin-top:3px;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#6E8278}
+.nc-here{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;font-size:12px;color:#C9D7D0;
+  background:rgba(255,255,255,.04);border:1px solid rgba(170,230,195,.12)}
+.nc-here::before{content:"you are in";color:#6E8278}
+.nc-dot{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.nc-x{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid rgba(170,230,195,.14);background:rgba(255,255,255,.03);color:#9AB0A6;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.nc-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.nc-x:hover{color:#fff;border-color:rgba(170,230,195,.4);background:rgba(255,255,255,.07)}
+/* the operator */
+.nc-say{min-height:3.4em;margin:10px 22px 14px;padding:10px 14px 10px 16px;border-left:2px solid #45E07F;border-radius:0 8px 8px 0;background:linear-gradient(90deg,rgba(69,224,127,.08),rgba(69,224,127,0));
+  font-size:13.5px;line-height:1.6;color:#8FF3B8;text-shadow:0 0 10px rgba(69,224,127,.3)}
+.nc-say div::before{content:"› ";color:#45E07F}
+.nc-say div:last-child::after{content:"";display:inline-block;width:7px;height:13px;margin-left:3px;vertical-align:-2px;background:#7FF0AE;animation:ncCaret 1s steps(1) infinite}
+@keyframes ncCaret{50%{opacity:0}}
 
 /* the board: the map, with the places as buttons over it */
-.nc-board{position:relative;margin:0 14px;aspect-ratio:1000/620;border-radius:8px;overflow:hidden;border:1px solid rgba(160,220,185,.12);background:#030504}
+.nc-board{position:relative;margin:0 22px;aspect-ratio:1000/620;border-radius:12px;overflow:hidden;background:#020403;
+  box-shadow:inset 0 0 0 1px rgba(170,230,195,.1),inset 0 0 60px rgba(0,0,0,.9)}
+.nc-board::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.55))}
 .nc-map{position:absolute;inset:0;width:100%;height:100%;display:block}
-.nc-strata{fill:none;stroke:rgba(150,120,100,.08);stroke-width:1}
-.nc-glyph{font:14px "IBM Plex Mono",monospace;fill:rgba(69,224,127,.14)}
-.nc-limbo{stroke:rgba(159,227,193,.38);stroke-width:1.2;stroke-dasharray:6 6}
-.nc-realm{font:600 11px "IBM Plex Mono",monospace;letter-spacing:.3em;fill:rgba(205,235,215,.42)}
-.nc-realm.dim{fill:rgba(159,227,193,.5)}
-.nc-stain{animation:ncStain 6s ease-in-out infinite alternate}
-@keyframes ncStain{to{transform:scale(1.08);transform-origin:400px 212px}}
-.nc-routes path{fill:none;stroke:rgba(190,220,205,.16);stroke-width:1.6;stroke-dasharray:3 6}
-.nc-lit path{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 5px currentColor);animation:ncRoute .55s ease-out forwards}
+.nc-strata{fill:none;stroke:rgba(160,130,110,.07);stroke-width:1}
+.nc-glyph{font:13px "IBM Plex Mono",monospace;fill:#45E07F;fill-opacity:.16}
+.nc-code{animation:ncCode 9s linear infinite alternate}
+@keyframes ncCode{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
+.nc-limbo{stroke:rgba(159,227,193,.42);stroke-width:1.2;stroke-dasharray:2 7;stroke-linecap:round}
+.nc-ground{stroke:rgba(210,190,170,.2);stroke-width:1.2}
+.nc-realm{font:600 11px "IBM Plex Mono",monospace;letter-spacing:.34em;fill:rgba(205,235,215,.38)}
+.nc-realm.limbo{fill:rgba(159,227,193,.55)}
+.nc-realm.surface{font-size:9.5px;fill:rgba(220,200,180,.32)}
+.nc-stain{animation:ncStain 7s ease-in-out infinite alternate;transform-origin:380px 214px}
+@keyframes ncStain{to{transform:scale(1.1)}}
+.nc-art{fill:none}
+.nc-tower{stroke:rgba(20,8,8,.95);stroke-width:5}
+.nc-pod{fill:rgba(240,90,60,.55)}
+.nc-arch{stroke:rgba(150,175,190,.18);stroke-width:2}
+.nc-dome{stroke:rgba(230,170,80,.32);stroke-width:2}
+.nc-spire{fill:rgba(8,6,22,.95);stroke:rgba(150,140,255,.32);stroke-width:1}
+.nc-routes path{fill:none;stroke:rgba(190,220,205,.13);stroke-width:1.4}
+.nc-lit path{fill:none;stroke-linecap:round}
+.nc-lit .glow{stroke-width:9;stroke-opacity:.18;filter:blur(3px);stroke-dasharray:1;stroke-dashoffset:1;animation:ncRoute var(--trace) linear forwards}
+.nc-lit .line{stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:1;animation:ncRoute var(--trace) linear forwards}
+/* the head: a short bright dash riding the front of the trace, gone when it arrives */
+.nc-lit .head{stroke:#fff!important;stroke-width:4;stroke-dasharray:.03 1;stroke-dashoffset:.03;filter:drop-shadow(0 0 6px #fff);animation:ncHead var(--trace) linear forwards}
+/* afterwards, pulses flowing from where you are toward the destination */
+.nc-lit .flow{stroke:#fff!important;stroke-width:2;stroke-dasharray:.03 .14;stroke-opacity:0;animation:ncFlow 1.4s linear infinite;animation-delay:var(--trace)}
 @keyframes ncRoute{to{stroke-dashoffset:0}}
-.nav-chart.going .nc-lit path{animation:ncRoute .55s ease-out forwards,ncPulse .5s steps(1) infinite .55s}
-@keyframes ncPulse{50%{opacity:.4}}
+@keyframes ncHead{0%{stroke-dashoffset:.03;opacity:1}96%{opacity:1}100%{stroke-dashoffset:-.97;opacity:0}}
+@keyframes ncFlow{from{stroke-dashoffset:.17;stroke-opacity:.8}to{stroke-dashoffset:0;stroke-opacity:.8}}
+.nav-chart.going .nc-lit .line{stroke-width:3.4}
+.nav-chart.going .nc-lit .flow{animation-duration:.45s}
+.nc-count{position:absolute;right:16px;bottom:12px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(205,235,215,.45)}
 
-.nc-place{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:6px;padding:6px;border:none;background:none;cursor:pointer;color:#C9D6D0;font:500 12px "IBM Plex Mono",monospace;outline:none}
-.nc-place i{position:relative;width:16px;height:16px;border-radius:50%;background:rgba(10,12,12,.9);border:2px solid color-mix(in srgb,var(--c) 35%,#222);transition:transform .2s,box-shadow .2s,background .2s}
-.nc-place span{padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.7);white-space:nowrap;letter-spacing:.04em;color:rgba(200,210,205,.55)}
-.nc-place.open i{background:var(--c);border-color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent),0 0 22px var(--c)}
-.nc-place.open span{color:#EDF4F0;border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
-.nc-place:not(.open) span{font-weight:600;color:color-mix(in srgb,var(--c) 70%,#888)}
-.nc-place:hover i,.nc-place:focus-visible i,.nc-place.sel i{transform:scale(1.35)}
-.nc-place.sel span,.nc-place:focus-visible span{background:#000;color:#fff;box-shadow:0 0 0 1px var(--c),0 0 18px -4px var(--c)}
-/* you are here: a ring pulsing out from it */
-.nc-place.here i::after{content:"";position:absolute;width:16px;height:16px;margin:-2px;border-radius:50%;border:2px solid var(--c);animation:ncHere 1.8s ease-out infinite}
-@keyframes ncHere{from{transform:scale(1);opacity:.9}to{transform:scale(3.2);opacity:0}}
-.nc-place.here span::before{content:"you are here · ";color:#9AB0A6}
+/* a place: its mark in a badge, its name under it */
+.nc-place{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:7px;padding:4px;border:none;background:none;cursor:pointer;color:#C9D6D0;outline:none;z-index:1}
+.nc-badge{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:color-mix(in srgb,var(--c) 55%,#5a5a5a);
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.06),rgba(0,0,0,.6)),#070908;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 0 0 4px rgba(0,0,0,.6),0 8px 18px -6px #000;
+  transition:transform .25s cubic-bezier(.3,1.4,.5,1),box-shadow .25s,color .25s}
+.nc-badge svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nc-place.open .nc-badge{color:var(--c);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 30%,transparent),rgba(0,0,0,.65) 70%),#08090A;
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent),0 0 0 5px rgba(0,0,0,.6),0 0 26px -2px color-mix(in srgb,var(--c) 60%,transparent)}
+.nc-place:not(.open) .nc-badge{border:1px dashed color-mix(in srgb,var(--c) 40%,#444)}
+.nc-label{display:grid;justify-items:center;gap:1px;padding:4px 10px 5px;border-radius:8px;background:rgba(3,5,4,.82);box-shadow:0 0 0 1px rgba(255,255,255,.06);white-space:nowrap;transition:box-shadow .2s,background .2s}
+.nc-label b{font:600 12.5px/1.2 "IBM Plex Sans",system-ui,sans-serif;color:#EEF5F1}
+.nc-label small{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 70%,#999)}
+.nc-place:not(.open) .nc-label b{font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(200,210,205,.5)}
+.nc-place:hover .nc-badge,.nc-place:focus-visible .nc-badge,.nc-place.sel .nc-badge{transform:scale(1.14)}
+.nc-place.sel .nc-label,.nc-place:focus-visible .nc-label{background:#000;box-shadow:0 0 0 1.5px var(--c),0 0 22px -6px var(--c)}
+/* you are here: rings pulsing out from it */
+.nc-place.here .nc-badge::before,.nc-place.here .nc-badge::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--c);animation:ncHere 2.2s ease-out infinite}
+.nc-place.here .nc-badge::after{animation-delay:1.1s}
+@keyframes ncHere{from{transform:scale(1);opacity:.85}to{transform:scale(2.1);opacity:0}}
 
-.nc-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px 18px;flex-wrap:wrap}
-.nc-info{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
-.nc-sw{flex:none;width:14px;height:14px;border-radius:3px;background:var(--c,#45E07F);box-shadow:0 0 12px var(--c,#45E07F)}
-.nc-info b{display:block;font:600 17px/1.2 "IBM Plex Sans",system-ui,sans-serif;color:#F2F7F4}
-.nc-info small{display:block;margin-top:2px;font-size:12px;color:#93A69E}
-.nc-board.locked + .nc-foot .nc-info small,.nc-foot .nc-info small{max-width:56ch}
+/* the destination card and the choice */
+.nc-foot{--c:#45E07F;display:flex;align-items:center;justify-content:space-between;gap:20px;margin:16px 22px 20px;padding:14px 14px 14px 16px;border-radius:12px;flex-wrap:wrap;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 12%,transparent),rgba(255,255,255,.02) 55%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,rgba(255,255,255,.06));transition:background .3s,box-shadow .3s}
+.nc-dest{display:flex;align-items:center;gap:14px;min-width:0;flex:1}
+.nc-tile .nc-badge{width:52px;height:52px}
+.nc-foot:not(.locked) .nc-tile .nc-badge{color:var(--c);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 30%,transparent),rgba(0,0,0,.65) 70%),#08090A;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent),0 0 30px -4px color-mix(in srgb,var(--c) 60%,transparent)}
+.nc-tile .nc-badge svg{width:26px;height:26px}
+.nc-txt{display:grid;gap:2px;min-width:0}
+.nc-kind{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 75%,#aaa)}
+.nc-name{font:600 20px/1.2 "IBM Plex Sans",system-ui,sans-serif;color:#F4F8F6}
+.nc-desc{font:400 13.5px/1.45 "IBM Plex Sans",system-ui,sans-serif;color:#9BB0A6;max-width:60ch}
+.nc-foot.locked .nc-desc{font-style:italic}
 .nc-act{display:flex;gap:10px}
-.nc-act button{height:44px;padding:0 20px;border-radius:7px;cursor:pointer;font:600 14px "IBM Plex Sans",system-ui,sans-serif;transition:background .2s,border-color .2s,opacity .2s}
-.nc-stay{background:none;border:1px solid rgba(160,220,185,.25);color:#CFE0D7}
-.nc-stay:hover{border-color:rgba(160,220,185,.6)}
-.nc-go{background:#45E07F;border:1px solid #45E07F;color:#031008;box-shadow:0 0 24px -6px #45E07F}
-.nc-go:hover:not(:disabled){background:#7FF0AE}
-.nc-go:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
-.nc-act button:focus-visible{outline:2px solid #7FF0AE;outline-offset:2px}
+.nc-act button{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:46px;padding:0 22px;border-radius:10px;cursor:pointer;font:600 14.5px "IBM Plex Sans",system-ui,sans-serif;transition:background .2s,border-color .2s,box-shadow .2s,transform .15s,opacity .2s}
+.nc-act button:active{transform:translateY(1px)}
+.nc-stay{background:rgba(255,255,255,.03);border:1px solid rgba(170,230,195,.2);color:#D3E2DA}
+.nc-stay:hover{border-color:rgba(170,230,195,.5);background:rgba(255,255,255,.06)}
+.nc-go{background:var(--c);border:1px solid var(--c);color:#050606;box-shadow:0 10px 30px -10px var(--c),inset 0 1px 0 rgba(255,255,255,.35)}
+.nc-go svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.nc-go:hover:not(:disabled){filter:brightness(1.1)}
+.nc-go:hover:not(:disabled) svg{transform:translateX(3px)}
+.nc-go:disabled{opacity:.28;cursor:not-allowed;box-shadow:none}
+.nc-act button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* the nav button that opens it */
 .nav-go{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px;border-radius:8px;cursor:pointer;font:500 12.5px "IBM Plex Mono",ui-monospace,monospace;
@@ -77,14 +122,17 @@
 .nav-go:hover{color:var(--text);border-color:var(--accent)}
 .nav-go .ph{font-size:14px}
 
-@media (max-width:700px){
-  .nc-board{margin:0 8px}
-  .nc-place{font-size:9.5px;padding:4px}
-  .nc-place span{padding:1px 5px}
-  .nc-place.here span::before{content:""}
+@media (max-width:760px){
+  .nc-head{padding:14px 14px 4px;gap:10px} .nc-here{display:none}
+  .nc-say{margin:8px 14px 10px;font-size:12.5px}
+  .nc-board{margin:0 10px;border-radius:10px}
+  .nc-badge{width:28px;height:28px;box-shadow:0 0 0 1px rgba(255,255,255,.08)} .nc-badge svg{width:15px;height:15px}
+  .nc-label{padding:2px 6px} .nc-label b{font-size:9.5px} .nc-label small{display:none}
+  .nc-place:not(.open) .nc-label{display:none}
   .nc-realm{font-size:16px}
-  .nc-head .nc-here{display:none}
-  .nc-act{width:100%} .nc-act button{flex:1}
+  .nc-count{display:none}
+  .nc-foot{margin:10px;padding:12px}
+  .nc-act{width:100%} .nc-act button{flex:1;padding:0 12px;white-space:nowrap}
   .nav-go span{display:none}
 }
-@media (prefers-reduced-motion:reduce){ .nav-chart[open],.nav-chart.closing,.nc-stain,.nc-place.here i::after,.nc-sig i{animation:none} .nc-lit path{animation:none;stroke-dashoffset:0} }
+@media (prefers-reduced-motion:reduce){ .nav-chart[open],.nav-chart.closing,.nc-stain,.nc-code,.nc-place.here .nc-badge::before,.nc-place.here .nc-badge::after,.nc-sig i,.nc-lit .flow,.nc-say div:last-child::after{animation:none} .nc-lit .line{animation:none;stroke-dashoffset:0} }

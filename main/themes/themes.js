@@ -1,6 +1,7 @@
 /* THE THEMES: the worlds the main page can be. One is active at a time (index.html's head picks its stylesheet and
    script before anything paints); the rest are reached by finding things on the site. This file is the registry,
-   the switcher in the nav, the coordinates that come in when a world unlocks, and travelling between worlds.
+   the Navigate button in the nav, the coordinates that come in when a world unlocks (both shown on the navigation
+   chart, chart.js), and travelling between worlds.
    A theme is two files, themes/<id>.css and themes/<id>.js. The script runs before page.js and leaves its hooks in
    window.SKIN (see docs/superpowers/specs/theme-contract.md); SKIN.mount() runs once the page and the Matrix layer
    are built. Travelling saves the choice and reloads into the new world, which resolves out of the code.
@@ -41,38 +42,12 @@
   const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
   const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;'}[c]));
 
-  /* ---------- the switcher in the nav ---------- */
-  function switcher(){
+  /* ---------- the button in the nav: it opens the navigation chart (chart.js) ---------- */
+  function navButton(){
     const host = document.getElementById('themeSwitch'); if (!host) return;
     const me = byId(current);
-    host.innerHTML = `<button type="button" class="th-btn" aria-haspopup="true" aria-expanded="false" aria-controls="thMenu" title="Worlds">
-        <i class="th-sw" style="--c:${me.color}"></i><span class="th-cur">${esc(me.name)}</span><i class="ph ph-caret-down"></i></button>
-      <div class="th-menu" id="thMenu" role="menu" hidden><div class="th-h">worlds <span>${ST.load().unlocked.length} of ${LIST.length} found</span></div><ul></ul></div>`;
-    const btn = host.querySelector('.th-btn'), menu = host.querySelector('.th-menu');
-    const fill = () => {
-      const v = ST.load();
-      menu.querySelector('.th-h span').textContent = `${v.unlocked.length} of ${LIST.length} found`;
-      menu.querySelector('ul').innerHTML = LIST.map(t => {
-        const open = v.unlocked.includes(t.id), here = t.id === current;
-        return open
-          ? `<li><button type="button" role="menuitemradio" aria-checked="${here}" data-id="${t.id}"${here ? ' class="here"' : ''}><i class="th-sw" style="--c:${t.color}"></i><span><b>${esc(t.name)}</b><small>${esc(t.word)} · ${esc(t.place)}</small></span>${here ? '<em>here</em>' : ''}</button></li>`
-          : `<li class="locked"><div role="menuitem" aria-disabled="true"><i class="th-sw" style="--c:${t.color}"></i><span><b>${esc(t.word)} · signal unknown</b><small>${esc(t.hint)}</small></span><i class="ph ph-lock-simple"></i></div></li>`;
-      }).join('');
-    };
-    const open = on => {
-      if (on) fill();
-      menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); host.classList.toggle('open', on);
-      if (on){ const f = menu.querySelector('button'); if (f) f.focus({preventScroll:true}); }
-    };
-    btn.addEventListener('click', e => { e.stopPropagation(); open(menu.hidden); });
-    menu.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; open(false); if (b.dataset.id !== current) go(b.dataset.id); });
-    menu.addEventListener('keydown', e => {
-      const items = [...menu.querySelectorAll('button[data-id]')], i = items.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); const n = items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]; if (n) n.focus(); }
-      if (e.key === 'Escape'){ open(false); btn.focus(); }
-    });
-    document.addEventListener('click', e => { if (!host.contains(e.target)) open(false); });
-    THEMES.refresh = fill;
+    host.innerHTML = `<button type="button" class="nav-go" aria-haspopup="dialog" title="Navigate"><i class="th-sw" style="--c:${me.color}"></i><span>Navigate</span><i class="ph ph-compass"></i></button>`;
+    host.querySelector('.nav-go').addEventListener('click', () => window.CHART && CHART.open());
   }
 
   /* ---------- travelling: the choice is saved, the page goes to code, and the new world resolves out of it ---------- */
@@ -98,39 +73,24 @@
   function unlock(id, {quiet = false, auto = false} = {}){
     const fresh = ST.unlock(id);
     if (!fresh) return false;
-    if (THEMES.refresh) THEMES.refresh();
     if (!quiet) coords(id, auto);
     return true;
   }
   function coords(id, auto = false){ queue.push({id, auto}); if (!showing) next(); }
+  // each new world comes in on the chart: its coordinates, its place lit, and the choice to go there (one at a time)
   async function next(){
     const job = queue.shift(); if (!job){ showing = false; return; }
     showing = true;
-    const t = byId(job.id), el = document.createElement('div');
-    el.className = 'th-pop'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-label', `New coordinates: ${t.name}`);
-    el.style.setProperty('--c', t.color); el.dataset.to = t.id;
-    el.innerHTML = `<div class="th-pop-h"><i class="th-sw" style="--c:${t.color}"></i><span>incoming transmission</span><b>${esc(t.word)}</b></div>
-      <div class="th-pop-l"></div><div class="th-pop-n">${esc(t.name)} <small>${esc(t.place)}</small></div>
-      <div class="th-pop-a">${job.auto ? '' : `<button type="button" class="go">Go there</button><button type="button" class="stay">Stay here</button>`}</div>`;
-    document.body.appendChild(el);
-    requestAnimationFrame(() => el.classList.add('on'));
-    const lines = el.querySelector('.th-pop-l');
-    for (const line of t.coords){
-      const d = document.createElement('div'); lines.appendChild(d);
-      for (let i = 1; i <= line.length; i++){ d.textContent = '> ' + line.slice(0, i); await wait(16); }
-      await wait(240);
-    }
-    el.classList.add('done');
-    const close = () => new Promise(r => { el.classList.remove('on'); setTimeout(() => { el.remove(); r(); }, 400); });
-    if (job.auto){ await wait(3800); await close(); return next(); }
-    const goBtn = el.querySelector('.go'); goBtn.focus({preventScroll:true});
-    el.querySelector('.stay').addEventListener('click', async () => { await close(); next(); });
-    goBtn.addEventListener('click', async () => { queue.length = 0; await close(); go(t.id); });
+    const t = byId(job.id);
+    if (window.CHART) await CHART.open({to:job.id, lines:[...t.coords, ...(job.auto ? [] : ['set a course?'])], auto:job.auto});
+    next();
   }
+  // the operator points somewhere: navigate({to, lines}) opens the chart with that place chosen
+  const navigate = opts => window.CHART && CHART.open(opts);
 
   /* ---------- mounting the active world ---------- */
   function mount(){
-    switcher();
+    navButton();
     const S = window.SKIN || {};
     if (typeof S.mount === 'function'){ try { S.mount(); } catch (e) { console.error('theme mount failed', e); } }
     // worlds unlocked on another page (the 404, the terminal, the résumé) are announced here
@@ -138,7 +98,7 @@
     if (v.pending.length){ const p = v.pending.slice(); v.pending = []; ST.save(v); setTimeout(() => p.forEach(id => coords(id)), 2600); }
   }
 
-  window.THEMES = {list:LIST, byId, current, unlock, coords, go, mount, has:id => ST.has(id),
-    allows:what => !!(byId(current) || {})[what], refresh:null};
+  window.THEMES = {list:LIST, byId, current, unlock, coords, navigate, go, mount, has:id => ST.has(id),
+    allows:what => !!(byId(current) || {})[what]};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else setTimeout(mount);
 })();

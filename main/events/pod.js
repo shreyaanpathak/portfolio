@@ -170,6 +170,8 @@ void main(){
     if (window.STATE) STATE.story.patch(v => { v.pod = true; });
     // you woke up in the Fields: it's already yours, and already where you are (the head set it before the pod played)
     if (window.STATE) STATE.themes.unlock('fields');
+    // and the operator finds you: the harvest is coming; get to the tunnels (or stay, if you dare)
+    setTimeout(() => window.THEMES && THEMES.navigate({to:'depth', lines:['you’re awake. you’re in the fields.', 'a harvester sweeps this row in minutes. this place is very dangerous.', 'get to the tunnels. now.']}), 2600);
   }
   function ramp(set, ms, ease = v => v){
     return new Promise(res => {

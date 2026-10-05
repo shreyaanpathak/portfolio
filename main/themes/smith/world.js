@@ -16,7 +16,7 @@ function code(){
   let last = performance.now();
   function frame(now){
     requestAnimationFrame(frame);
-    if (document.hidden) return;
+    if (document.hidden || window.SMITH_STREET_PAUSE) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     c.clearRect(0, 0, W, H);
     c.font = `600 ${F}px "IBM Plex Mono", monospace`; c.textAlign = 'center';
@@ -54,7 +54,7 @@ export async function mount(){
   const room = document.getElementById('architect');
   function frame(now){
     requestAnimationFrame(frame);
-    if (document.hidden || (room && !room.hidden)) return;
+    if (document.hidden || (room && !room.hidden) || window.SMITH_STREET_PAUSE) return;   // (the fight has the street)
     if (now - lastDraw < 32) return; lastDraw = now;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     // walking down the street as you go down the page (or along it, walking sideways)

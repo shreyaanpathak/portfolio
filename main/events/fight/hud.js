@@ -1,0 +1,76 @@
+/* THE FIGHT, on the glass: his lines and yours, the prompts, the cracks his blows leave in your view, the flashes, and
+   at the end the DRAM's dot matrix spelling out what he's come to say, with the one button under it.
+     makeHUD(root, {reduce}) -> {say(text, {you, ms}), help(text), crack(x, y), cracks(fade), flash(k), red(k),
+                                 dram(text), letIn() -> Promise, count(n, of)} */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+export function makeHUD(root, {reduce = false} = {}){
+  const $ = s => root.querySelector(s);
+  const hud = $('.ff-hud'), sayEl = $('.ff-say'), helpEl = $('.ff-help'), flashEl = $('.ff-flash'), redEl = $('.ff-red'), countEl = $('.ff-count');
+  let sayN = 0;
+  async function say(text, {you = false, ms = 2600} = {}){
+    const n = ++sayN;
+    sayEl.classList.toggle('you', you); sayEl.textContent = ''; sayEl.classList.add('on');
+    if (reduce) sayEl.textContent = text;
+    else for (let i = 1; i <= text.length && n === sayN; i++){ sayEl.textContent = text.slice(0, i); await wait(32); }
+    await wait(reduce ? Math.min(ms, 1200) : ms);
+    if (n === sayN) sayEl.classList.remove('on');
+  }
+  function help(text){ if (text){ helpEl.textContent = text; helpEl.classList.add('on'); } else helpEl.classList.remove('on'); }
+
+  // his blows crack the glass: a star of fractures where it lands, spreading a little, staying
+  const cv = $('.ff-crack'), c = cv.getContext('2d');
+  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; c.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); addEventListener('resize', fit);
+  function crack(x, y){
+    // the older cracks fade a little each time, so the view never silts up
+    c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(0, 0, innerWidth, innerHeight); c.restore();
+    c.save(); c.lineCap = 'round';
+    const arms = 9 + (Math.random() * 6 | 0), R = Math.min(innerWidth, innerHeight) * (.16 + Math.random() * .12);
+    const line = (x0, y0, a, len, w, depth) => {
+      let x1 = x0, y1 = y0; c.beginPath(); c.moveTo(x0, y0);
+      const steps = 6 + (Math.random() * 5 | 0);
+      for (let i = 0; i < steps; i++){ a += (Math.random() - .5) * .5; x1 += Math.cos(a) * len / steps; y1 += Math.sin(a) * len / steps; c.lineTo(x1, y1);
+        if (depth < 2 && Math.random() < .22){ c.stroke(); line(x1, y1, a + (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .6), len * .45, w * .7, depth + 1); c.beginPath(); c.moveTo(x1, y1); } }
+      c.lineWidth = w; c.stroke();
+    };
+    c.strokeStyle = 'rgba(235,255,240,.75)'; c.shadowColor = 'rgba(200,255,220,.6)'; c.shadowBlur = 4;
+    for (let k = 0; k < arms; k++) line(x, y, k / arms * Math.PI * 2 + Math.random() * .3, R * (.5 + Math.random() * .7), 1.4, 0);
+    // the rings of the impact
+    for (let r = 1; r <= 3; r++){ c.beginPath(); for (let k = 0; k <= arms; k++){ const a = k / arms * Math.PI * 2, rr = R * .12 * r * (.8 + Math.random() * .4); k ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.lineWidth = .9; c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill();
+    c.restore();
+  }
+  function cracks(fade){ cv.style.transition = 'opacity ' + fade + 'ms'; cv.style.opacity = '0'; setTimeout(() => { c.clearRect(0, 0, innerWidth, innerHeight); cv.style.opacity = ''; }, fade); }
+  const pulse = (el, k, ms) => { el.style.transition = 'none'; el.style.opacity = String(k); requestAnimationFrame(() => { el.style.transition = `opacity ${ms}ms`; el.style.opacity = '0'; }); };
+
+  // the DRAM: his words come up in its dots, row by row, the way the page's DRAM paints
+  const dv = $('.ff-dram');
+  function dram(text){
+    const W = 880, H = 150, d = Math.min(devicePixelRatio || 1, 2); dv.width = W * d; dv.height = H * d; const x = dv.getContext('2d'); x.scale(d, d);
+    const off = document.createElement('canvas'), COLS = 176, ROWS = 26; off.width = COLS; off.height = ROWS; const o = off.getContext('2d');
+    o.fillStyle = '#000'; o.fillRect(0, 0, COLS, ROWS); o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
+    let fs = 20; o.font = `700 ${fs}px "IBM Plex Mono", monospace`; while (o.measureText(text).width > COLS - 6 && fs > 8){ fs--; o.font = `700 ${fs}px "IBM Plex Mono", monospace`; }
+    o.fillText(text, COLS / 2, ROWS / 2 + 1);
+    const px = o.getImageData(0, 0, COLS, ROWS).data, cw = W / COLS, ch = H / ROWS;
+    dv.classList.add('on');
+    const t0 = performance.now();
+    (function f(now){
+      const u = reduce ? 1 : Math.min(1, (now - t0) / 1400);
+      x.clearRect(0, 0, W, H);
+      for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++){
+        const on = px[(r * COLS + k) * 4] > 110, lit = on && r / ROWS < u * 1.15, cx = k * cw + cw / 2, cy = r * ch + ch / 2;
+        x.fillStyle = lit ? (Math.random() < .015 ? '#ffffff' : '#9CFFC0') : 'rgba(62,138,87,.16)';
+        x.beginPath(); x.arc(cx, cy, lit ? cw * .38 : cw * .22, 0, 7); x.fill();
+      }
+      if (dv.isConnected) requestAnimationFrame(f);
+    })(t0);
+  }
+  function letIn(){
+    const b = $('.ff-let'); b.classList.add('on'); b.disabled = false;
+    setTimeout(() => b.focus({preventScroll:true}), 300);
+    return new Promise(r => b.addEventListener('click', e => { e.stopPropagation(); b.disabled = true; b.classList.remove('on'); r(); }, {once:true}));
+  }
+  return {say, help, crack, cracks, flash:(k = 1, ms = 380) => pulse(flashEl, k, ms), red:(k = .8, ms = 500) => pulse(redEl, k, ms), dram, letIn,
+    count(n, of){ countEl.textContent = n ? `${n} / ${of}` : ''; }, hide(){ hud.style.opacity = '0'; }};
+}

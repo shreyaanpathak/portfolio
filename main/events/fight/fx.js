@@ -1,0 +1,146 @@
+/* THE FIGHT, what flies off it: water bursting off a soaked suit at every impact, the shockwave ring a big blow sends
+   through the rain, sparks and a scored groove where a body skids across the asphalt, glass shards from windows the
+   midair clash blows in, the crater and its dust, and (for the burn) embers and ash.
+     makeFX(THREE, scene, {reduce}) -> {spray(at, dir, n), ring(at, {flat, size, color}), sparks(at, dir, n), gouge(from, to),
+       shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), update(dt, cam), clear()} */
+const VERT = `
+  attribute float aSize, aAlpha; attribute vec3 aColor; varying vec3 vC; varying float vA; uniform float uPx;
+  void main(){ vC = aColor; vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = min(aSize * uPx / max(.3, -mv.z), 260.); }`;
+const FRAG = `
+  varying vec3 vC; varying float vA; uniform float uSoft;
+  void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; float a = mix(1., 1. - smoothstep(.0, .5, d), uSoft); gl_FragColor = vec4(vC * a * vA, a * vA); }`;
+
+// a pool of points: each with a position, a velocity, a life, a size and a colour; drag and gravity per pool
+function pool(THREE, scene, N, {additive = true, soft = 1, gravity = -9.8, drag = .4} = {}){
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N), alpha = new Float32Array(N);
+  const P = Array.from({length:N}, () => ({life:0, max:1, v:new THREE.Vector3(), s:1, a:1, fade:1, grow:0, flick:0}));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aSize', new THREE.BufferAttribute(size, 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+  const m = new THREE.ShaderMaterial({uniforms:{uPx:{value:innerHeight * .9}, uSoft:{value:soft}}, vertexShader:VERT, fragmentShader:FRAG, transparent:true, depthWrite:false,
+    blending:additive ? THREE.AdditiveBlending : THREE.NormalBlending});
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts);
+  let next = 0, live = 0, dirty = false;   // nothing to move or upload while none of them are alive
+  return {
+    emit(at, vel, {life = 1, size: sz = 6, color = [1, 1, 1], alpha: al = 1, fade = 1, grow = 0, flick = 0} = {}){
+      const i = next; next = (next + 1) % N; const p = P[i]; live = N; dirty = true;
+      p.life = p.max = life; p.v.copy(vel); p.s = sz; p.a = al; p.fade = fade; p.grow = grow; p.flick = flick;
+      pos.set([at.x, at.y, at.z], i * 3); col.set(color, i * 3); size[i] = sz; alpha[i] = al;
+    },
+    update(dt){
+      if (!live && !dirty) return;
+      let n = 0; dirty = false;
+      for (let i = 0; i < N; i++){
+        const p = P[i]; if (p.life <= 0){ if (alpha[i]){ alpha[i] = 0; dirty = true; } continue; }
+        n++;
+        p.life -= dt; p.v.y += gravity * dt; p.v.multiplyScalar(Math.exp(-drag * dt));
+        pos[i * 3] += p.v.x * dt; pos[i * 3 + 1] += p.v.y * dt; pos[i * 3 + 2] += p.v.z * dt;
+        if (pos[i * 3 + 1] < .01 && gravity < 0){ pos[i * 3 + 1] = .01; p.v.y *= -.2; p.v.x *= .5; p.v.z *= .5; }
+        const u = Math.max(0, p.life / p.max);
+        alpha[i] = p.a * Math.pow(u, p.fade) * (p.flick ? .55 + .45 * Math.sin(p.life * 40 + i) : 1); size[i] = p.s * (1 + p.grow * (1 - u));
+      }
+      live = n;
+      g.attributes.position.needsUpdate = g.attributes.aAlpha.needsUpdate = g.attributes.aSize.needsUpdate = true; g.attributes.aColor.needsUpdate = true;
+    },
+    clear(){ P.forEach(p => p.life = 0); alpha.fill(0); g.attributes.aAlpha.needsUpdate = true; },
+    mat:m, points:pts,
+  };
+}
+
+export function makeFX(THREE, scene, {reduce = false} = {}){
+  const water = pool(THREE, scene, 2400, {gravity:-9.8, drag:.6});
+  const mist = pool(THREE, scene, 300, {gravity:.3, drag:1.8, soft:1});
+  const sparkP = pool(THREE, scene, 900, {gravity:-6, drag:1.2});
+  const ember = pool(THREE, scene, 2600, {gravity:1.6, drag:.8});
+  const ashP = pool(THREE, scene, 1200, {additive:false, gravity:.9, drag:1.1, soft:.3});
+  const tmp = new THREE.Vector3(), v = new THREE.Vector3();
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const cone = (dir, spread, out) => out.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(spread).add(dir).normalize();
+
+  // shockwave rings
+  const rings = [];
+  const ringGeo = new THREE.RingGeometry(.86, 1, 96);
+  const thinGeo = new THREE.RingGeometry(.94, 1, 64);
+  function ring(at, {flat = false, size = 6, color = 0xdff7e6, life = .55, opacity = .9, thin = false} = {}){
+    const m = new THREE.MeshBasicMaterial({color, transparent:true, opacity, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false});
+    const o = new THREE.Mesh(thin ? thinGeo : ringGeo, m); o.position.copy(at); if (flat) o.rotation.x = -Math.PI / 2; scene.add(o);
+    rings.push({o, t:0, life, size, flat, a:opacity}); return o;
+  }
+  // grooves where a body was dragged along the road
+  const grooves = [];
+  const grooveTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 512; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, 'rgba(10,10,8,.85)'); g.addColorStop(.5, 'rgba(40,38,32,.9)'); g.addColorStop(.7, 'rgba(10,10,8,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 512); for (let i = 0; i < 90; i++){ x.fillStyle = `rgba(${90 + Math.random() * 60},${85 + Math.random() * 50},70,${Math.random() * .5})`; x.fillRect(16 + Math.random() * 32, Math.random() * 512, 1 + Math.random() * 2, 4 + Math.random() * 30); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  function gouge(from, to){
+    const len = from.distanceTo(to), m = new THREE.MeshStandardMaterial({map:grooveTex, transparent:true, roughness:.9, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(.32, len), m); o.rotation.x = -Math.PI / 2; o.position.copy(from).lerp(to, .5); o.position.y = .012;
+    o.rotation.z = -Math.atan2(to.x - from.x, -(to.z - from.z)); scene.add(o); grooves.push(o); return o;
+  }
+  // glass from the windows: little tumbling shards that catch the light as they fall
+  const SH = 700, shardGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, .08, 0), new THREE.Vector3(-.05, -.04, 0), new THREE.Vector3(.06, -.05, .004)]); shardGeo.computeVertexNormals();
+  const shardMat = new THREE.MeshPhysicalMaterial({color:0xcfe9d8, metalness:.2, roughness:.05, transmission:0, transparent:true, opacity:.85, side:THREE.DoubleSide, envMapIntensity:3, emissive:0x244a34, emissiveIntensity:.6});
+  const shardMesh = new THREE.InstancedMesh(shardGeo, shardMat, SH); shardMesh.count = 0; shardMesh.frustumCulled = false; scene.add(shardMesh);
+  const S = []; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3();
+  function shards(at, n = 80, normal = new THREE.Vector3(1, 0, 0)){
+    for (let i = 0; i < n && S.length < SH; i++) S.push({p:at.clone().add(tmp.set(rnd(-1.5, 1.5), rnd(-1.2, 1.2), rnd(-1.5, 1.5)).multiplyScalar(1)), v:normal.clone().multiplyScalar(rnd(3, 9)).add(tmp.set(rnd(-2, 2), rnd(-1, 3), rnd(-2, 2))), r:new THREE.Vector3(rnd(0, 6), rnd(0, 6), rnd(0, 6)), w:new THREE.Vector3(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)), s:rnd(.6, 2.2), life:rnd(2.5, 4)});
+  }
+  // the crater: the road caved in and broken up into a bowl, a rim of slabs pushed up round it
+  let craterG = null;
+  function crater(at){
+    if (craterG){ scene.remove(craterG); craterG = null; }
+    const g = new THREE.Group(); g.position.copy(at); g.position.y = 0;
+    const R = 3.2, geo = new THREE.CircleGeometry(R + 1.4, 96, 0, Math.PI * 2), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++){
+      const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x);
+      const n = .08 * Math.sin(a * 7 + r * 3) + .05 * Math.sin(a * 13 - r * 5);
+      let z = r < R ? -.55 * Math.pow(1 - r / R, 1.6) - n * (1 - r / R) : .22 * Math.exp(-Math.pow((r - R) * 1.6, 2)) + n * .5 * Math.exp(-(r - R));
+      p.setZ(i, z);
+    }
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({color:0x1c2420, roughness:.55, metalness:.05, envMapIntensity:.4});
+    const bowl = new THREE.Mesh(geo, mat); bowl.rotation.x = -Math.PI / 2; bowl.position.y = .015; bowl.receiveShadow = true; g.add(bowl);
+    // slabs of asphalt round the rim
+    const slab = new THREE.MeshStandardMaterial({color:0x232b26, roughness:.7, metalness:0});
+    for (let k = 0; k < 26; k++){
+      const a = k / 26 * Math.PI * 2 + rnd(-.1, .1), r = R + rnd(-.2, .5), w = rnd(.3, .8), b = new THREE.Mesh(new THREE.BoxGeometry(w, rnd(.06, .12), rnd(.25, .6)), slab);
+      b.position.set(Math.cos(a) * r, rnd(.05, .2), Math.sin(a) * r); b.rotation.set(rnd(-.5, .5), -a + rnd(-.4, .4), rnd(.2, .7) * (Math.random() < .5 ? 1 : -1)); b.castShadow = b.receiveShadow = true; g.add(b);
+    }
+    scene.add(g); craterG = g; return g;
+  }
+
+  return {
+    spray(at, dir, n = 120){
+      for (let i = 0; i < (reduce ? n / 3 : n); i++){ cone(dir, .85, v); water.emit(at, v.multiplyScalar(rnd(2, 7.5)), {life:rnd(.45, 1.1), size:rnd(.012, .03), color:[.7, .86, .78], alpha:.9, fade:1.5}); }
+      for (let i = 0; i < 14; i++){ cone(dir, 1.2, v); mist.emit(at, v.multiplyScalar(rnd(.4, 1.6)), {life:rnd(.6, 1.4), size:rnd(.3, .7), color:[.32, .42, .38], alpha:.16, fade:1, grow:1.2}); }
+    },
+    ring, gouge, shards, crater,
+    sparks(at, dir, n = 30){ for (let i = 0; i < n; i++){ cone(dir, .9, v); sparkP.emit(at, v.multiplyScalar(rnd(3, 9)), {life:rnd(.25, .7), size:rnd(.012, .026), color:[1.6, .85, .35], alpha:1, fade:1}); } },
+    dust(at){
+      for (let i = 0; i < 70; i++){ const a = Math.random() * Math.PI * 2; v.set(Math.cos(a), rnd(.1, .6), Math.sin(a)).multiplyScalar(rnd(2, 7)); mist.emit(at, v, {life:rnd(1, 2.4), size:rnd(1, 2.4), color:[.22, .27, .24], alpha:.22, fade:1, grow:1.6}); }
+      for (let i = 0; i < 300; i++){ const a = Math.random() * Math.PI * 2; v.set(Math.cos(a), rnd(.6, 2), Math.sin(a)).multiplyScalar(rnd(2, 8)); water.emit(at, v, {life:rnd(.6, 1.4), size:rnd(.015, .035), color:[.6, .74, .66], alpha:.9, fade:1.4}); }
+    },
+    embers(at, n = 60, color = [1.6, .95, .35], spread = .4){
+      for (let i = 0; i < n; i++){ tmp.set(rnd(-spread, spread), rnd(0, 1.8), rnd(-spread, spread)).add(at); v.set(rnd(-.6, .6), rnd(.4, 2.2), rnd(-.6, .6)); ember.emit(tmp, v, {life:rnd(1.2, 3.2), size:rnd(.015, .045), color, alpha:1, fade:.8, flick:1}); }
+    },
+    ash(at, n = 30){
+      for (let i = 0; i < n; i++){ tmp.set(rnd(-.35, .35), rnd(0, 1.8), rnd(-.35, .35)).add(at); v.set(rnd(-.5, .5), rnd(.3, 1.4), rnd(-.5, .5)); ashP.emit(tmp, v, {life:rnd(2, 4.5), size:rnd(.02, .05), color:[.05, .05, .045], alpha:.85, fade:.6}); }
+    },
+    update(dt, cam){
+      water.update(dt); mist.update(dt); sparkP.update(dt); ember.update(dt); ashP.update(dt);
+      for (let i = rings.length - 1; i >= 0; i--){
+        const r = rings[i]; r.t += dt; const u = r.t / r.life;
+        if (u >= 1){ scene.remove(r.o); r.o.material.dispose(); rings.splice(i, 1); continue; }
+        const k = .2 + r.size * (1 - Math.pow(1 - u, 3)); r.o.scale.setScalar(k); r.o.material.opacity = r.a * (1 - u) * (1 - u);
+        if (!r.flat && cam && !r.o.userData.fixed) r.o.quaternion.copy(cam.quaternion);
+      }
+      let n = 0;
+      for (let i = S.length - 1; i >= 0; i--){
+        const s = S[i]; s.life -= dt; if (s.life <= 0 || s.p.y < -.2){ S.splice(i, 1); continue; }
+        s.v.y -= 9.8 * dt; s.p.addScaledVector(s.v, dt); s.r.addScaledVector(s.w, dt);
+        if (s.p.y < .02){ s.p.y = .02; s.v.set(0, 0, 0); s.w.multiplyScalar(0); }
+        m4.compose(s.p, q.setFromEuler(e.set(s.r.x, s.r.y, s.r.z)), one.setScalar(s.s)); shardMesh.setMatrixAt(n++, m4);
+      }
+      shardMesh.count = n; shardMesh.instanceMatrix.needsUpdate = true;
+    },
+    clear(){ water.clear(); mist.clear(); sparkP.clear(); ember.clear(); ashP.clear(); S.length = 0; grooves.forEach(o => scene.remove(o)); grooves.length = 0; if (craterG){ scene.remove(craterG); craterG = null; } },
+    pools:{water, mist, sparkP, ember, ashP},
+  };
+}

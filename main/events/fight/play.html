@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><title>fight</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#000;color:#9cffc0;font-family:"IBM Plex Mono",monospace}</style></head><body>
+<p id="r">loading…</p>
+<script type="module">
+import './fight.js';
+window.RESULT = null; FIGHT.start({name:'Neo'}).then(r => { window.RESULT = r; document.getElementById('r').textContent = 'result: ' + r; });
+</script></body></html>

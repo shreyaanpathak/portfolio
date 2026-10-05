@@ -16,5 +16,7 @@
   SKIN.mount = function mount(){
     if (window.top !== window) return;
     import('./smith/world.js').then(m => m.mount()).catch(e => console.error('smith: world failed', e));
+    // after the mainframe, he's waiting here: the fight (events/fight/)
+    import('../events/fight/call.js').then(m => m.run()).catch(e => console.error('smith: the fight failed', e));
   };
 })();

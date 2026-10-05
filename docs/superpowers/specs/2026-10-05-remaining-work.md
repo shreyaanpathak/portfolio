@@ -126,6 +126,21 @@ fade, then the destination's entrance.
   lights, scale. Sentinels pour in through the hole in the top of the dome and come at you; you shoot them (they are
   weaker here); you escape by flying out through that hole. Highly detailed, high-quality textures, not low-poly.
 - The mainframe (story step 7) and the surge (step 8); the unlock order above.
+- **The fight, from the film** (added 2026-10-05 at Shreyaan's request: "epic, with guns and crazy martial arts
+  moves", researched from the final fight in Revolutions and the Reloaded fights). The beats, in order:
+  1. The crowd: Smiths line both pavements in the downpour, watching; he waits in the middle of the street and
+     walks to you ("Welcome back. We missed you.").
+  2. The duel: click him to strike; he hits back between your blows; catch his windup and you're faster.
+  3. The flurry: strike and block too fast to follow, water bursting off every impact.
+  4. The simultaneous right hooks: a hit-stop on the face punch, both thrown back down the street, his heels
+     gouging the asphalt; he goes down and two of the crowd step out.
+  5. The guns (Reloaded's lobby and bullet time): they draw and fire, time all but stops, the rounds crawl at you
+     through the hanging rain with rippling wakes; click to stop them in the air (or bend back under them).
+  6. The words: "Why, <name>? Why do you persist?" "Because I choose to."
+  7. The air: both leap; the midair clash stops time again, its shockwave blows the rain back and the windows in.
+  8. The crater: you fall into the road and lie in the crater while the Smiths gather at its rim.
+  9. The Burly Brawl: Smiths everywhere closing in; one tears up a sign pole and swings it.
+  10. The end: they surround you; the DRAM; Let him in; the burn.
 
 ## Group 8: sound effects list
 

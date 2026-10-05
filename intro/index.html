@@ -672,8 +672,9 @@
           // the site's CSS; :root becomes :host so its variables work inside each shadow root
           const css = [...doc.styleSheets].map(ss => { try { return [...ss.cssRules].map(r => r.cssText).join('\n'); } catch (e) { return ''; } })
             .join('\n').replace(/:root/g, ':host');
-          // cross-origin stylesheets (web fonts) are added to this page so the fonts load
-          [...doc.querySelectorAll('link[rel="stylesheet"]')].forEach(l => {
+          // cross-origin stylesheets (web fonts) are added to this page so the fonts load; the site's own stay in the
+          // shadow roots (added here they would restyle the intro itself)
+          [...doc.querySelectorAll('link[rel="stylesheet"]')].filter(l => new URL(l.href).origin !== location.origin).forEach(l => {
             if (!document.querySelector(`link[href="${l.href}"]`)) { const n = document.createElement('link'); n.rel = 'stylesheet'; n.href = l.href; document.head.appendChild(n); }
           });
           const usable = e => { const r = e.getBoundingClientRect(); return r.width > 60 && r.height > 18 && e.textContent.trim(); };

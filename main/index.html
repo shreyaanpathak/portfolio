@@ -37,6 +37,8 @@
   // breaking out of a pod (the first red pill, cinematic watched) wakes you in the Fields: that's where you start
   try { if (sessionStorage.getItem('redpill') === 'pod'){ STATE.themes.unlock('fields'); STATE.themes.set('fields'); id = 'fields'; } } catch (e) {}
   if (q && ids.includes(q)) id = q;
+  // read by another page (the intro copies pieces of this one into its fall): always the default world
+  if (window.top !== window) id = 'depth';
   window.THEME_ID = id; document.documentElement.dataset.theme = id;
   document.write('<link rel="stylesheet" href="themes/' + id + '.css">');
   let cover = false;

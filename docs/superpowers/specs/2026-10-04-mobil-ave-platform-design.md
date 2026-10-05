@@ -1,0 +1,75 @@
+# Mobil Ave: the platform you walk along (design)
+
+Date: 2026-10-04. Status: waiting for review. Replaces the tile-bay look shipped earlier the same day (themes/mobil.css).
+
+## What Shrey asked for
+
+- The station is the background, drawn like the reference illustration: mint wall of vertical tiles, ceiling with
+  strip lights, square pillars, MOBIL AVE lettered on the wall, benches, the platform edge, the dark green track bed
+  with rails along the bottom.
+- The page moves sideways, not down: scrolling walks you along the platform, bay to bay. A section taller than the
+  screen scrolls down inside its bay before the walk continues.
+- The site's content sits on foggy glass panels on top of the scene: the DRAM board and every other component.
+- The train is the Boston Green Line trolley (cream body, green band along the bottom, black window band, rounded cab,
+  destination sign). It is as tall as the screen and runs on the track behind the glass: usually it passes through,
+  sometimes it stops and opens its doors.
+
+## Layers, back to front
+
+1. **Scene** (`themes/mobil/scene.js`, fixed, full screen): the station. Drawn as SVG in repeating bays (one bay is
+   two pillars, a MOBIL AVE sign and a bench), so it can be as long as the page. Bottom ~28% of the screen is the
+   track bed and rails. The strip lights flicker now and then (the existing station.js lamp behaviour, moved here).
+2. **Trolley** (`themes/mobil/trolley.js`, replaces today's unshipped `cars.js` and `express.js`): runs on the
+   track, its full height the height of the screen. Through: about 3 s, shudder. Stop (1 in 3): brakes in, doors
+   open, waits about 4 s, closes, pulls out. Every 40 to 80 s through the Matrix scheduler, never while the chart is
+   open, never with reduced motion. It replaces the old in-front `train` event (train.js `pass`), which is removed.
+3. **Glass** (the sections): each section's content is one frosted panel: `backdrop-filter: blur()`, a light white
+   tint, a bright top edge, soft shadow. The components inside keep their Mobil Ave styles (the dark boards, the
+   adverts, the line map, the payphone).
+
+## Walking sideways (desktop, 1200 px and wider)
+
+`themes/mobil/rail.js`, only in this world.
+
+- The page keeps its native vertical scroll (so the wheel, trackpad, keyboard, scrollbar and every script that reads
+  `scrollY` keep working). `<main>` is pinned to the screen and the sections sit side by side, one screen wide each.
+- Scroll position maps to a path: for each section, first a sideways move to it (one screen width of scroll), then,
+  if its content is taller than the screen, a vertical scroll inside it. The page's height is set to the length of
+  that path.
+- The scene moves sideways with the sections, so each section stands in its own bay of the platform.
+- Links to a section (`#skills`, the nav, the chart) go to that section's place on the path. Tabbing into a section
+  off screen brings it into view.
+- The vertical bus and its chips are hidden in this world; the platform strip along the top (today's phone `.mbus`)
+  shows which platform you're on and how far along you are, on desktop too.
+- The last bay is the tunnel mouth with the payphone; past it, the existing tunnel loop brings you back to platform 01.
+
+## Phones and narrow screens (under 1200 px)
+
+The page scrolls down as normal; the scene stays behind it and drifts sideways as you scroll, the glass panels stack.
+Sideways walking on a phone would mean turning vertical swipes into sideways movement, which fights the browser.
+
+## What goes
+
+From today's `mobil.css`: the tiled section backgrounds, per-section strip lights, enamel plaques, edge pillars,
+alcove lip, and the section-top light pool. The plaque text (platform number and section) moves onto each glass
+panel's top edge.
+
+## Risks to check
+
+- Matrix effects that place things with page coordinates (crack, wrong panel, swaps, glimpse, impossible): each is
+  tested in the sideways layout; any that can't work there is switched to screen coordinates or turned off in this
+  world.
+- Reveal-on-scroll (`.rv`) uses IntersectionObserver, which follows transforms; to be confirmed.
+- `backdrop-filter` over a moving scene costs GPU time: measured, and the blur radius lowered if frames drop.
+
+## Build order (the live page is never broken)
+
+1. scene.js and trolley.js, tested on their own page-free harness.
+2. rail.js and the new glass styles behind a flag (`?rail=1`), tested at 1440 and 375.
+3. Switch Mobil Ave over, remove the old tile-bay styles and the old train event, push.
+
+## Testing
+
+Chrome via Playwright at 1440 x 900 and 375 x 812: walk the whole path (wheel and keyboard), every nav link, the
+chart's Set course into Mobil Ave, the trolley through and stopping, each Matrix effect, the tunnel loop, the 404
+coming back, no horizontal page overflow on phones, frame rate while the trolley passes.

@@ -33,6 +33,8 @@
 (() => {
   const ids = STATE.themes.ids, q = new URLSearchParams(location.search).get('theme');
   let id = STATE.themes.current();
+  // breaking out of a pod (the first red pill, cinematic watched) wakes you in the Fields: that's where you start
+  try { if (sessionStorage.getItem('redpill') === 'pod'){ STATE.themes.unlock('fields'); STATE.themes.set('fields'); id = 'fields'; } } catch (e) {}
   if (q && ids.includes(q)) id = q;
   window.THEME_ID = id; document.documentElement.dataset.theme = id;
   document.write('<link rel="stylesheet" href="themes/' + id + '.css">');

@@ -2,8 +2,8 @@
    you wake up inside a pod. The screen is its membrane: wet, red, lit from the middle by the field outside, veined,
    breathing a little. A word says to push. Each click (or Space / Enter) punches it: it dents where you hit, ripples
    out and shakes; the third punch starts cracks. The fifth tears it open, and the red liquid floods down the screen
-   and drains away, leaving the page. The Fields unlock, and from now on every load of the page resolves out of the
-   code grid (STATE.story.pod).
+   and drains away, leaving the page: you wake up in the Fields (the head picks that world when the pod is coming),
+   and from now on every load of the page resolves out of the code grid (STATE.story.pod).
    Drawn in one WebGL fragment shader (a height field of dents and ripples, lit from behind like skin against a lamp,
    with wet highlights in front); without WebGL, a plain red glow that tears just the same.
    window.POD.play() -> Promise, run by the Matrix layer's arrival (matrix/grid.js) when sessionStorage.redpill = 'pod'. */
@@ -164,7 +164,8 @@ void main(){
     if (R){ const ext = R.g.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); }
     box.remove();
     if (window.STATE) STATE.story.patch(v => { v.pod = true; });
-    if (window.THEMES) setTimeout(() => THEMES.unlock('fields'), 900);
+    // you woke up in the Fields: it's already yours, and already where you are (the head set it before the pod played)
+    if (window.STATE) STATE.themes.unlock('fields');
   }
   function ramp(set, ms, ease = v => v){
     return new Promise(res => {

@@ -52,8 +52,12 @@ export async function crack(first = false, opts = {}){
   const open = () => {
     if (el.dataset.open) return;
     if (opts.open){ el.dataset.open = '1'; return opts.open(el); }
-    if (window.THEMES) THEMES.unlock('room303');
-    showSource(el).then(() => { if (!me().found.fault) awaken(); });
+    // Room 303 is announced once they've seen the code through the crack, never over it. The first crack carries
+    // them on to the terminal, so its coordinates wait for their next visit here.
+    showSource(el).then(() => {
+      if (!me().found.fault){ window.STATE.themes.unlock('room303', true); awaken(); }
+      else if (window.THEMES) THEMES.unlock('room303');
+    });
   };
   el.addEventListener('click', open);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });

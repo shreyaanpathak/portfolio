@@ -72,6 +72,10 @@ def check():
                 ref = ref.split('#')[0].split('?')[0]
                 if not ref or ref.startswith('//'):
                     continue
+                # import-map names ('three', 'three/addons/...') come from a CDN; a path ending in '/' is the start of
+                # one built in code ('themes/' + id + '.css'), which can't be checked here
+                if ref.split('/')[0] == 'three' or (ref.endswith('/') and not ref.startswith('.')):
+                    continue
                 # a script's own imports resolve from its folder; the paths in the markup it writes resolve from the
                 # page that runs it (the first folder under dist/, e.g. main/), so for scripts either one will do
                 bases = [DIST] if ref.startswith('/') else [d]

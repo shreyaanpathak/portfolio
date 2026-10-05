@@ -101,7 +101,10 @@ export function flicker(t, cls = 'flick', ms = 1200){
   if (!t || t.classList.contains(cls)) return;
   t.classList.add(cls); setTimeout(() => t.classList.remove(cls), ms);
 }
+// with the scene behind the page (scene.js) the lights are the scene's, and the sections carry no dressing of their own
+const sceneOn = () => root.classList.contains('mb-scene-on');
 function ambient(){
+  if (sceneOn()){ const vis = [...document.querySelectorAll('.mb-scene .mb-tube')].filter(t => { const r = t.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; }); return flicker(pick(vis), Math.random() < .3 ? 'stutter' : 'flick', 1400); }
   const on = secs().filter(s => { const r = s.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
   const t = pick(on.flatMap(s => [...s.querySelectorAll(':scope > .mb-strip .mb-tube')]));
   flicker(t, Math.random() < .3 ? 'stutter' : 'flick', 1400);
@@ -109,7 +112,7 @@ function ambient(){
 
 export function dress(){
   const all = secs();
-  all.forEach((sec, i) => {
+  if (!sceneOn()) all.forEach((sec, i) => {
     if (sec.id !== 'contact'){
       strip(sec);
       sec.insertAdjacentHTML('afterbegin', PILLAR('l') + PILLAR('r') + '<div class="mb-lip" aria-hidden="true"></div>');
@@ -117,11 +120,13 @@ export function dress(){
     plaque(sec, i);
   });
   tunnelMouth(); poster();
-  pillars();
-  let t = 0;
-  const relayout = () => { clearTimeout(t); t = setTimeout(() => { secs().forEach(s => { if (s.id !== 'contact') strip(s); }); pillars(); }, 220); };
-  new ResizeObserver(relayout).observe(document.body);
-  document.fonts && document.fonts.ready.then(relayout);
+  if (!sceneOn()){
+    pillars();
+    let t = 0;
+    const relayout = () => { clearTimeout(t); t = setTimeout(() => { secs().forEach(s => { if (s.id !== 'contact') strip(s); }); pillars(); }, 220); };
+    new ResizeObserver(relayout).observe(document.body);
+    document.fonts && document.fonts.ready.then(relayout);
+  }
   window.SKIN.scene = {lamps, hold};
   if (!reduce) (function next(){ setTimeout(() => { if (!quiet()) ambient(); next(); }, rand(6, 14) * 1000); })();
   window.MOBIL = Object.assign(window.MOBIL || {}, {lamps, tubeOver, flicker, fire:Object.assign((window.MOBIL || {}).fire || {}, {flicker:ambient})});

@@ -320,6 +320,13 @@ footer a{color:#A8BCB1}
 .mb-train .front b:nth-of-type(1){left:19%} .mb-train .front b:nth-of-type(2){left:81%}
 .mb-train .car{position:absolute;left:0;right:0;top:50%;height:46vh;transform:translateY(-50%);opacity:0;background:url(mobil/tex/train.webp) 0 50%/auto 100% repeat-x;filter:blur(2.5px) brightness(1.15)}
 
+/* ---------- the station scene behind the page (mobil/scene.js) ---------- */
+.mb-scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.mb-scene-art{position:absolute;inset:0;background-repeat:repeat-x}
+.mb-scene-lights{position:absolute;top:0;left:0;height:100%;width:300%;will-change:transform}
+.mb-scene-lights .mb-tube{height:7px;box-shadow:0 0 8px 2px var(--tube-glow),0 10px 40px 10px rgba(220,255,238,.5)}
+.mb-scene-train{position:absolute;inset:0}
+
 /* ---------- the Matrix here ---------- */
 .mb-dead{position:absolute;z-index:57;pointer-events:none;background:#030805;opacity:0}
 .mb-deadcode{position:absolute;z-index:58;pointer-events:none}

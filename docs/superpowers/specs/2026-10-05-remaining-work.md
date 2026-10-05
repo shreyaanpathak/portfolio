@@ -39,11 +39,16 @@ film-faithful looks.
    reads you: each line of the résumé lifts off the page as streams of glowing glyphs and pours into its eyes; the
    particles rush into a gold beam and the port lights: connected. "…accepted. we cannot reach him. you can. go
    back. let him take you." → "go back" takes you to the **Agent Smith world** for Act 7.
-8. **The surge** (Act 7 as specified before, played in the Agent Smith world: the rain and lightning of the final
-   fight). Because you connected to the mainframe, the machines can reach him through you. The DRAM spells IT ENDS
-   NOW, Shreyaan; one button, **Let him in**; his copy-wave covers everything, cursor included; black; gold light
-   cracks out where the cursor was, runs up the bus chip by chip, each copy-wave plays backwards in gold; the suits
-   burst into light; the rain stops; colour returns. Smith beaten: the infection is cured everywhere, **The Source** unlocks
+8. **The fight and the surge** (Act 7, in the Agent Smith world: the rain and lightning of the final fight).
+   Because you connected to the mainframe, the machines can reach him through you.
+   - **The fight:** Smith stands in the rain. Click him to strike: each hit staggers him (rain spray, a shockwave
+     ripple); between your clicks he hits back (the screen shakes, the glass cracks). Each time he goes down, two more
+     copies step out of the rain. After about ten hits there are Smiths everywhere, closing in.
+   - **The choice:** the DRAM spells IT ENDS NOW, Shreyaan; one button, **Let him in**.
+   - **He takes you:** his copy-wave covers everything, cursor included; black.
+   - **Everything burns:** gold light cracks out where the cursor was; every Smith ignites from the inside and burns
+     away like paper, embers and ash rising through the rain; the rain turns to gold sparks, then stops; the Smith skin
+     burns off every component, revealing gold. Smith beaten: the infection is cured everywhere, **The Source** unlocks
    and is applied, the Agent Smith world stays with his remains.
 
 ## Group 1: quick fixes

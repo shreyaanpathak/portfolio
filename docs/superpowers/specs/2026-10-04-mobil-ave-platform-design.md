@@ -2,6 +2,28 @@
 
 Date: 2026-10-04. Status: built 2026-10-05 (plan docs/superpowers/plans/2026-10-04-mobil-ave-platform.md). Replaces the tile-bay look shipped earlier (themes/mobil.css).
 
+## Revision 2 (2026-10-05): the tiled look, walked sideways
+
+Shrey preferred the original tiled Mobil Ave look and asked for it back, keeping the sideways walk. This revision
+replaces the drawn reference station and the glass panels below; the rest of this document (the walk, the trolley's
+runs, the Matrix effects following their bays) still holds.
+
+- **The look:** the original tiled bay. Mint tile wall, a recessed housing of strip lights along the top, tiled
+  pillars between the bays, the platform's edge with the row of dark alcoves along the foot, the enamel MOBIL AVE
+  plaque on each section (platform number and section name). The boards, the adverts, the line map, the payphone and
+  the tunnel mouth keep their earlier styles. No glass panels, no drawn reference station.
+- **Layers:** the tiled wall, its lights and pillars are the scene behind the page (so the bays slide along it); the
+  trolley runs in front of the wall and behind the content; the platform edge with the alcoves is in front of the
+  trolley and hides its wheels.
+- **The trolley's windows are see-through:** tinted glass with a reflection; through them you see the tiled wall
+  behind. The lit inside of the car shows only through its doors when they open.
+- **Every bay fits one screen on desktop:** walking is purely sideways. Each section has a layout for a wide, short
+  bay (Projects in one row, Experience as a horizontal timeline, Skills and Writing side by side and scaled to fit,
+  FAQ in two columns); anything still taller than the bay is scaled down to fit (never below 60%).
+- **Panel shuffling, sideways:** now and then the next bay you walk into is a copy of one you already passed, its
+  MOBIL sign reading LIMBO; it's gone once you walk on. Phones keep the original vertical swaps.
+- Phones still scroll down; the tiled wall stays behind them, drifting sideways.
+
 ## What Shrey asked for
 
 - The station is the background, drawn like the reference illustration: mint wall of vertical tiles, ceiling with

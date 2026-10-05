@@ -1,15 +1,15 @@
-// 1. Arriving: the first screen resolves out of code, square by square. It plays when you come in through the red
-// pill, when you travel to another world, and on every load once you've broken out of the pod. (The pod itself,
-// events/pod.js, takes the place of this the first time.) A world can arrive its own way (SKIN.fx.arrival).
+// 1. Arriving: every load of the page plays the entrance of the world it is (SKIN.fx.arrival: the White Room's
+// blinding light, Mobil Ave's train, the tunnels' searchlight, ...), or, for a world without one, the first screen
+// resolving out of code, square by square. The pod (events/pod.js) takes its place the first time after the red pill.
+// With reduced motion the page simply fades in. html.dataset.enter is 'running', then 'done'; .enterBy says whose.
 import {reduce, mx, fx} from './state.js';
 import {glyphSheet, rainField, hiDPI} from './code.js';
 
-// 'grid' (the code grid), 'pod' (the first red pill, cinematic watched: events/pod.js) or '' (just show the page)
+// 'pod' (the first red pill, cinematic watched: events/pod.js) or 'enter' (the world's entrance)
 export function howToArrive(){
-  let came = '', travel = false;
-  try { came = sessionStorage.getItem('redpill') || ''; sessionStorage.removeItem('redpill'); travel = !!sessionStorage.getItem('travel'); sessionStorage.removeItem('travel'); } catch (e) {}
-  if (came === 'pod' && window.POD) return 'pod';
-  return came || travel || (window.STATE && STATE.story.load().pod) ? 'grid' : '';
+  let came = '';
+  try { came = sessionStorage.getItem('redpill') || ''; sessionStorage.removeItem('redpill'); sessionStorage.removeItem('travel'); } catch (e) {}
+  return came === 'pod' && window.POD ? 'pod' : 'enter';
 }
 export const uncover = () => document.documentElement.classList.remove('redpill');
 
@@ -40,16 +40,23 @@ export function codeGrid(){
 }
 const busy = on => { mx.busy = on; };
 
-// resolves once the page is showing (after the arrival, if there is one)
+// the page fades in from black (reduced motion)
+function fadeIn(){
+  const el = document.createElement('div'); el.className = 'mx-fadein'; document.body.appendChild(el); uncover();
+  return new Promise(res => { requestAnimationFrame(() => el.classList.add('go')); setTimeout(() => { el.remove(); res(); }, 260); });
+}
+// resolves once the page is showing (after the entrance)
 export async function arrive(api){
-  const how = howToArrive();
-  if (how === 'pod'){ busy(true); try { await window.POD.play(); } catch (e) { console.error(e); } uncover(); busy(false); return; }
-  if (!how || reduce){ uncover(); return; }
-  const own = fx().arrival;
-  if (typeof own === 'function'){
-    busy(true);
-    try { await own(Object.assign({}, api, {uncover, codeGrid})); } catch (e) { console.error(e); }
-    uncover(); busy(false); return;
-  }
-  return codeGrid();
+  const html = document.documentElement, how = howToArrive(), own = fx().arrival;
+  html.dataset.enter = 'running';
+  html.dataset.enterBy = how === 'pod' ? 'pod' : reduce ? 'fade' : typeof own === 'function' ? (window.THEME_ID || '') : 'code';
+  try {
+    if (how === 'pod'){ busy(true); try { await window.POD.play(); } catch (e) { console.error(e); } }
+    else if (reduce) await fadeIn();
+    else if (typeof own === 'function'){
+      busy(true);
+      // a world's entrance gets 6 s at most: the page shows either way
+      try { await Promise.race([own(Object.assign({}, api, {uncover, codeGrid})), new Promise(r => setTimeout(r, 6000))]); } catch (e) { console.error(e); }
+    } else await codeGrid();
+  } finally { uncover(); busy(false); html.dataset.enter = 'done'; }
 }

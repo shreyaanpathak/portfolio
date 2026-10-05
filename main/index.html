@@ -42,9 +42,8 @@
   if (window.top !== window) id = 'depth';
   window.THEME_ID = id; document.documentElement.dataset.theme = id;
   document.write('<link rel="stylesheet" href="themes/' + id + '.css">');
-  let cover = false;
-  try { cover = !!sessionStorage.getItem('redpill') || !!sessionStorage.getItem('travel') || !!STATE.story.load().pod; } catch (e) {}
-  if (cover && !matchMedia('(prefers-reduced-motion: reduce)').matches && window.top === window) document.documentElement.classList.add('redpill');
+  // covered until the world's entrance starts (every load plays it: matrix/grid.js arrive())
+  if (window.top === window) document.documentElement.classList.add('redpill');
 })();
 </script>
 <!--

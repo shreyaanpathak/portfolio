@@ -184,3 +184,7 @@ html.mx-aim,html.mx-aim *{cursor:crosshair!important}
 .mx-shoot-hint .ph{font-size:16px;color:#FF6A55}
 @keyframes mxHint{50%{box-shadow:0 0 34px rgba(255,60,40,.75)}}
 @media (prefers-reduced-motion:reduce){ .mx-shoot-hint{animation:none} }
+
+/* arriving with reduced motion: the page fades in (matrix/grid.js) */
+.mx-fadein{position:fixed;inset:0;z-index:9997;background:#000;pointer-events:none;transition:opacity .22s}
+.mx-fadein.go{opacity:0}

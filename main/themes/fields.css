@@ -367,3 +367,6 @@ footer{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){
   .bus::after,.wal::after,.fl-breath{display:none}
 }
+
+/* the entrance (fields/enter.js): the tower lighting row by row */
+.fl-enter{position:fixed;inset:0;width:100vw;height:100vh;z-index:9998;pointer-events:none}

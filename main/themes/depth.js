@@ -12,6 +12,8 @@
    Sentinel passes or an EMP goes off. Reduced motion: the dressing only, nothing moves. */
 (() => {
   const SKIN = window.SKIN = window.SKIN || {};
+  // the entrance (the searchlight): every load of this world plays it (matrix/grid.js)
+  SKIN.fx = Object.assign(SKIN.fx || {}, {arrival:api => import('./depth/enter.js').then(m => m.enter(api))});
   SKIN.id = 'depth';
   SKIN.sentinels = true;
   SKIN.sentinelsSearch = true;   // down here they hunt, but they can't find you

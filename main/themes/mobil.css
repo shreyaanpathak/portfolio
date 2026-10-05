@@ -440,3 +440,9 @@ html.mb-rail main > .mb-limbo-bay{position:absolute;top:0;width:100vw;height:100
 @media (prefers-reduced-motion:reduce){
   .mb-tube.flick,.mb-tube.stutter,html.mb-back .mb-tube,.phone .ind,.phone .handset,.phone .waves path,.gauge.mb-arr[data-st="off"] em{animation:none}
 }
+
+/* the entrance (mobil/enter.js): a train through the screen; behind it, the station */
+.mb-enter{position:fixed;inset:0;z-index:9998;pointer-events:none;overflow:hidden}
+.mb-enter .dark{position:absolute;inset:0;background:#030605}
+.mb-enter .train{position:absolute;left:0;will-change:transform;filter:drop-shadow(0 0 30px rgba(0,0,0,.6))}
+.mb-enter .train svg{width:100%;height:100%;display:block}

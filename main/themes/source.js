@@ -266,6 +266,7 @@
 
   /* ---------- the Matrix, seen in gold. The effects themselves load with fx.js; the code's colour is needed at once ---------- */
   SKIN.fx = {
+    arrival:api => import('./source/enter.js').then(m => m.enter(api)),   // a gold door opening
     code:{head:HOT, rgb:'255,194,74', glow:'#FFE3A2'},
     tribar:{faces:['#1C0F05', '#2A1707', '#110904'], lane:GOLD, edge:GOLD, loop:HOT, glow:'rgba(255,194,74,.95)'},
   };

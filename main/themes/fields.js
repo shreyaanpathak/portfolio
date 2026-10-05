@@ -12,6 +12,8 @@
    industrial_sunset_puresky regraded to night, the tower metal is rusty_metal_04. */
 (() => {
   const SKIN = window.SKIN = window.SKIN || {};
+  // the entrance (the tower lighting row by row): every load of this world plays it (matrix/grid.js)
+  SKIN.fx = Object.assign(SKIN.fx || {}, {arrival:api => import('./fields/enter.js').then(m => m.enter(api))});
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const DIR = 'themes/fields/';                     // from main/index.html
   const RINGS = {hero:'crown', now:'ring 01', projects:'ring 02', skills:'ring 03', experience:'ring 04', writing:'ring 05', faq:'ring 06', contact:'base'};

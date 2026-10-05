@@ -617,3 +617,7 @@ canvas.wr-rolling,.wr-rolling > :not(.wr-glass):not(i){animation:wrJit .95s step
   .wr-door-n{display:none}
   .wr-doors .wr-door > a{padding-top:42%;font-size:9.5px;letter-spacing:.18em}
 }
+/* the entrance (white/enter.js): blinding white light, slowly coming down until the room is seen */
+.wr-enter{position:fixed;inset:0;z-index:9998;pointer-events:none}
+.wr-enter .glare{position:absolute;inset:0;background:#FFFFFF}
+.wr-enter .bloom{position:absolute;inset:-20%;background:radial-gradient(ellipse at 50% 40%,#FFFFFF 0,rgba(255,252,244,.9) 35%,rgba(255,250,240,0) 70%)}

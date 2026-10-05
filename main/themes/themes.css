@@ -50,3 +50,7 @@
 @keyframes thBlink{50%{opacity:.3}}
 @media (max-width:860px){ .th-cur{display:none} .th-btn{padding:0 9px} }
 @media (prefers-reduced-motion:reduce){ .th-pop{transition:none} }
+
+/* leaving a world: a short fade to black (themes.js go()) */
+.th-fade{position:fixed;inset:0;z-index:9999;background:#000;opacity:0;pointer-events:none;transition:opacity .35s ease-in}
+.th-fade.on{opacity:1}

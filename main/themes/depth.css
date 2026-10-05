@@ -546,3 +546,11 @@ section.on > .chip b{color:#fff}
 @media (prefers-reduced-motion:reduce){
   .sw-drip,.sw-steam,.sw-search{display:none}
 }
+
+/* the entrance (depth/enter.js): the dark of the tunnel, and the searchlight's pool finding the page */
+.dp-enter{position:fixed;inset:0;z-index:9998;pointer-events:none}
+.dp-enter .dark{position:absolute;inset:0;background:#03060A}
+.dp-enter .beam{position:absolute;inset:0;mix-blend-mode:screen;background:radial-gradient(var(--rx,300px) var(--ry,200px) at var(--x,0) var(--y,0),rgba(200,222,240,.22),rgba(150,180,210,.08) 55%,rgba(0,0,0,0) 72%)}
+.dp-enter .dust{position:absolute;inset:0;opacity:.35;background:radial-gradient(1px 1px at 20% 30%,#cfe0ee 50%,transparent 51%) 0 0/140px 120px,radial-gradient(1px 1px at 70% 60%,#cfe0ee 50%,transparent 51%) 0 0/190px 160px;animation:dpDust 2.4s linear}
+@keyframes dpDust{to{background-position:30px -60px,-20px -90px}}
+.dp-enter.done{transition:opacity .45s ease-out;opacity:0}

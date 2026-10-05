@@ -338,7 +338,7 @@
         <radialGradient id="${PLASTER}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#0D0F0E" stop-opacity=".2"/><stop offset="1" stop-color="#0D0F0E" stop-opacity="0"/></radialGradient></defs>
         <ellipse cx="${(W / 2).toFixed(0)}" cy="${(H - 2).toFixed(0)}" rx="${(W * .46).toFixed(0)}" ry="${(H * .05).toFixed(0)}" fill="url(#${PLASTER}s)" style="mix-blend-mode:multiply"/>`;
     },
-    arrival:api => call('fx', 'arrival', api),
+    arrival:api => import('./white/enter.js').then(m => m.enter(api)),   // the blinding light, slowly coming down
   };
   SKIN.leave = toId => call('fx', 'leave', toId);
 

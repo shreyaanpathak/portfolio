@@ -9,3 +9,8 @@
   --hi:#A8D3B4; --hi-rgb:168,211,180; --hi-2:#D8EDDF; --ink-rgb:150,190,160; --bg-rgb:3,4,3;
 }
 h1,h2{letter-spacing:-.05em}
+
+/* the entrance (smith/enter.js): heavy rain, then lightning */
+.sm-enter{position:fixed;inset:0;z-index:9998;pointer-events:none}
+.sm-enter canvas{position:absolute;inset:0;width:100%;height:100%}
+.sm-enter .flash{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 30% 10%,#FFFFFF,#E4FFEC 45%,#A8D8B6)}

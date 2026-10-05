@@ -57,20 +57,18 @@
     if (!ST.set(id)) return;
     try { sessionStorage.setItem('travel', id); } catch (e) {}
     document.documentElement.classList.add('no-hunt');   // nothing comes for you while you're leaving
-    // a world's way out gets 4 s at most: the page goes either way
-    try { const leave = window.SKIN && window.SKIN.leave; await Promise.race([leave ? leave(id) : flood(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
+    // leaving is a short fade to black; the world you're going to makes its own entrance (matrix/grid.js)
+    await fade();
     scrollTo({top:0, behavior:'instant'});
     // a real reload into the new world (going to the same address with a #section in it would only scroll, and the
     // old world would carry on under a frozen screen of code)
     history.replaceState(null, '', location.pathname);
     location.reload();
   }
-  // the default way out: the page tints green and fills with falling code
-  function flood(){
-    const M = window.MATRIX;
-    if (reduce || !M || !M.code) return Promise.resolve();
-    document.documentElement.classList.add('mx-seeing');
-    return M.code.cover(1300);
+  function fade(){
+    const el = document.createElement('div'); el.className = 'th-fade'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('on'));
+    return wait(380);
   }
 
   /* ---------- new coordinates: a world unlocks ---------- */

@@ -282,7 +282,7 @@
     glitch:api => call('glitch', api),
     impossible:api => call('impossible', api),
     crack:(api, first) => call('crack', api, first),
-    arrival:api => call('arrival', api),
+    arrival:api => import('./mobil/enter.js').then(m => m.enter(api)),   // a train through the screen
     // these are called in the middle of an effect, so they use the module once it's in (mount() preloads it)
     strip:(box, o) => { if (fxm) fxm.strip(box, o); },
     glimpse:(mask, o) => { if (fxm) fxm.glimpse(mask, o); },

@@ -304,6 +304,7 @@
     scene.then(() => import('./mobil/station.js')).then(m => { try { m.dress(); } catch (e) { console.error('mobil: station failed', e); } }).catch(e => console.error(e));
     import('./mobil/train.js').then(m => { try { m.track(); } catch (e) { console.error('mobil: train failed', e); } }).catch(e => console.error(e));
     import('./mobil/trolley.js').then(m => m.schedule()).catch(e => console.error(e));   // the timetable; MOBIL.fire.trolley() in the console
+    scene.then(() => import('./mobil/cork.js')).then(m => { try { m.cork(); } catch (e) { console.error('mobil: cork failed', e); } }).catch(e => console.error(e));
     import('./mobil/limbo.js').then(m => { try { m.arm(); } catch (e) { console.error('mobil: limbo failed', e); } }).catch(e => console.error(e));
     import('./mobil/loop.js').then(m => { try { m.loop(); } catch (e) { console.error('mobil: loop failed', e); } }).catch(e => console.error(e))
       .then(() => scene.then(() => import('./mobil/rail.js')).then(m => { try { m.rail(); } catch (e) { console.error('mobil: rail failed', e); } }).catch(e => console.error(e)));

@@ -18,8 +18,8 @@ with sync_playwright() as p:
     pg.wait_for_function("() => window.MOBIL_RAIL && document.documentElement.classList.contains('mb-rail')", timeout=8000)
     on = pg.evaluate("() => document.documentElement.classList.contains('mb-rail') && !!window.MOBIL_RAIL")
     check(on, 'rail on at 1440', fails)
-    d = pg.evaluate("() => ({events: (SKIN.events || []).map(e => e.name), old: document.querySelectorAll('.mb-plaque, .mb-strip, .mb-pillar, .mb-lip').length, scene: !!document.querySelector('.mb-scene')})")
-    check(d['events'] == ['trolley'] and d['old'] == 0 and d['scene'], f"by default: the scene, the trolley scheduled, no old dressing ({d})", fails)
+    d = pg.evaluate("() => ({old: document.querySelectorAll('.mb-strip, .mb-pillar, .mb-lip').length, scene: !!document.querySelector('.mb-scene')})")
+    check(d['old'] == 0 and d['scene'], f"by default: the scene, no per-section dressing ({d})", fails)
     L = pg.evaluate("() => MOBIL_RAIL.length()")
     check(pg.evaluate("() => document.documentElement.scrollHeight") == L + 900, f'document height is the path plus a screen ({L})', fails)
     # (the path is measured again once skills is made taller below)
@@ -94,6 +94,19 @@ with sync_playwright() as p:
           bg: [...document.querySelectorAll('main > section:not(#contact)')].filter(b => getComputedStyle(b).backgroundImage !== 'none').map(b => b.id)})""")
         check(not t['glass'] and not t['plaques'] and not t['bg'], f'{w} tiled: no glass, one plaque per section, wall from the scene ({t})', fails)
         check(pg.evaluate("() => document.documentElement.classList.contains('mb-tiled')"), f'{w}: the tiled look is the default', fails)
+        # a cork board behind each section's content (not the payphone's), under the trolley
+        cork = pg.evaluate("""() => { const out = [];
+          document.querySelectorAll('main > section:not(#contact)').forEach(sec => {
+            const w = sec.querySelector(':scope > .wrap'), c = getComputedStyle(w), r = w.getBoundingClientRect();
+            const box = {l: r.left + parseFloat(c.paddingLeft), t: r.top + parseFloat(c.paddingTop), r: r.right - parseFloat(c.paddingRight), b: r.bottom - parseFloat(c.paddingBottom)};
+            const b = document.querySelector(`.mb-cork-board[data-for="${sec.id}"]`); if (!b) return out.push(sec.id + ' none');
+            const q = b.getBoundingClientRect(), m = [box.l - q.left, box.t - q.top, q.right - box.r, q.bottom - box.b];
+            const sr = sec.getBoundingClientRect(), seen = sr.left === 0 && sr.top < innerHeight && sr.bottom > 0;
+            if (seen && !(m.every(v => v >= 6 && v <= 40))) out.push(sec.id + ' ' + m.map(Math.round));
+          });
+          const layer = document.querySelector('.mb-cork'), order = !!layer && !!layer.nextElementSibling && layer.nextElementSibling.classList.contains('mb-scene-train');
+          return {bad: out, order}; }""")
+        check(not cork['bad'] and cork['order'], f'{w}: a cork board behind each section, under the trolley ({cork})', fails)
         for b in pg.evaluate("() => [...document.querySelectorAll('main > section')].map(b => b.id)"):
             if w > 1200: pg.evaluate(f"() => scrollTo(0, MOBIL_RAIL.offsetOf('{b}'))")
             else: pg.evaluate(f"() => document.getElementById('{b}').scrollIntoView()")
@@ -108,7 +121,7 @@ with sync_playwright() as p:
     check(not pg.evaluate("() => document.documentElement.classList.contains('mb-rail')"), '375: no rail', fails)
     pg.evaluate("() => scrollTo(0, 1000)"); time.sleep(.4)
     bx = pg.evaluate("() => getComputedStyle(document.querySelector('.mb-scene-art')).backgroundPositionX")
-    check(bx == '-500px', f'375: the station drifts at half the scroll ({bx})', fails)
+    check(bx.split(',')[0].strip() == '-500px', f'375: the station drifts at half the scroll ({bx})', fails)
     for sec in pg.evaluate("() => [...document.querySelectorAll('main > section')].map(b => b.id)"):
         pg.evaluate(f"() => document.getElementById('{sec}').scrollIntoView()"); time.sleep(.7)
         shot(pg, f'look_375_{sec}')

@@ -116,7 +116,9 @@ function relayout(){
   // keep the place relative to the bay we're in: down inside it, or part of the way to a neighbour
   const i = cur, within = scrollY - vStart[i];
   measure();
-  go(vStart[i] + clamp(within, -innerWidth, vLen[i] + innerWidth), false);
+  // only move if the new measurements put this place somewhere else (a jump here would cut short a walk in progress)
+  const y = vStart[i] + clamp(within, -innerWidth, vLen[i] + innerWidth);
+  if (Math.abs(y - scrollY) > 1) go(y, false); else apply(scrollY);
 }
 const later = () => { clearTimeout(relT); relT = setTimeout(relayout, 120); };
 

@@ -21,7 +21,7 @@ with sync_playwright() as p:
         for _ in range(30):
             time.sleep(.1); a = pg.evaluate(NEW, OVERLAYS)
             if a: break
-        time.sleep(.8); a = pg.evaluate(NEW, OVERLAYS) or a   # let an entrance animation settle
+        time.sleep(1.6); a = pg.evaluate(NEW, OVERLAYS) or a   # let an entrance animation settle
         if not a:
             print(f'  --   {fx}: placed no overlay on this bay (nothing to follow)'); continue
         for leg in ('down', 'sideways'):

@@ -6,7 +6,7 @@
    run({dir, stop}) runs one (dir -1 runs it right to left, 1 left to right; both chosen at random when left out).
    canRun() says whether one may come now. html.mb-trolley is set while one is on screen (mobil.css strengthens the
    text's halo then). */
-import {trainLayer, trackY} from './scene.js';
+import {trainLayer, frontY} from './scene.js';
 import {lrv, CAR} from './lrv.js';
 import {hold} from './station.js';
 
@@ -39,7 +39,8 @@ function shake(ms, el){
 }
 
 function build(dir){
-  const top = 24, h = trackY() + 18 - top, cw = h * CAR.W / CAR.H;
+  // sized so the body's lowest edge sits on the platform's edge: the wheels run below it, out of sight in the track
+  const top = 24, h = (frontY() - top) * CAR.H / CAR.bottom, cw = h * CAR.W / CAR.H;
   const el = document.createElement('div'); el.className = 'mb-lrv';
   el.style.top = top + 'px'; el.style.height = h + 'px';
   // the cab at the front carries the headlights and the destination sign, the one at the back the red lamps

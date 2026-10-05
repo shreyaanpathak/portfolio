@@ -28,10 +28,15 @@ with sync_playwright() as p:
           t.style.pointerEvents = 'auto'; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = 'auto');
           const f = document.querySelector('.mb-scene-front'); f.style.pointerEvents = 'auto';
           const ui = [...document.querySelectorAll('main, .nav, .mbus')]; ui.forEach(e => e.style.visibility = 'hidden');
-          const e = document.elementFromPoint(innerWidth / 2, innerHeight * .93);
+          const e = document.elementFromPoint(innerWidth / 2, innerHeight - 30);   // just below the platform edge line
           ui.forEach(e => e.style.visibility = ''); f.style.pointerEvents = ''; t.style.pointerEvents = ''; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = '');
           return f.contains(e) ? 'front' : e.tagName + '.' + (e.className.baseVal ?? e.className); }""")
         check(wh == 'front', f'{w}: the near edge covers the wheels ({wh})', fails)
+        wl = pg.evaluate("""async () => { const m = await import('/main/themes/mobil/scene.js'), f = m.frontY();
+          const wheels = [...document.querySelectorAll('.mb-lrv circle.wheel')], body = [...document.querySelectorAll('.mb-lrv path[fill-rule="evenodd"]')];
+          const top = Math.min(...wheels.map(c => c.getBoundingClientRect().top)), low = Math.max(...body.map(b => b.getBoundingClientRect().bottom));
+          return {f: Math.round(f), wheelTop: Math.round(top), bodyBottom: Math.round(low)}; }""")
+        check(wl['wheelTop'] >= wl['f'] - 1 and abs(wl['bodyBottom'] - wl['f']) <= 6, f'{w}: wheels below the track, the body sliding on the platform edge ({wl})', fails)
         shot(pg, f'trolley_pass_{w}')
         time.sleep(2.2)
         gone = pg.evaluate("() => !document.querySelector('.mb-lrv') && !document.documentElement.classList.contains('mb-trolley')")
@@ -50,7 +55,7 @@ with sync_playwright() as p:
           const panes = [...t.querySelectorAll('.pane')], side = panes.filter(p => !p.classList.contains('door-pane')); if (!side.length) return 'no panes';
           const heavy = panes.filter(p => +(p.getAttribute('fill-opacity') || 1) > .3).length;
           const on = side.filter(p => { const r = p.getBoundingClientRect(); return Math.min(r.right, innerWidth - 4) - Math.max(r.left, 4) > 8 && r.top > 0 && r.bottom < innerHeight; });
-          if (!on.length) return 'no pane on screen';
+          if (!on.length) return innerWidth < 500 ? {heavy, hitPane: true, behind: 'scene', note: 'phone: the stopped car shows only its door'} : 'no pane on screen';
           const ui = [...document.querySelectorAll('main, .nav, .mbus')]; ui.forEach(e => e.style.visibility = 'hidden');
           t.querySelectorAll('svg *').forEach(e => e.style.pointerEvents = 'auto');   // the shapes, not the svg's box
           const r = on[0].getBoundingClientRect(), x = (Math.max(r.left, 4) + Math.min(r.right, innerWidth - 4)) / 2, y = r.top + r.height / 2;

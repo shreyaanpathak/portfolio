@@ -13,7 +13,8 @@ const DOOR = 156, half = DOOR / 2;
 const DOORS = [380, 690, 1000];
 const s0 = 0, s1 = SEC + GAP;   // the two sections' left edges
 // the doors in car coordinates: section 1's counted from its left (cab) end, section 2's from its right (cab) end
-export const CAR = {W, H, doors:[DOORS.map(d => s0 + d), DOORS.map(d => s1 + SEC - d)]};
+// bottom: the lowest edge of the body (the skirt), where it meets the platform; the bogies are below it
+export const CAR = {W, H, bottom:BOT + 2, doors:[DOORS.map(d => s0 + d), DOORS.map(d => s1 + SEC - d)]};
 
 const R = 46;   // the cab's rounded top corner
 const rect = (x, y, w, h) => `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
@@ -69,7 +70,7 @@ export function lrv({lead = null, tail = null, n = 1} = {}){
   const bellows = `<rect x="${SEC - 2}" y="${TOP + 10}" width="${GAP + 4}" height="${BOT - TOP - 22}" fill="#1A1E1C"/>${ribs}`;
   // the skirt and the bogies: one under each cab, one under the bellows
   const bogie = x => `<rect x="${x - 120}" y="${BOT - 4}" width="240" height="30" rx="6" fill="#2A302D"/>
-    ${[-62, 62].map(d => `<circle cx="${x + d}" cy="${BOT + 34}" r="26" fill="#161A18" stroke="#3A413D" stroke-width="5"/><circle cx="${x + d}" cy="${BOT + 34}" r="7" fill="#5E6863"/>`).join('')}`;
+    ${[-62, 62].map(d => `<circle class="wheel" cx="${x + d}" cy="${BOT + 34}" r="26" fill="#161A18" stroke="#3A413D" stroke-width="5"/><circle cx="${x + d}" cy="${BOT + 34}" r="7" fill="#5E6863"/>`).join('')}`;
   const under = `<rect x="40" y="${BOT - 12}" width="${W - 80}" height="14" fill="#3A3F3D"/>${bogie(250)}${bogie(SEC + GAP / 2)}${bogie(W - 250)}`;
   // the cab's side window and, on the cars at either end of the train, the destination sign and the lamps
   const cabWin = side => { const x = side === 'l' ? 22 : W - 22 - 150; return `<rect x="${x}" y="${WIN0 + 8}" width="150" height="${WIN1 - WIN0 - 16}" rx="10" fill="url(#${id}gl)"/>`; };

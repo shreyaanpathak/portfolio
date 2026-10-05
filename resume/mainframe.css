@@ -1,0 +1,69 @@
+/* THE MAINFRAME (resume/mainframe.js): the résumé during Smith's takeover, and the way through it to the machines */
+
+/* ---------- the gold he can't copy: the whole page burns gold while he has everything else ---------- */
+html.mf-on #rain{filter:hue-rotate(-98deg) saturate(1.25) brightness(1.15)}
+html.mf-on .sheet{border-color:rgba(255,214,110,.75);box-shadow:0 0 0 1px rgba(255,214,110,.25),0 0 60px -6px rgba(255,200,80,.7),0 0 160px -10px rgba(255,180,50,.55);animation:mfBurn 3.2s ease-in-out infinite}
+html.mf-on .ln{text-shadow:0 0 10px rgba(255,214,110,.7),0 0 22px rgba(255,180,50,.35)}
+@keyframes mfBurn{50%{box-shadow:0 0 0 1px rgba(255,214,110,.35),0 0 80px -4px rgba(255,210,90,.85),0 0 200px -8px rgba(255,180,50,.65)}}
+html.mf-on #doc h1{cursor:pointer;position:relative}
+html.mf-on #doc h1::after{content:"";position:absolute;left:-10px;right:-10px;top:-6px;bottom:-6px;border-radius:8px;box-shadow:0 0 0 1px rgba(255,234,176,.0);animation:mfName 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes mfName{50%{box-shadow:0 0 0 1px rgba(255,234,176,.55),0 0 26px rgba(255,214,110,.45)}}
+.seraph{position:relative}
+
+/* his ooze, pressing at the card's edges and never getting in */
+.mf-ooze{position:absolute;pointer-events:none;z-index:2;overflow:visible;transition:opacity .7s}
+html.mf-parted .mf-ooze{opacity:0}   /* the gold opening drives it back */
+html.mf-parted .seraph{overflow-x:clip}   /* the doors slide off the sides without widening the page (on a phone it would zoom out) */
+
+/* ---------- the split: the card parts like a pair of doors, and the port is behind it ---------- */
+.sheet.mf-half{transition:transform .9s cubic-bezier(.7,0,.2,1),filter .9s}
+.sheet.mf-l{clip-path:inset(-200px 50% -200px -200px)}
+.sheet.mf-r{position:absolute!important;margin:0;clip-path:inset(-200px -200px -200px 50%)}
+.sheet.mf-r *{pointer-events:none}
+.mf-port{position:fixed;left:50%;top:50%;z-index:60;width:min(300px,78vw);transform:translate(-50%,-50%) scale(.86);opacity:0;transition:opacity .5s .35s,transform .7s .3s cubic-bezier(.2,.8,.2,1);
+  display:grid;justify-items:center;gap:14px;font-family:"IBM Plex Mono",ui-monospace,monospace;color:#FFC94A;text-align:center;-webkit-user-select:none;user-select:none;touch-action:none}
+.mf-port.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.mf-port .sock{position:relative;width:210px;height:210px;border-radius:50%;cursor:pointer;outline:none;
+  background:radial-gradient(circle at 50% 50%,#0b0700 0 33%,#2a1c02 34% 36%,#120c00 37% 52%,#3b2805 53% 55%,#0d0900 56% 66%,rgba(0,0,0,0) 67%);
+  box-shadow:inset 0 0 0 3px #8a6514,inset 0 0 0 7px #1b1200,inset 0 0 0 9px #c9952a,0 0 30px -4px rgba(255,190,60,.5)}
+.mf-port .sock:focus-visible{box-shadow:inset 0 0 0 3px #FFEAB0,inset 0 0 0 7px #1b1200,inset 0 0 0 9px #c9952a,0 0 0 3px #FFC94A}
+.mf-port .pin{position:absolute;left:50%;top:50%;width:6px;height:16px;margin:-8px 0 0 -3px;border-radius:2px;background:linear-gradient(#ffe7a6,#8a6514);box-shadow:0 0 6px rgba(255,200,80,.6)}
+.mf-port svg.ring{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);transform:rotate(-90deg);pointer-events:none}
+.mf-port svg.ring circle{fill:none;stroke-width:4}
+.mf-port svg.ring .bg{stroke:rgba(255,201,74,.16)}
+.mf-port svg.ring .fg{stroke:#FFEAB0;stroke-linecap:round;filter:drop-shadow(0 0 6px #FFC94A)}
+.mf-port .well{position:absolute;inset:36%;display:grid;place-items:center;font-size:40px;font-weight:700;color:#FFEAB0;text-shadow:0 0 14px #FFC94A,0 0 30px rgba(255,180,50,.7)}
+.mf-port b{font-size:12px;letter-spacing:.32em;font-weight:600;color:#FFEAB0}
+.mf-port p{font-size:13px;line-height:1.55;max-width:30ch;color:#FFC94A;text-shadow:0 0 8px rgba(255,201,74,.45)}
+.mf-port p small{display:block;margin-top:4px;color:rgba(255,201,74,.7)}
+.mf-port.out .sock{filter:grayscale(.7) brightness(.55)}
+.mf-port.lit .sock{box-shadow:inset 0 0 0 3px #FFEAB0,inset 0 0 0 7px #3b2805,inset 0 0 0 9px #FFE7A6,0 0 50px rgba(255,214,110,.9),0 0 120px rgba(255,190,60,.6)}
+.mf-port.lit .well{color:#fff}
+.mf-port .go,.mf-deus button{font:600 13px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;color:#1A1200;background:#FFC94A;border:0;border-radius:8px;height:40px;padding:0 20px;cursor:pointer;
+  box-shadow:0 0 24px -2px rgba(255,201,74,.75);text-decoration:none;display:inline-flex;align-items:center}
+.mf-port .go:hover,.mf-deus button:hover{background:#FFEAB0}
+.mf-tag{display:grid;gap:6px;font-size:11px;letter-spacing:.24em;color:#FFEAB0}
+.mf-tag input{font:600 18px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.2em;text-align:center;width:9ch;padding:8px 10px;color:#FFEAB0;background:rgba(20,14,0,.85);border:1px solid rgba(255,201,74,.6);border-radius:8px;outline:none;text-transform:uppercase}
+.mf-tag input:focus{border-color:#FFEAB0;box-shadow:0 0 18px -4px rgba(255,201,74,.8)}
+.mf-tag.no input{animation:mfNo .4s}
+@keyframes mfNo{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.mf-drops{position:fixed;inset:0;width:100%;height:100%;z-index:55;pointer-events:none}
+
+/* ---------- the Deus Ex Machina ---------- */
+.mf-deus{position:fixed;inset:0;z-index:9000;background:#010205;opacity:0;transition:opacity 1.2s;font-family:"IBM Plex Mono",ui-monospace,monospace;color:#FFC94A}
+.mf-deus.on{opacity:1}
+.mf-deus canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mf-deus .mf-cap{position:absolute;left:50%;bottom:clamp(28px,9vh,90px);transform:translateX(-50%);width:min(760px,calc(100vw - 32px));display:grid;justify-items:center;gap:16px;text-align:center}
+.mf-deus .mf-say{min-height:1.6em;padding:4px 14px;border-radius:8px;background:radial-gradient(closest-side,rgba(1,2,5,.7),rgba(1,2,5,0));font-size:clamp(16px,2.2vw,22px);letter-spacing:.08em;color:#FFEAB0;text-shadow:0 0 12px rgba(255,201,74,.8),0 0 30px rgba(255,170,40,.4)}
+.mf-deus .mf-say.you{color:#9fd0ff;text-shadow:0 0 12px rgba(120,180,255,.7)}
+.mf-deus .mf-ask{display:grid;justify-items:center;gap:16px}
+.mf-deus .mf-count{font-size:11px;letter-spacing:.26em;color:rgba(255,201,74,.7)}
+.mf-deus .mf-nogl{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:min(280px,60vw);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,214,110,.5),rgba(255,170,40,.12) 45%,transparent 70%);animation:mfBreathe 3s ease-in-out infinite}
+@keyframes mfBreathe{50%{transform:translate(-50%,-50%) scale(1.08);opacity:.8}}
+@media (prefers-reduced-motion:reduce){
+  html.mf-on .sheet,html.mf-on #doc h1::after,.mf-deus .mf-nogl{animation:none}
+  .sheet.mf-half,.mf-port,.mf-deus{transition-duration:.01s;transition-delay:0s}
+}
+@media print{.mf-ooze,.mf-port,.mf-drops,.mf-deus{display:none!important}}
+.ln.mf-read{opacity:.12;transition:opacity .5s}

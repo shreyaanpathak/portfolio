@@ -78,6 +78,9 @@
     h2.ln::after{background:#000}
   }
 </style>
+<link rel="stylesheet" href="mainframe.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script src="../shared/state.js"></script>
 </head>
 <body>
 <canvas id="rain" aria-hidden="true"></canvas>
@@ -285,5 +288,7 @@
   document.getElementById('red').addEventListener('click', () => { try { sessionStorage.setItem('redpill', '1'); } catch (e) {} });
 })();
 </script>
+<!-- the mainframe: during Smith's takeover this card is the way through to the machines (mainframe.js) -->
+<script type="module" src="mainframe.js"></script>
 </body>
 </html>

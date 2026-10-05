@@ -96,8 +96,17 @@
   // during Smith's takeover the résumé (the gold he can't copy) glows in the nav
   function resumeLink(){
     const a = document.querySelector('.nav a[href*="resume"]'); if (!a) return;
-    const s = window.STATE.story.load().smith;
+    const st = window.STATE.story.load(), s = st.smith;
     a.classList.toggle('gold', s.act >= 1 && !s.done);
+    // in 01 Machine City, once the siege is won, the machines can be reached: the résumé calls you, and a hint says so
+    const call = current === 'city' && typeof s.act === 'number' && s.act >= 2 && st.siege === 'won' && st.mainframe !== 'done';
+    [a, document.getElementById('resumeBtn')].forEach(x => x && x.classList.toggle('call', call));
+    if (call && window.top === window) setTimeout(() => {
+      const h = document.createElement('div'); h.className = 'th-hint'; h.setAttribute('role', 'status');
+      h.innerHTML = `<b>01 · the machines</b><span>there is one program he can’t read. the résumé. connect to the mainframe.</span>`;
+      document.body.appendChild(h); requestAnimationFrame(() => h.classList.add('on'));
+      setTimeout(() => { h.classList.remove('on'); setTimeout(() => h.remove(), 600); }, 11000);
+    }, 3200);
   }
   function mount(){
     navButton(); resumeLink();

@@ -1,0 +1,5 @@
+head.glb: "Infinite, 3D Head Scan" by Lee Perry-Smith (Infinite Realities, www.ir-ltd.net), based on a work at
+www.triplegangers.com, licensed under Creative Commons Attribution 3.0 Unported
+(https://creativecommons.org/licenses/by/3.0/). Taken from the three.js examples
+(examples/models/gltf/LeePerrySmith/LeePerrySmith.glb, r169). Used here as the shape the Deus Ex Machina's particles
+take; only its surface is sampled.

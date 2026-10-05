@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><title>deus</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#000;height:100%}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import {createDeus} from '../resume/deus.js';
+const q = new URLSearchParams(location.search);
+const D = await createDeus(document.getElementById('c'), {});
+window.D = D; window.READY = true;
+</script></body></html>

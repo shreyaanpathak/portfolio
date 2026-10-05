@@ -204,3 +204,13 @@
 /* a long message never gets cut: the operator's panel keeps its size, the map gives way (it scales, keeping its shape) */
 .nc-op,.nc-foot,.nc-head{flex:none}
 .nc-board{flex:none;align-self:center;margin-left:auto;margin-right:auto;width:min(calc(100% - 44px),calc((100dvh - 32px - 400px) * 1.613));height:auto;min-height:0}
+/* in 01 Machine City after the siege: the résumé calls you (yellow, pulsing), and the hint that says why */
+.nav ul a.call{color:#FFE14D;text-shadow:0 0 12px rgba(255,225,77,1),0 0 30px rgba(255,200,40,.8);animation:navCall 1.2s ease-in-out infinite}
+@keyframes navCall{50%{text-shadow:0 0 20px rgba(255,240,140,1),0 0 44px rgba(255,210,60,.95)}}
+#resumeBtn.call{color:#1A1400;background:#FFE14D;border-color:#FFE14D;box-shadow:0 0 26px rgba(255,225,77,.85);animation:btnCall 1.2s ease-in-out infinite}
+@keyframes btnCall{50%{box-shadow:0 0 44px rgba(255,235,120,1)}}
+.th-hint{position:fixed;left:50%;bottom:24px;z-index:80;transform:translate(-50%,12px);width:min(520px,calc(100vw - 32px));padding:12px 16px;opacity:0;transition:opacity .5s,transform .5s;
+  display:grid;gap:4px;background:rgba(8,10,8,.92);border:1px solid rgba(255,225,77,.5);border-left:3px solid #FFE14D;border-radius:6px;font-family:"IBM Plex Mono",ui-monospace,monospace;color:#F2EBC8;font-size:13.5px;line-height:1.5;pointer-events:none}
+.th-hint.on{opacity:1;transform:translate(-50%,0)}
+.th-hint b{font-size:11px;letter-spacing:.28em;font-weight:600;color:#FFE14D}
+@media (prefers-reduced-motion:reduce){ .nav ul a.call,#resumeBtn.call{animation:none} .th-hint{transition:none} }

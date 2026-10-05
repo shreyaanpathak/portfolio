@@ -62,4 +62,14 @@ with sync_playwright() as p:
         time.sleep(9.5)
         check(pg.evaluate("() => _rings") >= 1, f'{world}: the first real arrival lights the component', fails)
         pg.context.browser.close()
+  if want('effects'):
+    # 1.4 effects don't wait for each other; one held screen (a hunt, an event) still pauses them
+    pg, errs = page(p, theme='depth', hold=False)
+    pg.evaluate("() => { MATRIX.FX.sentinel = [99999, 99999]; window._st = []; const slow = n => () => { _st.push(n); return new Promise(r => setTimeout(r, 3000)); }; MATRIX.every('ta', [.2, .2], slow('a')); MATRIX.every('tb', [.2, .2], slow('b')); }")
+    time.sleep(1.2)
+    st = pg.evaluate("() => _st")
+    check('a' in st and 'b' in st, f'two effects due together both start ({st})', fails)
+    pg.evaluate("() => { MATRIX.state.busy = true; _st = []; }"); time.sleep(4.5)
+    check(pg.evaluate("() => _st.length") == 0, 'a held screen still pauses them', fails)
+    pg.context.browser.close()
 done(fails, 'quick')

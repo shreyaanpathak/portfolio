@@ -30,14 +30,14 @@ if (window.top === window){   // the intro reads this page in a hidden frame: no
     state:mx, base, reduce, lamps:() => { const s = scene(); return s && s.lamps; }};
   const run = (name, ...args) => { const own = name !== 'rabbit' && fx()[name]; return typeof own === 'function' ? own(api, ...args) : base[name](...args); };
 
-  /* ---------- the scheduler: one event at a time, never in a hidden tab or in the Architect's room ---------- */
+  /* ---------- the scheduler: each effect on its own clock (they can overlap; one never overlaps itself), paused
+     while something holds the screen (mx.busy: a Sentinel hunting, an event), in a hidden tab, or in the Architect's
+     room ---------- */
   function every(name, range, fn){
     const [a, b] = range;
     setTimeout(async function go(){
       if (mx.busy || mx.roomOpen || document.hidden){ setTimeout(go, 3000); return; }
-      mx.busy = true;
       try { await fn(); } catch (e) { /* an effect failing must never break the page */ }
-      mx.busy = false;
       every(name, range, fn);
     }, rand(a, b) * 1000);
   }

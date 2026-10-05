@@ -64,7 +64,7 @@ async function start({name = 'stranger'} = {}){
     <div class="sg-hud">
       <div class="sg-top"><span class="sg-title">NEBUCHADNEZZAR · HELM</span><span class="sg-kills">0 down</span></div>
       <div class="sg-bars"><label>HULL<i class="sg-hull"><s></s></i></label><label>EMP<i class="sg-emp"><s></s></i></label></div>
-      <div class="sg-exit"><b>EXIT</b><span>—</span></div>
+      <div class="sg-exit"><b>EXIT</b><span>· · ·</span></div>
       <i class="sg-arrow"></i>
       <div class="sg-cross"><i></i><i></i><i></i><i></i></div>
       <div class="sg-say" role="status" aria-live="polite"></div>

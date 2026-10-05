@@ -13,5 +13,6 @@
   .nav .wrap{gap:10px}
   .nav .nav-r{gap:8px;min-width:0}
   .nav .nav-r .btn{padding:0 11px;letter-spacing:.02em}
-  .brand{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .brand{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;gap:8px;letter-spacing:-.02em}
+  .brand svg{width:22px;height:22px}
 }

@@ -326,6 +326,13 @@ footer a{color:#A8BCB1}
 .mb-scene-lights{position:absolute;top:0;left:0;height:100%;width:300%;will-change:transform}
 .mb-scene-lights .mb-tube{height:7px;box-shadow:0 0 8px 2px var(--tube-glow),0 10px 40px 10px rgba(220,255,238,.5)}
 .mb-scene-train{position:absolute;inset:0}
+/* the trolley (mobil/trolley.js): its cars side by side, pocket doors sliding into the walls */
+.mb-lrv{position:absolute;left:0;right:0;pointer-events:none}
+.mb-lrv-cars{display:flex;height:100%;will-change:transform}
+.mb-lrv-car{flex:1 1 0;min-width:0;height:100%;display:block;overflow:visible}
+.mb-lrv .leaf{transition:transform 1s cubic-bezier(.55,0,.3,1)}
+.mb-lrv.open .leaf.l{transform:translateX(-70px)}
+.mb-lrv.open .leaf.r{transform:translateX(70px)}
 
 /* ---------- the Matrix here ---------- */
 .mb-dead{position:absolute;z-index:57;pointer-events:none;background:#030805;opacity:0}

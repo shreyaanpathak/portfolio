@@ -1,0 +1,50 @@
+"""Task 2: the Green Line trolley (main/themes/mobil/lrv.js, trolley.js), running in the scene behind the page."""
+import time
+from playwright.sync_api import sync_playwright
+from pw import page, shot, check, done
+
+# the sections see-through (Task 5 makes this the look) so the trolley is visible behind the text
+CLEAR = 'main > section{background:none!important} main > section::before{display:none!important}'
+ON_TOP = """() => { const t = document.querySelector('.mb-lrv'); if (!t) return 'no trolley';
+  t.style.pointerEvents = 'auto'; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = 'auto');
+  const h = document.querySelector('#hero h1'), r = h.getBoundingClientRect(), e = document.elementFromPoint(r.left + 20, r.top + r.height / 2);
+  t.style.pointerEvents = ''; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = '');
+  return h.contains(e) ? 'h1' : e.tagName + '.' + (e.className.baseVal ?? e.className); }"""
+fails = []
+with sync_playwright() as p:
+    for w in (1440, 375):
+        pg, errs = page(p, w=w)
+        pg.add_style_tag(content=CLEAR)
+        pg.evaluate("async () => { (await import('/main/themes/mobil/scene.js')).mount(); window.T = await import('/main/themes/mobil/trolley.js'); }")
+        # through
+        pg.evaluate("() => { window._p = T.run({dir:-1, stop:false}); }")
+        time.sleep(.3); x0 = pg.evaluate("() => { const c = document.querySelector('.mb-lrv-cars'); return c ? c.getBoundingClientRect().left : null; }")
+        time.sleep(.6); x1 = pg.evaluate("() => { const c = document.querySelector('.mb-lrv-cars'); return c ? c.getBoundingClientRect().left : null; }")
+        check(x0 is not None and x1 is not None and x1 < x0 - 50, f'{w}: through: trolley present and moving left ({x0} -> {x1})', fails)
+        check(pg.evaluate("() => document.documentElement.classList.contains('mb-trolley')"), f'{w}: html.mb-trolley while it runs', fails)
+        time.sleep(.5); on = pg.evaluate(ON_TOP)
+        check(on == 'h1', f'{w}: the headline stays on top during the shake ({on})', fails)
+        shot(pg, f'trolley_pass_{w}')
+        time.sleep(2.2)
+        gone = pg.evaluate("() => !document.querySelector('.mb-lrv') && !document.documentElement.classList.contains('mb-trolley')")
+        check(gone, f'{w}: through: gone and cleared by 3.6 s', fails)
+        # stop
+        pg.evaluate("() => { window._p = T.run({dir:1, stop:true}); }")
+        time.sleep(5.2); o1 = pg.evaluate("() => !!document.querySelector('.mb-lrv.open')")
+        on = pg.evaluate(ON_TOP)
+        shot(pg, f'trolley_open_{w}')
+        time.sleep(2.6); o2 = pg.evaluate("() => !!document.querySelector('.mb-lrv.open')")
+        check(o1 and o2, f'{w}: stop: doors open from 5 s to 8 s ({o1}, {o2})', fails)
+        check(on == 'h1', f'{w}: the headline stays on top while it waits ({on})', fails)
+        dc = pg.evaluate("""() => { const d = document.querySelector('.mb-lrv .door-mid'); if (!d) return null; const r = d.getBoundingClientRect(); return Math.round(r.left + r.width / 2 - innerWidth / 2); }""")
+        check(dc is not None and abs(dc) < 24, f'{w}: stop: the middle door rests at the centre ({dc} px off)', fails)
+        time.sleep(5.7)
+        check(pg.evaluate("() => !document.querySelector('.mb-lrv')"), f'{w}: stop: gone by 13.5 s', fails)
+        # never while the chart is open
+        pg.evaluate("() => { THEMES.navigate(); }"); time.sleep(.5)
+        check(pg.evaluate("() => T.canRun()") is False, f'{w}: canRun() false with the chart open', fails)
+        pg.evaluate("() => CHART.close()"); time.sleep(.5)
+        check(pg.evaluate("() => T.canRun()") is True, f'{w}: canRun() true on the platform', fails)
+        check(not errs, f'{w}: no errors {errs[:3]}', fails)
+        pg.context.browser.close()
+done(fails, 'trolley')

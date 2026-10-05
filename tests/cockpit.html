@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>cockpit</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {model} from '../main/models/use.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({canvas:document.getElementById('c'), antialias:true}); r.setSize(innerWidth, innerHeight, false); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x335577);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334433, 1.5)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(3, 5, 2); scene.add(d);
+const g = await model('cockpit'), o = g.scene; scene.add(o);
+const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), k = 1.9 / s.y; o.scale.multiplyScalar(k);
+const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3());
+window.BOX = {min:b2.min.toArray(), max:b2.max.toArray()};
+// floor grid for reference
+scene.add(new THREE.GridHelper(6, 12, 0xff0000, 0x888888));
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 50), innerWidth / innerHeight, .01, 100);
+const P = (q.get('p') || '3,1.5,3').split(',').map(Number), T = (q.get('t') || [c.x, c.y, c.z].join(',')).split(',').map(Number);
+cam.position.set(...P); cam.lookAt(...T);
+(function f(){ r.render(scene, cam); requestAnimationFrame(f); })(); window.READY = true;
+</script></body></html>

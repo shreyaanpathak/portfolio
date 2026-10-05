@@ -14,8 +14,9 @@ export async function model(key){
   if (!(await has(key))) return null;
   if (!cache.has(key)){
     cache.set(key, (async () => {
-      const [{GLTFLoader}, m] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), manifest]);
-      const gltf = await new GLTFLoader().loadAsync(here + m[key].file);
+      // the models are compressed (tools/fetch_models.py, then gltf-transform with meshopt): the decoder unpacks them
+      const [{GLTFLoader}, {MeshoptDecoder}, m] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js'), manifest]);
+      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(here + m[key].file);
       return gltf;
     })().catch(e => { console.error('model ' + key + ' failed to load', e); return null; }));
   }

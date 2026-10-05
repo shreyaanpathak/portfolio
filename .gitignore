@@ -16,3 +16,5 @@ Thumbs.db
 desktop.ini
 .superpowers/
 tests/shots/
+tests/tmp-o3d/
+tools/.models-raw/

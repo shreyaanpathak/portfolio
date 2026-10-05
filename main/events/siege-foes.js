@@ -3,7 +3,8 @@
    is made from the model (all the parts that never move merged into one mesh per material, so a Sentinel is a few
    dozen draw calls, not 170), and each Sentinel is a clone that shares its geometry; only the materials are copied,
    because each one writhes on its own uniforms.
-   makeFoes(gltf, sparks, scene, {reduce, count}) -> {list, update(dt, t, camera)} */
+   makeFoes(gltf, sparks, scene, {reduce, count, size, hands}) -> {list, update(dt, t, camera)}
+   hands: false merges the hinged fingers and claws too (for Sentinels seen from far off, as in the dock). */
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {rand, clamp} from './siege-fx.js';
@@ -49,16 +50,26 @@ function writhe(m, U){
 }
 
 /* ---------- the template: recoloured, hinged, static parts merged ---------- */
-function template(gltf){
-  const model = gltf.scene, eyes = [], eyeMats = new Set();
+function template(gltf, hands = true){
+  const model = gltf.scene.clone(true), eyes = [], eyeMats = new Set();   // a copy: the loaded model stays as it was, for the next siege
+  // one recoloured material for each of the model's own (not one per mesh: the meshes that share a material are
+  // merged below, and each material is a draw call per Sentinel)
+  const recol = new Map(), recolour = src => {
+    const n = src.name || '';
+    let m;
+    if (/LED_Green/.test(n)) m = new THREE.MeshStandardMaterial({name:'eye', color:0x220000, emissive:0xff0a05, emissiveIntensity:2.2, toneMapped:false});
+    else if (/LED_(Red|Blue)/.test(n)) m = new THREE.MeshStandardMaterial({name:'led', color:0x0f1316, metalness:.85, roughness:.45});
+    else if (/Metallic_Red/.test(n)){ m = src.clone(); m.map = null; m.color.set(0x1d1916); m.metalness = .9; m.roughness = .45; }
+    else { m = src.clone(); m.color.multiplyScalar(.8); }   // wet and filthy
+    if (!/LED_Green/.test(n)){ m.envMapIntensity = 2.4; if (m.roughness !== undefined) m.roughness = Math.min(m.roughness, .5); }   // glossy, so the tubes catch on it
+    return m;
+  };
   model.traverse(o => {
     if (!o.isMesh) return;
-    const n = o.material.name || '';
-    if (/LED_Green/.test(n)){ o.material = new THREE.MeshStandardMaterial({name:'eye', color:0x220000, emissive:0xff0a05, emissiveIntensity:2.2, toneMapped:false}); eyes.push(o); eyeMats.add(o.material); }
-    else if (/LED_(Red|Blue)/.test(n)) o.material = new THREE.MeshStandardMaterial({name:'led', color:0x0f1316, metalness:.85, roughness:.45});
-    else if (/Metallic_Red/.test(n)){ o.material = o.material.clone(); o.material.map = null; o.material.color.set(0x1d1916); o.material.metalness = .9; o.material.roughness = .45; }
-    else { o.material = o.material.clone(); o.material.color.multiplyScalar(.8); }   // wet and filthy
-    if (!/LED_Green/.test(n)){ o.material.envMapIntensity = 2.4; if (o.material.roughness !== undefined) o.material.roughness = Math.min(o.material.roughness, .5); }   // glossy, so the tubes catch on it
+    const src = o.material;
+    if (!recol.has(src)) recol.set(src, recolour(src));
+    o.material = recol.get(src);
+    if (/LED_Green/.test(src.name || '')){ eyes.push(o); eyeMats.add(o.material); }
   });
   // eyes share one material, so they can be merged with each other
   const eyeMat = eyes[0].material; eyes.forEach(o => o.material = eyeMat);
@@ -67,9 +78,9 @@ function template(gltf){
   eyes.forEach(o => face.expandByObject(o));
   const fc = face.getCenter(new THREE.Vector3()), len = all.max.z - all.min.z;
   const head = new THREE.Vector3(fc.x, fc.y, all.max.z - len * .2);
-  // the hands and claws, hinged (sentinel.js)
+  // the hands and claws, hinged (sentinel.js); far off (hands false) they're merged with the rest, a few draw calls
   const joints = [];
-  const named = re => { const out = []; model.traverse(o => { if (re.test(nm(o))) out.push(o); }); return out; };
+  const named = re => { const out = []; if (hands) model.traverse(o => { if (re.test(nm(o))) out.push(o); }); return out; };
   named(/^Garra.*\(\d\).*:\d+$/).forEach((hand, h) => {
     const c = new THREE.Box3().setFromObject(hand).getCenter(new THREE.Vector3()), axis = c.clone().sub(head).normalize();
     const parts = []; hand.traverse(o => { if (o !== hand && /^Garra( \d)? \(\d\)$/.test(nm(o)) && o.children.length === 1 && o.children[0].isMesh) parts.push(o); });
@@ -111,8 +122,8 @@ function template(gltf){
 }
 
 /* ---------- the Sentinels themselves ---------- */
-export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size = 2.3} = {}){
-  const T = template(gltf), list = [];
+export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size = 2.3, hands = true} = {}){
+  const T = template(gltf, hands), list = [];
   let NOW = 0;   // the game's clock in ms, so a paused game pauses them too
   const gc = document.createElement('canvas'); gc.width = gc.height = 128; const g = gc.getContext('2d'), rg = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   rg.addColorStop(0, 'rgba(255,90,70,1)'); rg.addColorStop(.25, 'rgba(255,20,10,.5)'); rg.addColorStop(1, 'rgba(255,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
@@ -182,7 +193,7 @@ export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size =
           case 'lurk': faceCam = false; lookAt.copy(f.breach.at); tgt.copy(f.breach.at).addScaledVector(f.breach.n, -1.6 + .2 * Math.sin(t * 2 + id)); k2 = 2; break;
           case 'enter':
             if (pos.distanceTo(tgt) < .5 && tgt.distanceTo(home) > .01){ tgt.copy(home); f.k2 = 3.2; }
-            if (pos.distanceTo(home) < .5 || NOW - f.t0 > 4500){ f.state = 'hover'; f.furyTo = .25; f.grip.amp = .6; f.grip.speed = 3; f.k2 = 2.4; }
+            if (pos.distanceTo(home) < .5 || NOW - f.t0 > (f.enterMs || 4500)){ f.state = 'hover'; f.furyTo = .25; f.grip.amp = .6; f.grip.speed = 3; f.k2 = 2.4; }
             break;
           case 'hover':   // drifts in a slow figure of eight round where it settled
             tgt.copy(home).add(new THREE.Vector3(Math.sin(t * .5 + id * 2) * .35, Math.sin(t * .9 + id) * .18, Math.sin(t * .25 + id) * .25)); k2 = 2.4; break;

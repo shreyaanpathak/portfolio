@@ -1,1 +1,66 @@
-{}
+{
+  "agent_smith": {
+    "file": "agent_smith.glb",
+    "title": "Be Agent Smith",
+    "author": "Miguelangelo Rosario",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/4305a9ddf4294609949fcd7b7203a214",
+    "bytes": 3158828
+  },
+  "businessman": {
+    "file": "businessman.glb",
+    "title": "Businessman (Rigged)",
+    "author": "Jungle Jim",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/8933d61fcb1e46f3aead661227bb4fed",
+    "bytes": 1241936
+  },
+  "cockpit": {
+    "file": "cockpit.glb",
+    "title": "Sci-fi Spaceship Cockpit 02",
+    "author": "NotARealStudio",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/c6825892999242319c1a29326c4e7713",
+    "bytes": 1263948
+  },
+  "dropship": {
+    "file": "dropship.glb",
+    "title": "Sci-fi Dropship",
+    "author": "Pascal T. Monette",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/709a1916c0cc4cbebe197e7ef26964cb",
+    "bytes": 539152
+  },
+  "apu": {
+    "file": "apu.glb",
+    "title": "APU - The Matrix",
+    "author": "dylongfiala",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/753c7600e7944c0a9821688b83d497db",
+    "bytes": 4269804
+  },
+  "emplacement": {
+    "file": "emplacement.glb",
+    "title": "Twin Cannon Emplacement",
+    "author": "SovietGranny",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/3d489870062d40f9a8059fd88f26d20d",
+    "bytes": 97688
+  },
+  "vtol": {
+    "file": "vtol.glb",
+    "title": "Heavy VTOL gunship",
+    "author": "Kai Xiang",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/86d336e0fa6f40329de8cda4a71d8a17",
+    "bytes": 1951748
+  },
+  "gunship": {
+    "file": "gunship.glb",
+    "title": "Drop Ship or light attack, mars defense force",
+    "author": "marsmotion",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/0b169f4ebcac4eb287002f129d55bfff",
+    "bytes": 3415336
+  }
+}

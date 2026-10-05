@@ -1,0 +1,45 @@
+/* THE SIEGE's overlay and HUD (siege/game.js): the Neb's helm, green CRT lettering on the glass */
+.sg{position:fixed;inset:0;z-index:9600;background:#000;cursor:none;user-select:none;-webkit-user-select:none;animation:sgIn .6s ease-out}
+@keyframes sgIn{from{opacity:0}to{opacity:1}}
+.sg.gone{transition:opacity .5s;opacity:0}
+.sg-cv,.sg-rain{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sg-rain{opacity:0;pointer-events:none}
+.sg-rain.on{opacity:1;transition:opacity .3s}
+.sg-hud{position:absolute;inset:0;pointer-events:none;font-family:"IBM Plex Mono",ui-monospace,monospace;color:#8FF3B8;text-shadow:0 0 8px rgba(69,224,127,.6)}
+.sg-top{position:absolute;left:24px;right:24px;top:18px;display:flex;justify-content:space-between;font-size:12px;letter-spacing:.24em}
+.sg-kills{color:#CFFBE0}
+.sg-bars{position:absolute;left:24px;bottom:22px;display:grid;gap:8px;font-size:11px;letter-spacing:.2em}
+.sg-bars label{display:grid;grid-template-columns:44px 220px;align-items:center;gap:10px}
+.sg-bars i{display:block;height:8px;border:1px solid rgba(69,224,127,.5);background:rgba(0,20,8,.6)}
+.sg-bars s{display:block;height:100%;background:linear-gradient(90deg,#45E07F,#CFFBE0);transform-origin:0 50%;text-decoration:none}
+.sg-hull s{background:linear-gradient(90deg,#FF5A40,#FFD27A 60%,#CFFBE0)}
+.sg.emp-ready .sg-emp{box-shadow:0 0 14px rgba(159,208,255,.9);animation:sgBlink .6s steps(1) infinite}
+@keyframes sgBlink{50%{border-color:#fff}}
+.sg-exit{position:absolute;right:24px;bottom:22px;text-align:right;font-size:12px;letter-spacing:.2em}
+.sg-exit b{display:block;color:#FFD27A;font-weight:600}
+.sg.open .sg-exit b{color:#9CFFC0}
+.sg-arrow{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #FFD27A;border-radius:50%;box-shadow:0 0 14px rgba(255,210,122,.8)}
+.sg-arrow::after{content:"EXIT";position:absolute;left:50%;top:38px;transform:translateX(-50%);font-size:10px;letter-spacing:.24em;color:#FFD27A}
+.sg.open .sg-arrow{border-color:#9CFFC0;box-shadow:0 0 18px rgba(156,255,192,.95)}
+.sg.open .sg-arrow::after{color:#9CFFC0}
+.sg-arrow.edge{border-style:dashed}
+.sg-cross{position:absolute;left:0;top:0;width:0;height:0}
+.sg-cross i{position:absolute;background:#CFFBE0;box-shadow:0 0 6px #45E07F}
+.sg-cross i:nth-child(1){left:-15px;top:-1px;width:9px;height:2px} .sg-cross i:nth-child(2){left:6px;top:-1px;width:9px;height:2px}
+.sg-cross i:nth-child(3){left:-1px;top:-15px;width:2px;height:9px} .sg-cross i:nth-child(4){left:-1px;top:6px;width:2px;height:9px}
+.sg-say{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);max-width:min(760px,80vw);padding:10px 16px;font-size:15px;line-height:1.5;text-align:center;
+  background:rgba(0,10,4,.6);border-left:3px solid #FF5A40;opacity:0;transition:opacity .25s}
+.sg-say.on{opacity:1}
+.sg-help{position:absolute;left:50%;top:44px;transform:translateX(-50%);font-size:11px;letter-spacing:.14em;color:rgba(143,243,184,.7);animation:sgHelp 1s 9s forwards}
+@keyframes sgHelp{to{opacity:0}}
+.sg-hit{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,40,20,.55));transition:opacity .3s}
+.sg.hit .sg-hit{opacity:1;transition:none}
+.sg.ending .sg-hud{opacity:0;transition:opacity .4s}
+/* phones: the siege needs a bigger screen */
+.sg-phone{position:fixed;left:50%;top:50%;z-index:9600;transform:translate(-50%,-46%);width:min(420px,calc(100vw - 32px));padding:22px 22px 18px;opacity:0;transition:opacity .5s,transform .5s;
+  background:rgba(8,10,8,.94);border:1px solid rgba(255,90,64,.6);border-left:4px solid #FF5A40;font-family:"IBM Plex Mono",ui-monospace,monospace;color:#CFE6D6}
+.sg-phone.on{opacity:1;transform:translate(-50%,-50%)}
+.sg-phone b{display:block;margin-bottom:8px;color:#FF6A55;letter-spacing:.3em}
+.sg-phone p{font-size:14px;line-height:1.55} .sg-phone .sm{margin-top:10px;color:#8FF3B8}
+html.sg-on body{overflow:hidden}
+@media (prefers-reduced-motion:reduce){ .sg{animation:none} .sg.emp-ready .sg-emp{animation:none} }

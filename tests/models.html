@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>models</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {model} from '../main/models/use.js';
+const q = new URLSearchParams(location.search), keys = (q.get('k') || 'agent_smith').split(',');
+const r = new THREE.WebGLRenderer({canvas:document.getElementById('c'), antialias:true}); r.setSize(innerWidth, innerHeight, false); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15191c);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x223322, 1.2)); const d = new THREE.DirectionalLight(0xffffff, 2.5); d.position.set(2, 4, 3); scene.add(d);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .01, 1000);
+const objs = [];
+for (const k of keys){
+  let o;
+  if (k === 'o3d'){
+    const {OBJLoader} = await import('three/addons/loaders/OBJLoader.js'), {DDSLoader} = await import('three/addons/loaders/DDSLoader.js');
+    o = await new OBJLoader().loadAsync('tmp-o3d/Agent_Smith.obj'); const dl = new DDSLoader();
+    o.traverse(m => { if (m.isMesh){ const n = (Array.isArray(m.material) ? m.material[0] : m.material).name; const t = dl.load('tmp-o3d/' + n + '_d.dds'); m.material = new THREE.MeshStandardMaterial({map:t, roughness:.6}); } });
+  } else { const g = await model(k); o = g && g.scene; }
+  if (!o) continue; scene.add(o); objs.push(o);
+}
+// side by side, each scaled to 1.8 m tall
+let x = 0; objs.forEach(o => { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), k = 1.8 / Math.max(s.y, .001); o.scale.multiplyScalar(k); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3()); o.position.x += x - c.x; o.position.y -= b2.min.y; o.position.z -= c.z; x += Math.max(1.2, (b2.max.x - b2.min.x) + .4); });
+const span = Math.max(1, x - 1.2); cam.position.set(span / 2 - .6 + (q.get('dx') ? +q.get('dx') : 0), +(q.get('y') || 1.5), +(q.get('z') || 3.6)); cam.lookAt(span / 2 - .6, +(q.get('ty') || 1.1), 0);
+r.render(scene, cam); (function f(){ r.render(scene, cam); requestAnimationFrame(f); })(); window.READY = true;
+</script></body></html>

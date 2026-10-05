@@ -83,6 +83,9 @@ def check():
                     bases.append(os.path.join(DIST, os.path.relpath(d, DIST).split(os.sep)[0]))
                 def ok(base):
                     target = os.path.normpath(os.path.join(base, ref.lstrip('/')))
+                    # in a script, './folder/' is the start of a path built in code: the folder has to be there
+                    if ref.endswith('/') and f.endswith(('.js', '.mjs')):
+                        return exact(target)
                     return exact(os.path.join(target, 'index.html') if ref.endswith('/') else target)
                 if not any(ok(b) for b in bases):
                     bad.append(f'{os.path.relpath(p, DIST)}: {ref}')

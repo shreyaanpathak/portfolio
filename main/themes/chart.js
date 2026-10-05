@@ -231,5 +231,5 @@
     if (to) dlg.querySelector(auto ? '.nc-stay' : '.nc-go').focus({preventScroll:true});
     if (auto){ await wait(3800); close(); }
   }
-  window.CHART = {open, close, path};
+  window.CHART = {open, close, path, mark:id => MARK[id] || ''};
 })();

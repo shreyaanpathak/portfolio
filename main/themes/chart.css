@@ -182,3 +182,10 @@
   .nav-go span{display:none}
 }
 @media (prefers-reduced-motion:reduce){ .nav-chart[open],.nav-chart.closing,.nc-stain,.nc-code,.nc-place.here .nc-badge::before,.nc-place.here .nc-badge::after,.nc-sig i,.nc-lit .flow,.nc-say div:last-child::after,.nc-op.nc-ping,.nc-op.nc-ping::after,.nav-chart.msg .nc-op-h i,.nc-bolt,.nc-lit .flare{animation:none} .nc-lit .line{animation:none;stroke-dashoffset:0} }
+
+/* the Navigate button carries the mark of where you are */
+.nav-go .nc-mark{width:18px;height:18px;flex:none;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--c))}
+/* the résumé in the nav, gold while Smith has everything else */
+.nav ul a.gold{color:#FFD27A;text-shadow:0 0 10px rgba(255,194,74,.9),0 0 22px rgba(255,170,40,.55);animation:navGold 2.2s ease-in-out infinite}
+@keyframes navGold{50%{text-shadow:0 0 16px rgba(255,214,120,1),0 0 34px rgba(255,170,40,.75)}}
+@media (prefers-reduced-motion:reduce){ .nav ul a.gold{animation:none} }

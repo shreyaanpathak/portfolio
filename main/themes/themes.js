@@ -46,7 +46,9 @@
   function navButton(){
     const host = document.getElementById('themeSwitch'); if (!host) return;
     const me = byId(current);
-    host.innerHTML = `<button type="button" class="nav-go" aria-haspopup="dialog" title="Navigate"><i class="th-sw" style="--c:${me.color}"></i><span>Navigate</span><i class="ph ph-compass"></i></button>`;
+    // the mark of where you are (the chart's own icon for this world), in this world's colour
+    const mark = window.CHART ? CHART.mark(current) : '';
+    host.innerHTML = `<button type="button" class="nav-go" aria-haspopup="dialog" title="Navigate"><svg class="nc-mark" viewBox="0 0 24 24" aria-hidden="true" style="--c:${me.color}">${mark}</svg><span>Navigate</span><i class="ph ph-compass"></i></button>`;
     host.querySelector('.nav-go').addEventListener('click', () => window.CHART && CHART.open());
   }
 
@@ -93,8 +95,14 @@
   const navigate = opts => window.CHART && CHART.open(opts);
 
   /* ---------- mounting the active world ---------- */
+  // during Smith's takeover the résumé (the gold he can't copy) glows in the nav
+  function resumeLink(){
+    const a = document.querySelector('.nav a[href*="resume"]'); if (!a) return;
+    const s = window.STATE.story.load().smith;
+    a.classList.toggle('gold', s.act >= 1 && !s.done);
+  }
   function mount(){
-    navButton();
+    navButton(); resumeLink();
     const S = window.SKIN || {};
     if (typeof S.mount === 'function'){ try { S.mount(); } catch (e) { console.error('theme mount failed', e); } }
     // worlds unlocked on another page (the 404, the terminal, the résumé) are announced here

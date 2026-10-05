@@ -72,4 +72,20 @@ with sync_playwright() as p:
     pg.evaluate("() => { MATRIX.state.busy = true; _st = []; }"); time.sleep(4.5)
     check(pg.evaluate("() => _st.length") == 0, 'a held screen still pauses them', fails)
     pg.context.browser.close()
+  if want('nav'):
+    # 1.5 Résumé in the nav of every world, gold during the takeover; the Navigate button shows where you are
+    for world in ('depth', 'fields', 'white', 'mobil', 'city', 'source'):
+        pg, errs = page(p, theme=world)
+        r = pg.evaluate("""() => { const a = [...document.querySelectorAll('.nav a')].find(a => /sum/.test(a.textContent) && /resume/.test(a.getAttribute('href')));
+          const icon = document.querySelector('.nav-go .nc-mark svg, .nav-go svg.nc-mark'), want = window.CHART && CHART.mark(THEMES.current);
+          return {link: !!a, visible: !!a && a.getBoundingClientRect().width > 0, gold: !!a && a.classList.contains('gold'), icon: (() => { if (!icon || !want) return false; const t = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); t.innerHTML = want; return icon.innerHTML === t.innerHTML && icon.children.length > 0; })(), swatch: !!document.querySelector('.nav-go .th-sw')}; }""")
+        check(r['link'] and r['visible'] and not r['gold'], f'{world}: Résumé in the nav ({r})', fails)
+        check(r['icon'] and not r['swatch'], f"{world}: the Navigate button shows this world's mark ({r})", fails)
+        pg.context.browser.close()
+    pg, errs = page(p, theme='depth')
+    pg.evaluate("() => { const v = STATE.story.load(); v.smith = Object.assign(v.smith || {}, {act: 3}); STATE.story.save(v); }")
+    pg.reload(wait_until='load'); time.sleep(2.5)
+    check(pg.evaluate("() => { const a = [...document.querySelectorAll('.nav a')].find(a => /resume/.test(a.getAttribute('href'))); return !!a && a.classList.contains('gold'); }"), 'during the takeover the Résumé link is gold', fails)
+    pg.evaluate("() => { const v = STATE.story.load(); v.smith = {}; STATE.story.save(v); }")
+    pg.context.browser.close()
 done(fails, 'quick')

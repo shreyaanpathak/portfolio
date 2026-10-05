@@ -8,3 +8,10 @@
 .nav ul a:hover{color:var(--text)}
 .nav .btn{height:38px;padding:0 15px;font-size:14px}
 @media (max-width:860px){ .nav ul{display:none} }
+/* small phones: the brand, the Navigate button and Write to me have to fit in 375 px whatever a world does to them */
+@media (max-width:420px){
+  .nav .wrap{gap:10px}
+  .nav .nav-r{gap:8px;min-width:0}
+  .nav .nav-r .btn{padding:0 11px;letter-spacing:.02em}
+  .brand{min-width:0;overflow:hidden;text-overflow:ellipsis}
+}

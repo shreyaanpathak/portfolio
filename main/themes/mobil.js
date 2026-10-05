@@ -267,6 +267,7 @@
     } catch (e) { console.error('mobil: built() failed', e); }
   };
 
+  const railOn = () => document.documentElement.classList.contains('mb-rail');
   /* ---------- the Matrix here: limbo hides its code, so each intrusion is something a station would do ---------- */
   let fxm = null;
   const FX = () => import('./mobil/fx.js').then(m => (fxm = m));
@@ -284,7 +285,9 @@
     strip:(box, o) => { if (fxm) fxm.strip(box, o); },
     glimpse:(mask, o) => { if (fxm) fxm.glimpse(mask, o); },
     onSwap:o => { if (fxm) fxm.onSwap(o); },
-    chooseSwap:c => fxm ? fxm.chooseSwap(c) : null,
+    chooseSwap:c => railOn() ? null : fxm ? fxm.chooseSwap(c) : null,
+    // the wrong panel and the swaps model a page read top to bottom; walking the platform sideways they're off
+    wrongPanel:api => railOn() ? Promise.resolve() : api.base.wrongPanel(),
   };
   // the new event: a train comes out of the tunnel and through the station
   SKIN.events = [{name:'train', every:[50, 95], run:api => import('./mobil/train.js').then(m => m.pass(api))}];

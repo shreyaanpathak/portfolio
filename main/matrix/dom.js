@@ -1,8 +1,18 @@
 // Placing effects on the page: overlays in document coordinates, picking parts that are on screen, copies of
 // sections that can sit anywhere, and changing the DOM without anything on screen moving.
 
-// place an overlay over a page rect, in document coordinates, so it scrolls with the page
-export function over(el, r, pad = 0){ Object.assign(el.style, {left:r.left + scrollX - pad + 'px', top:r.top + scrollY - pad + 'px'}); document.body.appendChild(el); return el; }
+// place an overlay over a page rect, in document coordinates, so it scrolls with the page. A world that moves its
+// sections some other way (Mobil Ave walks them sideways) names the element the overlay belongs in with
+// SKIN.overHost(r), and the overlay is placed in that element's own coordinates so it travels with it
+export function over(el, r, pad = 0){
+  const host = window.SKIN && typeof SKIN.overHost === 'function' ? SKIN.overHost(r) : null;
+  if (host){
+    const h = host.getBoundingClientRect();
+    Object.assign(el.style, {left:r.left - h.left + host.scrollLeft - pad + 'px', top:r.top - h.top + host.scrollTop - pad + 'px'});
+    host.appendChild(el); return el;
+  }
+  Object.assign(el.style, {left:r.left + scrollX - pad + 'px', top:r.top + scrollY - pad + 'px'}); document.body.appendChild(el); return el;
+}
 // parts of the page on screen (wholly, or for big components mostly), not under the pointer, not being typed in
 export function onScreen(sel, minW = 24, maxArea = Infinity, mostly = false){
   return [...document.querySelectorAll(sel)].filter(el => {

@@ -144,7 +144,7 @@ export function rail(){
   document.addEventListener('focusin', onFocus);
   addEventListener('resize', () => { if (MQ.matches && !on) build(); else if (!MQ.matches && on) destroy(); else later(); });
   // the Matrix's overlays sit in the bay they're over, so they travel with it (matrix/dom.js over())
-  window.SKIN.overHost = r => { if (!on) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; return bays.find(b => { const q = b.getBoundingClientRect(); return x >= q.left && x < q.right && y >= q.top && y < q.bottom; }) || null; };
+  window.SKIN.overHost = r => { if (!on) return null; const x = r.left + (r.width || 0) / 2, y = r.top + (r.height || 0) / 2; return bays.find(b => { const q = b.getBoundingClientRect(); return x >= q.left && x < q.right && y >= q.top && y < q.bottom; }) || null; };
   window.MOBIL_RAIL = {
     offsetOf:id => { const i = bays.findIndex(b => b.id === id || (id === 'runout' && b.classList.contains('mb-runout'))); return i < 0 ? null : vStart[i]; },
     // the bay you're in; on a narrow screen, the section under the middle of it

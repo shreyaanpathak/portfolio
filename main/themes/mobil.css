@@ -1,0 +1,352 @@
+/* MOBIL AVE: the look. The station from the third film, limbo between the Matrix and the machine world: pale mint tile
+   graded green under recessed fluorescent strips, perfect symmetry, silence. The site's sections are the bays of one
+   long platform; each has its strip of tubes along the top, its MOBIL AVE plaque, tiled pillars at the edges and, at its
+   foot, the platform lip with the row of dark alcoves under it. The boards (departures, arrivals, the signal box) are
+   the only dark things on the platform, hung from the ceiling; the end of the page is the tunnel mouth, dark and wet.
+   Colour: mint tile (#DCEBE2), white enamel signs with black lettering, station green (#1E5E44) for the accent,
+   cold white-mint for the tubes (#F2FFF6). mobil.js and mobil/*.js build what this file styles. */
+:root{
+  --bg:#DCEBE2; --surface:#F6FAF7; --surface-2:#EEF5F0; --surface-3:#E2EDE6;
+  --ink-rgb:14,26,20; --bg-rgb:228,240,233; --acc-rgb:30,94,68; --hi-rgb:46,125,91;
+  --line:rgba(14,26,20,.12); --line-2:rgba(14,26,20,.24);
+  --text:#0E1A14; --text-2:#3B4F44; --muted:#6A8075;
+  --accent:#1E5E44; --accent-soft:rgba(30,94,68,.12); --accent-glow:rgba(30,94,68,.32); --on-accent:#F2FFF6;
+  --hi:#2E7D5B; --hi-2:#3E9A71;
+  --ok:#2E7D5B; --warn:#9A7A22; --hot:#B35A2A; --bad:#B8402E;
+  --r:4px; --rs:3px;
+  --tube:#F2FFF6; --tube-glow:rgba(214,255,232,.9);
+  --enamel:linear-gradient(180deg,#FBFDFB,#EEF3EF);
+  --board:#0B1410;
+  --wall:linear-gradient(180deg,rgba(250,255,252,.68),rgba(232,244,237,.48) 30%,rgba(196,218,205,.28) 85%,rgba(150,176,160,.4)),url(mobil/tex/tile.webp) 0 0/512px 512px;
+  color-scheme:light;
+}
+html{background:#C9DCD0}
+body{background:#C9DCD0;color:var(--text)}
+main{overflow-x:clip}
+::selection{background:var(--accent);color:var(--on-accent)}
+
+/* ---------- type: station lettering, plain and upright ---------- */
+h2{font-weight:600;letter-spacing:-.03em;color:var(--text)}
+h2 em{color:var(--accent)}
+.hero h1 em{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--accent)}
+.lede{color:var(--text-2)}
+.kicker{color:var(--accent);letter-spacing:.16em}
+.kicker::before{background:var(--accent)}
+
+/* ---------- buttons, fields: enamel ---------- */
+.btn{border-radius:var(--rs)}
+.btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 10px 20px -12px rgba(14,40,28,.7)}
+.btn-primary:hover{background:#174A36}
+.btn-ghost{background:var(--enamel);border-color:rgba(14,26,20,.55);color:var(--text)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.field input{background:#FBFDFB;border-color:rgba(14,26,20,.35);border-radius:var(--rs)}
+.chips button{background:#FBFDFB;border-color:rgba(14,26,20,.25);border-radius:var(--rs);color:var(--text-2)}
+
+/* ---------- nav: a white enamel band with a black rule, like the sign band over the platform ---------- */
+.nav{background:rgba(246,250,247,.94);border-bottom:2px solid #0E1A14;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.brand{color:var(--text)}
+.nav ul a{color:var(--text-2)}
+.nav ul a:hover{color:var(--accent)}
+.nav-go{background:#FBFDFB;border-color:rgba(14,26,20,.3);color:var(--text)}
+
+/* ---------- the wall: every section is a bay of the platform ---------- */
+main > section{background:var(--wall)}
+main > section::before{content:"";position:absolute;left:0;right:0;top:0;height:220px;pointer-events:none;z-index:0;
+  background:radial-gradient(60% 100% at 50% 0,rgba(246,255,250,.55),rgba(246,255,250,0) 70%)}
+/* the strip: a recessed housing along the top, a row of tubes in it */
+.mb-strip{position:absolute;left:0;right:0;top:0;height:16px;z-index:2;pointer-events:none;background:linear-gradient(180deg,#1E2823,#2C3832);box-shadow:0 2px 0 rgba(255,255,255,.5),0 4px 8px -4px rgba(0,0,0,.4)}
+.mb-tube{position:absolute;top:5px;height:6px;border-radius:3px;background:var(--tube);box-shadow:0 0 6px 1px var(--tube-glow),0 6px 26px 6px rgba(210,255,230,.45);transition:opacity .25s,box-shadow .25s}
+.mb-tube.flick{animation:mbFlick 1.2s steps(1) forwards}
+.mb-tube.stutter{animation:mbStutter 1.4s steps(1) forwards}
+@keyframes mbFlick{0%{opacity:1}8%{opacity:.2}12%{opacity:1}30%{opacity:.35}34%{opacity:1}100%{opacity:1}}
+@keyframes mbStutter{0%{opacity:1}6%,14%,22%,30%{opacity:.1}10%,18%,26%{opacity:.8}38%{opacity:.15}52%{opacity:1}100%{opacity:1}}
+html.mb-dim .mb-tube{opacity:.55;box-shadow:0 0 4px var(--tube-glow)}
+html.mb-out .mb-tube{opacity:.06;box-shadow:none}
+html.mb-back .mb-tube{animation:mbStrike 1.1s steps(1)}
+@keyframes mbStrike{0%{opacity:.1}10%{opacity:.9}16%{opacity:.1}30%{opacity:1}36%{opacity:.3}50%,100%{opacity:1}}
+/* the lights sagging or going out: one overlay over the whole station */
+.mb-shade{position:fixed;inset:0;z-index:35;pointer-events:none;background:#020604;opacity:0;transition:opacity .5s}
+.mb-shade.on{opacity:.32}
+.mb-shade.out{opacity:.86;transition:opacity .08s}
+
+/* the plaque: MOBIL AVE on white enamel, the platform and section under it */
+.mb-plaque{display:inline-flex;flex-direction:column;gap:3px;margin-bottom:26px;padding:9px 16px 8px;background:var(--enamel);border:2px solid #0E1A14;border-radius:3px;
+  box-shadow:inset 0 0 0 3px #FBFDFB,inset 0 0 0 4px rgba(14,26,20,.4),0 10px 18px -12px rgba(0,0,0,.5)}
+.mb-plaque b{font-size:20px;font-weight:700;letter-spacing:.2em;line-height:1;color:#0E1A14}
+.mb-plaque small{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-2)}
+.hero .mb-plaque{margin-bottom:22px}
+.wrap > .mb-plaque{justify-self:start;align-self:start}
+.wal-wrap > .mb-plaque,.wrap > .mb-plaque:first-child{grid-column:1 / -1}
+.mb-name{white-space:nowrap}
+.mb-name i{display:inline-block;font-style:normal}
+section.mb-limbo .mb-plaque b{color:#6B1E14}
+
+/* the pillars: tiled, at the edges of every bay, a small sign on each */
+.mb-pillar{display:none;position:absolute;top:16px;bottom:44px;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(14,26,20,.28),rgba(255,255,255,.28) 28%,rgba(255,255,255,0) 55%,rgba(14,26,20,.32)),url(mobil/tex/tile.webp) 0 0/256px 256px;
+  box-shadow:inset 0 0 0 1px rgba(14,26,20,.2),0 0 30px -6px rgba(0,0,0,.25)}
+.mb-pillar::after{content:"";position:absolute;left:-4px;right:-4px;bottom:0;height:34px;background:linear-gradient(180deg,#5E6E65,#3A4741);box-shadow:0 -2px 0 rgba(255,255,255,.35)}
+html.mb-pillars .mb-pillar.r{display:block;right:var(--mb-pr);width:var(--mb-pw)}
+html.mb-pillar-l .mb-pillar.l{display:block;left:var(--mb-pl);width:var(--mb-plw)}
+.mb-sign{position:absolute;left:8%;right:8%;top:34%;padding:5px 0 4px;background:#F6FAF7;border:1.5px solid #0E1A14;font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:.1em;line-height:1.15;text-align:center;color:#0E1A14;overflow:hidden}
+
+/* the lip: the platform's edge at the foot of each bay, the dark alcoves under it */
+.mb-lip{position:absolute;left:0;right:0;bottom:0;height:44px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,#E6EEE7 0 3px,#B9C6BC 3px 12px,#E9E6CF 12px 16px,#2A332E 16px 18px,transparent 18px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='26'%3E%3Cpath d='M12 26V12Q12 4 32 4Q52 4 52 12V26Z' fill='%23050A07'/%3E%3Cpath d='M12 26V12Q12 4 32 4Q52 4 52 12V26' fill='none' stroke='%232E3A33' stroke-width='2'/%3E%3C/svg%3E") 0 18px/64px 26px repeat-x,#7F9087}
+
+/* ---------- the bus: the track down the left gutter, the chips the stations' plaques ---------- */
+.bus{width:22px;margin-left:-11px;-webkit-mask:none;mask:none;
+  background:linear-gradient(90deg,transparent 0 3px,#8E9A93 3px 5px,#3A4741 5px 6px,transparent 6px 16px,#8E9A93 16px 18px,#3A4741 18px 19px,transparent 19px),
+    repeating-linear-gradient(180deg,#4A3E33 0 4px,transparent 4px 13px),
+    url(mobil/tex/ballast.webp) 0 0/22px 44px;
+  box-shadow:0 0 0 1px rgba(14,26,20,.25)}
+.traces .tr{stroke:rgba(14,26,20,.18);stroke-width:1.4}
+section.on > .traces .tr{stroke:rgba(14,26,20,.45)}
+.traces .pad{fill:rgba(14,26,20,.3)}
+section.on > .traces .pad{fill:#0E1A14}
+.traces .sig{stroke:#F2FFF6;filter:drop-shadow(0 0 3px rgba(30,94,68,.9))}
+.chip{--pin:transparent}
+.chip::before,.chip::after{display:none}
+.chip .pkg{border-radius:3px;background:var(--enamel);border:2px solid #0E1A14;box-shadow:inset 0 0 0 2px #FBFDFB,inset 0 0 0 3px rgba(14,26,20,.35),0 8px 16px -10px rgba(0,0,0,.6)}
+.chip .die{width:60px;height:48px;border:none;background:none}
+.chip .die svg{display:none}
+.chip .mark{text-shadow:none;gap:4px}
+.chip b{font-size:10px;font-weight:700;letter-spacing:.12em;color:#0E1A14;text-align:center;line-height:1.15}
+.chip small{font-size:6.5px;color:var(--text-2);text-align:center;white-space:normal;max-width:56px;line-height:1.2}
+.chip .led{display:none}
+section.on > .chip .pkg{border-color:#0E1A14;box-shadow:inset 0 0 0 2px #FBFDFB,inset 0 0 0 3px rgba(14,26,20,.35),0 0 0 4px rgba(242,255,246,.9),0 0 30px 2px var(--tube-glow)}
+section.on > .chip .die{background:none}
+section.on > .chip b,.chip.hit b{color:#0E1A14;text-shadow:none}
+.chip.hit .pkg{border-color:var(--accent);box-shadow:inset 0 0 0 2px #FBFDFB,0 0 0 4px rgba(30,94,68,.3),0 0 34px 4px var(--tube-glow)}
+.chip.hit .die{background:none}
+/* the packet: a train on the line, lit cab and headlights toward where it's heading, a beam on the track ahead */
+.bus-pkt{width:14px;height:46px;margin:-23px 0 0 -7px;border-radius:5px;background:none;box-shadow:none}
+.bus-pkt::before{display:none}
+.bus-pkt span{color:var(--text-2)}
+.mb-car{position:absolute;inset:0;border-radius:5px;background:linear-gradient(90deg,#17201C,#2E3C35 50%,#17201C);box-shadow:0 0 0 1px #050806,0 6px 14px -4px rgba(0,0,0,.6)}
+.mb-car::before{content:"";position:absolute;left:3px;right:3px;top:9px;bottom:9px;border-radius:2px;background:repeating-linear-gradient(180deg,#DDF7E6 0 4px,#2E3C35 4px 7px);opacity:.85}
+.mb-car .lt,.mb-car .tl{position:absolute;width:4px;height:3px;border-radius:50%}
+.mb-car .lt{bottom:1px;background:#FFF3D6;box-shadow:0 0 6px 2px rgba(255,240,200,.9)}
+.mb-car .tl{top:1px;background:#FF4A36;box-shadow:0 0 5px 1px rgba(255,70,50,.8)}
+.mb-car .lt:nth-child(1),.mb-car .tl:nth-child(3){left:1px}
+.mb-car .lt:nth-child(2),.mb-car .tl:nth-child(4){right:1px}
+.bus-pkt.up .mb-car .lt{bottom:auto;top:1px}
+.bus-pkt.up .mb-car .tl{top:auto;bottom:1px}
+.mb-beam{position:absolute;left:50%;top:100%;width:30px;height:120px;margin-left:-15px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,246,220,.75),rgba(255,246,220,0));clip-path:polygon(35% 0,65% 0,100% 100%,0 100%);filter:blur(2px)}
+.bus-pkt.up .mb-beam{top:auto;bottom:100%;transform:scaleY(-1)}
+.bus-pkt.up .mb-next{bottom:auto;top:calc(100% + 8px)}
+.mb-next{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);padding:3px 7px;background:#0B1410;border-radius:2px;font:600 8.5px var(--mono);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:#CFF7DE;white-space:nowrap;box-shadow:0 4px 10px -4px rgba(0,0,0,.6)}
+/* phones: the strip at the top says which platform you're on */
+@media (max-width:1199px){
+  .mbus{background:rgba(246,250,247,.94);border-bottom:2px solid #0E1A14}
+  .mtrack{background:rgba(14,26,20,.25)}
+  .mlit{background:linear-gradient(90deg,rgba(30,94,68,0),var(--accent))}
+  .mtick{background:#FBFDFB;border-color:#0E1A14;border-radius:50%}
+  .mtick.on{background:var(--accent);border-color:var(--accent)}
+  .mpkt{background:#0E1A14;box-shadow:0 0 0 2px #FBFDFB}
+  .mbus > b:not(.mb-mlbl){display:none}
+  .mb-mlbl{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#0E1A14;white-space:nowrap}
+}
+
+/* ---------- panels: white enamel, a black rule, fixed to the tile ---------- */
+.panel,.card,.qa,.rec.ckpt{background:var(--enamel);border:1.5px solid rgba(14,26,20,.75);border-radius:var(--r);
+  box-shadow:inset 0 1px 0 #fff,0 14px 26px -18px rgba(0,0,0,.55)}
+
+/* ---------- hero: the departures board hung from the ceiling, the arrivals board under the title ---------- */
+.bank{background:#121C17;border:2px solid #050806;border-radius:3px;box-shadow:inset 0 1px 0 rgba(200,255,225,.12),0 26px 40px -24px rgba(0,0,0,.8)}
+.bank::before,.bank::after{content:"";position:absolute;top:-400px;width:4px;height:400px;background:linear-gradient(90deg,#3A4741,#8E9A93,#3A4741)}
+.bank::before{left:18%} .bank::after{right:18%}
+.bank-h,.bank-h b,.bank-h #dAddr{color:#9FCDB3}
+.bank-h .live{color:#CFF7DE}
+.bank-h .live::before{background:#CFF7DE;box-shadow:0 0 8px #A4F7C8}
+#dram{background:radial-gradient(120% 100% at 50% 40%,#0E1A14,#050A07 80%);border-radius:2px}
+.bank-f div{color:#6F9A84}
+.bank-f b{color:#E4FBEC}
+.hero > div:first-child{position:relative;z-index:1}
+/* the arrivals board: line · due · status, a row per percentile */
+.lat{background:#121C17;border:2px solid #050806;border-radius:3px;color:#CFE9DA;box-shadow:inset 0 1px 0 rgba(200,255,225,.12),0 20px 30px -20px rgba(0,0,0,.8)}
+.lat-h{color:#9FCDB3}
+.lat-h .dot{background:#A4F7C8;box-shadow:0 0 8px #A4F7C8}
+.lat-f{color:#6F9A84}
+#spark{background:#050A07;border-radius:2px}
+.gauges{display:grid;gap:4px;margin-top:10px}
+.mb-arr-h,.gauge.mb-arr{display:grid;grid-template-columns:52px 1fr 92px;align-items:center;gap:10px;padding:3px 8px}
+.mb-arr-h{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#6F9A84;border-bottom:1px solid rgba(160,220,190,.14)}
+.gauge.mb-arr{background:rgba(160,220,190,.04);border-radius:2px}
+.gauge.mb-arr .pl{font-weight:600;color:var(--c)}
+.gauge.mb-arr b{font-weight:500;color:#F2FFF6;font-variant-numeric:tabular-nums;text-shadow:0 0 6px rgba(190,255,215,.5)}
+.gauge.mb-arr em{font-style:normal;font-weight:600;letter-spacing:.1em;color:#A4F7C8;text-align:right}
+.gauge.mb-arr[data-st="late"] em{color:#EFE6B2}
+.gauge.mb-arr[data-st="off"] em{color:#FF7D6E;animation:mbBlink 1s steps(1) infinite}
+@keyframes mbBlink{50%{opacity:.25}}
+
+/* ---------- SIMD: the signal box ---------- */
+.asm{background:#121C17;color:#CFE9DA;border-radius:2px}
+.asm .l .k{color:#A4F7C8}
+.asm .l.pc{background:rgba(164,247,200,.12);box-shadow:inset 3px 0 #A4F7C8}
+.regrow .bar{background:#FBFDFB;border-color:rgba(14,26,20,.4);border-radius:2px}
+.reg-lane{border-left-color:rgba(14,26,20,.18)}
+.reg-lane.full code{color:var(--accent)}
+.reg-lane.fire{background:rgba(30,94,68,.18);box-shadow:none}
+.alu.fire b{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* ---------- projects: adverts behind glass in aluminium frames, printed in two inks ---------- */
+.card{border:3px solid #9AA69F;outline:1px solid #0E1A14;outline-offset:-1px;border-radius:2px;background:#F3F7F1}
+.card .media{background:#DEECE0}
+.card .media::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.35) 42%,rgba(255,255,255,0) 52%)}
+.card .media img{filter:none}
+.card .media img:not(.mb-duo){filter:grayscale(1) sepia(.35) hue-rotate(95deg) contrast(1.05)}
+.card:hover{transform:translateY(-3px);box-shadow:0 0 0 4px rgba(242,255,246,.8),0 0 40px 4px var(--tube-glow),0 20px 30px -20px rgba(0,0,0,.6)}
+.card .kind{color:var(--accent);font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.card .meta span{border-color:rgba(14,26,20,.3);border-radius:2px}
+
+/* ---------- skills: the depth below the platform (mobil.js draws it) ---------- */
+.ice-stage{background:#16201B;border:2px solid #0E1A14;border-radius:2px}
+.cp-sign{font:700 5.6px "IBM Plex Sans",sans-serif;letter-spacing:.12em;text-anchor:middle;fill:#0E1A14}
+.cp-cap{font:600 13px var(--mono);letter-spacing:.06em;fill:rgba(14,26,20,.62)}
+.cp-chain .link,.ice-stage .link{fill:none;stroke:#8E9A93;stroke-width:1.2}
+.ice-stage rect.link{fill:#8E9A93;stroke:none}
+.ice-chip{background:#FBFDFB;border:1.5px solid #0E1A14;border-radius:2px;color:#0E1A14}
+.ice-chip.found{background:var(--accent);color:#F2FFF6;border-color:#0E1A14;box-shadow:0 0 0 3px rgba(242,255,246,.8),0 0 20px var(--tube-glow)}
+.ice-blk{border-color:rgba(14,26,20,.3);border-radius:2px}
+.ice-blk.probe{border-color:var(--accent);background:rgba(30,94,68,.12);box-shadow:0 0 22px var(--tube-glow)}
+.ice-bkt{background:#0A120E;border-color:#2E3A33;color:#CFE9DA;border-radius:2px}
+.ice-lvl b{letter-spacing:.14em;text-transform:uppercase}
+.ice-lvl b{color:#E4FBEC} .ice-lvl small{color:#8FB3A0}
+
+/* ---------- experience: the train log, stops on a line ---------- */
+.wal::before{left:4px;width:5px;border-radius:3px;background:#1E5E44}
+.rec::before{width:14px;height:14px;left:-30px;top:20px;border-radius:50%;background:#FBFDFB;border:3px solid #0E1A14}
+.rec.in::before{background:#1E5E44;box-shadow:0 0 0 3px rgba(242,255,246,.9),0 0 16px var(--tube-glow)}
+.rec .lsn{font-family:var(--mono);letter-spacing:.12em;color:var(--text-2)}
+.rec .lsn b{color:var(--accent)}
+.rec .sync::before{background:var(--accent)}
+.rec.ckpt{padding:24px}
+.mb-poster{position:relative;margin:34px 0 0;width:min(360px,100%);transform:rotate(-1.6deg);filter:drop-shadow(0 12px 14px rgba(0,0,0,.28))}
+.mb-poster img{width:100%;height:auto}
+
+/* ---------- writing: the line map, black lines on paper ---------- */
+.ann{background:var(--enamel)}
+.graph{background:#F3F7F1}
+.tun{fill:none;stroke:none}
+.edge{fill:none;stroke:rgba(14,26,20,.3);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.edge.hot{stroke:#0E1A14;stroke-width:3.4}
+.hop{stroke:var(--accent);stroke-width:4;filter:none}
+.gn i{background:#fff;border:3px solid #0E1A14;width:15px;height:15px}
+.gn.seen i{border-color:var(--accent)}
+.gn.visited i{background:var(--accent);border-color:#0E1A14;box-shadow:0 0 0 3px #fff,0 0 0 4px #0E1A14}
+.gn span{background:rgba(255,255,255,.9);color:#3B4F44;border-radius:1px}
+.gn.visited span{color:#0E1A14;font-weight:600}
+.am-key text{font:600 10px var(--mono);letter-spacing:.12em;fill:#0E1A14}
+.am-key text.s{font-weight:400;font-size:7px;letter-spacing:0;fill:#3B4F44}
+.ann aside{border-left-color:rgba(14,26,20,.3)}
+.tier,.hits li,.slot,.sec-b,.pq,.cpu-out{background:#FBFDFB;border-color:rgba(14,26,20,.22);border-radius:2px}
+.tier b,.cpu-out b{color:var(--accent)}
+.sec-b.reading{background:var(--accent);color:#F2FFF6}
+
+/* ---------- FAQ: the information booth; the KV pool is a panel of wall tiles ---------- */
+.qa.open{border-color:#0E1A14;box-shadow:inset 0 1px 0 #fff,0 0 0 3px rgba(242,255,246,.8),0 14px 26px -18px rgba(0,0,0,.55)}
+.qa .txt .tk.new{background:var(--accent);color:#F2FFF6}
+.kb{background:#EEF5F0;border-color:rgba(14,26,20,.18);border-radius:2px}
+.kb.used{background:#CFE5D8;border-color:rgba(30,94,68,.45)}
+.kb.write{background:var(--accent);border-color:#0E1A14}
+.kb.hit{border-color:#0E1A14;box-shadow:0 0 14px var(--tube-glow)}
+.kb.evict{background:#3A4741}
+
+/* ---------- contact: the tunnel mouth, dark and wet; a lamp over the payphone ---------- */
+#contact{--text:#E6F1EA;--text-2:#A8BCB1;--muted:#6F857A;--line:rgba(200,240,220,.12);--line-2:rgba(200,240,220,.25);--accent:#A4F7C8;--on-accent:#0B1410;--acc-rgb:164,247,200;--bg-rgb:8,14,11;
+  color:var(--text);background:linear-gradient(180deg,rgba(6,10,8,.55),rgba(3,6,4,.92)),url(mobil/tex/tunnel.webp) 0 0/520px 520px,#0A100D;border-top:none;overflow:hidden}
+#contact > .wrap{z-index:2}
+.mb-portal{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.mb-portal::before{content:"";position:absolute;left:0;right:0;top:0;height:22px;background:linear-gradient(180deg,#B9C6BC 0 6px,#E9E6CF 6px 10px,#2A332E 10px)}
+.mb-cables{position:absolute;inset:0;width:100%;height:100%}
+.mb-graf{position:absolute;left:4%;bottom:12%;width:min(760px,62%);aspect-ratio:1350/315;background:url(mobil/tex/graffiti.webp) 0 0/100% 100% no-repeat;opacity:.28;filter:brightness(.8)}
+.mb-deep{position:absolute;right:-10%;bottom:0;width:min(560px,44%);height:80%;border-radius:50% 50% 0 0 / 34% 34% 0 0;
+  background:radial-gradient(70% 55% at 50% 62%,#000 35%,#030605 65%,#0A120E);box-shadow:inset 0 0 0 12px #141B18,inset 0 0 0 14px rgba(190,240,215,.07),inset 0 40px 70px rgba(0,0,0,.9)}
+.mb-signal{position:absolute;right:max(24px,6%);top:22%;display:flex;flex-direction:column;gap:7px;padding:8px 7px;background:#0B100E;border:2px solid #1A221E;border-radius:12px}
+.mb-signal b{width:14px;height:14px;border-radius:50%;background:#2A1512}
+.mb-signal b:first-child{background:#FF3B2A;box-shadow:0 0 10px 2px rgba(255,60,40,.85),0 0 40px 10px rgba(255,60,40,.25)}
+.mb-warn{display:inline-block;margin-bottom:22px;padding:6px 14px;background:#F6FAF7;border:2px solid #0E1A14;border-radius:2px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#B8402E}
+.exit-top{position:relative}
+.mb-lamp{position:absolute;right:-20px;top:-140px;width:190px;height:420px;pointer-events:none;z-index:0;
+  background:radial-gradient(10px 6px at 50% 0,#FFF3D6,rgba(255,243,214,0)),linear-gradient(180deg,rgba(255,236,190,.32),rgba(255,236,190,0) 85%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);filter:blur(1px)}
+.phone{width:150px;height:214px;border-radius:0;background:none;box-shadow:none;color:inherit;padding:0;z-index:1}
+.phone:active{transform:scale(.98)}
+.phone svg{display:block;width:100%;height:100%;overflow:visible}
+.phone .ind{fill:#FF4A36;animation:mbBlink .8s steps(1) infinite}
+.phone .handset{transform-box:fill-box;transform-origin:50% 50%;animation:mbRing 2.4s ease-in-out infinite}
+.phone .cord-up{display:none}
+.phone .waves path{fill:none;stroke:#A4F7C8;stroke-width:2;stroke-linecap:round;opacity:0;animation:mbWave 2.4s ease-out infinite}
+.phone .waves path:nth-child(2n){animation-delay:.2s}
+@keyframes mbRing{0%,30%,100%{transform:none}4%{transform:translateY(-3px) rotate(-3deg)}8%{transform:translateY(-1px) rotate(3deg)}12%{transform:translateY(-3px) rotate(-3deg)}16%{transform:translateY(-1px) rotate(2deg)}20%{transform:none}}
+@keyframes mbWave{0%,40%,100%{opacity:0}8%{opacity:.9}}
+.phone.answered .ind{fill:#A4F7C8;animation:none}
+.phone.answered .handset{animation:none;transform:translate(-14px,-10px) rotate(-14deg)}
+.phone.answered .cord-rest,.phone.answered .waves{display:none}
+.phone.answered .cord-up{display:inline}
+.callid i{background:#A4F7C8;box-shadow:0 0 10px #A4F7C8}
+#contact .btn-ghost{background:rgba(8,14,11,.6);border-color:rgba(200,240,220,.35);color:var(--text)}
+#contact .btn-primary{background:#A4F7C8;color:#0B1410}
+#contact .btn-primary:hover{background:#CFF7DE}
+footer{position:relative;z-index:1;background:#050806;color:#6F857A;box-shadow:0 0 0 100vmax #050806;clip-path:inset(0 -100vmax)}
+footer a{color:#A8BCB1}
+
+/* ---------- past the end: the tunnel, and the loop back to the top ---------- */
+.mb-runout{position:relative;height:90vh;min-height:520px;background:radial-gradient(40% 40% at 50% 42%,#0F1A15,#020403 70%);overflow:hidden}
+.mb-bore{position:absolute;inset:0;width:100%;height:100%}
+.mb-far{position:absolute;left:50%;top:42%;width:150px;height:90px;transform:translate(-50%,-50%) scale(.55);border-radius:6px 6px 0 0;
+  background:linear-gradient(180deg,#1E2823 0 6px,#F2FFF6 6px 9px,rgba(220,235,226,.9) 9px),url(mobil/tex/tile.webp) 0 0/128px 128px;box-shadow:0 0 50px 14px rgba(200,255,225,.25),0 0 120px 40px rgba(200,255,225,.1)}
+.mb-far b{position:absolute;left:50%;top:32px;transform:translateX(-50%);padding:3px 8px;background:#F6FAF7;border:1.5px solid #0E1A14;font-size:9px;letter-spacing:.14em;color:#0E1A14;white-space:nowrap}
+.mb-eol{position:absolute;left:16px;right:16px;bottom:10%;margin:0 auto;max-width:520px;text-align:center;font-size:14.5px;line-height:1.6;color:#8FA89A}
+.mb-eol span{display:block;margin-bottom:4px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#CFE9DA}
+.mb-eol a{display:inline-block;margin-top:12px;color:#A4F7C8;font-family:var(--mono);font-size:12.5px;letter-spacing:.08em}
+.mb-veil{position:fixed;inset:0;z-index:9980;pointer-events:none;background:#020403}
+.mb-veil i{position:absolute;left:50%;top:45%;width:30vmax;height:30vmax;border-radius:50%;background:radial-gradient(circle,#F6FFF9,rgba(220,245,232,.85) 30%,rgba(200,240,220,0) 70%)}
+.mb-again{position:fixed;left:50%;top:96px;z-index:60;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 20px 9px;transform:translate(-50%,-8px);opacity:0;
+  background:var(--enamel);border:2px solid #0E1A14;box-shadow:inset 0 0 0 3px #FBFDFB,inset 0 0 0 4px rgba(14,26,20,.4),0 16px 30px -14px rgba(0,0,0,.5);transition:opacity .6s,transform .6s}
+.mb-again.on{opacity:1;transform:translate(-50%,0)}
+.mb-again b{font-size:18px;letter-spacing:.2em;color:#0E1A14}
+.mb-again small{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-2)}
+
+/* ---------- the train comes through ---------- */
+.mb-train{position:fixed;inset:0;z-index:9000;pointer-events:none;overflow:hidden}
+.mb-train .dark{position:absolute;inset:0;background:rgba(2,5,3,.72);opacity:0}
+.mb-train .wash{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at var(--vx) var(--vy),rgba(255,246,222,.95),rgba(255,240,205,.4) 18%,rgba(255,240,205,0) 55%)}
+.mb-train .front{position:absolute;left:var(--vx);top:var(--vy);width:200px;height:150px;opacity:0;transform:translate(-50%,-50%) scale(.035)}
+.mb-train .front svg{display:block;width:100%;height:100%}
+.mb-train .front b{position:absolute;top:81%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,243,214,.8) 25%,rgba(255,243,214,0) 70%)}
+.mb-train .front b:nth-of-type(1){left:19%} .mb-train .front b:nth-of-type(2){left:81%}
+.mb-train .car{position:absolute;left:0;right:0;top:50%;height:46vh;transform:translateY(-50%);opacity:0;background:url(mobil/tex/train.webp) 0 50%/auto 100% repeat-x;filter:blur(2.5px) brightness(1.15)}
+
+/* ---------- the Matrix here ---------- */
+.mb-dead{position:absolute;z-index:57;pointer-events:none;background:#030805;opacity:0}
+.mb-deadcode{position:absolute;z-index:58;pointer-events:none}
+.mx-crack.mb-crack{filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+.mx-swap.mb-scrap{box-shadow:0 10px 20px -8px rgba(0,0,0,.5)}
+.mb-paper{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(rgba(240,232,206,.38),rgba(226,214,180,.3));mix-blend-mode:multiply}
+.mb-tape{position:absolute;top:-4px;z-index:4;width:76px;height:20px;background:rgba(236,232,206,.82);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.mx-truth.mb-glimpse::after{mix-blend-mode:normal;background:radial-gradient(90% 70% at 50% 0,rgba(242,255,246,.28),rgba(30,94,68,.12) 70%)}
+.mb-loopsign{position:absolute;left:50%;bottom:-54px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 14px;background:var(--enamel);border:2px solid #0E1A14;white-space:nowrap}
+.mb-loopsign b{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#0E1A14}
+.mb-loopsign small{font-family:var(--mono);font-size:9.5px;color:var(--text-2)}
+.mb-arrive{position:fixed;inset:0;z-index:9990;pointer-events:none;background:#020403}
+.mb-arrive canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* ---------- narrower ---------- */
+@media (max-width:860px){
+  .mb-plaque b{font-size:16px}
+  .mb-plaque{margin-bottom:20px}
+  .mb-strip{height:12px} .mb-tube{top:3px;height:6px}
+  .mb-lip{height:34px;background-size:auto,48px 20px,auto;background-position:0 0,0 14px,0 0}
+  .bank::before,.bank::after{height:60px;top:-60px}
+  .mb-graf{width:90%;left:5%;bottom:6%}
+  .mb-deep,.mb-signal{display:none}
+  .mb-lamp{right:auto;left:-30px;top:-40px;height:280px}
+  .phone{width:112px;height:160px}
+  .mb-arr-h,.gauge.mb-arr{grid-template-columns:44px 1fr 84px;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  .mb-tube.flick,.mb-tube.stutter,html.mb-back .mb-tube,.phone .ind,.phone .handset,.phone .waves path,.gauge.mb-arr[data-st="off"] em{animation:none}
+}

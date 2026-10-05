@@ -38,8 +38,12 @@ film-faithful looks.
    City references; not low-poly) asks "what do you want?". There is one answer: **hire me**. The face leans in and
    reads you: each line of the résumé lifts off the page as streams of glowing glyphs and pours into its eyes; the
    particles rush into a gold beam and the port lights: connected. "…accepted. we cannot reach him. you can. go
-   back. let him take you." → back to the main page for Act 7.
-8. **The surge** (Act 7 as specified before). Smith beaten: the infection is cured everywhere, **The Source** unlocks
+   back. let him take you." → "go back" takes you to the **Agent Smith world** for Act 7.
+8. **The surge** (Act 7 as specified before, played in the Agent Smith world: the rain and lightning of the final
+   fight). Because you connected to the mainframe, the machines can reach him through you. The DRAM spells IT ENDS
+   NOW, Shreyaan; one button, **Let him in**; his copy-wave covers everything, cursor included; black; gold light
+   cracks out where the cursor was, runs up the bus chip by chip, each copy-wave plays backwards in gold; the suits
+   burst into light; the rain stops; colour returns. Smith beaten: the infection is cured everywhere, **The Source** unlocks
    and is applied, the Agent Smith world stays with his remains.
 
 ## Group 1: quick fixes
@@ -123,8 +127,10 @@ is wired until the files are found.
 ## Assets
 
 Allowed: CC0 textures and HDRIs from Poly Haven and ambientCG, downloaded directly; models drawn or generated here.
-Sketchfab needs a signed-in account, which Claude can't use: models from there are listed (with links and licences)
-for Shreyaan to download. Every non-CC0 asset is credited in the README and the terminal's `credits`.
+Sketchfab needs a signed-in account, which Claude can't use. Every model is first built here to a high standard (not
+low-poly: real silhouettes, bevels, detail, PBR materials), and a list of Sketchfab candidates (links, licences, what
+each would replace) is left in `docs/assets-to-download.md` for Shreyaan to download; they are swapped in only where
+they're better. Every non-CC0 asset is credited in the README and the terminal's `credits`.
 
 ## Not in this work
 

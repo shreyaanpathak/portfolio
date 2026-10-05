@@ -1,0 +1,47 @@
+/* The Architect's room (matrix/room.js), in the White Room's own look whatever world you came from: clinical white
+   panels with thin seams, a glossy floor, the monitors in charcoal bezels with sepia screens behind scanlines, the
+   Architect's voice in a serif, and two tall white doors. And what's behind the right one (events/nospoon.js). */
+.room{background:linear-gradient(180deg,#FFFFFF 0,#F7F7F6 58%,#ECECEA 58.2%,#F4F4F2 100%);color:#0D0F0E}
+.room::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 239px,rgba(13,15,14,.05) 239px 240px),repeating-linear-gradient(180deg,transparent 0 159px,rgba(13,15,14,.04) 159px 160px)}
+.room .wrap{position:relative}
+.room h2{font-family:"IBM Plex Serif",Georgia,serif;font-weight:300;letter-spacing:-.025em;font-size:clamp(34px,4vw,56px);color:#0D0F0E}
+.room .lede{font-family:"IBM Plex Serif",Georgia,serif;font-style:italic;font-weight:300;color:#545756}
+.room .tv{background:linear-gradient(180deg,#3B3E3D 0,#2E3130 7%,#262928 55%,#1D1F1E 100%);border-radius:6px;padding:9px 9px 26px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -2px 0 rgba(0,0,0,.4),0 0 0 1px rgba(13,15,14,.55),0 22px 30px -22px rgba(0,0,0,.5),0 0 44px 4px rgba(255,234,200,.5)}
+.room .tv .scr{position:relative;overflow:hidden;border-radius:3px;background:radial-gradient(ellipse 85% 75% at 50% 42%,#3D3830 0%,#24211D 55%,#131210 100%)}
+.room .tv .scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.24) 0 1px,rgba(0,0,0,0) 1px 3px),radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 52%,rgba(0,0,0,.5) 100%),linear-gradient(140deg,rgba(255,255,255,.075),rgba(255,255,255,0) 52%)}
+.room .tv canvas{filter:sepia(.55) contrast(1.05)}
+.room .tv .cap{color:#C9C3B4;font-family:"IBM Plex Mono",monospace}
+.room-x{color:#545756;border-color:rgba(13,15,14,.2);background:#fff}
+.room-note{color:#8B8E8D}
+/* the two doors */
+.ar-say{margin-top:44px;max-width:62ch;font-family:"IBM Plex Serif",Georgia,serif;font-style:italic;font-weight:300;font-size:19px;line-height:1.6;color:#2A2D2C}
+.ar-doors{display:flex;justify-content:center;gap:clamp(40px,10vw,160px);margin:30px 0 10px}
+.ar-door{display:grid;justify-items:center;gap:8px;background:none;border:0;cursor:pointer;color:#0D0F0E;font:inherit}
+.ar-door .frame{position:relative;display:block;width:clamp(110px,13vw,170px);aspect-ratio:1/2.15;background:#0D0F0E;box-shadow:0 0 0 4px #F4F4F2,0 0 0 5px rgba(13,15,14,.25),0 40px 50px -30px rgba(0,0,0,.45);perspective:600px}
+.ar-door .leaf{position:absolute;inset:0;background:linear-gradient(90deg,#E4E5E3,#FAFAF9 60%,#DFE0DE);transform-origin:0 50%;transition:transform 1s cubic-bezier(.2,.7,.2,1);box-shadow:inset -1px 0 0 rgba(13,15,14,.12)}
+.ar-door.right .leaf{transform-origin:100% 50%}
+.ar-door .leaf::after{content:"";position:absolute;right:12%;top:52%;width:7%;aspect-ratio:1;border-radius:50%;background:#8B8E8D}
+.ar-door.right .leaf::after{right:auto;left:12%}
+.ar-door:hover .leaf,.ar-door:focus-visible .leaf{transform:rotateY(-24deg)}
+.ar-door.right:hover .leaf,.ar-door.right:focus-visible .leaf{transform:rotateY(24deg)}
+.ar-door.left .frame{background:radial-gradient(ellipse at 50% 60%,#FFFFFF,#E9E9E6 70%)}
+.ar-door.right .frame{background:radial-gradient(ellipse at 50% 60%,#0a2a14,#000 70%)}
+.ar-door b{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.3em;text-transform:uppercase}
+.ar-door small{font-family:"IBM Plex Serif",Georgia,serif;font-style:italic;font-size:14px;color:#545756}
+/* the other door: black; the boy's words; the portal */
+.ns{position:fixed;inset:0;z-index:9300;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:#000;color:#D8E8DC;opacity:0;transition:opacity .4s;text-align:center}
+.ns.on{opacity:1}
+.ns-back{position:fixed;top:18px;right:20px;font:500 12px "IBM Plex Mono",monospace;letter-spacing:.1em;color:#7A8A80;background:none;border:1px solid rgba(160,200,170,.25);border-radius:999px;padding:7px 14px;cursor:pointer}
+.ns-boy{max-width:46ch;min-height:3.2em;font-family:"IBM Plex Serif",Georgia,serif;font-style:italic;font-weight:300;font-size:clamp(16px,2vw,20px);line-height:1.6;color:#9FB2A6}
+.ns-truth{min-height:1.2em;max-width:none;font-weight:600;letter-spacing:-.03em;font-size:clamp(34px,6vw,76px);color:#F2F7F3}
+.ns-portal{display:grid;justify-items:center;gap:16px;text-decoration:none;color:#9CFFC0;opacity:0;transform:scale(.6);transition:opacity 1.2s,transform 1.4s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.ns.opened .ns-portal{opacity:1;transform:none;pointer-events:auto}
+.ns-portal .ring{position:relative;display:block;width:min(280px,60vw);aspect-ratio:1;border-radius:50%;overflow:hidden;
+  box-shadow:0 0 0 2px rgba(150,255,190,.65),0 0 60px 12px rgba(60,230,120,.45),inset 0 0 50px 10px rgba(0,0,0,.9);animation:nsBreath 3s ease-in-out infinite}
+.ns-portal canvas{position:absolute;inset:0;width:100%;height:100%}
+.ns-portal b{font:600 14px "IBM Plex Mono",monospace;letter-spacing:.4em;text-transform:uppercase;text-shadow:0 0 14px rgba(80,255,150,.8)}
+.ns-portal:hover .ring{box-shadow:0 0 0 3px rgba(190,255,215,.9),0 0 90px 20px rgba(60,230,120,.6),inset 0 0 40px 8px rgba(0,0,0,.85)}
+@keyframes nsBreath{50%{box-shadow:0 0 0 2px rgba(150,255,190,.85),0 0 90px 22px rgba(60,230,120,.55),inset 0 0 50px 10px rgba(0,0,0,.9)}}
+@media (max-width:620px){ .ar-say{font-size:16px} }
+@media (prefers-reduced-motion:reduce){ .ns-portal .ring{animation:none} .ar-door .leaf{transition:none} }

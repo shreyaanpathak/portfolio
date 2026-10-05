@@ -1,6 +1,8 @@
-// 8. The Architect's room: off the page, reached only by the white rabbit or the console. A white room with a curved
-// wall of grey monitors, each showing the visitor as a character, reacting. hooks.portrait(cv, v, reaction, w, h)
-// lets a takeover put someone else on the screens.
+// 8. The Architect's room: off the page, reached only by the white rabbit or the console. The White Room itself (its
+// look is matrix/room.css, the same whichever world you came from): a curved wall of monitors in charcoal bezels, each
+// showing the visitor as a character, reacting, and two doors. The left one leads back to the White Room's page; the
+// right one to what you came for (events/nospoon.js). hooks.portrait(cv, v, reaction, w, h) lets a takeover put
+// someone else on the screens.
 import {$, mx} from './state.js';
 import {hiDPI} from './code.js';
 import {me, store, tag} from './visitor.js';
@@ -27,6 +29,14 @@ export function closeRoom(){
 export function initRoom(){
   if (!room) return;
   $('#roomX').addEventListener('click', closeRoom);
+  // the left door: the White Room (the rabbit has already put it on the map; travelling there is the way out)
+  const left = room.querySelector('.ar-door.left'), right = room.querySelector('.ar-door.right');
+  if (left) left.addEventListener('click', () => {
+    const T = window.THEMES; if (!T) return closeRoom();
+    mx.announce = null; if (window.STATE) STATE.themes.unlock('white');
+    if (T.current === 'white'){ closeRoom(); scrollTo({top:0, behavior:'instant'}); } else T.go('white');
+  });
+  if (right) right.addEventListener('click', () => import('../events/nospoon.js').then(m => m.nospoon()).catch(e => console.error('the other door failed', e)));
   addEventListener('keydown', e => { if (e.key === 'Escape' && mx.roomOpen) closeRoom(); });
 }
 // a character, in grey, on a CRT: seeded by the visitor, posed by the reaction

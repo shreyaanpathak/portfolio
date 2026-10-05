@@ -7,7 +7,7 @@
 <meta name="description" content="Portfolio of Shreyaan Pathak: storage, databases and retrieval, explained through the memory systems they run on.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Big+Shoulders+Stencil+Display:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,300;0,400;1,300&family=Big+Shoulders+Stencil+Display:wght@600;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="page/base.css">
@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="page/faq.css">
 <link rel="stylesheet" href="page/contact.css">
 <link rel="stylesheet" href="matrix.css">
+<link rel="stylesheet" href="matrix/room.css">
 <link rel="stylesheet" href="themes/themes.css">
 <link rel="stylesheet" href="themes/chart.css">
 <link rel="stylesheet" href="events/pod.css">
@@ -285,6 +286,12 @@
     <p class="lede">Every visitor is an anomaly the system records, and remembers. Ergo, you are already on these screens.</p>
     <div class="tv-wall" id="tvWall" role="img" aria-label="A wall of monitors showing this site's visitors as characters"></div>
     <p class="room-note" id="roomNote"></p>
+    <p class="ar-say">There are two doors. The door to your left leads back to my room. The door to your right leads to
+      what you came here for, and to the end of it.</p>
+    <div class="ar-doors">
+      <button class="ar-door left" type="button"><span class="frame"><i class="leaf"></i></span><b>Left</b><small>back to the White Room</small></button>
+      <button class="ar-door right" type="button"><span class="frame"><i class="leaf"></i></span><b>Right</b><small>what you came here for</small></button>
+    </div>
   </div>
 </div>
 <div class="bus-pkt" id="busPkt" aria-hidden="true"><span id="pktAddr">0x00000</span></div>

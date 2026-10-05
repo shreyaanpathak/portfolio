@@ -5,7 +5,7 @@ from pw import page, shot, check, done
 
 fails = []
 with sync_playwright() as p:
-    pg, errs = page(p, query='tiled=1')
+    pg, errs = page(p)
     pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0 && window.MOBIL && MOBIL.fire && MOBIL.fire.limbo", timeout=8000)
     pg.evaluate("() => { MATRIX.state.busy = false; }")   # the shuffle waits for the Matrix to be free
     # walk from the start to the fourth bay: the next one in is a copy of one already passed

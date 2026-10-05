@@ -291,20 +291,20 @@
     // the wrong panel and the swaps model a page read top to bottom; walking the platform sideways they're off
     wrongPanel:api => railOn() ? Promise.resolve() : api.base.wrongPanel(),
   };
-  // the station's event: a Green Line trolley comes along the track behind the page, through or stopping
-  SKIN.events = [{name:'trolley', every:[40, 80], run:() => import('./mobil/trolley.js').then(m => m.canRun() && m.run())}];
+  // the station's trolley runs on its own timetable (trolley.js schedule(): every 10 s), not in the Matrix's queue
+  SKIN.events = [];
 
   /* ---------- mounting: the dressing, the train on the track, the tunnel loop ---------- */
   SKIN.mount = function mount(){
     if (window.top !== window) return;   // the intro reads this page in a hidden frame
     FX().catch(e => console.error('mobil: fx failed to load', e));
-    // the tiled look (plan 2, still behind ?tiled=1)
-    if (/[?&]tiled=1(&|$)/.test(location.search)) document.documentElement.classList.add('mb-tiled');
+    document.documentElement.classList.add('mb-tiled');   // the tiled bay (mobil.css keys the look on it)
     // the platform you walk along: the station drawn behind the page, then its dressing, then (wide screens) the walk
     const scene = import('./mobil/scene.js').then(m => { try { m.mount(); } catch (e) { console.error('mobil: scene failed', e); } }).catch(e => console.error(e));
     scene.then(() => import('./mobil/station.js')).then(m => { try { m.dress(); } catch (e) { console.error('mobil: station failed', e); } }).catch(e => console.error(e));
     import('./mobil/train.js').then(m => { try { m.track(); } catch (e) { console.error('mobil: train failed', e); } }).catch(e => console.error(e));
-    if (document.documentElement.classList.contains('mb-tiled')) import('./mobil/limbo.js').then(m => { try { m.arm(); } catch (e) { console.error('mobil: limbo failed', e); } }).catch(e => console.error(e));
+    import('./mobil/trolley.js').then(m => m.schedule()).catch(e => console.error(e));   // the timetable; MOBIL.fire.trolley() in the console
+    import('./mobil/limbo.js').then(m => { try { m.arm(); } catch (e) { console.error('mobil: limbo failed', e); } }).catch(e => console.error(e));
     import('./mobil/loop.js').then(m => { try { m.loop(); } catch (e) { console.error('mobil: loop failed', e); } }).catch(e => console.error(e))
       .then(() => scene.then(() => import('./mobil/rail.js')).then(m => { try { m.rail(); } catch (e) { console.error('mobil: rail failed', e); } }).catch(e => console.error(e)));
   };

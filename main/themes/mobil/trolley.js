@@ -85,3 +85,17 @@ export async function run(opts = {}){
     el.remove(); hold(false); root.classList.remove('mb-trolley'); running = false;
   }
 }
+
+// the timetable: a trolley 10 s after the last one left, on its own timer (not the Matrix's one-at-a-time queue, which
+// it would crowd out); it waits while the Matrix is busy with something else, or whenever canRun() says no
+export const EVERY = 10000;
+export function schedule(){
+  if (reduce || schedule.on) return; schedule.on = true;
+  (function next(ms){ setTimeout(async () => {
+    if (!canRun() || (window.MATRIX && MATRIX.state.busy)) return next(2000);
+    await run(); next(EVERY);
+  }, ms); })(EVERY);
+}
+
+// MOBIL.fire.trolley({stop}) from the console runs one now
+window.MOBIL = Object.assign(window.MOBIL || {}, {fire:Object.assign((window.MOBIL || {}).fire || {}, {trolley:(o = {}) => run(o)})});

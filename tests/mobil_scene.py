@@ -24,13 +24,11 @@ with sync_playwright() as p:
         }""")
         check(r['count'] == 1, f'{w}: one scene after two mounts ({r["count"]})', fails)
         check(r['first'], f'{w}: scene is the first child of body', fails)
-        check(r['bg'].startswith('url("data:image/svg'), f'{w}: art is an svg data url ({r["bg"]})', fails)
-        check(r['x'] == '-300px', f'{w}: setX(300) moves the art ({r["x"]})', fails)
+        check(r['x'].split(',')[0].strip() == '-300px', f'{w}: setX(300) moves the art ({r["x"]})', fails)
+        check(r['order'], f'{w}: the platform edge is in front of the trolley layer', fails)
         check(r['tubes'] > 0, f'{w}: strip lights in the scene ({r["tubes"]})', fails)
         check(r['layer'], f'{w}: train layer inside the scene', fails)
         check(r['on'], f'{w}: html.mb-scene-on set', fails)
-        check(r['track'] == round(r['h'] * .97), f'{w}: trackY at 97% ({r["track"]})', fails)
-        check(r['front'] == round(r['h'] * .86) and r['order'], f'{w}: the near edge in front of the trolley layer, from 86% ({r["front"]}, {r["order"]})', fails)
         check(not errs, f'{w}: no errors {errs[:3]}', fails)
         shot(pg, f'scene_{w}')
         pg.add_style_tag(content='main,footer,.nav,.mbus,.mb-runout,.bus-pkt{visibility:hidden!important} .mb-scene{z-index:100}')
@@ -39,7 +37,7 @@ with sync_playwright() as p:
         pg.context.browser.close()
     # the tiled look (plan 2): the tiled wall as the scene, the platform edge in front
     for w in (1440, 375):
-        pg, errs = page(p, w=w, query='tiled=1')
+        pg, errs = page(p, w=w)
         pg.wait_for_function("() => document.querySelector('.mb-scene')", timeout=8000)
         r = pg.evaluate("""async () => { const m = await import('/main/themes/mobil/scene.js');
           const art = document.querySelector('.mb-scene-art'), f = document.querySelector('.mb-scene-front');

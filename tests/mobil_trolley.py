@@ -77,4 +77,16 @@ with sync_playwright() as p:
         check(pg.evaluate("() => T.canRun()") is True, f'{w}: canRun() true on the platform', fails)
         check(not errs, f'{w}: no errors {errs[:3]}', fails)
         pg.context.browser.close()
+    # on its own: a trolley every 10 s (counted from the last one leaving), never while the Matrix is busy
+    pg, errs = page(p, hold=False)
+    pg.evaluate("() => { MATRIX.FX.sentinel = [99999, 99999]; MATRIX.state.busy = false; window._runs = [];"
+                " new MutationObserver(() => { const t = document.querySelector('.mb-lrv'); if (t && !t._seen){ t._seen = 1; _runs.push(Math.round(performance.now() / 1000)); } })"
+                ".observe(document.body, {childList: true, subtree: true}); }")
+    time.sleep(36)
+    runs = pg.evaluate("() => _runs")
+    check(len(runs) >= 2, f'trains come on their own about every 10 s after the last one ({runs})', fails)
+    pg.evaluate("() => { MATRIX.state.busy = true; _runs = []; }"); time.sleep(14)
+    check(pg.evaluate("() => _runs.length") == 0, 'no train while the Matrix is busy', fails)
+    check(pg.evaluate("() => (SKIN.events || []).every(e => e.name !== 'trolley')"), 'the trolley is not in the Matrix queue (it has its own timer)', fails)
+    pg.context.browser.close()
 done(fails, 'trolley')

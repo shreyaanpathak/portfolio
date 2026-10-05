@@ -12,7 +12,7 @@ LEGS = """() => { const ids = [...document.querySelectorAll('main > section, mai
 fails = []
 with sync_playwright() as p:
     for w, h in ((1440, 900), (1920, 1080), (1366, 768), (1280, 720)):
-        pg, errs = page(p, w=w, h=h, query='tiled=1')
+        pg, errs = page(p, w=w, h=h)
         pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0 && document.querySelectorAll('.mb-plaque').length", timeout=8000)
         time.sleep(1)
         legs = pg.evaluate(LEGS)
@@ -30,7 +30,7 @@ with sync_playwright() as p:
         check(faq['leg'] == 0, f"{w}x{h}: the FAQ still fits with an answer open (zoom {faq['zoom']:.2f})", fails)
         check(not errs, f'{w}x{h}: no errors {errs[:3]}', fails)
         pg.context.browser.close()
-    pg, errs = page(p, w=900, query='tiled=1'); time.sleep(1)
+    pg, errs = page(p, w=900); time.sleep(1)
     z = pg.evaluate("() => [...document.querySelectorAll('main > section > .wrap')].filter(w => w.style.zoom).length")
     check(z == 0, f'900 wide: no bay is scaled ({z})', fails)
     pg.context.browser.close()

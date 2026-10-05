@@ -1,8 +1,8 @@
 /* THE POD: the first red pill, for a visitor who watched the whole cinematic. Instead of the page resolving out of code,
    you wake up inside a pod. The screen is its membrane: wet, red, lit from the middle by the field outside, veined,
    breathing a little. A word says to push. Each click (or Space / Enter) punches it: it dents where you hit, ripples
-   out and shakes; the third punch starts cracks. The fifth tears it open, and the red liquid floods down the screen
-   and drains away, leaving the page: you wake up in the Fields (the head picks that world when the pod is coming),
+   out and shakes; the third punch starts cracks. The fifth cracks it open: the red liquid floods down over everything,
+   then washes away, leaving the page: you wake up in the Fields (the head picks that world when the pod is coming),
    and from now on every load of the page resolves out of the code grid (STATE.story.pod).
    Drawn in one WebGL fragment shader (a height field of dents and ripples, lit from behind like skin against a lamp,
    with wet highlights in front); without WebGL, a plain red glow that tears just the same.
@@ -14,7 +14,7 @@
 
   const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FRAG = `precision highp float;
-uniform vec2 uRes; uniform float uTime, uTear, uDrain, uShake;   // uDrain: how far the torn skin has fallen
+uniform vec2 uRes; uniform float uTime, uTear, uFlood, uDrain, uShake;   // uTear: the last crack; uFlood: liquid in; uDrain: liquid out
 uniform vec4 uHit[5];            // x, y (aspect-corrected 0..1), time of the hit, strength
 uniform vec2 uTearAt;
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -48,12 +48,25 @@ float cracks(vec2 p){
 void main(){
   vec2 uv = gl_FragCoord.xy / uRes;
   vec2 p = vec2((uv.x - .5) * uRes.x / uRes.y + .5, uv.y) + vec2(uShake * .004 * sin(uTime * 90.), uShake * .004 * cos(uTime * 77.));
-  // falling away: once it's torn open, the skin sags and slides down off the screen under its own weight (uDrain is
-  // how far it has fallen), so everything below is drawn in the skin's own frame, shifted down
-  float fall = uDrain * uDrain * 1.35;
-  p.y += fall;
-  float topEdge = 1.02 + .03 * fbm(vec2(p.x * 9., 1.)) - .02;   // its upper edge, ragged where it tore loose
-  if (p.y > topEdge) { gl_FragColor = vec4(0.); return; }
+  // the liquid: once the membrane cracks it floods down from the top over everything (uFlood), hides it all, then
+  // washes away top to bottom (uDrain), leaving thin runs on the glass, and the page is there behind it
+  float wob = .012 * sin(uv.x * 17. + uTime * 2.6) + .007 * sin(uv.x * 43. - uTime * 4.1);
+  float fingers = pow(fbm(vec2(uv.x * 24., 3.)), 3.) * .12;              // the flood's leading edge runs ahead in fingers
+  float front = 1.04 - uFlood * 1.25 + wob - fingers * uFlood * (1. - uFlood) * 4.;
+  float surface = 1.04 - uDrain * 1.32 + wob;
+  if (uFlood > 0. && uv.y > front && uv.y < surface){
+    float flow = fbm(vec2(uv.x * 7., uv.y * 1.6 + uTime * 1.4)), streak = fbm(vec2(uv.x * 40., uv.y * 3. + uTime * 2.2));
+    vec3 liq = mix(vec3(.30, .01, .01), vec3(.82, .08, .04), flow) * (.8 + .4 * streak);
+    float gloss = smoothstep(.62, .9, streak) * .35 + smoothstep(.025, .0, abs(uv.y - front)) * .45 + smoothstep(.025, .0, abs(uv.y - surface)) * .5;
+    gl_FragColor = vec4(liq + vec3(1., .55, .45) * gloss, 1.); return;
+  }
+  if (uDrain > 0. && uv.y >= surface){
+    // behind the washing liquid: the page, with a few runs left on the glass
+    float runs = pow(fbm(vec2(uv.x * 26., 3.)), 4.) * 3., behind = uv.y - surface;
+    float run = smoothstep(.35, .7, runs) * smoothstep(.06, .0, abs(fract(uv.x * 26.) - .5) - .12) * exp(-behind / (.05 + runs * .25));
+    if (run < .02) { gl_FragColor = vec4(0.); return; }
+    gl_FragColor = vec4(vec3(.55, .03, .02) * (.7 + .5 * run), run * .85); return;
+  }
   float e = 1.5 / uRes.y;
   float h = height(p), hx = height(p + vec2(e, 0.)), hy = height(p + vec2(0., e));
   vec3 n = normalize(vec3((h - hx) / e * .9, (h - hy) / e * .9, 1.));
@@ -72,27 +85,13 @@ void main(){
   vec3 L = normalize(vec3(-.4, .6, .9)); float spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 40.);
   col += vec3(1., .85, .75) * spec * .55 + vec3(.6, .1, .05) * max(dot(n, L), 0.) * .12;
   col *= 1. - cracks(p) * .85;
-  // the tear: a ragged rip spreading from the last punch, longer than it is wide, its lips thick and wet; strands
-  // of membrane stretch across it and snap as it opens
+  // the last punch splits it: jagged cracks race out from where it landed, bright where the liquid shows through
   if (uTear > 0.){
-    vec2 t = (p - uTearAt) * vec2(1.7, .75);
-    float ang = atan(t.y, t.x), jag = fbm(vec2(ang * 2.2, 4.)) * .09 + fbm(vec2(ang * 9., 7.)) * .03;
-    float open = uTear * (.36 + uDrain * .25), edge = length(t) - open - jag * uTear;
-    if (edge < 0.){
-      // strands across the hole, thinning as they stretch, gone by the time it's fully open
-      float sx = fract(p.x * 34. + hash(vec2(floor(p.x * 34.), 2.)) * 3.), keep = step(hash(vec2(floor(p.x * 34.), 9.)), .3) * smoothstep(.85, .45, uTear);
-      float strand = keep * smoothstep(.18, .0, abs(sx - .5) - .02) * smoothstep(-.1, .0, edge);
-      if (strand < .05) { gl_FragColor = vec4(0.); return; }
-      gl_FragColor = vec4(vec3(.62, .07, .04) * (.7 + .6 * strand), strand * .8); return;
-    }
-    col = mix(col, vec3(.16, .0, .0), smoothstep(.03, .0, edge) * .7);        // the lip curls under, dark and thick
-    col = mix(col, vec3(1., .62, .42), smoothstep(.012, .0, abs(edge - .006)) * .85);   // and catches the light
-  }
-  // as it falls, fluid runs off its lower edge in streams
-  if (uDrain > 0.){
-    float run = smoothstep(.75, .95, fbm(vec2(p.x * 22., 5.))) * smoothstep(.0, .25, uDrain); col = mix(col, vec3(.5, .02, .01), run * .6);
-    col = mix(col, vec3(.16, .0, .0), smoothstep(.035, .0, topEdge - p.y) * .6);                   // its torn upper edge, thick
-    col = mix(col, vec3(1., .62, .42), smoothstep(.008, .0, abs(topEdge - p.y - .006)) * .7);   // and wet
+    vec2 t = p - uTearAt; float r = length(t), a = atan(t.y, t.x);
+    float rays = abs(sin(a * 7. + 2.1 + fbm(vec2(a * 3., r * 6.)) * 3.));
+    float split = smoothstep(.07, .0, rays) * smoothstep(uTear * .9, uTear * .2, r) * smoothstep(.0, .015, r);
+    col = mix(col, vec3(.08, .0, .0), split * .9);
+    col += vec3(1., .5, .3) * smoothstep(.025, .0, rays) * smoothstep(uTear * .9, uTear * .3, r) * .5;
   }
   col *= 1. - smoothstep(.45, 1.15, length((uv - .5) * vec2(1.2, 1.)));   // vignette
   gl_FragColor = vec4(col, 1.);
@@ -108,7 +107,7 @@ void main(){
     const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
     const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
     const u = n => g.getUniformLocation(pr, n);
-    return {g, U:{res:u('uRes'), time:u('uTime'), tear:u('uTear'), drain:u('uDrain'), shake:u('uShake'), hit:u('uHit'), tearAt:u('uTearAt')}};
+    return {g, U:{res:u('uRes'), time:u('uTime'), tear:u('uTear'), flood:u('uFlood'), drain:u('uDrain'), shake:u('uShake'), hit:u('uHit'), tearAt:u('uTearAt')}};
   }
 
   async function play(){
@@ -124,7 +123,7 @@ void main(){
     const size = () => { W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr * (R ? .75 : 1)); cv.height = Math.round(H * dpr * (R ? .75 : 1)); };
     size(); addEventListener('resize', size);
     const hits = new Float32Array(20), t0 = performance.now();
-    let n = 0, tear = 0, drain = 0, shake = 0, done = false, frame = 0;
+    let n = 0, tear = 0, flood = 0, drain = 0, shake = 0, done = false, frame = 0;
     const now = () => (performance.now() - t0) / 1000;
     (function draw(){
       if (done) return;
@@ -133,7 +132,7 @@ void main(){
       if (!R){ box.style.setProperty('--drain', drain.toFixed(3)); box.style.setProperty('--tear', tear.toFixed(3)); return; }
       const {g, U} = R;
       g.viewport(0, 0, cv.width, cv.height);
-      g.uniform2f(U.res, cv.width, cv.height); g.uniform1f(U.time, now()); g.uniform1f(U.tear, tear); g.uniform1f(U.drain, drain); g.uniform1f(U.shake, reduce ? 0 : shake);
+      g.uniform2f(U.res, cv.width, cv.height); g.uniform1f(U.time, now()); g.uniform1f(U.tear, tear); g.uniform1f(U.flood, flood); g.uniform1f(U.drain, drain); g.uniform1f(U.shake, reduce ? 0 : shake);
       g.uniform4fv(U.hit, hits); g.uniform2f(U.tearAt, hits[(Math.max(1, n) - 1) * 4], hits[(Math.max(1, n) - 1) * 4 + 1]);
       g.drawArrays(g.TRIANGLES, 0, 3);
     })();
@@ -158,12 +157,13 @@ void main(){
       box.addEventListener('pointerdown', onPtr); addEventListener('keydown', onKey);
       box.tabIndex = -1; box.focus({preventScroll:true});
     });
-    // it rips open from the last punch, hangs for a beat, then the torn skin falls away (the shader squares the fall:
-    // it starts slow and drops faster, like something heavy and wet)
+    // the last punch cracks it; the liquid floods down over everything and hides it; then it washes away, and the
+    // page is there behind it
     word.classList.add('gone');
-    await ramp(v => { tear = v; }, reduce ? 0 : 1100, v => 1 - (1 - v) ** 3);
-    await wait(reduce ? 0 : 450);
-    await ramp(v => { drain = v; }, reduce ? 0 : 1500);
+    await ramp(v => { tear = v; }, reduce ? 0 : 450, v => 1 - (1 - v) ** 3);
+    await ramp(v => { flood = v; }, reduce ? 0 : 950, v => v * v);
+    await wait(reduce ? 0 : 300);
+    await ramp(v => { drain = v; }, reduce ? 0 : 1700, v => v * v * (3 - 2 * v));
     done = true; cancelAnimationFrame(frame); removeEventListener('resize', size);
     if (R){ const ext = R.g.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); }
     box.remove();

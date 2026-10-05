@@ -25,6 +25,14 @@ with sync_playwright() as p:
         time.sleep(.5); on = pg.evaluate(ON_TOP)
         check(on == 'h1', f'{w}: the headline stays on top during the shake ({on})', fails)
         shot(pg, f'trolley_pass_{w}')
+        wh = pg.evaluate("""() => { const t = document.querySelector('.mb-lrv'); if (!t) return 'no trolley';
+          t.style.pointerEvents = 'auto'; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = 'auto');
+          const f = document.querySelector('.mb-scene-front'); f.style.pointerEvents = 'auto';
+          const ui = [...document.querySelectorAll('main, .nav, .mbus')]; ui.forEach(e => e.style.visibility = 'hidden');
+          const e = document.elementFromPoint(innerWidth / 2, innerHeight * .93);
+          ui.forEach(e => e.style.visibility = ''); f.style.pointerEvents = ''; t.style.pointerEvents = ''; t.querySelectorAll('*').forEach(e => e.style.pointerEvents = '');
+          return f.contains(e) ? 'front' : e.tagName + '.' + (e.className.baseVal ?? e.className); }""")
+        check(wh == 'front', f'{w}: the near edge covers the wheels ({wh})', fails)
         time.sleep(2.2)
         gone = pg.evaluate("() => !document.querySelector('.mb-lrv') && !document.documentElement.classList.contains('mb-trolley')")
         check(gone, f'{w}: through: gone and cleared by 3.6 s', fails)

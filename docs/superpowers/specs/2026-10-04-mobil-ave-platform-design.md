@@ -9,8 +9,10 @@ Date: 2026-10-04. Status: waiting for review. Replaces the tile-bay look shipped
   with rails along the bottom.
 - The page moves sideways, not down: scrolling walks you along the platform, bay to bay. A section taller than the
   screen scrolls down inside its bay before the walk continues.
-- The site's content sits straight on top of the scene (an earlier idea of frosted glass panels was dropped): the
-  DRAM board and every other component, with the train going behind the text and the components.
+- The site's content sits on foggy glass panels on top of the scene: the DRAM board and every other component, with
+  the train going behind them. (Dropped for a day, then brought back by Shrey on 2026-10-05.)
+- The near platform edge, the one you stand on, runs along the bottom of the screen in front of the trolley and
+  hides its wheels.
 - The train is the Boston Green Line trolley (cream body, green band along the bottom, black window band, rounded cab,
   destination sign), two articulated cars like the real line (four body sections in all; the car count is one
   constant). It is as tall as the screen and runs on the track behind the content: usually it passes through,
@@ -25,10 +27,11 @@ Date: 2026-10-04. Status: waiting for review. Replaces the tile-bay look shipped
    track, its full height the height of the screen. Through: about 3 s, shudder. Stop (1 in 3): brakes in, doors
    open, waits about 4 s, closes, pulls out. Every 40 to 80 s through the Matrix scheduler, never while the chart is
    open, never with reduced motion. It replaces the old in-front `train` event (train.js `pass`), which is removed.
-3. **Content** (the sections), straight on the scene, no panel behind it. The components keep their own Mobil Ave
-   surfaces (the dark boards, the adverts behind glass, the line map, the payphone), which are opaque, so they read
-   over anything. Loose text (headings, ledes, kickers, chips) gets a soft pale halo so it stays readable over the
-   wall and over a passing trolley; while a trolley is behind the page the halo is a little stronger.
+3. **Glass** (the sections): each section's content is one frosted panel: `backdrop-filter: blur()`, a light mint
+   tint, a bright edge, a soft shadow. The components inside keep their Mobil Ave styles (the dark boards, the
+   adverts, the line map, the payphone). The trolley is seen blurred through the glass.
+4. **Near edge** (`scene.js`, in front of the trolley, behind the glass): the edge of the platform you stand on,
+   along the bottom of the screen from 86% of its height down; the trolley's wheels run behind it.
 
 ## Walking sideways (desktop, 1200 px and wider)
 

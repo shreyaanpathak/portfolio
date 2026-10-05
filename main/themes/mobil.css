@@ -326,6 +326,7 @@ footer a{color:#A8BCB1}
 .mb-scene-lights{position:absolute;top:0;left:0;height:100%;width:300%;will-change:transform}
 .mb-scene-lights .mb-tube{height:7px;box-shadow:0 0 8px 2px var(--tube-glow),0 10px 40px 10px rgba(220,255,238,.5)}
 .mb-scene-train{position:absolute;inset:0}
+.mb-scene-front{position:absolute;left:0;right:0;top:86%;bottom:0;background-repeat:repeat-x}
 /* the trolley (mobil/trolley.js): its cars side by side, pocket doors sliding into the walls */
 .mb-lrv{position:absolute;left:0;right:0;pointer-events:none}
 .mb-lrv-cars{display:flex;height:100%;will-change:transform}
@@ -339,6 +340,32 @@ html.mb-rail .nav{position:fixed;left:0;right:0;top:0}
 html.mb-rail main{position:fixed;inset:0;z-index:1;display:flex;overflow:hidden}
 html.mb-rail main > section,html.mb-rail main > .mb-runout{flex:0 0 100vw;width:100vw;height:100vh;min-height:0;overflow:hidden}
 #mbRailSpace{width:1px;pointer-events:none}
+
+/* ---------- the platform look (with the scene behind the page): the bays are see-through and each one's content
+   stands on a pane of frosted glass, the station (and a passing trolley) blurred behind it ---------- */
+html.mb-scene-on body{background:#CFEFE4}
+html.mb-scene-on main > section:not(#contact){background:none}
+html.mb-scene-on main > section::before{display:none}
+html.mb-scene-on main > section:not(#contact) > .wrap{padding:36px 40px;border-radius:20px;
+  background:linear-gradient(180deg,rgba(244,252,248,.58),rgba(226,244,236,.46));
+  -webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15);
+  border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 30px 60px -34px rgba(8,40,28,.5)}
+/* walking sideways: no vertical bus; the platform strip along the top says where you are */
+html.mb-rail .bus,html.mb-rail .chip,html.mb-rail .traces,html.mb-rail .bus-pkt{display:none}
+html.mb-rail .mbus{display:flex;position:fixed;top:66px;left:0;right:0;z-index:39;height:26px;align-items:center;gap:14px;padding:0 max(16px,calc((100vw - 1240px) / 2));
+  background:rgba(246,250,247,.94);border-bottom:2px solid #0E1A14;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html.mb-rail .mtrack{position:relative;flex:1;height:2px;background:rgba(14,26,20,.25)}
+html.mb-rail .mlit{position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:linear-gradient(90deg,rgba(30,94,68,0),var(--accent))}
+html.mb-rail .mtick{position:absolute;top:-3px;width:8px;height:8px;margin-left:-4px;background:#FBFDFB;border:1px solid #0E1A14;border-radius:50%;transition:background .3s}
+html.mb-rail .mtick.on{background:var(--accent);border-color:var(--accent)}
+html.mb-rail .mpkt{position:absolute;top:-4px;left:var(--p,0%);width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#0E1A14;box-shadow:0 0 0 2px #FBFDFB;z-index:1}
+html.mb-rail .mbus > b:not(.mb-mlbl){display:none}
+html.mb-rail .mb-mlbl{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#0E1A14;white-space:nowrap}
+html.mb-rail main > section.sec{padding-top:140px;padding-bottom:110px}
+html.mb-rail main > section:not(#contact) > .wrap{max-width:calc(var(--max) - 80px)}
+html.mb-rail #hero{padding:118px 0 110px}
+html.mb-rail #hero .hero{min-height:0;align-items:start}
+html.mb-rail .mb-runout{min-height:0}
 
 /* ---------- the Matrix here ---------- */
 .mb-dead{position:absolute;z-index:57;pointer-events:none;background:#030805;opacity:0}
@@ -356,6 +383,7 @@ html.mb-rail main > section,html.mb-rail main > .mb-runout{flex:0 0 100vw;width:
 
 /* ---------- narrower ---------- */
 @media (max-width:860px){
+  html.mb-scene-on main > section:not(#contact) > .wrap{padding:24px 18px;margin:0 10px;border-radius:16px}
   .mb-plaque b{font-size:16px}
   .mb-plaque{margin-bottom:20px}
   .mb-strip{height:12px} .mb-tube{top:3px;height:6px}

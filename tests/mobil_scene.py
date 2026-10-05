@@ -18,7 +18,9 @@ with sync_playwright() as p:
                   tubes: document.querySelectorAll('.mb-scene .mb-scene-lights .mb-tube').length,
                   layer: !!m.trainLayer() && m.trainLayer().closest('.mb-scene') !== null,
                   on: document.documentElement.classList.contains('mb-scene-on'),
-                  track: Math.round(m.trackY()), h: innerHeight};
+                  track: Math.round(m.trackY()), h: innerHeight,
+                  front: Math.round((document.querySelector('.mb-scene-front') || {getBoundingClientRect: () => ({top: -1})}).getBoundingClientRect().top),
+                  order: !!document.querySelector('.mb-scene-train + .mb-scene-front')};
         }""")
         check(r['count'] == 1, f'{w}: one scene after two mounts ({r["count"]})', fails)
         check(r['first'], f'{w}: scene is the first child of body', fails)
@@ -27,7 +29,8 @@ with sync_playwright() as p:
         check(r['tubes'] > 0, f'{w}: strip lights in the scene ({r["tubes"]})', fails)
         check(r['layer'], f'{w}: train layer inside the scene', fails)
         check(r['on'], f'{w}: html.mb-scene-on set', fails)
-        check(r['track'] == round(r['h'] * .93), f'{w}: trackY at 93% ({r["track"]})', fails)
+        check(r['track'] == round(r['h'] * .97), f'{w}: trackY at 97% ({r["track"]})', fails)
+        check(r['front'] == round(r['h'] * .86) and r['order'], f'{w}: the near edge in front of the trolley layer, from 86% ({r["front"]}, {r["order"]})', fails)
         check(not errs, f'{w}: no errors {errs[:3]}', fails)
         shot(pg, f'scene_{w}')
         pg.add_style_tag(content='main,footer,.nav,.mbus,.mb-runout,.bus-pkt{visibility:hidden!important} .mb-scene{z-index:100}')

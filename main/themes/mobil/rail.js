@@ -24,7 +24,7 @@ function measure(){
   const W = innerWidth, H = innerHeight;
   let t = 0;
   vStart = []; vLen = [];
-  bays.forEach((b, i) => { if (i) t += W; vStart[i] = t; vLen[i] = Math.max(0, b.scrollHeight - H); t += vLen[i]; });
+  bays.forEach((b, i) => { if (i) t += W; vStart[i] = t; vLen[i] = Math.max(0, b.scrollHeight - b.clientHeight); t += vLen[i]; });   // a bay can be shorter than the screen (it ends at the platform's edge)
   total = t;
   space.style.height = (total + H) + 'px';
   // the ticks on the platform strip, where each bay starts
@@ -45,6 +45,17 @@ function apply(y){
   bays.forEach((b, k) => { const want = k < i ? vLen[k] : k > i ? 0 : down; if (b.scrollTop !== want) b.scrollTop = want; });
   const m = main(); if (m.scrollLeft !== left) m.scrollLeft = left;
   setX(left);
+  if (cur !== shown) mark();
+}
+// the bay you're in is the one lit on the platform strip, and the strip says which platform it is (the bus's own
+// observer can lag a jump, so the walk says it directly)
+let shown = -1;
+function mark(){
+  shown = cur;
+  const secs = bays.filter(b => b.tagName === 'SECTION');
+  bays.forEach((b, k) => { b.classList.toggle('on', k === cur); if (b._tick) b._tick.classList.toggle('on', k === cur); });
+  const b = bays[cur], lbl = document.querySelector('.mb-mlbl');
+  if (lbl && b) lbl.textContent = b.tagName === 'SECTION' ? `platform ${String(secs.indexOf(b) + 1).padStart(2, '0')} · ${b.dataset.name || b.id}` : 'end of the line';
 }
 const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => apply(scrollY)); try { sessionStorage.setItem(KEY, location.pathname + '|' + Math.round(scrollY)); } catch (e) {} };
 

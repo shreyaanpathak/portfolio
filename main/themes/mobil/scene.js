@@ -4,9 +4,10 @@
    the dark green track bed and its rails across the bottom of the screen.
    One bay is drawn once as an svg the size of the screen and repeated sideways; setX(px) walks along it. The strip
    lights are real elements (.mb-tube) so the station's lamps can flicker, dim and go out (station.js). The trolley
-   runs in trainLayer(), between the art and the page. */
+   runs in trainLayer(), between the art and the near edge: the top of the platform you stand on, across the bottom of
+   the screen, which hides the trolley's wheels. */
 const root = document.documentElement;
-let el = null, art = null, lights = null, train = null, x = 0, bayW = 0;
+let el = null, art = null, lights = null, train = null, near = null, x = 0, bayW = 0;
 
 // the bay, in screen pixels
 function bay(W, H){
@@ -25,9 +26,9 @@ function bay(W, H){
   // MOBIL AVE, lettered on the tiles, centred over each span between the pillars
   const sign = cx => `<text x="${f(cx)}" y="${f(H * .32)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="600" font-size="${f(Math.min(H * .026, W * .042))}" letter-spacing="${f(Math.min(H * .014, W * .018))}" fill="#22332C">MOBIL AVE</text>`;
   // a bench against the wall: a back rest, the seat, two pairs of legs
-  const bench = (cx, bw) => `<rect x="${f(cx - bw / 2)}" y="${f(H * .47)}" width="${f(bw)}" height="${f(H * .038)}" rx="${f(H * .008)}" fill="#BFE7D8" stroke="#8FCDB6" stroke-width="1.5"/>
-      <rect x="${f(cx - bw / 2 - 8)}" y="${f(H * .535)}" width="${f(bw + 16)}" height="${f(H * .012)}" rx="3" fill="#2F4A40"/>
-      ${[-.42, .42].map(k => `<path d="M${f(cx + k * bw - 5)} ${f(H * .545)}L${f(cx + k * bw - 9)} ${f(floorTop + H * .045)}M${f(cx + k * bw + 5)} ${f(H * .545)}L${f(cx + k * bw + 9)} ${f(floorTop + H * .045)}" stroke="#3E7F68" stroke-width="3" stroke-linecap="round"/>`).join('')}`;
+  const bench = (cx, bw) => `<rect x="${f(cx - bw / 2)}" y="${f(floorTop - H * .145)}" width="${f(bw)}" height="${f(H * .038)}" rx="${f(H * .008)}" fill="#BFE7D8" stroke="#8FCDB6" stroke-width="1.5"/>
+      <rect x="${f(cx - bw / 2 - 8)}" y="${f(floorTop - H * .08)}" width="${f(bw + 16)}" height="${f(H * .012)}" rx="3" fill="#2F4A40"/>
+      ${[-.42, .42].map(k => `<path d="M${f(cx + k * bw - 5)} ${f(floorTop - H * .07)}L${f(cx + k * bw - 9)} ${f(floorTop + H * .03)}M${f(cx + k * bw + 5)} ${f(floorTop - H * .07)}L${f(cx + k * bw + 9)} ${f(floorTop + H * .03)}" stroke="#3E7F68" stroke-width="3" stroke-linecap="round"/>`).join('')}`;
   const p2 = W * .55;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
@@ -55,6 +56,19 @@ function bay(W, H){
   </svg>`;
 }
 
+// the near edge: the top of the platform you stand on, across the bottom of the screen, in front of the trolley
+// (its wheels run behind it): the cream safety line, the worn edge, the floor running toward you
+function front(W, H){
+  const h = H - H * .86, y = 0, f = v => v.toFixed(1);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${f(h)}" viewBox="0 0 ${W} ${f(h)}">
+  <defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED7C1"/><stop offset="1" stop-color="#7CC2A8"/></linearGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .05  0 0 0 0 .2  0 0 0 0 .15  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>
+  <rect y="${f(y)}" width="${W}" height="${f(h)}" fill="url(#fl)"/>
+  <rect y="${f(y)}" width="${W}" height="5" fill="#5FA68C"/><rect y="${f(y + 5)}" width="${W}" height="${f(H * .012)}" fill="#EDE6C4"/>
+  <rect y="${f(y)}" width="${W}" height="${f(h)}" fill="#fff" filter="url(#grain)" opacity=".5"/>
+  </svg>`;
+}
+
 // the strip lights: three to a bay, as wide as the illustration's, drawn for two bays so they can wrap
 function tubes(W, H){
   let s = '';
@@ -68,15 +82,17 @@ function draw(){
   art.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(bay(W, H))}")`;
   art.style.backgroundSize = `${W}px ${H}px`;
   lights.innerHTML = tubes(W, H);
+  near.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(front(W, H))}")`;
+  near.style.backgroundSize = `${W}px ${(H - H * .86).toFixed(1)}px`;
   setX(x);
 }
 
 export function mount(){
   if (el) return el;
   el = document.createElement('div'); el.className = 'mb-scene'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = '<div class="mb-scene-art"></div><div class="mb-scene-lights"></div><div class="mb-scene-train"></div>';
+  el.innerHTML = '<div class="mb-scene-art"></div><div class="mb-scene-lights"></div><div class="mb-scene-train"></div><div class="mb-scene-front"></div>';
   document.body.prepend(el);
-  [art, lights, train] = el.children;
+  [art, lights, train, near] = el.children;
   root.classList.add('mb-scene-on');
   draw();
   let t = 0;
@@ -89,7 +105,9 @@ export function setX(px){
   x = px;
   if (!art) return;
   art.style.backgroundPositionX = -px + 'px';
+  near.style.backgroundPositionX = -px + 'px';
   lights.style.transform = `translate3d(${-(((px % bayW) + bayW) % bayW).toFixed(1)}px,0,0)`;
 }
 export const trainLayer = () => train;
-export const trackY = () => innerHeight * .93;
+export const trackY = () => innerHeight * .97;   // the rails the trolley runs on, behind the near edge
+export const frontY = () => innerHeight * .86;   // where the near platform's edge starts

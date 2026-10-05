@@ -4,6 +4,14 @@ from playwright.sync_api import sync_playwright
 from pw import page, shot, check, done, BASE
 
 LEFT = "id => Math.round(document.getElementById(id).getBoundingClientRect().left)"
+# what Task 5's look promises: no wall painted on the bays but the tunnel's, a halo on every loose heading and lede
+LOOK = """() => {
+  const bg = [...document.querySelectorAll('main > section:not(#contact)')].filter(b => getComputedStyle(b).backgroundImage !== 'none').map(b => b.id);
+  const bare = [...document.querySelectorAll('main > section:not(#contact) > .wrap')].filter(e => { const c = getComputedStyle(e); return (c.backdropFilter || c.webkitBackdropFilter || 'none') === 'none'; }).map(e => e.parentElement.id);
+  const short = document.documentElement.classList.contains('mb-rail') ? [...document.querySelectorAll('main > section')].filter(b => Math.abs(b.clientHeight - innerHeight) > 1).map(b => b.id) : [];
+  const bus = document.querySelector('.bus'), mbus = document.querySelector('.mbus');
+  return {bg, bare, short, bus: bus ? getComputedStyle(bus).display : 'none', mbus: mbus ? getComputedStyle(mbus).display : 'none'};
+}"""
 fails = []
 with sync_playwright() as p:
     pg, errs = page(p, query='rail=1')
@@ -66,12 +74,37 @@ with sync_playwright() as p:
     check(pg.evaluate("() => document.documentElement.classList.contains('mb-rail')"), 'back at 1440 the rail is rebuilt', fails)
     check(not errs, f'1440: no errors {errs[:3]}', fails)
     pg.context.browser.close()
+    # the look (Task 5): see-through bays, the text's halo, the platform strip instead of the bus, a shot of each bay
+    pg, errs = page(p, query='rail=1')
+    pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000)
+    look = pg.evaluate(LOOK)
+    check(not look['bg'], f"the bays are see-through (except the tunnel): {look['bg']}", fails)
+    check(not look['bare'], f"every bay's content is on glass: {look['bare']}", fails)
+    check(not look['short'], f"every bay is a full screen tall: {look['short']}", fails)
+    check(look['bus'] == 'none' and look['mbus'] != 'none', f"the bus is hidden and the platform strip shown ({look['bus']}, {look['mbus']})", fails)
+    for b in pg.evaluate("() => [...document.querySelectorAll('main > section, main > .mb-runout')].map(b => b.id || 'runout')"):
+        pg.evaluate(f"() => scrollTo(0, MOBIL_RAIL.offsetOf('{b}'))"); time.sleep(.9)
+        shot(pg, f'look_1440_{b}')
+    pg.evaluate("() => scrollTo(0, 0)"); time.sleep(.6)
+    pg.evaluate("async () => { const T = await import('/main/themes/mobil/trolley.js'); T.run({dir:-1, stop:true}); }"); time.sleep(5.5)
+    check(pg.evaluate("() => document.documentElement.classList.contains('mb-trolley')"), 'a trolley behind the hero', fails)
+    lbl = pg.evaluate("() => document.querySelector('.mb-mlbl').textContent")
+    check(lbl == 'platform 01 · Home', f'the strip names the bay after a jump back to the hero ({lbl})', fails)
+    shot(pg, 'look_1440_trolley')
+    time.sleep(8.5)
+    check(not errs, f'look 1440: no errors {errs[:3]}', fails)
+    pg.context.browser.close()
     # phones: no rail, the station drifts
     pg, errs = page(p, w=375, query='rail=1')
     check(not pg.evaluate("() => document.documentElement.classList.contains('mb-rail')"), '375: no rail', fails)
     pg.evaluate("() => scrollTo(0, 1000)"); time.sleep(.4)
     bx = pg.evaluate("() => getComputedStyle(document.querySelector('.mb-scene-art')).backgroundPositionX")
     check(bx == '-500px', f'375: the station drifts at half the scroll ({bx})', fails)
+    look = pg.evaluate(LOOK)
+    check(not look['bg'] and not look['bare'], f"375: see-through sections, content on glass ({look['bg']}, {look['bare']})", fails)
+    for sec in pg.evaluate("() => [...document.querySelectorAll('main > section')].map(b => b.id)"):
+        pg.evaluate(f"() => document.getElementById('{sec}').scrollIntoView()"); time.sleep(.7)
+        shot(pg, f'look_375_{sec}')
     check(not errs, f'375: no errors {errs[:3]}', fails)
     pg.context.browser.close()
 done(fails, 'rail')

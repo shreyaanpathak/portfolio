@@ -1,0 +1,85 @@
+"""Group 7.2: the siege, in the Last City. After root (Smith's act 2 or later) the Last City sounds the alarm a few
+seconds in and the siege starts. Winning (or a phone skipping it) marks it won, unlocks 01 Machine City and takes you
+there; losing leaves you in the Last City, and the alarm sounds again next time. Before root, nothing happens."""
+import sys, time, json
+from playwright.sync_api import sync_playwright
+from pw import check, done, BASE
+
+ONLY = sys.argv[1:]
+want = lambda k: not ONLY or k in ONLY
+fails = []
+WIN = "() => { const S = __siege.S; S.kills = 14; S.open = true; document.querySelector('.sg').classList.add('open'); const P = __siege.P; P.ship.position.set(0, __siege.Z.top.y - 30, 0); P.ship.quaternion.setFromEuler(new __siege.THREE.Euler(Math.PI / 2 - .05, 0, 0, 'YXZ')); }"
+STATE = "() => ({theme: STATE.themes.current(), unlocked: STATE.themes.load().unlocked, siege: STATE.story.load().siege || null})"
+
+
+def visit(b, act, w=1440, mobile=False):
+    pg = b.new_page(viewport={'width': w, 'height': 900 if w > 500 else 844}, has_touch=mobile, is_mobile=mobile)
+    pg.route('**/__mtime', lambda r: r.abort())
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    pg.goto(BASE + '/main/', wait_until='load')
+    pg.evaluate("""act => { STATE.forget(); localStorage.setItem('themes.v1', JSON.stringify({unlocked:['depth', 'lastcity'], current:'lastcity', pending:[]}));
+      localStorage.setItem('story.v1', JSON.stringify({smith:{act, worlds:{}, clock:0, next:0}})); }""", act)
+    pg.goto(BASE + '/main/', wait_until='load')
+    return pg, errs
+
+
+def started(pg, s=90):
+    try:
+        pg.wait_for_function('() => window.__siege && document.querySelector(".sg")', timeout=s * 1000); return True
+    except Exception:
+        return False
+
+
+def appears(pg, sel, s):
+    try:
+        pg.wait_for_selector(sel, state='attached', timeout=s * 1000); return True
+    except Exception:
+        return False
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    if want('quiet'):
+        pg, errs = visit(b, 0)
+        check(not appears(pg, '.lc-siege, .sg', 14), 'before root the Last City is quiet: no alarm, no siege', fails)
+        pg.close()
+    if want('win'):
+        pg, errs = visit(b, 2)
+        check(appears(pg, '.lc-siege', 16), 'after root the alarm sounds a few seconds in', fails)
+        go = started(pg); check(go, 'then the siege starts', fails)
+        if go: time.sleep(1); pg.evaluate(WIN)
+        try:
+            pg.wait_for_function("() => STATE.themes.current() === 'city' && document.documentElement.dataset.enter", timeout=40000); arrived = True
+        except Exception:
+            arrived = False
+        s = pg.evaluate(STATE)
+        check(arrived and s['siege'] == 'won' and 'city' in s['unlocked'], f'winning marks it won, unlocks 01 Machine City and takes you there ({s})', fails)
+        check(not errs, f'win: no errors {errs[:3]}', fails)
+        pg.close()
+    if want('lose'):
+        pg, errs = visit(b, 2)
+        go = started(pg); check(go, 'the siege starts', fails)
+        if go: pg.evaluate("() => { __siege.S.over = 'lost'; }")
+        try:
+            pg.wait_for_function("() => !document.querySelector('.sg')", timeout=20000); gone = True
+        except Exception:
+            gone = False
+        time.sleep(1); s = pg.evaluate(STATE)
+        check(go and gone and s['theme'] == 'lastcity' and s['siege'] != 'won' and 'city' not in s['unlocked'], f'losing leaves you in the Last City, the siege not won ({s})', fails)
+        pg.reload(wait_until='load')
+        check(appears(pg, '.lc-siege', 16), 'and the alarm sounds again on the next visit', fails)
+        check(not errs, f'lose: no errors {errs[:3]}', fails)
+        pg.close()
+    if want('phone'):
+        pg, errs = visit(b, 2, w=390, mobile=True)
+        check(appears(pg, '.sg-phone', 40), 'a phone gets the message instead', fails)
+        try:
+            pg.wait_for_function("() => STATE.themes.current() === 'city'", timeout=30000); went = True
+        except Exception:
+            went = False
+        s = pg.evaluate(STATE)
+        check(went and s['siege'] == 'won' and 'city' in s['unlocked'], f'and it counts as won: on to 01 Machine City ({s})', fails)
+        pg.close()
+    b.close()
+done(fails, 'lastcity siege')

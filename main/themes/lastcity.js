@@ -9,6 +9,7 @@
      lastcity/fx.js      the Matrix effects as the real world has them (brownouts, cracks, tremors, a sparking loop)
      lastcity/gate.js    arriving and leaving through the dock gate
      lastcity/alarm.js   the siege alarm (SKIN.alarm)
+     lastcity/siege.js   after root: the alarm, then the siege (main/events/siege/game.js), until it's won
    lastcity.css is the whole look. Textures in lastcity/ are CC0 photo textures (ambientCG, Poly Haven), relit and
    recoloured warm; the walls behind each section are rendered from a small 3D scene (see lastcity/README.txt). */
 (() => {
@@ -298,6 +299,8 @@
     Promise.all([mod('mount'), mod('fx')]).then(([m, f]) => {
       try { Object.assign(SKIN.fx, f.hooks); } catch (e) { console.error('lastcity: fx failed', e); }
       try { m.mount(SKIN); } catch (e) { console.error('lastcity: mount failed', e); }
+      // after root, the dock is under attack until the siege is won (lastcity/siege.js)
+      mod('siege').then(s => s.run(SKIN)).catch(e => console.error('lastcity: siege failed', e));
     }).catch(e => console.error('lastcity: modules failed to load', e));
   };
 })();

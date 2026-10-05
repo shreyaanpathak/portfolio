@@ -118,7 +118,7 @@ export function buildZion(THREE, {tex, ships = [], reduce = false} = {}){
     const ring = new THREE.Mesh(new THREE.TorusGeometry(14, .45, 8, 96), new THREE.MeshBasicMaterial({color:0x9fd6ff, toneMapped:false})); ring.rotation.x = Math.PI / 2; ring.position.copy(pad.position).add(new THREE.Vector3(0, 1.1, 0)); group.add(ring);
     docks.push({pos:pad.position.clone(), a});
   }
-  // hoverships waiting on the pads (built by the caller from siege-city.js, then cloned)
+  // hoverships waiting on the pads (any the caller passes in; the fleet, siege/fleet.js, brings its own dropships)
   ships.forEach((ship, i) => {
     const d = docks[(i * 3) % docks.length]; ship.position.copy(d.pos).add(new THREE.Vector3(0, 7 + i % 2, 0)); ship.rotation.y = -d.a + Math.PI / 2; ship.scale.setScalar(.7); group.add(ship);
   });

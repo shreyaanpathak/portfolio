@@ -64,5 +64,17 @@ rewrites that base for the host.
 ## Credits
 
 - "Sentinel" by DuduOliveira, CC BY 4.0, https://sketchfab.com/3d-models/sentinel-cce7deaefb0841ba9da042d328b3a90b (simplified for the web).
+- 3D models from Sketchfab (main/models/, compressed for the web; fetched by tools/fetch_models.py):
+  - "Be Agent Smith" by Miguelangelo Rosario, CC BY 4.0, https://sketchfab.com/3d-models/4305a9ddf4294609949fcd7b7203a214: Agent Smith in the fight
+  - "Businessman (Rigged)" by Jungle Jim, CC BY 4.0, https://sketchfab.com/3d-models/8933d61fcb1e46f3aead661227bb4fed: (kept for later)
+  - "Sci-fi Spaceship Cockpit 02" by NotARealStudio, CC BY 4.0, https://sketchfab.com/3d-models/c6825892999242319c1a29326c4e7713: the Nebuchadnezzar's cockpit in the siege
+  - "Sci-fi Dropship" by Pascal T. Monette, CC BY 4.0, https://sketchfab.com/3d-models/709a1916c0cc4cbebe197e7ef26964cb: the dropships on the pads
+  - "APU - The Matrix" by dylongfiala, CC BY 4.0, https://sketchfab.com/3d-models/753c7600e7944c0a9821688b83d497db: the dock's APUs
+  - "Twin Cannon Emplacement" by SovietGranny, CC BY 4.0, https://sketchfab.com/3d-models/3d489870062d40f9a8059fd88f26d20d: the gun emplacements on the tiers
+  - "Heavy VTOL gunship" by Kai Xiang, CC BY 4.0, https://sketchfab.com/3d-models/86d336e0fa6f40329de8cda4a71d8a17: the VTOL gunships
+  - "Drop Ship or light attack, mars defense force" by marsmotion, CC BY 4.0, https://sketchfab.com/3d-models/0b169f4ebcac4eb287002f129d55bfff: the gunships over the dock
+- "Infinite, 3D Head Scan" by Lee Perry-Smith (Infinite Realities), CC BY 3.0, from the three.js examples: the shape of the
+  Deus Ex Machina's face on the résumé (resume/deus/LICENSE.txt).
+- Textures for the siege's dock: ambientCG (Rock030, MetalPlates013, MetalPlates006, Concrete046), CC0.
 - Particle sprites: Kenney, CC0. Photo textures: Poly Haven, CC0 (each world's own sources are credited in its files).
 - three.js (MIT), GSAP (intro), Phosphor Icons (MIT), IBM Plex and other fonts from Google Fonts (OFL).

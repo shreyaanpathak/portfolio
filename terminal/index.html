@@ -151,7 +151,10 @@
     follow:{d:'follow the white rabbit', run(){ print('knock, knock.', 'dim'); leave('../main/#rabbit'); }},
     credits:{d:'who made what this site borrows', run(){
       print(`  sentinel   <a class="hi" href="https://sketchfab.com/3d-models/sentinel-cce7deaefb0841ba9da042d328b3a90b" target="_blank" rel="noopener">“Sentinel” by DuduOliveira</a>, CC BY 4.0, simplified for the web`);
-      print('  sprites    Kenney, CC0 · textures Poly Haven, CC0', 'dim');
+      print(`  head scan  <a class="hi" href="https://threejs.org/examples/#webgl_materials_skin" target="_blank" rel="noopener">“Infinite, 3D Head Scan” by Lee Perry-Smith</a>, CC BY 3.0 (the Deus Ex Machina)`);
+      // the models the site fetched from Sketchfab, with their authors (main/models/manifest.json)
+      fetch('../main/models/manifest.json').then(r => r.json()).then(m => Object.values(m).forEach(x => print(`  model      <a class="hi" href="${esc(x.url)}" target="_blank" rel="noopener">“${esc(x.title)}” by ${esc(x.author)}</a>, ${esc(x.license)}`))).catch(() => {});
+      print('  sprites    Kenney, CC0 · textures Poly Haven, ambientCG, CC0', 'dim');
       print('  code       three.js, GSAP, Phosphor Icons · fonts IBM Plex (OFL)', 'dim');
     }},
     contact:{d:'how to reach me', run(){ print(`  ${esc(D.email)}`); if (D.linkedin) print(`  <a class="hi" href="${esc(D.linkedin)}" target="_blank" rel="noopener">${esc(D.linkedin.replace(/^https?:\/\/(www\.)?/, ''))}</a>`); }},

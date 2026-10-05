@@ -79,6 +79,8 @@ html.mx-aim,html.mx-aim *{cursor:crosshair!important}
 .mx-threat.locking s{animation:mxBlink .35s steps(1) infinite}
 .mx-threat.stunned{color:#9FD0FF;border-color:rgba(150,200,255,.5);animation:mxBlink .25s steps(1) infinite}
 .mx-threat.stunned s{background:#9FD0FF;box-shadow:0 0 8px #9FD0FF}
+.mx-threat.lost{color:#8C979C;border-color:rgba(140,151,156,.4);box-shadow:none;animation:none}
+.mx-threat.lost s{background:#5E676B;box-shadow:none}
 .mx-threat.down{color:#9FD0FF;border-color:rgba(150,200,255,.5);box-shadow:0 0 24px -6px rgba(120,180,255,.6);animation:none}
 .mx-threat.down s{background:#9FD0FF;box-shadow:0 0 8px #9FD0FF}
 /* you're dead: red, then black, the signal lost; then you wake at the top */

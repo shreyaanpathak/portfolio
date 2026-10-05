@@ -14,6 +14,7 @@
   const SKIN = window.SKIN = window.SKIN || {};
   SKIN.id = 'depth';
   SKIN.sentinels = true;
+  SKIN.sentinelsSearch = true;   // down here they hunt, but they can't find you
   SKIN.mount = function mount(){
     if (window.top !== window) return;   // the intro reads this page in a hidden frame
     const $ = s => document.querySelector(s), root = document.documentElement;

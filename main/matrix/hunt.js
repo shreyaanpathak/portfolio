@@ -7,6 +7,8 @@
 // red bar under the nav). If it's still alive then, it kills you: the screen floods red, the signal is lost, and you
 // wake at the top. Aim at it (the cursor becomes a crosshair) and click to fire the ship's EMP: ten hits kill it,
 // and each hit stuns it (it can't attack and its clock stops). The first kill unlocks the Last City.
+// In the tunnels (a world with SKIN.sentinelsSearch) it can't find you: it scans, sweeps again, reads NO MATCH and
+// leaves without attacking (you can still shoot it while it looks).
 // Only worlds with Sentinels in them get hunted (THEMES.allows('sentinels')). The world's lights are SKIN.scene.
 import {$, rand, wait, FX, mx, scene, skin, reduce} from './state.js';
 import {me, save} from './visitor.js';
@@ -31,8 +33,14 @@ export async function sentinel(){
   await Promise.race([ctl.enter(), wait(1800)]);
   if (!ctl.dying){ ctl.stare(true); ctl.rage(.35); await wait(400); }
   if (!ctl.dying){ ctl.rage(.6); await scan(ctl, 1700); }
-  if (!ctl.dying){ ctl.rage(.85); await alarm(ctl); }
-  if (!ctl.dying) killed = await attack(ctl, hud);
+  if (skin().sentinelsSearch){
+    // the tunnels hide you (SKIN.sentinelsSearch): it sweeps again, finds nothing, and moves on
+    if (!ctl.dying){ hud.searching = true; ctl.rage(.45); await scan(ctl, 2200); }
+    if (!ctl.dying){ hud.lost = true; ctl.stare(false); ctl.rage(.2); await wait(900); }
+  } else {
+    if (!ctl.dying){ ctl.rage(.85); await alarm(ctl); }
+    if (!ctl.dying) killed = await attack(ctl, hud);
+  }
   hud.el.remove();
   if (killed){ await youDie(ctl); }
   else if (!ctl.dying){ await wait(500); await Promise.race([ctl.leave(), wait(4000)]); }
@@ -50,8 +58,9 @@ function threat(ctl){
     if (!el.isConnected) return;
     const r = Math.max(0, ATTACK - hud.elapsed), stunned = !ctl.dying && ctl.stunned();
     bar.style.transform = `scaleX(${(r / ATTACK).toFixed(3)})`;
-    num.textContent = ctl.dying ? 'DOWN' : stunned ? 'STUNNED' : hud.attacking ? (r / 1000).toFixed(1) : 'LOCK';
-    el.classList.toggle('locking', !hud.attacking && !stunned && !ctl.dying); el.classList.toggle('low', hud.attacking && !stunned && r < 3000);
+    num.textContent = ctl.dying ? 'DOWN' : stunned ? 'STUNNED' : hud.lost ? 'NO MATCH' : hud.searching ? 'SEARCH' : hud.attacking ? (r / 1000).toFixed(1) : 'LOCK';
+    el.classList.toggle('lost', !!hud.lost && !ctl.dying);
+    el.classList.toggle('locking', !hud.attacking && !hud.lost && !stunned && !ctl.dying); el.classList.toggle('low', hud.attacking && !stunned && r < 3000);
     el.classList.toggle('stunned', stunned); el.classList.toggle('down', ctl.dying);
     requestAnimationFrame(tick);
   })();

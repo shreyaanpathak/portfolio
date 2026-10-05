@@ -28,12 +28,33 @@
 .nc-x{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid rgba(170,230,195,.14);background:rgba(255,255,255,.03);color:#9AB0A6;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
 .nc-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .nc-x:hover{color:#fff;border-color:rgba(170,230,195,.4);background:rgba(255,255,255,.07)}
-/* the operator */
-.nc-say{min-height:3.4em;margin:10px 22px 14px;padding:10px 14px 10px 16px;border-left:2px solid #45E07F;border-radius:0 8px 8px 0;background:linear-gradient(90deg,rgba(69,224,127,.08),rgba(69,224,127,0));
-  font-size:13.5px;line-height:1.6;color:#8FF3B8;text-shadow:0 0 10px rgba(69,224,127,.3)}
+/* the operator: a transmission panel. A message (.msg) comes in loud: a red-lit header, bigger type, a flash as each
+   line lands; the map dims behind it while it's being said (.speaking) */
+.nc-op{position:relative;margin:10px 22px 14px;border:1px solid rgba(69,224,127,.22);border-left:3px solid #45E07F;border-radius:4px 10px 10px 4px;
+  background:linear-gradient(90deg,rgba(69,224,127,.11),rgba(69,224,127,.02) 70%);overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.nc-op::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(170,255,205,.22),transparent);transform:translateX(-100%);opacity:0}
+.nc-op.nc-ping::after{animation:ncSweep .7s ease-out}
+.nc-op.nc-ping{animation:ncPing .9s ease-out}
+@keyframes ncSweep{0%{opacity:1;transform:translateX(-100%)}100%{opacity:0;transform:translateX(100%)}}
+@keyframes ncPing{0%{box-shadow:0 0 0 0 rgba(69,224,127,.55),0 0 34px rgba(69,224,127,.35)}100%{box-shadow:0 0 0 10px rgba(69,224,127,0),0 0 0 rgba(69,224,127,0)}}
+.nc-op-h{display:flex;align-items:center;gap:9px;padding:8px 16px 0;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:#6FBF92}
+.nc-op-h i{width:7px;height:7px;border-radius:50%;background:#45E07F;box-shadow:0 0 8px #45E07F}
+.nc-op-k{margin-left:auto;color:#4D6A5B}
+.nc-say{min-height:3.4em;padding:6px 16px 12px;font-size:15px;line-height:1.65;color:#B6F7CF;text-shadow:0 0 12px rgba(69,224,127,.35)}
+.nc-say div{transition:color .4s,opacity .4s}
 .nc-say div::before{content:"› ";color:#45E07F}
-.nc-say div:last-child::after{content:"";display:inline-block;width:7px;height:13px;margin-left:3px;vertical-align:-2px;background:#7FF0AE;animation:ncCaret 1s steps(1) infinite}
+.nc-say div:last-child::after{content:"";display:inline-block;width:8px;height:15px;margin-left:3px;vertical-align:-2px;background:#7FF0AE;animation:ncCaret 1s steps(1) infinite}
 @keyframes ncCaret{50%{opacity:0}}
+/* a message: the header goes red and blinks, the newest line is the brightest thing on the chart */
+.nav-chart.msg .nc-op{border-color:rgba(255,92,72,.35);border-left-color:#FF5C48;background:linear-gradient(90deg,rgba(255,92,72,.1),rgba(69,224,127,.05) 45%,rgba(69,224,127,.01) 80%)}
+.nav-chart.msg .nc-op-h{color:#FF8A78}
+.nav-chart.msg .nc-op-h i{background:#FF5C48;box-shadow:0 0 10px #FF5C48;animation:ncBlink .8s steps(1) infinite}
+@keyframes ncBlink{50%{opacity:.15}}
+.nav-chart.msg .nc-say{font-size:16.5px;color:#9FDDB8}
+.nav-chart.msg .nc-say div:last-child{color:#F2FFF6;font-weight:600;text-shadow:0 0 14px rgba(120,255,175,.6)}
+/* the map steps back while the operator speaks */
+.nc-board{transition:filter .5s,opacity .5s}
+.nav-chart.speaking.msg .nc-board{filter:brightness(.55) saturate(.7)}
 
 /* the board: the map, with the places as buttons over it */
 .nc-board{position:relative;margin:0 22px;aspect-ratio:1000/620;border-radius:12px;overflow:hidden;background:#020403;
@@ -149,7 +170,7 @@
 
 @media (max-width:760px){
   .nc-head{padding:14px 14px 4px;gap:10px} .nc-here{display:none}
-  .nc-say{margin:8px 14px 10px;font-size:12.5px}
+  .nc-op{margin:8px 14px 10px} .nc-say,.nav-chart.msg .nc-say{font-size:13.5px} .nc-op-k{display:none}
   .nc-board{margin:0 10px;border-radius:10px}
   .nc-badge{width:28px;height:28px;box-shadow:0 0 0 1px rgba(255,255,255,.08)} .nc-badge svg{width:15px;height:15px}
   .nc-label{padding:2px 6px} .nc-label b{font-size:9.5px} .nc-label small{display:none}
@@ -160,4 +181,4 @@
   .nc-act{width:100%} .nc-act button{flex:1;padding:0 12px;white-space:nowrap}
   .nav-go span{display:none}
 }
-@media (prefers-reduced-motion:reduce){ .nav-chart[open],.nav-chart.closing,.nc-stain,.nc-code,.nc-place.here .nc-badge::before,.nc-place.here .nc-badge::after,.nc-sig i,.nc-lit .flow,.nc-say div:last-child::after,.nc-bolt,.nc-lit .flare{animation:none} .nc-lit .line{animation:none;stroke-dashoffset:0} }
+@media (prefers-reduced-motion:reduce){ .nav-chart[open],.nav-chart.closing,.nc-stain,.nc-code,.nc-place.here .nc-badge::before,.nc-place.here .nc-badge::after,.nc-sig i,.nc-lit .flow,.nc-say div:last-child::after,.nc-op.nc-ping,.nc-op.nc-ping::after,.nav-chart.msg .nc-op-h i,.nc-bolt,.nc-lit .flare{animation:none} .nc-lit .line{animation:none;stroke-dashoffset:0} }

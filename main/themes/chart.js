@@ -113,7 +113,7 @@
     dlg.innerHTML = `<div class="nc-frame">
       <header class="nc-head"><span class="nc-sig" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="nc-title"><b id="ncTitle">Navigation</b><small>operator channel · open</small></div>
         <span class="nc-here"><i class="nc-dot"></i><span></span></span><button type="button" class="nc-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-      <div class="nc-say" role="status" aria-live="polite"></div>
+      <div class="nc-op"><div class="nc-op-h"><i></i><span class="nc-op-t">operator</span><span class="nc-op-k">channel 01</span></div><div class="nc-say" role="status" aria-live="polite"></div></div>
       <div class="nc-board">${mapSVG()}<div class="nc-places"></div><div class="nc-count"></div></div>
       <div class="nc-foot"><div class="nc-dest"><span class="nc-tile"></span><div class="nc-txt"><small class="nc-kind">destination</small><b class="nc-name">Choose a place</b><span class="nc-desc">Every world you have found is on the map.</span><span class="nc-meta"></span></div></div>
         <div class="nc-act"><button type="button" class="nc-stay">Stay here</button><button type="button" class="nc-go" disabled><span>Set course</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div></div></div>`;
@@ -185,13 +185,18 @@
     const flow = el('path', {d:whole, pathLength:'1', class:'flow'}); flow.style.animationDelay = (legs.length * LEG) + 'ms'; g.appendChild(flow);
   }
   async function say(lines){
-    const box = dlg.querySelector('.nc-say'); box.innerHTML = '';
+    const box = dlg.querySelector('.nc-say'), op = dlg.querySelector('.nc-op'); box.innerHTML = '';
+    // the operator talking is the loudest thing on the chart: the panel lights up with each line and the map dims
+    // behind it until they've finished
+    dlg.classList.add('speaking');
     for (const line of lines){
       const d = document.createElement('div'); box.appendChild(d);
+      op.classList.remove('nc-ping'); void op.offsetWidth; op.classList.add('nc-ping');
       if (reduce){ d.textContent = line; continue; }
-      for (let i = 1; i <= line.length; i++){ d.textContent = line.slice(0, i); await wait(14); }
-      await wait(160);
+      for (let i = 1; i <= line.length; i++){ d.textContent = line.slice(0, i); await wait(16); }
+      await wait(380);
     }
+    dlg.classList.remove('speaking');
   }
   async function setCourse(){
     if (!sel || busy) return;
@@ -215,6 +220,10 @@
     places();
     if (!dlg.open) dlg.showModal();
     dlg.classList.toggle('auto', auto);
+    // a message (new coordinates, a warning) comes in as a transmission; opening the chart yourself is just the prompt
+    const msg = lines.length > 1 || lines[0] !== 'Where to?';
+    dlg.classList.toggle('msg', msg);
+    dlg.querySelector('.nc-op-t').textContent = msg ? 'incoming transmission' : 'operator';
     choose(to || window.THEMES.current);
     const focusOn = dlg.querySelector(`.nc-place[data-id="${to || window.THEMES.current}"]`);
     if (focusOn) focusOn.focus({preventScroll:true});

@@ -1,8 +1,7 @@
 // THE MACHINE CITY, as the blinded Neo sees it: spires of streaking gold filaments, dark at the core and outlined in
 // light, rising out of a carpet of glittering points and receding into umber haze. Light runs up the filaments,
 // flares bloom and fade at the towers, embers drift upward and the horizon shimmers with heat. Scrolling the page
-// flies you down toward it: the camera moves forward and descends as you go deeper. Now and then a swarm streams
-// across the sky like a river of sparks (how the sentinels look to him).
+// flies you down toward it: the camera moves forward and descends as you go deeper.
 // Everything is drawn as vector strokes and small sprites every frame, so it stays sharp at any depth. It draws at
 // most 30 frames a second and only while it's told to run. It works the same in a worker (city-worker.js, given an
 // OffscreenCanvas) or on the page's own thread (city.js falls back to that).
@@ -16,7 +15,7 @@ export function createCity(ctx, opt){
   let W = 0, H = 0, D = 1, p = opt.p || 0, ps = p, run = !opt.reduce, alive = false, last = 0, t = 0, nextFlare = 1.2;
   const still = !!opt.reduce, rnd = seeded(2077);
   const towers = [], ground = [], embers = [], flares = [];
-  let swarm = null, sprite = {};
+  let sprite = {};
 
   /* ---------- the city, built once ---------- */
   function tower(X, Z, Ht, Wt, r){
@@ -165,17 +164,6 @@ export function createCity(ctx, opt){
   }
   const ember = init => ({x:Math.random() * W, y:init ? Math.random() * H : H * (.7 + Math.random() * .35), vy:-(7 + Math.random() * 20), vx:(Math.random() - .5) * 5,
     ph:Math.random() * 6.28, life:init ? Math.random() * 6 : 0, max:5 + Math.random() * 9, r:.7 + Math.random() * 1.1, a:.35 + Math.random() * .55});
-  function stream(){
-    if (!swarm) return;
-    const age = (t - swarm.t0) / swarm.d; if (age > 1){ swarm = null; return; }
-    const {dir, y0, amp, parts} = swarm, env = Math.min(1, age * 6, (1 - age) * 5);
-    for (const q of parts){
-      const u = age * 1.7 - q.o * .7; if (u < -.05 || u > 1.05) continue;
-      const along = dir > 0 ? u : 1 - u, x = -W * .1 + along * W * 1.2;
-      const thick = 10 + 34 * Math.pow(Math.sin(u * 7 + swarm.ph), 2), y = y0 + amp * Math.sin(u * 4.2 + swarm.ph) + q.r * thick + Math.sin(t * 4 + q.ph) * 3;
-      ctx.globalAlpha = env * q.a * (u > .97 ? (1.05 - u) / .08 : 1); ctx.fillStyle = q.hot ? HOT : GOLD; ctx.fillRect(x, y, q.s, q.s);
-    }
-  }
   // the page reads on top of this: the city stays behind a dimmer veil down the middle, where the words are
   function veil(cam){
     const g = ctx.createLinearGradient(0, 0, W, 0), k = W < 700 ? .52 : .46;
@@ -194,7 +182,7 @@ export function createCity(ctx, opt){
     towers.forEach(T => draw(T, cam, 0));
     ctx.globalCompositeOperation = 'lighter';
     towers.forEach(T => draw(T, cam, 1));
-    if (!still){ bloom(cam, dt); drift(dt, dy); stream(); }
+    if (!still){ bloom(cam, dt); drift(dt, dy); }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     veil(cam);
   }
@@ -214,11 +202,6 @@ export function createCity(ctx, opt){
     if (m.type === 'size') size(m);
     else if (m.type === 'depth'){ if (!still) p = m.p; }   // reduced motion: the city holds still, even when scrolled
     else if (m.type === 'run'){ run = !!m.on && !still; if (run) start(); }
-    else if (m.type === 'swarm' && !still){
-      const n = W < 700 ? 220 : 420, R = Math.random;
-      swarm = {t0:t, d:6.5, dir:R() < .5 ? 1 : -1, y0:H * (.16 + R() * .3), amp:H * (.05 + R() * .08), ph:R() * 6.28,
-        parts:Array.from({length:n}, () => ({o:R(), r:(R() + R() + R()) / 1.5 - 1, ph:R() * 6.28, a:.35 + R() * .65, s:R() < .15 ? 2 : 1.3, hot:R() < .18}))};
-    }
     else if (m.type === 'flare') nextFlare = 0;
   }};
 }

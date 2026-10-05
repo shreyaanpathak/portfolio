@@ -5,7 +5,7 @@
      hold   below decks: the same hull, darker and rustier, one failing tube, a grated floor over water, and the
             open hatch with a ladder going down
      sewer  wet brick vault, overhead grates with searchlight beams falling through, a channel of dark water, haze
-     deep   darker, wetter, the water higher, red eyes in dark openings
+     deep   darker, wetter, the water higher, dark drain mouths
    depth.js builds each depth's dressing; this file styles it and every component. Colour: blacks and dirty steel; the
    blue is grimy and grey-green, never clean; fluorescent white and the searchlight are the light; CRT green is
    screens only; red is only ever a Sentinel. Every material is a photo texture (CC0, Poly Haven, in ../textures/),
@@ -186,12 +186,9 @@ html.sw-hold .floor.water::before,html.sw-hold .floor.water::after{animation-pla
   background:repeating-linear-gradient(180deg,rgba(207,228,236,.34) 0 7px,rgba(140,175,190,.1) 7px 19px,rgba(232,243,248,.42) 19px 22px,rgba(140,175,190,.08) 22px 30px)}
 @keyframes swFall{to{transform:translateY(30px)}}
 .fall::after{content:"";position:absolute;left:0;right:0;bottom:-20px;height:60px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(210,228,235,.2),rgba(210,228,235,0) 70%);filter:blur(4px)}
-/* the dark openings where the Sentinels wait */
+/* the dark drain mouths (no eyes: Sentinels show up only when one hunts you) */
 .lair{position:absolute;width:132px;height:80px;margin-left:-66px;z-index:0;pointer-events:none;border-radius:50% 50% 6px 6px/64% 64% 6px 6px;
   background:radial-gradient(ellipse 60% 70% at 50% 62%,#000 62%,#040506 80%,#0C1113);box-shadow:inset 0 8px 18px #000,0 0 0 5px rgba(32,39,42,.9),0 0 0 6px #000}
-.lair i{position:absolute;width:5px;height:4px;border-radius:50%;background:#FF2A2A;
-  box-shadow:0 0 5px 2px rgba(255,42,42,.85),0 0 16px 6px rgba(255,30,30,.3)}
-.lair i.shut{opacity:0}   /* sewers.js blinks them now and then, and sometimes they're gone */
 
 /* SECTOR 0N · CHIP, stencilled on the wall */
 .sector{position:absolute;right:calc(max(16px,(100% - var(--max)) / 2 + 40px));bottom:30px;z-index:0;pointer-events:none;white-space:nowrap;

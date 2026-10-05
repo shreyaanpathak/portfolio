@@ -4,7 +4,7 @@
      hold   cables and one failing tube, a grated floor over water; the hold ends at the hatch going down
      sewer  overhead grates with searchlight beams falling through, wet plaster at the waterline, a channel of
             water, haze; the ladder from the hatch comes down at the top of the first sewer section
-     deep   one dim grate, the water higher, dark openings with red eyes; water spills in from the sewers above
+     deep   one dim grate, the water higher, dark drain mouths; water spills in from the sewers above
    and gets its sector number stencilled on the wall. The ambience follows the depth you're at: drips more often
    the deeper you go (landing in the water and rippling it), steam from the conduit only aboard the ship, tubes
    that stutter, a searchlight sweeping the sewers. It all waits while the tab is hidden, while the Architect's
@@ -95,11 +95,9 @@
       if (sec.id === 'skills') html += `<div class="ladder" aria-hidden="true" style="${at(74)}"></div>`;
       if (sec.id === 'writing') html += `<div class="weir" aria-hidden="true" style="${at(86)}"><span class="sheet"></span></div>`;
       if (sec.id === 'faq') html += `<div class="fall" aria-hidden="true" style="${at(86)}"><span class="sheet"></span></div>`;
-      if (d === 'deep' || d === 'sewer'){   // where the Sentinels wait: a dark opening or two, with eyes that come and go
+      if (d === 'deep' || d === 'sewer'){   // a dark drain mouth or two (Sentinels show up only when one hunts you)
         const spots = d === 'sewer' ? [[92, 92]] : sec.id === 'faq' ? [[78, 150]] : [[80, 140], [58, 150]];
-        html += spots.map(([x, b], k) => `<div class="lair${k ? ' extra' : ''}" aria-hidden="true" style="${at(x)};bottom:${b}px">`
-          + [[38, 46], [52, 40], [70, 50], [86, 44]].slice(0, 2 + (k + i) % 3).map(([ex, ey], j) => `<i style="left:${ex}%;top:${ey}%;animation-delay:-${(j * 2.3 + k * 4.1).toFixed(1)}s"></i><i style="left:${ex + 6}%;top:${ey}%;animation-delay:-${(j * 2.3 + k * 4.1).toFixed(1)}s"></i>`).join('')
-          + '</div>').join('');
+        html += spots.map(([x, b], k) => `<div class="lair${k ? ' extra' : ''}" aria-hidden="true" style="${at(x)};bottom:${b}px"></div>`).join('');
       }
       sec.insertAdjacentHTML('afterbegin', html);
       if (ship(sec)) ceiling(sec, i);
@@ -198,14 +196,6 @@
       if (!tube || tube.classList.contains('flick')) return;
       tube.classList.add('flick'); setTimeout(() => tube.classList.remove('flick'), 1150);
     }
-    // the eyes in the dark: a pair blinks now and then; sometimes they're not there at all
-    function blink(){
-      const pairs = secs.filter(s => s.classList.contains('sw-on')).flatMap(s => [...s.querySelectorAll(':scope > .lair')]).flatMap(l => { const e = [...l.querySelectorAll('i')]; return e.length ? [[e[0], e[1]], [e[2], e[3]], [e[4], e[5]]].filter(p => p[0]) : []; });
-      const p = pick(pairs); if (!p) return;
-      const gone = Math.random() < .3;
-      p.forEach(e => e && e.classList.add('shut'));
-      setTimeout(() => p.forEach(e => e && e.classList.remove('shut')), gone ? rand(2500, 6000) : rand(120, 260));
-    }
     function searchlight(){
       if (reduce || $('.sw-search') || ship(here())) return;
       const s = document.createElement('div'); s.className = 'sw-search'; s.setAttribute('aria-hidden', 'true');
@@ -219,7 +209,6 @@
       every(1.2, 3.2, () => { const f = pick(secs.filter(s => s.classList.contains('sw-on')).flatMap(s => [...s.querySelectorAll(':scope > .floor.water, :scope > .floor.grate, :scope > .floor .pud')])); ripple(f); });
       every(10, 20, steam);
       every(5, 11, flicker);
-      every(1.5, 4, blink);
       every(30, 60, searchlight);
     }
 

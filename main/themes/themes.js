@@ -25,7 +25,7 @@
     {id:'mobil', name:'Mobil Ave', color:'#9FE3C1', word:'mint', place:'the station between worlds',
       hint:'Go somewhere that doesn’t exist. A train waits there.',
       coords:['platform 1 · mobil ave', 'next train: nowhere. it is always on time.', 'MOBIL reads LIMBO backwards. mostly.']},
-    {id:'city', name:'01', color:'#8A6CFF', word:'violet', place:'the machines’ city', sentinels:true,
+    {id:'city', name:'01', color:'#8A6CFF', word:'violet', place:'the machines’ city',
       hint:'Three keys: the rabbit, the root, the gate. Then the last city’s sky fills with eyes.',
       coords:['heading locked: 01', 'storm wall breached. the machine city is on your map.', 'there is a mainframe here. its door is gold.']},
     {id:'smith', name:'Agent Smith', color:'#3E8A57', word:'black and green', place:'everywhere, eventually',

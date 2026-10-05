@@ -1,0 +1,369 @@
+@import url("https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap");
+/* THE FIELDS: the machines' power plant, up close. You hang beside a pod tower: glassy capsules lit ember red from
+   inside, a body curled in each, the black rubber of their rims and the feed cables massed behind them, cold
+   blue-grey mist beyond, and the next towers over as rows of tiny red lights through it. The page is the machines'
+   infrastructure, powered by the people in the pods, and red is its light: every panel is a pod's glass lit from
+   below, the bus is a trunk of feed cables with energy climbing it, the chips are pods.
+   Colour: pod red #E0322A (active), ember #FF6A3A and a hot red-white core #FFD9C6 (full power), blood-maroon for
+   idle and dim; near-black surfaces tinted red; the mist's cold blue-grey only far behind, and arc blue only in
+   lightning. Type: IBM Plex for reading, Share Tech Mono for the machines' stamped markers.
+   fields.js holds the build-time hooks; fields/world.js and fields/fx.js what runs after. The art (fields/stack.webp,
+   fields/wall.webp) is drawn from scratch by tools/fields-art/make.py; fog.webp and metal.webp from CC0 Poly Haven
+   sources (industrial_sunset_puresky, rusty_metal_04). */
+:root{
+  --bg:#080305; --surface:#130608; --surface-2:#1A080A; --surface-3:#240B0D;
+  --line:rgba(255,120,96,.12); --line-2:rgba(255,120,96,.24);
+  --text:#F7E8E3; --text-2:#D6ADA3; --muted:#9A6E66;
+  --accent:#F0402C; --acc-rgb:240,64,44; --accent-soft:rgba(240,64,44,.16); --accent-glow:rgba(240,64,44,.5); --on-accent:#1A0204;
+  --hi:#FF7A4A; --hi-rgb:255,122,74; --hi-2:#FFD9C6; --ink-rgb:255,150,128; --bg-rgb:8,3,5;
+  --ok:#FF9A6A; --warn:#FFB45A; --hot:#FF6A3A; --bad:#C9C2D6;
+  --pod:#E0322A; --ember:#FF6A3A; --core:#FFD9C6; --maroon:#5A0E12; --mist:#8E9AAE; --arc:#B8C8FF;
+  --r:18px; --rs:11px;
+  --stamp:"Share Tech Mono","IBM Plex Mono",ui-monospace,monospace;
+  /* a pod's glass: the lid reflecting the mist at the top, the glow rising from the bottom, dark fluid between */
+  --glass:linear-gradient(180deg,rgba(255,206,212,.085),rgba(255,206,212,.02) 16%,transparent 34%),
+    radial-gradient(130% 80% at 50% 118%,rgba(240,64,44,.26),rgba(150,24,18,.1) 52%,transparent 74%),
+    linear-gradient(180deg,#170709,#0F0406);
+  /* its rim: black rubber, the lid's cold highlight, the red the glow throws on the edge, the light it spills below */
+  --rim:inset 0 1px 0 rgba(255,214,222,.2),inset 0 0 0 1px rgba(255,140,118,.1),0 0 0 3px #040102,0 0 0 4px rgba(255,90,60,.13),0 22px 48px -26px rgba(240,50,30,.55);
+  --rim-hot:inset 0 1px 0 rgba(255,222,228,.3),inset 0 0 0 1px rgba(255,150,120,.22),0 0 0 3px #040102,0 0 0 4px rgba(255,100,60,.4),0 26px 60px -22px rgba(255,70,40,.75);
+}
+body{background:#070305}
+::selection{background:var(--accent);color:var(--on-accent)}
+
+/* ---------- the world behind the page: the far towers through the mist (fixed), the near pod stacks (scrolling) ---------- */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(7,3,5,.2),rgba(7,3,5,0) 30%,rgba(60,6,6,.18) 100%),url(fields/wall.webp) 50% 30%/cover #070305}
+main::before,main::after{content:"";position:absolute;top:0;bottom:0;z-index:0;pointer-events:none;width:clamp(110px,calc(70vw - 600px),440px);
+  background:linear-gradient(90deg,rgba(7,3,5,0) 0,rgba(7,3,5,.12) 26%,rgba(7,3,5,.62) 58%,rgba(7,3,5,.94) 88%,#070305),url(fields/stack.webp) 0 0/auto 1116px repeat-y}
+main::before{left:0}
+main::after{right:0;transform:scaleX(-1)}
+/* fog pooled at the base of every ring, drifting while the ring is on screen (world.js adds it) */
+.fl-fog{position:absolute;left:0;right:0;bottom:0;height:240px;z-index:0;pointer-events:none;overflow:hidden;opacity:.42;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+.fl-fog i{position:absolute;left:0;top:0;bottom:0;width:calc(100% + 1400px);background:url(fields/fog.webp) 0 100%/1400px 240px repeat-x;
+  animation:flDrift 70s linear infinite;animation-play-state:paused}
+section.fl-on > .fl-fog i{animation-play-state:running}
+@keyframes flDrift{to{transform:translateX(-1400px)}}
+/* the pods breathing: a slow wave of red rolling down each stack */
+.fl-breath{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.fl-breath i{position:absolute;top:-60vh;height:60vh;width:min(22vw,300px);opacity:.5;
+  background:radial-gradient(60% 50% at 30% 50%,rgba(255,80,40,.22),rgba(240,50,30,.08) 60%,transparent 75%);animation:flBreath 11s ease-in-out infinite}
+.fl-breath i.l{left:0}
+.fl-breath i.r{right:0;transform:scaleX(-1);animation-delay:-5.5s}
+@keyframes flBreath{from{transform:translateY(0)}to{transform:translateY(220vh)}}
+.fl-breath i.r{animation-name:flBreathR}
+@keyframes flBreathR{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(220vh)}}
+/* resting: nothing ambient moves */
+.fl-rest .bus::after,.fl-rest .fl-breath i,.fl-rest .fl-fog i,.fl-rest .fl-pulse{animation-play-state:paused!important}
+/* each ring's stamp, etched by the machines (world.js adds it) */
+.fl-ring{position:absolute;right:calc(max(16px,(100% - var(--max)) / 2 + 40px));top:34px;z-index:1;pointer-events:none;
+  font:13px/1 var(--stamp);letter-spacing:.24em;text-transform:uppercase;color:rgba(255,150,128,.36);white-space:nowrap}
+.fl-ring b{font-weight:400;color:rgba(255,190,170,.6)}
+#hero > .fl-ring{top:auto;bottom:30px}
+
+/* ---------- type ---------- */
+h2 em{color:var(--ember);text-shadow:0 0 30px rgba(255,80,40,.35)}
+.hero h1 em{background:linear-gradient(90deg,var(--pod),var(--ember) 55%,#FFB08A);-webkit-background-clip:text;background-clip:text}
+.kicker{font-family:var(--stamp);font-size:13px;letter-spacing:.2em;color:var(--ember)}
+.kicker::before{height:2px;background:linear-gradient(90deg,var(--pod),var(--ember));box-shadow:0 0 8px rgba(255,80,40,.6)}
+.lede{color:var(--text-2)}
+
+/* ---------- nav ---------- */
+.nav{background:rgba(9,3,5,.84);border-bottom:1px solid rgba(255,90,60,.16);box-shadow:0 1px 0 #000,0 10px 30px -18px rgba(240,50,30,.4)}
+.nav ul a{color:var(--text-2)}
+.nav ul a:hover{color:var(--core)}
+.th-btn{background:rgba(20,6,8,.7)}
+.th-menu{background:#140608;box-shadow:0 30px 60px -20px #000,0 0 0 1px #000,0 0 40px -10px rgba(240,50,30,.3)}
+
+/* ---------- buttons and fields ---------- */
+.btn-primary{background:linear-gradient(180deg,#F5532F,#D02A20);color:#1A0204;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,220,200,.45),0 0 0 1px #2A0306,0 10px 28px -10px rgba(255,60,30,.75)}
+.btn-primary:hover{background:linear-gradient(180deg,#FF8A5C,#F0402C);color:#1A0204}
+.btn-ghost{border-color:rgba(255,120,96,.3);background:rgba(20,6,8,.5)}
+.btn-ghost:hover{border-color:var(--ember);color:var(--core)}
+.field input{background:#0B0305;border-color:rgba(255,120,96,.26)}
+.chips button{border-color:rgba(255,120,96,.26);background:rgba(20,6,8,.5)}
+
+/* ---------- every panel is a pod's glass ---------- */
+.panel,.lat,.qa,.card,.rec.ckpt{background:var(--glass);border:1px solid rgba(0,0,0,.85);box-shadow:var(--rim)}
+
+/* ---------- the bus: a trunk of black feed cables, energy climbing it toward the machines ---------- */
+.bus{width:24px;margin-left:-12px;
+  background:linear-gradient(90deg,transparent 0 1px,#060203 1px 7px,transparent 7px 8px,#060203 8px 15px,transparent 15px 16px,#060203 16px 23px,transparent 23px),
+    linear-gradient(90deg,transparent 0 3px,rgba(150,40,26,.55) 3px 4px,transparent 4px 10px,rgba(120,120,140,.28) 10px 11px,transparent 11px 18px,rgba(150,40,26,.5) 18px 19px,transparent 19px)}
+.bus::after{content:"";position:absolute;left:10px;width:4px;top:0;bottom:-320px;border-radius:2px;
+  background:repeating-linear-gradient(180deg,transparent 0 250px,rgba(255,90,50,0) 250px,rgba(255,110,60,.9) 296px,rgba(255,220,200,.95) 300px,transparent 304px 320px);
+  filter:drop-shadow(0 0 4px rgba(255,70,40,.9));animation:flClimb 5.5s linear infinite}
+@keyframes flClimb{from{transform:translateY(0)}to{transform:translateY(-320px)}}
+.traces .tr{stroke:rgba(6,2,4,.95);stroke-width:2.6}
+section.on > .traces .tr{stroke:#080204}
+.traces .tr2{stroke:rgba(150,40,26,.42);stroke-width:.9;stroke-linejoin:round;transform:translate(-.8px,-.8px);transition:stroke .5s}
+section.on > .traces .tr2{stroke:rgba(255,110,70,.55)}
+.traces .zip{stroke:#030102;stroke-width:24;stroke-dasharray:4 66;stroke-dashoffset:-26}
+.traces .zip2{stroke:rgba(255,120,90,.16);stroke-width:24;stroke-dasharray:1 69;stroke-dashoffset:-26}
+.traces .pad{fill:rgba(160,30,20,.6)}
+section.on > .traces .pad{fill:var(--ember)}
+.traces .sig{stroke:#FFB08A;filter:drop-shadow(0 0 3px rgba(255,70,40,.95))}
+
+/* ---------- chips: pod capsules, an occupant curled inside, veins for wiring ---------- */
+.chip{width:64px;height:84px;margin-left:-32px}
+.chip::before,.chip::after{display:none}
+.chip .pkg{border-radius:32px/38px;border:none;
+  background:radial-gradient(60% 50% at 50% 74%,rgba(240,64,44,.22),transparent 72%),linear-gradient(180deg,#1C0A0C,#0A0305);
+  box-shadow:inset 0 2px 0 rgba(255,214,222,.16),inset 0 0 0 1px rgba(255,140,118,.1),0 0 0 3px #040102,0 12px 24px -10px #000}
+.chip .die{width:46px;height:58px;border-radius:23px/29px;border:none;background:radial-gradient(70% 60% at 50% 70%,rgba(120,18,14,.5),rgba(20,4,6,.9) 70%)}
+.fl-occupant{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(9px 8px at 42% 36%,rgba(10,1,3,.85),transparent),radial-gradient(12px 15px at 52% 56%,rgba(10,1,3,.8),transparent),radial-gradient(8px 6px at 62% 72%,rgba(10,1,3,.7),transparent)}
+.fl-cap{position:absolute;left:50%;top:-12px;width:12px;height:14px;margin-left:-6px;border-radius:3px 3px 2px 2px;background:linear-gradient(90deg,#050203,#2A1C24 45%,#050203);box-shadow:0 -14px 0 -3px #050203}
+.die .w{stroke:rgba(110,16,14,.85)}
+.die .cur{stroke:#FFC6A8}
+section.on > .chip .die .w{stroke:rgba(255,120,80,.75)}
+section.on > .chip .pkg{box-shadow:inset 0 2px 0 rgba(255,222,228,.26),inset 0 0 0 1px rgba(255,150,120,.25),0 0 0 3px #040102,0 0 0 5px rgba(240,64,44,.28),0 0 40px rgba(240,64,44,.55)}
+section.on > .chip .die{background:radial-gradient(70% 60% at 50% 70%,rgba(255,110,60,.95),rgba(224,50,42,.6) 45%,rgba(60,8,8,.9) 85%)}
+.chip.hit .pkg{box-shadow:inset 0 2px 0 rgba(255,230,232,.36),0 0 0 3px #040102,0 0 0 6px rgba(255,110,60,.4),0 0 70px 8px rgba(255,70,40,.6)}
+.chip.hit .die{background:radial-gradient(70% 60% at 50% 66%,#FFE2D2,#FF7A4A 35%,#B8261A 75%)}
+.chip .mark{text-shadow:0 0 3px #000,0 0 6px #000}
+.chip b{font:12px/1 var(--stamp);letter-spacing:.14em;color:var(--text-2)}
+.chip small{font-family:var(--stamp);color:rgba(255,170,150,.55)}
+.chip .led{top:8px;left:50%;margin-left:-2px;background:rgba(160,30,20,.6)}
+section.on > .chip .led{background:var(--core);box-shadow:0 0 8px var(--ember)}
+
+/* the scroll packet: a harvester drone clamped to the trunk, riding it */
+.bus-pkt{width:20px;height:26px;margin:-13px 0 0 -10px;border-radius:50% 50% 42% 42%;
+  background:radial-gradient(circle at 50% 40%,#FFD2BE 0 1.5px,#FF4A2A 2.5px,rgba(255,40,20,.35) 4.5px,transparent 6px),linear-gradient(180deg,#2A1E26,#0B0609 70%);
+  box-shadow:0 0 0 1px #000,0 0 16px 2px rgba(255,50,30,.45)}
+.bus-pkt::before{bottom:auto;top:78%;width:18px;height:22px;margin-left:-9px;border-radius:0 0 8px 8px;
+  background:linear-gradient(90deg,transparent 0 2px,#140C12 2px 4px,transparent 4px 8px,#140C12 8px 10px,transparent 10px 14px,#140C12 14px 16px,transparent 16px);
+  -webkit-mask:linear-gradient(180deg,#000 40%,transparent);mask:linear-gradient(180deg,#000 40%,transparent)}
+.bus-pkt span{font-family:var(--stamp);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,170,150,.8)}
+.mbus{background:rgba(9,3,5,.88);border-bottom-color:rgba(255,90,60,.18)}
+.mlit{background:linear-gradient(90deg,rgba(255,110,60,0),var(--ember))}
+.mpkt{background:#FFD2BE;box-shadow:0 0 12px var(--pod)}
+.mbus b{font-family:var(--stamp);color:var(--ember)}
+
+/* ---------- hero: the pod field (DRAM) and the power meter (latency) ---------- */
+.bank-h,.bank-f div{font-family:var(--stamp);letter-spacing:.06em}
+.bank-h b{color:var(--text)}
+.bank-h .live{color:var(--ember)}
+.bank-h .live::before{background:var(--ember);box-shadow:0 0 8px var(--pod)}
+#dram{background:#050103;border-radius:12px;box-shadow:inset 0 0 0 1px #000,inset 0 0 40px rgba(0,0,0,.8)}
+.bank-f b{color:var(--core)}
+.lat{font-family:var(--stamp)}
+.lat-h{color:var(--text-2);letter-spacing:.06em}
+.lat-h .dot{background:var(--ember);box-shadow:0 0 8px var(--pod)}
+.gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.gauge.fl-meter{display:flex;flex-direction:column;align-items:center;font-family:var(--stamp)}
+.fl-meter svg{display:block;width:38px;height:auto;overflow:visible}
+.fl-meter .fl-lvl{transition:transform .6s var(--ease)}
+.fl-meter.hot svg{filter:drop-shadow(0 0 8px rgba(255,70,40,.7))}
+.fl-mn{margin-top:4px;font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.gauge.fl-meter b{font-size:12px;font-weight:400;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.strip{position:relative;margin-top:12px;padding:6px;border-radius:12px;background:#0A0305;box-shadow:inset 0 0 0 1px rgba(255,120,96,.12),0 0 0 2px #030102}
+#spark{margin-top:0;height:40px}
+.lat-f{color:var(--muted)}
+
+/* ---------- now: four pod columns drained in one instruction ---------- */
+.asm{background:rgba(5,1,3,.55);border-right-color:rgba(0,0,0,.8)}
+.asm .l .k{color:var(--ember)}
+.asm .l.pc{background:rgba(240,64,44,.16);box-shadow:inset 3px 0 var(--pod)}
+.regrow .bar{border:none;border-radius:16px;background:#0A0305;box-shadow:inset 0 0 0 1px rgba(255,120,96,.14),0 0 0 2px #030102}
+.reg-lane{border-left-color:rgba(0,0,0,.85);background:radial-gradient(90% 70% at 50% 120%,rgba(120,18,14,.35),transparent 70%)}
+.reg-lane code{color:rgba(170,110,100,.55)}
+.reg-lane.full{background:radial-gradient(100% 90% at 50% 115%,rgba(240,64,44,.5),rgba(120,18,14,.2) 60%,transparent 85%)}
+.reg-lane.full code{color:#FFB08A}
+.reg-lane.fire{background:radial-gradient(110% 100% at 50% 110%,rgba(255,170,120,.75),rgba(240,64,44,.5) 45%,rgba(90,10,10,.3));box-shadow:inset 0 0 0 1px var(--ember)}
+.regrow.out .bar{box-shadow:inset 0 0 0 1px rgba(255,120,80,.32),0 0 0 2px #030102,0 0 24px -6px rgba(240,64,44,.45)}
+.alu::before{width:3px;margin-left:-1px;background:#100406}
+.alu.fire::before{background:linear-gradient(180deg,var(--ember),var(--core));box-shadow:0 0 10px var(--pod)}
+.alu b{font-family:var(--stamp);border-radius:10px;background:#0D0406;border-color:rgba(255,120,96,.24)}
+.alu.fire b{color:var(--core);border-color:var(--ember);background:#2A0806}
+.seg{border-color:rgba(255,120,96,.26);border-radius:12px;background:rgba(10,3,5,.6)}
+.seg button{border-radius:9px}
+.seg button.on{background:linear-gradient(180deg,#F5532F,#C8281E);color:#1A0204}
+.cycles b{color:var(--ember)}
+
+/* ---------- projects: pods set into the tower wall, photos behind curved red-lit glass ---------- */
+.card{border-radius:24px}
+.card:hover{border-color:#000;transform:translateY(-3px);box-shadow:var(--rim-hot)}
+.card .media{background:#120406;border-radius:20px 20px 0 0}
+.card.a .media{flex:3}   /* the big pod: mostly glass, the words at its foot */
+.card.d .media{border-radius:20px 0 0 20px}
+.card .media img{filter:saturate(1.05) brightness(.95);mix-blend-mode:normal;transition:transform .9s var(--ease),filter .6s}
+.card:hover .media img{filter:saturate(1.15) brightness(1.02)}
+.card .media img[data-fl="css"]{filter:grayscale(1) sepia(1) hue-rotate(-30deg) saturate(3.2) brightness(.72)}
+.card .media::after{background:linear-gradient(180deg,rgba(255,200,210,.12),transparent 22%),linear-gradient(180deg,transparent 62%,rgba(8,3,5,.55))}
+.fl-occ{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(90% 70% at 50% 110%,rgba(255,80,40,.35),transparent 70%)}
+.fl-glass{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(100deg,transparent 18%,rgba(255,226,232,.09) 24%,transparent 30%),radial-gradient(120% 90% at 50% 50%,transparent 62%,rgba(5,1,3,.65));
+  box-shadow:inset 0 0 0 1px rgba(255,150,130,.12),inset 0 12px 20px -14px rgba(255,214,222,.35)}
+/* the cables plugged into the top of each pod */
+.card .media{--plug:linear-gradient(90deg,#040102,#2A1C24 45%,#040102)}
+.card .body{position:relative}
+.card .body::before{content:"";position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,110,70,.35),transparent)}
+.card .media > i.fl-occ::before{content:"";position:absolute;top:0;left:14%;width:14px;height:20px;border-radius:0 0 4px 4px;background:var(--plug);box-shadow:24px 0 0 -2px #070203,52px 0 0 0 #0A0305}
+.card h3{color:var(--text)}
+.card .kind{font-family:var(--stamp);letter-spacing:.16em;color:var(--ember)}
+.card .meta span{font-family:var(--stamp);letter-spacing:.06em;border-color:rgba(255,120,96,.24);background:rgba(10,3,5,.5)}
+
+/* ---------- skills: the tower in cross-section, fog instead of water ---------- */
+.ice-res .path b{border-color:rgba(255,120,96,.26)}
+.ice-res .path b.ok{background:var(--pod);border-color:var(--pod);color:#1A0204}
+.ice-res .know.hit{color:var(--ember)}
+.ice-stage{border:none;border-radius:20px;background:#08060D;box-shadow:var(--rim)}
+.ice-chip{font-family:var(--stamp);background:rgba(10,3,5,.85);border-color:rgba(255,150,128,.3);color:var(--core)}
+.ice-chip:hover,.ice-chip.walk{border-color:var(--ember)}
+.ice-chip.found{background:var(--pod);color:#1A0204;border-color:var(--ember);box-shadow:0 0 18px rgba(255,60,30,.7)}
+.ice-slot{border-color:rgba(255,150,128,.2);color:rgba(255,170,150,.4)}
+.ice-lvl{font-family:var(--stamp);color:rgba(255,170,150,.62)}
+.ice-lvl b{color:var(--core)}
+.ice-blk{border-color:rgba(255,150,128,.2);border-radius:14px}
+.ice-cap{font-family:var(--stamp);color:rgba(255,170,150,.5)}
+.ice-blk.checked{border-color:rgba(255,150,128,.55);background:rgba(255,120,96,.06)}
+.ice-blk.probe{border-color:var(--ember);background:rgba(240,64,44,.16);box-shadow:0 0 24px rgba(240,64,44,.45)}
+.ice-bkt{border-color:rgba(255,150,128,.4);background:rgba(10,3,5,.85);color:rgba(255,190,170,.75);border-radius:8px}
+.ice-bkt.probe{border-color:var(--ember);background:rgba(240,64,44,.3);box-shadow:0 0 16px rgba(240,64,44,.6)}
+.ice-null{color:rgba(255,170,150,.45)}
+.ice-null.probe{text-shadow:0 0 10px var(--ember)}
+.ping{background:var(--core);box-shadow:0 0 0 6px rgba(240,64,44,.28),0 0 18px var(--ember)}
+.fl-hose{fill:none;stroke:#050204;stroke-width:4;stroke-linecap:round}
+.fl-hose.thick{stroke-width:8}
+.fl-pulse{fill:none;stroke:#FF8A5C;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:6 60;animation:flUp 2.6s linear infinite;animation-play-state:paused;filter:drop-shadow(0 0 3px rgba(255,70,40,.9))}
+section.fl-on .fl-pulse{animation-play-state:running}
+@keyframes flUp{from{stroke-dashoffset:66}to{stroke-dashoffset:0}}
+.fl-wallpods use.dead{opacity:.28}
+
+/* ---------- experience: one feed cable, each record a pod sealed onto it ---------- */
+.wal::before{left:2px;width:9px;border-radius:5px;background:linear-gradient(90deg,#040102,#2A1C24 30%,#0A0305 55%,#5A1A12 70%,#040102)}
+.wal::after{content:"";position:absolute;left:5px;width:3px;top:8px;bottom:8px;pointer-events:none;
+  background:repeating-linear-gradient(180deg,transparent 0 160px,rgba(255,110,60,.85) 190px,transparent 196px 200px);-webkit-mask:linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent)}
+.rec::before{left:-30px;top:16px;width:16px;height:22px;border-radius:50%;border:2px solid #040102;
+  background:radial-gradient(70% 60% at 50% 70%,#FF7A4A,#B8261A 55%,#3A0608);box-shadow:0 0 0 1px rgba(255,140,118,.25),0 0 12px rgba(240,64,44,.55)}
+.rec .lsn{font-family:var(--stamp);letter-spacing:.08em}
+.rec .lsn b{color:var(--ember)}
+.rec .sync{font-family:var(--stamp);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rec .sync::before{background:var(--ember);box-shadow:0 0 6px var(--pod)}
+.rec.ckpt::before{left:-32px;top:24px;width:20px;height:26px;background:radial-gradient(70% 60% at 50% 66%,#FFE2D2,#FF7A4A 35%,#B8261A 75%);box-shadow:0 0 0 1px rgba(255,140,118,.35),0 0 20px rgba(255,70,40,.8)}
+.rec.ckpt .lsn{color:var(--text-2)}
+.pubs{list-style:none;display:grid;gap:6px;margin:10px 0 4px}
+.pubs li{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;color:var(--text-2)}
+.pubs i{color:var(--ember);margin-top:3px}
+.repo{border-color:rgba(255,120,96,.24);background:rgba(10,3,5,.6);border-radius:12px}
+.repo:hover{border-color:var(--ember)}
+.repo i{color:var(--ember)}
+
+/* ---------- writing: the Machine City from above, towers linked by cables ---------- */
+.ann .q{border-bottom-color:rgba(0,0,0,.8)}
+.graph{background:none}
+.edge{stroke:rgba(4,1,2,.92);stroke-width:2.4}
+.edge.hot{stroke:rgba(255,100,60,.6)}
+.hop{stroke:#FF8A5C;filter:drop-shadow(0 0 6px rgba(255,70,40,.9))}
+.cl-label{font-family:var(--stamp);fill:rgba(255,160,140,.4)}
+.gn i{width:16px;height:16px;background:#0D0608;border:2px solid rgba(255,120,96,.45);box-shadow:0 0 0 2px #040102}
+.gn span{background:rgba(8,3,5,.82);color:var(--text-2)}
+.gn.entry span::after{color:var(--ember)}
+.gn.seen i{border-color:var(--ember)}
+.gn.visited i{background:radial-gradient(circle at 50% 60%,#FFD2BE,#F0402C 60%);border-color:var(--ember);box-shadow:0 0 0 2px #040102,0 0 18px rgba(255,60,30,.8)}
+.gn .read{color:var(--core);background:rgba(240,64,44,.2);border-color:rgba(255,120,80,.45)}
+.ann aside{border-left-color:rgba(0,0,0,.8)}
+.tier,.hits li,.cpu-out,.pq{border-color:rgba(255,120,96,.16);background:rgba(8,3,5,.45)}
+.tier b,.cpu-out b{color:var(--ember)}
+.hits li:first-child{border-color:rgba(255,110,70,.45)}
+.side-h,.mem-h,.hits .k{font-family:var(--stamp);letter-spacing:.14em}
+.mem{border-top-color:rgba(0,0,0,.8);background:rgba(5,1,3,.35)}
+.pq i{border-radius:50%/42%;background:rgba(120,30,24,.35)}
+.pq i.cmp{background:radial-gradient(circle at 50% 65%,#FFB08A,#E0322A 60%);box-shadow:0 0 8px rgba(255,60,30,.7)}
+.slot{border-color:rgba(255,120,96,.22);border-radius:12px}
+.slot.full{border-color:rgba(255,110,70,.5);background:rgba(240,64,44,.14)}
+/* silos for the SSD's sectors */
+.sec-b{border-color:rgba(255,120,96,.18);border-radius:10px 10px 3px 3px;background:linear-gradient(180deg,rgba(40,14,16,.6),rgba(10,3,5,.6))}
+.sec-b.reading{background:linear-gradient(180deg,#FF7A4A,#C8281E);border-color:var(--ember);color:#1A0204}
+.sec-b.done{border-color:rgba(255,110,70,.5)}
+.pkt{background:var(--core);box-shadow:0 0 0 5px rgba(240,64,44,.28),0 0 14px var(--ember)}
+
+/* ---------- FAQ: a rack of pods; tokens fill them red, eviction drains one dark ---------- */
+.pool-h{font-family:var(--stamp);letter-spacing:.06em}
+.blocks{gap:6px}
+.kb{border-color:rgba(0,0,0,.9);border-radius:14px/18px;background:radial-gradient(90% 70% at 50% 120%,rgba(90,14,14,.4),transparent 70%),#0C0406;box-shadow:inset 0 1px 0 rgba(255,214,222,.1),inset 0 0 0 1px rgba(255,120,96,.08)}
+.kh{font-family:var(--stamp)}
+.kb.sys{background:radial-gradient(90% 80% at 50% 120%,rgba(140,30,24,.55),transparent 75%),#120507}
+.kb.used{background:radial-gradient(100% 90% at 50% 118%,rgba(240,64,44,.6),rgba(120,18,14,.25) 60%,transparent 85%),#120507;border-color:rgba(255,110,70,.3)}
+.kb.used .own{color:#FFB08A}
+.kb.read{box-shadow:inset 0 0 0 1px rgba(255,140,100,.75)}
+.kb.write{background:radial-gradient(110% 100% at 50% 110%,rgba(255,180,140,.8),rgba(240,64,44,.6) 45%,rgba(90,10,10,.4));border-color:var(--ember)}
+.kb.hit{border-color:var(--ember);box-shadow:0 0 0 3px rgba(240,64,44,.2),0 0 18px -2px rgba(255,60,30,.7)}
+.kb.evict{background:#040102;border-color:rgba(160,150,180,.35);transition:background 1.2s}
+.kb.evict .kt div{color:rgba(160,150,170,.5)}
+.kvstat div{border-color:rgba(255,120,96,.16);background:rgba(8,3,5,.45);font-family:var(--stamp)}
+.qa{border-radius:20px}
+.qa.open{border-color:#000;box-shadow:var(--rim-hot)}
+.qa button.q i{color:var(--muted)}
+.qa.open button.q i{color:var(--ember)}
+.qa .txt .tk.new{background:var(--pod);color:#1A0204}
+.badge{font-family:var(--stamp);border-color:rgba(255,120,96,.26)}
+.badge.hit{border-color:rgba(255,110,70,.55);color:var(--ember);background:rgba(240,64,44,.14)}
+.badge.gone{border-color:rgba(170,160,190,.4);color:var(--bad)}
+.btab i{border-color:rgba(255,110,70,.45);color:var(--ember)}
+
+/* ---------- contact: Unplug. The socket at the back of the neck ---------- */
+.exit{border-top:none}
+.callid{font-family:var(--stamp);letter-spacing:.12em;text-transform:uppercase}
+.callid i{background:var(--pod);box-shadow:0 0 10px var(--pod)}
+.callid.on i{background:var(--arc);box-shadow:0 0 10px var(--arc)}
+.phone{width:170px;height:210px;border-radius:0;background:none;box-shadow:none;color:inherit;display:block;padding:0;filter:drop-shadow(0 22px 28px rgba(0,0,0,.8))}
+.phone:hover{filter:drop-shadow(0 22px 28px rgba(0,0,0,.8)) drop-shadow(0 0 18px rgba(255,60,30,.35))}
+.phone.answered{background:none;box-shadow:none}
+.phone svg{display:block;width:100%;height:100%;overflow:visible}
+.phone .fl-plug{transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.phone.answered .fl-plug{transform:translate(18px,46px) rotate(9deg)}
+.phone .fl-port{animation:flBreathe 2.4s ease-in-out infinite}
+.phone.answered .fl-port{animation:none;opacity:.25}
+.phone .fl-flow{animation:flFlow 1.6s linear infinite}
+.phone.answered .fl-flow{animation:none;opacity:0}
+.phone .waves circle{fill:none;stroke:var(--ember);stroke-width:1.6;opacity:0;transform-box:fill-box;transform-origin:center;animation:flWave 2.4s ease-out infinite}
+.phone .waves circle:nth-child(2){animation-delay:.3s} .phone .waves circle:nth-child(3){animation-delay:.6s}
+.phone.answered .waves{display:none}
+@keyframes flBreathe{50%{opacity:.55}}
+@keyframes flFlow{from{stroke-dashoffset:52}to{stroke-dashoffset:0}}
+@keyframes flWave{0%{opacity:.7;transform:scale(.6)}60%,100%{opacity:0;transform:scale(1.25)}}
+.exit .copied{color:var(--ember)}
+.exit .links a:hover{color:var(--ember)}
+footer{color:var(--muted)}
+
+/* ---------- the world's events: lightning, the harvest, the lamps a Sentinel or an EMP reaches ---------- */
+/* the Sentinel sweep: a dark machine drifting behind the ring, its searchlight passing over the panels */
+.fl-sweep{position:fixed;left:0;z-index:0;width:320px;height:170px;pointer-events:none;will-change:transform}
+.fl-sweep svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 18px rgba(255,40,20,.25))}
+.fl-sweep.flip svg{transform:scaleX(-1)}
+.fl-sn-tails{transform-box:fill-box;transform-origin:100% 50%;animation:flWrithe 1.6s ease-in-out infinite alternate}
+@keyframes flWrithe{from{transform:skewY(-4deg) scaleY(.94)}to{transform:skewY(5deg) scaleY(1.06)}}
+.fl-beam{position:fixed;left:0;z-index:30;width:180px;height:115vh;margin-left:-90px;pointer-events:none;transform-origin:50% 0;will-change:transform;
+  background:linear-gradient(180deg,rgba(255,236,226,.3),rgba(255,206,190,.1) 45%,rgba(255,190,170,0) 85%);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%)}
+/* the swap's glimpse squares: neighbouring pods flickering */
+.fl-glimpse::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 70%,rgba(255,90,50,.35),rgba(120,16,12,.25) 60%,rgba(10,2,4,.4));animation:flFlick .18s steps(2) infinite}
+@keyframes flFlick{50%{opacity:.4}}
+/* a breached pod: red light bleeding out from under the glass, the fluid running down */
+.mx-crack .fl-breach{position:absolute;left:0;top:0;transform:scale(1.7);opacity:1;animation:flBleed 2.8s ease-in-out infinite}
+.mx-crack svg + svg{position:relative}
+@keyframes flBleed{50%{opacity:.7;transform:scale(1.85)}}
+.mx-crack::after{background:linear-gradient(180deg,rgba(255,80,50,.55),rgba(160,20,14,0));width:7px}
+.fl-seep{position:absolute;top:56%;width:4px;height:14px;margin-left:-2px;border-radius:2px 2px 50% 50%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,120,80,.9),#C8281E);box-shadow:0 0 6px rgba(255,60,30,.7);opacity:0;animation:flSeep 2.2s ease-in infinite}
+@keyframes flSeep{0%{opacity:0;transform:translateY(0) scaleY(.4)}15%{opacity:1}100%{opacity:0;transform:translateY(90px) scaleY(1.3)}}
+/* the harvest: every pod flares, then drops dark */
+.chip .die,.kb.used,.reg-lane.full,.fl-meter .fl-lvl,.rec::before{transition:filter .25s,opacity .4s}
+.fl-harvest section > .chip .die,.fl-harvest .kb.used,.fl-harvest .reg-lane.full,.fl-harvest .rec::before{filter:brightness(1.6) saturate(1.2)}
+.fl-drained section > .chip .die,.fl-drained .kb.used,.fl-drained .reg-lane.full,.fl-drained .rec::before{opacity:.25}
+.fl-flash{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;
+  background:radial-gradient(90% 60% at var(--fx,50%) 0,rgba(196,210,255,.5),rgba(140,160,255,.16) 55%,rgba(110,120,240,.06))}
+.fl-dark{position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(3,1,2,.72);opacity:0;transition:opacity 1.1s}
+.fl-flare{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(120% 80% at 50% 100%,rgba(255,80,40,.3),rgba(240,50,30,.12) 60%,transparent)}
+
+@media (max-width:860px){
+  main::before,main::after{width:24vw;opacity:.6}
+  .fl-ring{display:none}
+  .phone{width:120px;height:148px}
+  .gauges{gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  .bus::after,.wal::after,.fl-breath{display:none}
+}

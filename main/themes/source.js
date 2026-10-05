@@ -298,9 +298,8 @@
     load('glow', m => m.default(SKIN));
     load('fx', m => Object.assign(SKIN.fx, m.default(SKIN)));
   };
-  // the world's own events, one at a time with the Matrix layer's: a swarm streams across the city; a surge runs down the bus
+  // the world's own event, one at a time with the Matrix layer's: a surge runs down the bus
   SKIN.events = [
-    {name:'swarm', every:[35, 70], run:() => window.SOURCE && SOURCE.fire.swarm ? SOURCE.fire.swarm() : null},
     {name:'surge', every:[40, 80], run:() => window.SOURCE && SOURCE.fire.surge ? SOURCE.fire.surge() : null},
   ];
 })();

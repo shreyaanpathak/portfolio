@@ -33,6 +33,13 @@ every line marked `[ ]` is verified in the browser before the work is called don
 Each theme is the brief's **deeper version**: palette, light, texture, type, ambient motion, **every component
 redrawn** as listed in its section of the brief, and the Matrix effects re-skinned as listed there.
 
+- [ ] **Sentinels** (owner, later on 2026-10-04): they appear only in Broadcast Depth, The Fields and Last City, and only
+  when one hunts you (no Sentinels as scenery: no eyes in the sewers' drains, no swarm over 01 or The Source). The
+  first of a visit comes on the usual pace; after it they come far less often (about 30 s apart at the bottom of the
+  page, 80 s at the top), except in The Fields, where they keep coming (`SKIN.huntOften`). The siege keeps its own.
+- [ ] **The Fields**: red is the main colour, with a unique identity; the look follows the owner's reference still (the
+  pod tower up close: pods glowing ember red from inside, black cable masses, cold blue-grey mist behind).
+
 ## Events
 
 ### The pod (The Fields)

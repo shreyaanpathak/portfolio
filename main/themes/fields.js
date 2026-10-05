@@ -24,6 +24,7 @@
 
   SKIN.id = 'fields';
   SKIN.sentinels = true;
+  SKIN.huntOften = true;   // the machines' own ground: Sentinels keep coming here, not just the first one
   // a Sentinel out here is lit from below by the pods (ember), with a little violet from the storm, in violet fog
   SKIN.sentinel = {fog:0x07050D, rim:0xFF4A22, rimI:1.7, top:0x5C4C92, topI:.32, fill:0x3A0C14, fillI:.4};
   SKIN.cisternBubbles = false;
@@ -245,9 +246,9 @@
     const fogImg = (y, h, o) => `<image href="${DIR}fog.webp" x="150" y="${y}" width="700" height="${h}" preserveAspectRatio="none" opacity="${o}"/>`;
     return `<svg viewBox="0 0 1000 720" preserveAspectRatio="none" aria-hidden="true"><defs>${podGrad}${podSym}
         <pattern id="flMet" patternUnits="userSpaceOnUse" width="384" height="384"><image href="${DIR}metal.webp" width="384" height="384"/></pattern>
-        <linearGradient id="flCav" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E0B18"/><stop offset=".5" stop-color="#151026"/><stop offset="1" stop-color="#241B3A"/></linearGradient>
-        <linearGradient id="flFogV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2F58" stop-opacity="0"/><stop offset=".35" stop-color="#3A2F58" stop-opacity=".22"/><stop offset="1" stop-color="#4A3B6E" stop-opacity=".55"/></linearGradient>
-        <radialGradient id="flCoreG" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="#FF5A2E" stop-opacity=".5"/><stop offset=".5" stop-color="#E0322A" stop-opacity=".12"/><stop offset="1" stop-color="#E0322A" stop-opacity="0"/></radialGradient>
+        <linearGradient id="flCav" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A0608"/><stop offset=".5" stop-color="#110B0E"/><stop offset="1" stop-color="#1E1014"/></linearGradient>
+        <linearGradient id="flFogV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5C6678" stop-opacity="0"/><stop offset=".35" stop-color="#5C6678" stop-opacity=".12"/><stop offset="1" stop-color="#6A7486" stop-opacity=".3"/></linearGradient>
+        <radialGradient id="flCoreG" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="#FF5A2E" stop-opacity=".7"/><stop offset=".5" stop-color="#E0322A" stop-opacity=".12"/><stop offset="1" stop-color="#E0322A" stop-opacity="0"/></radialGradient>
         <radialGradient id="flIntake"><stop offset="0" stop-color="#FFB49A" stop-opacity=".5"/><stop offset="1" stop-color="#E0322A" stop-opacity="0"/></radialGradient>
         <clipPath id="flCavClip"><path d="${cavity}"/></clipPath></defs>
       <rect width="1000" height="720" fill="#08060D"/><rect width="1000" height="720" fill="url(#flMet)"/><rect width="1000" height="720" fill="#05040A" opacity=".45"/>
@@ -257,7 +258,7 @@
       <g clip-path="url(#flCavClip)">
         <rect x="380" y="430" width="250" height="290" fill="url(#flCoreG)"/>
         <rect x="150" y="150" width="700" height="570" fill="url(#flFogV)"/>
-        ${fogImg(250, 160, .55)}${fogImg(430, 110, .7)}${fogImg(560, 170, .9)}
+        ${fogImg(250, 160, .3)}${fogImg(430, 110, .4)}${fogImg(560, 170, .55)}
       </g>
       <path d="${cavity}" fill="none" stroke="#000" stroke-width="6"/><path d="${cavity}" fill="none" stroke="rgba(255,120,90,.16)" stroke-width="1.2"/>
       <path d="M150 392H320M690 392H850M320 505H410M600 505H690" stroke="rgba(255,130,100,.24)" stroke-width="1.4" stroke-dasharray="3 5"/>
@@ -283,7 +284,7 @@
     let blocks = '', trench = '', towers = '', lights = '';
     for (let k = 0; k < 70; k++){   // the city's plates: dark slabs with lit seams
       const x = r() * 1000, y = r() * 656, w = 30 + r() * 120, h = 20 + r() * 90;
-      blocks += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="rgba(${10 + r() * 14 | 0},${8 + r() * 10 | 0},${16 + r() * 16 | 0},.85)" stroke="rgba(255,90,60,${(.03 + r() * .06).toFixed(2)})" stroke-width=".8"/>`;
+      blocks += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="rgba(${14 + r() * 16 | 0},${6 + r() * 8 | 0},${8 + r() * 10 | 0},.85)" stroke="rgba(255,90,60,${(.03 + r() * .06).toFixed(2)})" stroke-width=".8"/>`;
     }
     for (let k = 0; k < 9; k++){ const y = 30 + k * 76 + r() * 20; trench += `<path d="M0 ${f1(y)}C300 ${f1(y + (r() - .5) * 60)} 700 ${f1(y + (r() - .5) * 60)} 1000 ${f1(y + (r() - .5) * 40)}" stroke="#020104" stroke-width="${f1(3 + r() * 5)}" fill="none" opacity=".8"/>`; }
     for (let k = 0; k < 260; k++) lights += `<circle cx="${f1(r() * 1000)}" cy="${f1(r() * 656)}" r="${f1(.5 + r() * 1.1)}" fill="rgba(255,${80 + r() * 60 | 0},50,${(.15 + r() * .4).toFixed(2)})"/>`;
@@ -292,11 +293,12 @@
       for (let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2; pods += `<circle cx="${f1(n.x + Math.cos(a) * 24)}" cy="${f1(n.y + Math.sin(a) * 24 * .82)}" r="2.1" fill="rgba(255,96,56,${(.25 + r() * .5).toFixed(2)})"/>`; }
       towers += `<g class="fl-twr"><ellipse cx="${n.x}" cy="${n.y}" rx="40" ry="33" fill="url(#flTwrGlow)"/><ellipse cx="${n.x}" cy="${n.y}" rx="30" ry="25" fill="#0D0A14" stroke="#000" stroke-width="2"/>${pods}<ellipse cx="${n.x}" cy="${n.y}" rx="17" ry="14" fill="#07050B" stroke="rgba(170,150,210,.18)"/><ellipse cx="${n.x}" cy="${n.y}" rx="9" ry="7.5" fill="#040306" stroke="rgba(255,120,90,.2)"/></g>`;
     });
-    return `<defs><radialGradient id="flTwrGlow"><stop offset="0" stop-color="#E0322A" stop-opacity=".28"/><stop offset="1" stop-color="#E0322A" stop-opacity="0"/></radialGradient>
+    return `<defs><radialGradient id="flCityG" cx=".5" cy=".55" r=".7"><stop offset="0" stop-color="#E0322A" stop-opacity=".22"/><stop offset="1" stop-color="#E0322A" stop-opacity="0"/></radialGradient>
+        <radialGradient id="flTwrGlow"><stop offset="0" stop-color="#E0322A" stop-opacity=".28"/><stop offset="1" stop-color="#E0322A" stop-opacity="0"/></radialGradient>
         <pattern id="flMetA" patternUnits="userSpaceOnUse" width="300" height="300"><image href="${DIR}metal.webp" width="300" height="300"/></pattern></defs>
-      <rect width="1000" height="656" fill="#07050B"/><rect width="1000" height="656" fill="url(#flMetA)" opacity=".7"/>${blocks}${trench}${lights}
-      <image href="${DIR}fog.webp" x="-100" y="380" width="1200" height="300" preserveAspectRatio="none" opacity=".7"/>
-      <image href="${DIR}fog.webp" x="-100" y="-60" width="1200" height="220" preserveAspectRatio="none" opacity=".45" transform="scale(1,-1) translate(0,-100)"/>
+      <rect width="1000" height="656" fill="#080305"/><rect width="1000" height="656" fill="url(#flMetA)" opacity=".55"/><rect width="1000" height="656" fill="url(#flCityG)"/>${blocks}${trench}${lights}
+      <image href="${DIR}fog.webp" x="-100" y="380" width="1200" height="300" preserveAspectRatio="none" opacity=".32"/>
+      <image href="${DIR}fog.webp" x="-100" y="-60" width="1200" height="220" preserveAspectRatio="none" opacity=".2" transform="scale(1,-1) translate(0,-100)"/>
       ${towers}`;
   }
   SKIN.ann = {

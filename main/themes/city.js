@@ -3,15 +3,16 @@
    lightning as the main light. Your work is the infrastructure that keeps a machine civilisation running.
    This script runs before the page is built and leaves the world's hooks in window.SKIN (see
    docs/superpowers/specs/theme-contract.md); city.css is the look. What can wait for the page is in themes/city/:
-     sky.js     the skyline behind the page (clouds, lightning, far/mid/near spires, swarm, Neo's sight), on a canvas
+     sky.js     the skyline behind the page (clouds, lightning, far/mid/near spires, Neo's sight), on a canvas
      towers.js  the procedural spires, far city and edge shapes it draws (and their gold twins)
      parts.js   the dressing on the page: tower markers, bolts into components, SIMD spires, WAL strikes, the
                 city grid under DiskANN, the great spire behind the skills
      face.js    the Deus Ex Machina over the FAQ, and the swarm sphere that is the contact phone
-     events.js  lightning strikes, the swarm passing, Neo's sight (and the way to the mainframe)
+     events.js  lightning strikes, Neo's sight (and the way to the mainframe)
      fx.js      the Matrix effects as they look here (frozen-lightning cracks, interference, a rabbit by lightning)
    Colour: indigo-ultramarine night, violet storm haze, cold blue-white for lightning and the city's pinpoint lights;
-   tiny ember lights only far down in the city, never UI; Sentinel red only ever eyes. */
+   tiny ember lights only far down in the city, never UI. No Sentinels here: they hunt only in the tunnels and the
+   Last City. */
 (() => {
   const SKIN = window.SKIN = window.SKIN || {};
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,9 +26,7 @@
   try { travelled = sessionStorage.getItem('travel') === 'city'; } catch (e) {}
 
   SKIN.id = 'city';
-  SKIN.sentinels = true;
-  // a Sentinel here: violet storm light from above, a cold rim from the lightning behind it, indigo fog
-  SKIN.sentinel = {fog:0x0A0822, rim:0xB8C8FF, rimI:1.7, top:0x8E78FF, topI:.42, fill:0x22195C, fillI:.3};
+  SKIN.sentinels = false;
 
   /* ---------- words ---------- */
   SKIN.copy = {
@@ -227,7 +226,6 @@
   const via = (part, name) => async api => { const m = await CITY.ready; if (m && m[part] && m[part][name]) return m[part][name](api); };
   SKIN.events = [
     {name:'lightning', every:[20, 40], run:via('events', 'lightning')},
-    {name:'swarm', every:[45, 80], run:via('events', 'swarm')},
     {name:'sight', every:[70, 150], run:via('events', 'sight')},
   ];
   const own = name => CITY.m && CITY.m.fx && CITY.m.fx[name];
@@ -248,7 +246,7 @@
     },
   };
 
-  /* ---------- mounting: the sky, the dressing, the face, the events; the lights a Sentinel and the EMP reach ---------- */
+  /* ---------- mounting: the sky, the dressing, the face, the events; the world's lights ---------- */
   SKIN.mount = function mount(){
     if (window.top !== window){ CITY._ready(null); return; }   // the intro reads this page in a hidden frame
     const root = document.documentElement;

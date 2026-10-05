@@ -5,6 +5,8 @@ section > .wrap{position:relative;z-index:1}
   background:repeating-linear-gradient(90deg,rgba(var(--acc-rgb),.3) 0 1px,transparent 1px 4px);
   -webkit-mask:linear-gradient(180deg,transparent,#000 2%,#000 98%,transparent);mask:linear-gradient(180deg,transparent,#000 2%,#000 98%,transparent)}
 .traces{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+/* each cable is .tr with its sheen .tr2; .zip and .zip2 are the ties binding the bundle (a world styles them; bare, they draw nothing) */
+.traces .tr2,.traces .zip,.traces .zip2{fill:none;stroke:none}
 .traces .tr{fill:none;stroke:rgba(var(--acc-rgb),.16);stroke-width:1.2;stroke-linejoin:round;transition:stroke .5s}
 .traces .pad{fill:rgba(var(--acc-rgb),.3);transition:fill .5s}
 .traces .sig{fill:none;stroke:var(--hi);stroke-width:1.8;stroke-linecap:round;stroke-dasharray:16 284;opacity:0;animation:signal 8s linear infinite;animation-play-state:paused;filter:drop-shadow(0 0 3px rgba(var(--acc-rgb),.95));transition:opacity .5s}

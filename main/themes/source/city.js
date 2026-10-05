@@ -1,7 +1,7 @@
 // The Machine City behind the page (the Source). One canvas, fixed behind everything; it's drawn in a worker when the
 // browser can hand a canvas to one (so the page's own thread stays free for scrolling), otherwise here. This side tells
 // the drawing how deep the page is scrolled, how big the screen is, and when to stop: while the tab is hidden or the
-// Architect's room is open. It also gives the world its swarm (SKIN.events) and a flare on demand, for testing.
+// Architect's room is open. It also gives a flare on demand, for testing.
 export default function city(){
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = document.createElement('canvas'); cv.className = 'sx-city'; cv.setAttribute('aria-hidden', 'true');
@@ -34,6 +34,5 @@ export default function city(){
   document.addEventListener('visibilitychange', awake);
   if (room) new MutationObserver(awake).observe(room, {attributes:true, attributeFilter:['hidden']});
   const S = window.SOURCE;
-  S.fire.swarm = () => { if (reduce) return Promise.resolve(); post({type:'swarm'}); return new Promise(r => setTimeout(r, 7000)); };
   S.fire.flare = () => post({type:'flare'});
 }

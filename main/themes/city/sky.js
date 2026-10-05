@@ -1,6 +1,6 @@
 /* 01 · THE SKY BEHIND THE PAGE: one fixed canvas behind everything, drawn at the screen's pixel ratio.
    From back to front: the storm-lit sky, the cloud bank churning at the top, lightning, the far city on the horizon
-   and its lit mass below it, haze, the mid spires, arcs crawling up the tallest, a Sentinel swarm, the near spires,
+   and its lit mass below it, haze, the mid spires, arcs crawling up the tallest, the near spires,
    and the dark machine shapes framing the screen's edges. At the top of the page you look out over the horizon from
    the ship's nose; scrolling down sinks you between the towers, each layer at its own speed (parallax), until only
    their lit bodies and the deep city are left. Static layers are cached sprites (towers.js); only what moves is drawn
@@ -22,7 +22,7 @@ export function createSky({reduce}){
   CLOUD.onload = CLOUD_LIT.onload = () => { need = true; };
 
   let W = 0, H = 0, dpr = 1, sc = 1, scene = null, need = true;
-  const st = {dim:0, dimTo:0, out:0, held:false, quiet:false, bolts:[], arcs:[], flock:null, event:null, sight:0, sightTo:0, target:null, shadows:null, shadowDir:1, nextFlicker:0, nextArc:0};
+  const st = {dim:0, dimTo:0, out:0, held:false, quiet:false, bolts:[], arcs:[], sight:0, sightTo:0, target:null, shadows:null, shadowDir:1, nextFlicker:0, nextArc:0};
 
   /* ---------- the city, laid out for this screen width (the same city every visit) ---------- */
   function build(){
@@ -58,7 +58,6 @@ export function createSky({reduce}){
     const door = {x:W * (narrow ? .78 : .7), y:far.y + far.base - FH * .34};
     const blinkSprite = glowDot();
     scene = {hz, sky, far, farT, FH, mids, nears, frames, fw, FP, tall, door, blinkSprite, gold:null, narrow};
-    st.flock = flock(narrow ? 90 : 190, 5, 'sky');
     need = true;
     queueGold();
   }
@@ -83,56 +82,6 @@ export function createSky({reduce}){
     setTimeout(() => ric(step, {timeout:1500}), 2500);
   }
   function goldNow(){ while (goldJobs.length) { try { goldJobs.shift()(); } catch (e) { goldJobs = []; } } }
-
-  /* ---------- a swarm: specks that move like starlings (a morphing cloud, with waves folding through it) ---------- */
-  function flock(n, seed, kind){
-    const r = rng(seed + Date.now() % 997), P = new Float32Array(n * 6);
-    for (let i = 0; i < n; i++){
-      const a = r() * TAU, d = Math.sqrt(-2 * Math.log(r() + 1e-6)) * .5;
-      P[i * 6] = Math.cos(a) * d; P[i * 6 + 1] = Math.sin(a) * d * .6;
-      P[i * 6 + 2] = (Math.abs(P[i * 6]) * 1.6 + r() * .5); P[i * 6 + 3] = r() * TAU;
-      P[i * 6 + 4] = .9 + r() * 1.1; P[i * 6 + 5] = r() < .022 ? 2 : r() < .07 ? 1 : 0;   // 2: an eye that glints, 1: a faint light
-    }
-    const f = {n, P, kind, t0:performance.now() / 1000, r};
-    restartFlock(f, true);
-    return f;
-  }
-  function restartFlock(f, first){
-    const r = f.r;
-    if (f.kind === 'sky'){
-      f.dir = r() < .5 ? 1 : -1; f.dur = 70 + r() * 40; f.t0 = performance.now() / 1000 - (first ? r() * f.dur * .6 : -8 - r() * 20);
-      f.y = (.14 + r() * .16) * H; f.size = (scene && scene.narrow ? 26 : 46) * sc; f.speck = 1;
-    }
-  }
-  const flockPath = (f, t) => {
-    if (f.kind === 'event'){ const u = (t - f.t0) / f.dur; return [f.dir > 0 ? -W * .3 + u * W * 1.6 : W * 1.3 - u * W * 1.6, f.y + Math.sin(u * 5.3) * H * .06]; }
-    const u = (t - f.t0) / f.dur; return [f.dir > 0 ? -W * .25 + u * W * 1.5 : W * 1.25 - u * W * 1.5, f.y + Math.sin(t * .09) * H * .04];
-  };
-  function drawFlock(f, t, oy, dimmed){
-    const {n, P} = f, sz = f.size, eyes = [];
-    ctx.fillStyle = f.kind === 'event' ? '#04030F' : '#060518'; ctx.globalAlpha = f.kind === 'event' ? .92 : .8;
-    ctx.beginPath();
-    for (let i = 0; i < n; i++){
-      const o = i * 6, tt = t - P[o + 2] * .9, [cx, cy] = flockPath(f, tt);
-      const th = Math.sin(tt * .13) * .7, sx = sz * (1 + .45 * Math.sin(tt * .21)), sy = sz * (.55 + .32 * Math.sin(tt * .17 + 1)), sh = .5 * Math.sin(tt * .11 + 2);
-      const ox = P[o], oyy = P[o + 1], c = Math.cos(th), s = Math.sin(th);
-      const x = cx + (ox * c - oyy * s) * sx + sh * oyy * sy + Math.sin(t * 1.7 + P[o + 3]) * 2.2, y = cy + (ox * s + oyy * c) * sy + Math.cos(t * 1.3 + P[o + 3]) * 1.6 - oy;
-      if (x < -6 || x > W + 6 || y < -6 || y > H + 6) continue;
-      const k = P[o + 4] * f.speck;
-      ctx.rect(x, y, k, k);
-      if (P[o + 5] && !dimmed) eyes.push([x, y, P[o + 5], P[o + 3]]);
-    }
-    ctx.fill(); ctx.globalAlpha = 1;
-    // the odd red eye glinting, and the swarm's own lights flickering
-    eyes.forEach(([x, y, kind, ph]) => {
-      if (kind === 2){
-        const g = Math.sin(t * 2.3 + ph * 9); if (g < .93) return;
-        ctx.globalAlpha = (g - .93) / .07; ctx.fillStyle = 'rgba(255,40,30,.35)'; ctx.beginPath(); ctx.arc(x + .7, y + .7, 2.6, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#FF3A2C'; ctx.fillRect(x, y, 1.5, 1.5);
-      } else if (Math.sin(t * 6 + ph * 13) > .6){ ctx.globalAlpha = .55; ctx.fillStyle = '#B9C6FF'; ctx.fillRect(x, y, 1, 1); }
-    });
-    ctx.globalAlpha = 1;
-  }
 
   /* ---------- lightning ---------- */
   function boltPts(x0, y0, x1, y1, r, rough = .22){
@@ -184,11 +133,9 @@ export function createSky({reduce}){
     tw.tips.forEach((p, i) => { if (y + p.y > -4 && i < 2) blinks.push([x + p.x, y + p.y - 1, {ph:tw.sp.seed % 7, f:.9, a:1, tip:true}]); });
   }
   function drawBlinks(list, t, dimmed){
-    const sw = st.event;
     list.forEach(([x, y, b]) => {
       if (y < -4 || y > H + 4) return;
       let v = b.tip ? (Math.sin(t * 2.2 + b.ph) > .85 ? 1 : .18) : Math.max(0, Math.sin(t * b.f + b.ph)) ** 2;
-      if (sw){ const [cx, cy] = flockPath(sw, t); if (Math.abs(x - cx) < sw.size * 4 && Math.abs(y - cy) < H * .5 && Math.random() < .6) v = 0; }
       v *= dimmed; if (v < .05) return;
       ctx.globalAlpha = v * (b.a || 1);
       ctx.drawImage(scene.blinkSprite, x - (b.tip ? 4 : 3), y - (b.tip ? 4 : 3), b.tip ? 9 : 7, b.tip ? 9 : 7);
@@ -234,7 +181,7 @@ export function createSky({reduce}){
     const s = reduce ? 0 : Math.max(0, scrollY), S = scene;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     st.dim += (st.dimTo - st.dim) * .12;
-    const lights = Math.max(0, 1 - st.dim * .7 - st.out);   // a Sentinel dims the city; an EMP puts it out
+    const lights = Math.max(0, 1 - st.dim * .7 - st.out);   // dim() and cut() lower and kill the city's lights
     st.sight += (st.sightTo - st.sight) * .25; if (Math.abs(st.sightTo - st.sight) < .01) st.sight = st.sightTo;
     if (st.sight > .99 && S.gold){ drawSight(t, s); return; }
     const fl = flashLevel(t), farY = S.far.y - s * K.far;
@@ -248,8 +195,6 @@ export function createSky({reduce}){
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
     }
     drawClouds(t, s, fl);
-    if (st.flock) drawFlock(st.flock, t, s * K.cloud, lights < .5);
-    if (st.flock && t - st.flock.t0 > st.flock.dur + 6 && !st.quiet) restartFlock(st.flock);
     st.bolts.forEach(b => { if (b.k === K.far) strokeBolt(b, flashAt(t - b.t0, b.F) > .05 ? Math.min(1, flashAt(t - b.t0, b.F) * 1.6) : 0, s); });
     // the far city and the deep mass below its horizon
     const blinks = [];
@@ -267,14 +212,13 @@ export function createSky({reduce}){
     // haze between the mid spires and the near ones
     ctx.fillStyle = 'rgba(46,36,112,.16)'; ctx.fillRect(0, 0, W, H);
     drawArcs(t, s);
-    if (st.event){ if (t - st.event.t0 > st.event.dur){ st.event.done(); st.event = null; } else drawFlock(st.event, t, 0, false); }
     S.nears.forEach(m => drawTower(m, K.near, s, null, blinks, t));
     drawBlinks(blinks, t, lights);
     // the machine shapes framing the edges
     const fy = -((s * K.frame) % S.FP);
     for (let y = fy; y < H; y += S.FP){ ctx.drawImage(S.frames[0], 0, y, S.fw, S.FP); ctx.drawImage(S.frames[1], W - S.fw, y, S.fw, S.FP); }
     if (fl > .05 && st.shadows) drawShadows(fl);
-    // lights dropping (a Sentinel), lights out (an EMP)
+    // lights dropping, lights out
     const dark = Math.max(st.dim * .5, st.out * .9);
     if (dark > .01){ ctx.fillStyle = `rgba(2,2,9,${dark.toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
     if (st.sight > .01){ ctx.globalAlpha = st.sight; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
@@ -335,7 +279,7 @@ export function createSky({reduce}){
     requestAnimationFrame(loop);
     if (document.hidden || (room && !room.hidden)) return;
     const t = now / 1000, sy = scrollY, moving = sy !== lastS;
-    const busy = st.bolts.length || st.arcs.length || st.event || Math.abs(st.dim - st.dimTo) > .01 || st.out > 0 || Math.abs(st.sight - st.sightTo) > .001 || st.sight > 0;
+    const busy = st.bolts.length || st.arcs.length || Math.abs(st.dim - st.dimTo) > .01 || st.out > 0 || Math.abs(st.sight - st.sightTo) > .001 || st.sight > 0;
     if (!moving && !need && (reduce || (st.held && !busy) || now - lastT < 32)) return;
     lastS = sy; lastT = now; need = false;
     // the distant storm: small forks behind the far towers and flickers in the cloud bank
@@ -381,15 +325,6 @@ export function createSky({reduce}){
     },
     flicker(){ st.nextFlicker = 0; },
     level:() => flashLevel(performance.now() / 1000),
-    // a dense swarm sweeps across behind the section on screen; resolves when it has passed
-    swarm({y = H * (.35 + Math.random() * .25), dir = Math.random() < .5 ? 1 : -1, n = scene && scene.narrow ? 220 : 420} = {}){
-      return new Promise(res => {
-        const f = flock(n, 31, 'event');
-        Object.assign(f, {t0:performance.now() / 1000, dur:6.5, dir, y, size:(scene.narrow ? 60 : 110) * sc, speck:1.35, done:res});
-        if (st.event) st.event.done(); st.event = f; need = true;
-      });
-    },
-    flockAt:t => st.event ? flockPath(st.event, t) : null,
     sight(on, target){ if (on){ goldNow(); st.target = target || null; } st.sightTo = on ? 1 : 0; need = true; },
     ready:() => !!(scene && scene.gold),
     dim(on){ st.dimTo = on ? 1 : 0; need = true; },

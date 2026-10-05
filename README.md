@@ -42,15 +42,24 @@ Then open http://localhost:5173/. The dev server disables caching, reloads open 
 
 ## Deploy
 
+**GitHub Pages (set up):** every push to `main` runs `.github/workflows/pages.yml`, which builds the public site and
+publishes it to https://shreyaanpathak.github.io/portfolio/. One-time setting: Settings > Pages > Build and
+deployment > Source: **GitHub Actions** (not "Deploy from a branch", which would publish the whole repository,
+docs included).
+
+**Anywhere else:**
+
 ```bash
 python tools/build_dist.py
 ```
 
 That copies only the public files into `dist/` and checks every local reference resolves with the exact same case
-(web hosts are case-sensitive; Windows isn't). Upload `dist/` to any static host. Recommended: **Cloudflare Pages**
-(Workers & Pages, Create, Pages, Upload assets, choose `dist/`), which serves `404.html` automatically. Netlify works
-the same way. GitHub Pages works too, but host it at a domain root (a user site or a custom domain): the 404 page uses
-root-absolute paths.
+(web hosts are case-sensitive; Windows isn't). Upload `dist/` to any static host (Cloudflare Pages, Netlify). Pass
+`--base /some/path/` when the site doesn't live at the domain root.
+
+Every page uses relative paths, so the site works under any base path. The one exception is `404.html`, which a host
+serves at whatever URL was missing: it carries `<base href="/">` and paths relative to the site root, and the build
+rewrites that base for the host.
 
 ## Credits
 

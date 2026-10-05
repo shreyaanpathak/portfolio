@@ -62,7 +62,8 @@ Design tokens (override on `:root` in your CSS): `--bg --surface --surface-2 --s
 ```js
 window.SKIN = {
   id:'fields',
-  sentinels:true,                 // only fields, lastcity, city (and depth) have Sentinels; the registry decides, this is informational
+  sentinels:true,                 // only depth, fields and lastcity have Sentinels; the registry decides, this is informational
+  huntOften:true,                 // Sentinels keep coming at the first one's pace (fields); elsewhere the rest come far less often
   sentinel:{fog:0x0, rim:0x0, rimI:1.4, top:0x0, topI:.35, fill:0x0, fillI:.25},   // how the 3D Sentinel is lit here
   copy:{'#skills h2':'Skills, in a <em>pod tower.</em>'},   // selector -> innerHTML, applied before anything is built
   content(C){ /* edit and return the content (shared/data.js shape): C.wal, C.faq, C.projects, C.now... */ return C; },

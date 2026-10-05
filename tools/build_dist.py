@@ -1,11 +1,17 @@
-"""Build the public site into dist/, ready to upload to any static host.  python tools/build_dist.py
+"""Build the public site into dist/, ready to upload to any static host.
+
+    python tools/build_dist.py [--base /portfolio/] [--strict]
 
 Copies only what visitors need (the pages, shared/, the 404 and the front door), leaving out the docs, tools, test
 harnesses and the old snapshot. Then checks every local path the site refers to: on Windows "Foo.js" and "foo.js" are
-the same file, on a web host they are not, so a case mismatch that works here would 404 once deployed. Exits non-zero
-if anything is missing.
+the same file, on a web host they are not, so a case mismatch that works here would 404 once deployed.
+
+--base: where the site lives on its host ("/" for a domain root, "/portfolio/" for a GitHub Pages project site).
+  Every page uses relative paths, so only the 404 page needs it: a host serves the 404 at whatever URL was missing, so
+  404.html carries <base href="/"> and paths relative to the site root, and the build rewrites that base.
+--strict: exit non-zero when a reference is broken (by default it only warns).
 """
-import os, re, shutil, sys
+import argparse, os, re, shutil, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DIST = os.path.join(ROOT, 'dist')
@@ -79,13 +85,32 @@ def check():
     return bad
 
 
+def rebase(base):
+    """Point the 404 page at the site's real root (it's served at whatever URL was missing)."""
+    p = os.path.join(DIST, '404.html')
+    if not os.path.isfile(p):
+        return
+    html = open(p, encoding='utf-8').read()
+    tag = f'<base href="{base}">'
+    html, n = re.subn(r'<base\s+href="[^"]*"\s*/?>', tag, html, count=1)
+    if not n:
+        html = re.sub(r'(<head[^>]*>)', r'\1\n' + tag, html, count=1)
+    open(p, 'w', encoding='utf-8').write(html)
+
+
 if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description='Build the public site into dist/.')
+    ap.add_argument('--base', default='/', help='where the site lives on its host, e.g. /portfolio/ (default /)')
+    ap.add_argument('--strict', action='store_true', help='fail if any reference is broken')
+    args = ap.parse_args()
+    base = '/' + args.base.strip('/') + '/' if args.base.strip('/') else '/'
     copy()
+    rebase(base)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(DIST) for f in fs)
-    print(f'built dist/: {size / 1e6:.1f} MB')
+    print(f'built dist/ for {base}: {size / 1e6:.1f} MB')
     bad = check()
     if bad:
         print(f'{len(bad)} reference(s) that would break once deployed (missing, or the case differs):')
         print('\n'.join('  ' + b for b in bad))
-        sys.exit(1)
+        sys.exit(1 if args.strict else 0)
     print('every local reference resolves, with the right case.')

@@ -1,16 +1,18 @@
-// 10. Out in the open: Sentinels come for you, sooner the deeper you are: about 20 s apart at the top of the page and
-// about 2 s at the bottom (scrolling down while one is on its way brings it sooner). One comes out of the dark behind
+// 10. Out in the open: Sentinels come for you, sooner the deeper you are: the first about 20 s in at the top of the
+// page and about 2 s at the bottom (scrolling down while one is on its way brings it sooner); after that, far less
+// often (about 80 s apart at the top, 30 s at the bottom), except in a world that sets SKIN.huntOften (The Fields,
+// the machines' own ground), where they keep coming at the first one's pace. One comes out of the dark behind
 // the page and the lights drop. It stares at you, a red scan sweeps down your screen, it flashes red when it has you,
 // and then it attacks, lunging through the page again and again, its claws raking the screen, for ten seconds (the
 // red bar under the nav). If it's still alive then, it kills you: the screen floods red, the signal is lost, and you
 // wake at the top. Aim at it (the cursor becomes a crosshair) and click to fire the ship's EMP: ten hits kill it,
 // and each hit stuns it (it can't attack and its clock stops). The first kill unlocks the Last City.
 // Only worlds with Sentinels in them get hunted (THEMES.allows('sentinels')). The world's lights are SKIN.scene.
-import {$, rand, wait, FX, mx, scene, reduce} from './state.js';
+import {$, rand, wait, FX, mx, scene, skin, reduce} from './state.js';
 import {me, save} from './visitor.js';
 
 const HP = 10, ATTACK = 10000;   // ten EMP hits to kill one; ten seconds of its attack to kill you
-let lastShot = 0, huntCharge = 0;
+let lastShot = 0, huntCharge = 0, met = 0;   // met: Sentinels that have come for you on this visit
 const lamps = () => { const s = scene(); return s && s.lamps; };
 const depth = () => { const m = document.documentElement.scrollHeight - innerHeight; return m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 0; };
 export const hunting = () => mx.hunter && typeof mx.hunter === 'object' ? mx.hunter : null;
@@ -115,16 +117,19 @@ async function youDie(ctl){
   await wait(350); d.classList.add('wake');
   await wait(900); d.remove();
 }
+// seconds apart at the bottom of the page and at the top: the first one's pace, then a slower one (FX.sentinel set
+// out of reach stops them either way)
+const pace = () => { const [a, b] = FX.sentinel; return met && !skin().huntOften ? [a + 28, Math.max(a + 28, b * 4)] : [a, b]; };
 // when the next one comes: it builds toward arriving, faster the deeper you are
 export function hunt(){
   let last = performance.now();
   setInterval(() => {
     const now = performance.now(), dt = Math.min(1000, now - last); last = now;
     if (mx.hunter || mx.busy || mx.roomOpen || mx.awakening || document.hidden || (window.THEMES && !THEMES.allows('sentinels')) || document.documentElement.classList.contains('no-hunt')) return;
-    const [soonest, latest] = FX.sentinel;
+    const [soonest, latest] = pace();
     huntCharge += dt / ((soonest + (latest - soonest) * (1 - depth()) ** 1.3) * 1000);
     if (huntCharge < 1) return;
-    huntCharge = 0; mx.busy = true;
+    huntCharge = 0; mx.busy = true; met++;
     sentinel().catch(() => {}).finally(() => { mx.busy = false; });
   }, 250);
 }

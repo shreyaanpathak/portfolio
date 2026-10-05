@@ -14,10 +14,12 @@ LOOK = """() => {
 }"""
 fails = []
 with sync_playwright() as p:
-    pg, errs = page(p, query='rail=1')
+    pg, errs = page(p)
     pg.wait_for_function("() => window.MOBIL_RAIL && document.documentElement.classList.contains('mb-rail')", timeout=8000)
     on = pg.evaluate("() => document.documentElement.classList.contains('mb-rail') && !!window.MOBIL_RAIL")
     check(on, 'rail on at 1440', fails)
+    d = pg.evaluate("() => ({events: (SKIN.events || []).map(e => e.name), old: document.querySelectorAll('.mb-plaque, .mb-strip, .mb-pillar, .mb-lip').length, scene: !!document.querySelector('.mb-scene')})")
+    check(d['events'] == ['trolley'] and d['old'] == 0 and d['scene'], f"by default: the scene, the trolley scheduled, no old dressing ({d})", fails)
     L = pg.evaluate("() => MOBIL_RAIL.length()")
     check(pg.evaluate("() => document.documentElement.scrollHeight") == L + 900, f'document height is the path plus a screen ({L})', fails)
     # arriving at a bay, then walking down inside it
@@ -55,7 +57,7 @@ with sync_playwright() as p:
     time.sleep(.3)
     check(a[0] and a[1] and pg.evaluate(LEFT, 'hero') == 0, f'Tab into the hero brings it into view ({a})', fails)
     # a hash on arrival
-    pg.goto(BASE + '/main/?theme=mobil&rail=1#writing', wait_until='load'); pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000); time.sleep(1)
+    pg.goto(BASE + '/main/?theme=mobil#writing', wait_until='load'); pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000); time.sleep(1)
     check(pg.evaluate(LEFT, 'writing') == 0, f"arriving with #writing lands on it (left {pg.evaluate(LEFT, 'writing')})", fails)
     pg.evaluate("() => { MATRIX.FX.sentinel = [99999,99999]; MATRIX.state.busy = true; document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, 0); }"); time.sleep(.4)
     # walk the whole path: every reveal in every bay comes in
@@ -75,7 +77,7 @@ with sync_playwright() as p:
     check(not errs, f'1440: no errors {errs[:3]}', fails)
     pg.context.browser.close()
     # the look (Task 5): see-through bays, the text's halo, the platform strip instead of the bus, a shot of each bay
-    pg, errs = page(p, query='rail=1')
+    pg, errs = page(p)
     pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000)
     look = pg.evaluate(LOOK)
     check(not look['bg'], f"the bays are see-through (except the tunnel): {look['bg']}", fails)
@@ -95,7 +97,7 @@ with sync_playwright() as p:
     check(not errs, f'look 1440: no errors {errs[:3]}', fails)
     pg.context.browser.close()
     # phones: no rail, the station drifts
-    pg, errs = page(p, w=375, query='rail=1')
+    pg, errs = page(p, w=375)
     check(not pg.evaluate("() => document.documentElement.classList.contains('mb-rail')"), '375: no rail', fails)
     pg.evaluate("() => scrollTo(0, 1000)"); time.sleep(.4)
     bx = pg.evaluate("() => getComputedStyle(document.querySelector('.mb-scene-art')).backgroundPositionX")

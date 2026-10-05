@@ -10,7 +10,7 @@ NEW = """sel => { const n = [...document.querySelectorAll(sel)].filter(e => !win
   return {cls: String(e.className.baseVal ?? e.className).slice(0, 40), top: r.top, left: r.left, ref: ref.top, refl: ref.left, parent: e.parentElement.tagName + '#' + e.parentElement.id}; }"""
 fails = []
 with sync_playwright() as p:
-    pg, errs = page(p, query='rail=1')
+    pg, errs = page(p)
     pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000)
     for fx in ['glitch', 'crack', 'impossible', 'wrongPanel', 'rabbit']:
         # 200 px above the bottom of the skills bay: the next 200 px walk down it, the 200 after walk sideways
@@ -50,15 +50,15 @@ with sync_playwright() as p:
             check(abs(dx - rx) <= 4 and abs(dy - ry) <= 4, f"impossible: moves with the hero (overlay {dx:.0f},{dy:.0f}; bay {rx:.0f},{ry:.0f}; in {a['parent']})", fails)
     check(not errs, f'rail: no errors {errs[:3]}', fails)
     pg.context.browser.close()
-    # without the rail, over() still puts overlays on the body
-    pg, errs = page(p)
+    # without the rail (narrower than 1200 px), over() still puts overlays on the body
+    pg, errs = page(p, w=900)
     pg.evaluate("() => scrollTo(0, document.getElementById('skills').offsetTop + 200)"); time.sleep(.5)
     pg.evaluate(SNAP, OVERLAYS); pg.evaluate("() => { MATRIX.fire.crack(); }")
     a = None
     for _ in range(30):
         time.sleep(.1); a = pg.evaluate(NEW, OVERLAYS)
         if a: break
-    check(a is not None and a['parent'] == 'BODY#', f'no rail: the overlay sits on the body ({a and a["parent"]})', fails)
+    check(a is not None and a['parent'] == 'BODY#', f'900 wide, no rail: the overlay sits on the body ({a and a["parent"]})', fails)
     check(not errs, f'no rail: no errors {errs[:3]}', fails)
     pg.context.browser.close()
 done(fails, 'effects')

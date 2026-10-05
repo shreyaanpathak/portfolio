@@ -1,6 +1,6 @@
 # Mobil Ave: the platform you walk along (design)
 
-Date: 2026-10-04. Status: waiting for review. Replaces the tile-bay look shipped earlier the same day (themes/mobil.css).
+Date: 2026-10-04. Status: built 2026-10-05 (plan docs/superpowers/plans/2026-10-04-mobil-ave-platform.md). Replaces the tile-bay look shipped earlier (themes/mobil.css).
 
 ## What Shrey asked for
 

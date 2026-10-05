@@ -1,15 +1,17 @@
 /* MOBIL AVE: limbo between the Matrix and the machine world, the station from the third film. The site's first light
-   world: pale mint tile graded green, recessed fluorescent strips, perfect symmetry, silence. Identical bays (pillar,
-   small MOBIL AVE sign) repeat down the page like a pattern; one torn collage poster is the only irregular thing in
-   it; under the platform lip a row of dark alcoves divides the sections; and the page ends at the tunnel mouth, dark,
-   wet and grimy, where a train's headlights come out of the dark. MOBIL is LIMBO rearranged: walk on into the tunnel
-   past the end of the page and you come out at the top of the same platform.
+   world, and a station you walk along: the platform is drawn behind the whole page (mint tile, strip lights, square
+   pillars, MOBIL AVE on the wall, benches, the track bed, the near edge you stand on), the content stands on panes of
+   frosted glass in front of it, and on a wide screen scrolling walks you sideways from bay to bay. Now and then a
+   Boston Green Line trolley comes along the track behind the glass, through or stopping with its doors open. The
+   last bay is the tunnel mouth with the payphone; walk on into the tunnel and you come out at platform 01 again.
+   MOBIL is LIMBO rearranged.
    This file is the hooks the page builds with (window.SKIN, see docs/superpowers/specs/theme-contract.md): the
    departures board, the arrivals board, the depth below the platform, the train log, the line map, the payphone.
-   The rest are modules in themes/mobil/, loaded by mount(): station.js (the dressing and its lights), train.js (the
-   train on the track and the train that comes through), loop.js (the tunnel loop), fx.js (the Matrix effects here).
-   mobil.css is the look. Textures in themes/mobil/tex/ were generated for this page (tile, grime, ballast, collage,
-   graffiti, the passing train), except the tunnel's concrete: Poly Haven's concrete_wall_006, CC0. */
+   The rest are modules in themes/mobil/, loaded by mount(): scene.js (the station behind the page), station.js (the
+   poster, the tunnel mouth, the lamps), rail.js (walking sideways), lrv.js and trolley.js (the trolley), train.js
+   (the train on the line on narrow screens), loop.js (the tunnel loop), fx.js (the Matrix effects here).
+   mobil.css is the look. Textures in themes/mobil/tex/ were generated for this page, except the tunnel's concrete:
+   Poly Haven's concrete_wall_006, CC0. Spec: docs/superpowers/specs/2026-10-04-mobil-ave-platform-design.md */
 (() => {
   const SKIN = window.SKIN = window.SKIN || {};
   SKIN.id = 'mobil';
@@ -289,19 +291,18 @@
     // the wrong panel and the swaps model a page read top to bottom; walking the platform sideways they're off
     wrongPanel:api => railOn() ? Promise.resolve() : api.base.wrongPanel(),
   };
-  // the new event: a train comes out of the tunnel and through the station
-  SKIN.events = [{name:'train', every:[50, 95], run:api => import('./mobil/train.js').then(m => m.pass(api))}];
+  // the station's event: a Green Line trolley comes along the track behind the page, through or stopping
+  SKIN.events = [{name:'trolley', every:[40, 80], run:() => import('./mobil/trolley.js').then(m => m.canRun() && m.run())}];
 
   /* ---------- mounting: the dressing, the train on the track, the tunnel loop ---------- */
   SKIN.mount = function mount(){
     if (window.top !== window) return;   // the intro reads this page in a hidden frame
     FX().catch(e => console.error('mobil: fx failed to load', e));
-    // the platform you walk along (the station scene, the trolley, walking sideways): still behind ?rail=1
-    const rail = /[?&]rail=1(&|$)/.test(location.search);
-    const scene = rail ? import('./mobil/scene.js').then(m => { try { m.mount(); } catch (e) { console.error('mobil: scene failed', e); } }).catch(e => console.error(e)) : Promise.resolve();
+    // the platform you walk along: the station drawn behind the page, then its dressing, then (wide screens) the walk
+    const scene = import('./mobil/scene.js').then(m => { try { m.mount(); } catch (e) { console.error('mobil: scene failed', e); } }).catch(e => console.error(e));
     scene.then(() => import('./mobil/station.js')).then(m => { try { m.dress(); } catch (e) { console.error('mobil: station failed', e); } }).catch(e => console.error(e));
     import('./mobil/train.js').then(m => { try { m.track(); } catch (e) { console.error('mobil: train failed', e); } }).catch(e => console.error(e));
     import('./mobil/loop.js').then(m => { try { m.loop(); } catch (e) { console.error('mobil: loop failed', e); } }).catch(e => console.error(e))
-      .then(() => rail && scene.then(() => import('./mobil/rail.js')).then(m => { try { m.rail(); } catch (e) { console.error('mobil: rail failed', e); } }).catch(e => console.error(e)));
+      .then(() => scene.then(() => import('./mobil/rail.js')).then(m => { try { m.rail(); } catch (e) { console.error('mobil: rail failed', e); } }).catch(e => console.error(e)));
   };
 })();

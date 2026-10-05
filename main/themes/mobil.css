@@ -1,10 +1,9 @@
-/* MOBIL AVE: the look. The station from the third film, limbo between the Matrix and the machine world: pale mint tile
-   graded green under recessed fluorescent strips, perfect symmetry, silence. The site's sections are the bays of one
-   long platform; each has its strip of tubes along the top, its MOBIL AVE plaque, tiled pillars at the edges and, at its
-   foot, the platform lip with the row of dark alcoves under it. The boards (departures, arrivals, the signal box) are
-   the only dark things on the platform, hung from the ceiling; the end of the page is the tunnel mouth, dark and wet.
-   Colour: mint tile (#DCEBE2), white enamel signs with black lettering, station green (#1E5E44) for the accent,
-   cold white-mint for the tubes (#F2FFF6). mobil.js and mobil/*.js build what this file styles. */
+/* MOBIL AVE: the look. The station from the third film, limbo between the Matrix and the machine world, drawn behind
+   the page (mobil/scene.js): mint tile, strip lights, square pillars, the track bed, the near edge. Each section's
+   content stands on a pane of frosted glass; on a wide screen the sections are bays you walk along sideways
+   (mobil/rail.js). The boards (departures, arrivals, the signal box) are the dark things on the platform; the end of
+   the page is the tunnel mouth, dark and wet. Colour: mint (#CFEFE4), white enamel and black lettering, station green
+   (#1E5E44) for the accent, the trolley's Green Line green (#00843D). mobil.js and mobil/*.js build what this styles. */
 :root{
   --bg:#DCEBE2; --surface:#F6FAF7; --surface-2:#EEF5F0; --surface-3:#E2EDE6;
   --ink-rgb:14,26,20; --bg-rgb:228,240,233; --acc-rgb:30,94,68; --hi-rgb:46,125,91;
@@ -17,7 +16,6 @@
   --tube:#F2FFF6; --tube-glow:rgba(214,255,232,.9);
   --enamel:linear-gradient(180deg,#FBFDFB,#EEF3EF);
   --board:#0B1410;
-  --wall:linear-gradient(180deg,rgba(250,255,252,.68),rgba(232,244,237,.48) 30%,rgba(196,218,205,.28) 85%,rgba(150,176,160,.4)),url(mobil/tex/tile.webp) 0 0/512px 512px;
   color-scheme:light;
 }
 html{background:#C9DCD0}
@@ -49,12 +47,7 @@ h2 em{color:var(--accent)}
 .nav ul a:hover{color:var(--accent)}
 .nav-go{background:#FBFDFB;border-color:rgba(14,26,20,.3);color:var(--text)}
 
-/* ---------- the wall: every section is a bay of the platform ---------- */
-main > section{background:var(--wall)}
-main > section::before{content:"";position:absolute;left:0;right:0;top:0;height:220px;pointer-events:none;z-index:0;
-  background:radial-gradient(60% 100% at 50% 0,rgba(246,255,250,.55),rgba(246,255,250,0) 70%)}
-/* the strip: a recessed housing along the top, a row of tubes in it */
-.mb-strip{position:absolute;left:0;right:0;top:0;height:16px;z-index:2;pointer-events:none;background:linear-gradient(180deg,#1E2823,#2C3832);box-shadow:0 2px 0 rgba(255,255,255,.5),0 4px 8px -4px rgba(0,0,0,.4)}
+/* ---------- the station's strip lights (drawn by mobil/scene.js), and the station's lamps ---------- */
 .mb-tube{position:absolute;top:5px;height:6px;border-radius:3px;background:var(--tube);box-shadow:0 0 6px 1px var(--tube-glow),0 6px 26px 6px rgba(210,255,230,.45);transition:opacity .25s,box-shadow .25s}
 .mb-tube.flick{animation:mbFlick 1.2s steps(1) forwards}
 .mb-tube.stutter{animation:mbStutter 1.4s steps(1) forwards}
@@ -69,31 +62,8 @@ html.mb-back .mb-tube{animation:mbStrike 1.1s steps(1)}
 .mb-shade.on{opacity:.32}
 .mb-shade.out{opacity:.86;transition:opacity .08s}
 
-/* the plaque: MOBIL AVE on white enamel, the platform and section under it */
-.mb-plaque{display:inline-flex;flex-direction:column;gap:3px;margin-bottom:26px;padding:9px 16px 8px;background:var(--enamel);border:2px solid #0E1A14;border-radius:3px;
-  box-shadow:inset 0 0 0 3px #FBFDFB,inset 0 0 0 4px rgba(14,26,20,.4),0 10px 18px -12px rgba(0,0,0,.5)}
-.mb-plaque b{font-size:20px;font-weight:700;letter-spacing:.2em;line-height:1;color:#0E1A14}
-.mb-plaque small{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-2)}
-.hero .mb-plaque{margin-bottom:22px}
-.wrap > .mb-plaque{justify-self:start;align-self:start}
-.wal-wrap > .mb-plaque,.wrap > .mb-plaque:first-child{grid-column:1 / -1}
 .mb-name{white-space:nowrap}
 .mb-name i{display:inline-block;font-style:normal}
-section.mb-limbo .mb-plaque b{color:#6B1E14}
-
-/* the pillars: tiled, at the edges of every bay, a small sign on each */
-.mb-pillar{display:none;position:absolute;top:16px;bottom:44px;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(14,26,20,.28),rgba(255,255,255,.28) 28%,rgba(255,255,255,0) 55%,rgba(14,26,20,.32)),url(mobil/tex/tile.webp) 0 0/256px 256px;
-  box-shadow:inset 0 0 0 1px rgba(14,26,20,.2),0 0 30px -6px rgba(0,0,0,.25)}
-.mb-pillar::after{content:"";position:absolute;left:-4px;right:-4px;bottom:0;height:34px;background:linear-gradient(180deg,#5E6E65,#3A4741);box-shadow:0 -2px 0 rgba(255,255,255,.35)}
-html.mb-pillars .mb-pillar.r{display:block;right:var(--mb-pr);width:var(--mb-pw)}
-html.mb-pillar-l .mb-pillar.l{display:block;left:var(--mb-pl);width:var(--mb-plw)}
-.mb-sign{position:absolute;left:8%;right:8%;top:34%;padding:5px 0 4px;background:#F6FAF7;border:1.5px solid #0E1A14;font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:.1em;line-height:1.15;text-align:center;color:#0E1A14;overflow:hidden}
-
-/* the lip: the platform's edge at the foot of each bay, the dark alcoves under it */
-.mb-lip{position:absolute;left:0;right:0;bottom:0;height:44px;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,#E6EEE7 0 3px,#B9C6BC 3px 12px,#E9E6CF 12px 16px,#2A332E 16px 18px,transparent 18px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='26'%3E%3Cpath d='M12 26V12Q12 4 32 4Q52 4 52 12V26Z' fill='%23050A07'/%3E%3Cpath d='M12 26V12Q12 4 32 4Q52 4 52 12V26' fill='none' stroke='%232E3A33' stroke-width='2'/%3E%3C/svg%3E") 0 18px/64px 26px repeat-x,#7F9087}
 
 /* ---------- the bus: the track down the left gutter, the chips the stations' plaques ---------- */
 .bus{width:22px;margin-left:-11px;-webkit-mask:none;mask:none;
@@ -310,15 +280,6 @@ footer a{color:#A8BCB1}
 .mb-again b{font-size:18px;letter-spacing:.2em;color:#0E1A14}
 .mb-again small{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-2)}
 
-/* ---------- the train comes through ---------- */
-.mb-train{position:fixed;inset:0;z-index:9000;pointer-events:none;overflow:hidden}
-.mb-train .dark{position:absolute;inset:0;background:rgba(2,5,3,.72);opacity:0}
-.mb-train .wash{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at var(--vx) var(--vy),rgba(255,246,222,.95),rgba(255,240,205,.4) 18%,rgba(255,240,205,0) 55%)}
-.mb-train .front{position:absolute;left:var(--vx);top:var(--vy);width:200px;height:150px;opacity:0;transform:translate(-50%,-50%) scale(.035)}
-.mb-train .front svg{display:block;width:100%;height:100%}
-.mb-train .front b{position:absolute;top:81%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,243,214,.8) 25%,rgba(255,243,214,0) 70%)}
-.mb-train .front b:nth-of-type(1){left:19%} .mb-train .front b:nth-of-type(2){left:81%}
-.mb-train .car{position:absolute;left:0;right:0;top:50%;height:46vh;transform:translateY(-50%);opacity:0;background:url(mobil/tex/train.webp) 0 50%/auto 100% repeat-x;filter:blur(2.5px) brightness(1.15)}
 
 /* ---------- the station scene behind the page (mobil/scene.js) ---------- */
 .mb-scene{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
@@ -384,10 +345,6 @@ html.mb-rail .mb-runout{min-height:0}
 /* ---------- narrower ---------- */
 @media (max-width:860px){
   html.mb-scene-on main > section:not(#contact) > .wrap{padding:24px 18px;margin:0 10px;border-radius:16px}
-  .mb-plaque b{font-size:16px}
-  .mb-plaque{margin-bottom:20px}
-  .mb-strip{height:12px} .mb-tube{top:3px;height:6px}
-  .mb-lip{height:34px;background-size:auto,48px 20px,auto;background-position:0 0,0 14px,0 0}
   .bank::before,.bank::after{height:60px;top:-60px}
   .mb-graf{width:90%;left:5%;bottom:6%}
   .mb-deep,.mb-signal{display:none}

@@ -41,6 +41,9 @@ film-faithful looks.
    back. let him take you." → "go back" takes you to the **Agent Smith world** for Act 7.
 8. **The fight and the surge** (Act 7, in the Agent Smith world: the rain and lightning of the final fight).
    Because you connected to the mainframe, the machines can reach him through you.
+   - **It is 3D** (three.js, full screen over the page): realistic and high quality, real PBR textures (wet asphalt,
+     puddles reflecting the lightning, a suited Smith with sunglasses, heavy rain streaks, lightning that lights the
+     scene, mist); not low-poly. Desktop gets the full scene; phones get the same scene at lower detail.
    - **The fight:** Smith stands in the rain. Click him to strike: each hit staggers him (rain spray, a shockwave
      ripple); between your clicks he hits back (the screen shakes, the glass cracks). Each time he goes down, two more
      copies step out of the rain. After about ten hits there are Smiths everywhere, closing in.

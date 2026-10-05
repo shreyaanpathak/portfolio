@@ -149,11 +149,6 @@
     resume:{d:'the résumé, in gold code', run(){ print('connecting to the résumé…', 'dim'); leave('../resume/'); }},
     architect:{d:"enter the Architect's room", run(){ print('opening a door in the white room…', 'dim'); leave('../main/#architect'); }},
     follow:{d:'follow the white rabbit', run(){ print('knock, knock.', 'dim'); leave('../main/#rabbit'); }},
-    credits:{d:'who made what this site borrows', run(){
-      print(`  sentinel   <a class="hi" href="https://sketchfab.com/3d-models/sentinel-cce7deaefb0841ba9da042d328b3a90b" target="_blank" rel="noopener">“Sentinel” by DuduOliveira</a>, CC BY 4.0, simplified for the web`);
-      print('  sprites    Kenney, CC0 · textures Poly Haven, CC0', 'dim');
-      print('  code       three.js, GSAP, Phosphor Icons · fonts IBM Plex (OFL)', 'dim');
-    }},
     contact:{d:'how to reach me', run(){ print(`  ${esc(D.email)}`); if (D.linkedin) print(`  <a class="hi" href="${esc(D.linkedin)}" target="_blank" rel="noopener">${esc(D.linkedin.replace(/^https?:\/\/(www\.)?/, ''))}</a>`); }},
     theme:{d:'theme [world]: list the worlds, or travel to one you have found', run(arg){
       const T = STATE.themes, v = T.load(), list = WORLDS.filter(w => T.ids.includes(w[0]));

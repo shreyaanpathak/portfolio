@@ -30,8 +30,6 @@ body{background:transparent;font-family:var(--mono);font-size:15.5px;line-height
 .r3-bg{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;display:block;pointer-events:none}
 main{overflow-x:clip}
 footer{position:relative;font-size:12.5px;color:var(--muted);background:rgba(0,0,0,.86);border-top:1px solid var(--line)}
-footer .credits{display:block;margin-top:6px;font-size:11px;color:#3F7A55}
-footer .credits a{color:#6FB88A}
 
 /* ---------- type: crisp text, a dark halo so it reads over the code; headings filled with falling glyphs ---------- */
 main p,main li,.lede,.hero p,.cycles,.ice-res p,.rec .d,.qa .txt,.callid{text-shadow:0 0 2px #000,0 0 8px #000,0 0 16px #000}

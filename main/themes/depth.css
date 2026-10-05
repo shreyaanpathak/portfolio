@@ -52,8 +52,6 @@ body{background:var(--bg)}
 /* film grain is painted into the walls (--grain), not laid over the screen: a full-screen layer costs every frame */
 footer{position:relative;z-index:1;border-top:1px solid #000;background:linear-gradient(180deg,rgba(3,4,5,.82),rgba(1,2,3,.94)),var(--tx-brick) 0 0/460px,var(--cold-base);background-blend-mode:normal,luminosity,normal}
 .exit{border-top:none}
-footer .credits{display:block;margin-top:6px;font-size:11.5px;color:#535C5F}
-footer .credits a{color:#838E92}
 main{overflow-x:clip}   /* cables, beams and light pools run past the edges; they must never widen the page */
 .sec.tight{padding-top:116px}
 

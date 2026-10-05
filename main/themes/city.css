@@ -21,7 +21,6 @@ body{background:transparent}
 main{overflow-x:clip}
 main > section{background:none}
 footer{position:relative;z-index:1;background:linear-gradient(180deg,rgba(5,4,15,0),rgba(5,4,15,.92) 40%);color:var(--muted)}
-footer .credits{display:block;margin-top:6px;font-size:11.5px}
 
 /* the nav: a dark ledge with the storm's rim along its edge */
 .nav{background:linear-gradient(180deg,rgba(7,6,22,.88),rgba(7,6,22,.72));border-bottom:1px solid rgba(160,165,255,.14);

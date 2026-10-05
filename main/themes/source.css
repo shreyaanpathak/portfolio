@@ -424,8 +424,6 @@ main .ice-stage{overflow:hidden;background:#050201}
 .exit .links a.gold-link{color:var(--gold);text-shadow:0 0 10px rgba(255,194,74,.45)}
 .exit .copied{color:var(--gold)}
 footer{color:var(--muted);position:relative}
-footer .credits{display:block;margin-top:6px;font-size:11.5px;color:rgba(168,140,94,.75)}
-footer .credits a{color:var(--text-2)}
 
 /* ---------- the Matrix, seen in gold (source/fx.js) ---------- */
 .mx-src{background:#050201;color:var(--gold);text-shadow:0 0 6px rgba(255,194,74,.5)}

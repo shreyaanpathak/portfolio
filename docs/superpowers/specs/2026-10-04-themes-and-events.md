@@ -2,6 +2,9 @@
 
 Date: 2026-10-04 · Status: approved by the user (answers to 19 questions); source brief: ThemesAndSmithEvent.docx
 
+**Superseded in part (2026-10-05):** the story order, the Smith takeover, the siege, the mainframe, names and the
+remaining work are decided in `2026-10-05-remaining-work.md`, which wins where the two differ.
+
 This is the agreed reading of the brief, with every contradiction resolved. It doubles as the final checklist:
 every line marked `[ ]` is verified in the browser before the work is called done.
 

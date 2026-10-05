@@ -1,5 +1,6 @@
-/* DRAM BANK: the name stored as memory cells, with row addresses in the gutter. Charge leaks, a refresh sweeps
-   down the rows when a burst from the bus arrives, and the cursor is a write head. By default it's one of the
+/* DRAM BANK: the name (or, once there's one in shared/data.js, the photo) stored as memory cells, with row addresses
+   in the gutter. Charge leaks, a refresh sweeps down the rows when a burst from the bus arrives, and the cursor is a
+   write head: what it writes outside the picture lights only faintly, and fades back to the picture in 3 s. By default it's one of the
    operator's green CRTs; a theme can swap the cells (SKIN.dram.cells), the glass, the inks and the words.
    init() receives the page's shared context from page/main.js. */
 export default function init({$, reduce, once, hx, C, SKIN, SITE}){
@@ -42,7 +43,9 @@ export default function init({$, reduce, once, hx, C, SKIN, SITE}){
   if (SKIN.dram && SKIN.dram.ink) DRAM.ink = Object.assign({}, {addr:'rgba(114,242,166,.5)', hi:'#E2FFEC', rule:'rgba(114,242,166,.14)', cross:'rgba(114,242,166,.06)', sweep:'114,242,166', line:'#B8FFD2'}, SKIN.dram.ink);
   SITE.dram = (function dram(){
     const cv = $('#dram'), c = cv.getContext('2d');
-    let W, H, cell, gut, cols, rows, bits, charge, leak, sweep = 0, last = 0, ptr = null, tick = 0, refreshing = false, sheet = null, base = null, glass = null;
+    let W, H, cell, gut, cols, rows, bits, charge, leak, ink2, sweep = 0, last = 0, ptr = null, tick = 0, refreshing = false, sheet = null, base = null, glass = null;
+    let photo = null;   // the picture, once it has loaded (C.photo)
+    const FAINT = .35, FADE = 3;   // a painted cell's brightness, and how long it takes to fade
     const liveTag = $('.bank-h .live');
     const TOP = 10, L = DRAM.levels, ink = DRAM.ink;   // L: brightness levels of a lit cell
     const addr = y => '0x' + hx(y * cols >> 3, 4);   // byte address of the first cell in row y
@@ -53,11 +56,27 @@ export default function init({$, reduce, once, hx, C, SKIN, SITE}){
       const o = off.getContext('2d', {willReadFrequently:true}); o.fillStyle = '#000'; o.fillRect(0, 0, cols, rows);
       const n = words.length, longest = Math.max(...words.map(w => w.length)), gap = Math.min(.37, .9 / n);
       o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
-      o.font = DRAM.font.replace('{px}', Math.floor(Math.min(rows * .68 / n, cols / (longest * .68))));
+      o.font = DRAM.font.replace('{px}', Math.floor(Math.min(rows * .68 / n, cols / (longest * .76))));
       words.forEach((w, k) => o.fillText(w, cols / 2, rows * (.5 + (k - (n - 1) / 2) * gap)));
       const d = o.getImageData(0, 0, cols, rows).data;
       for (let i = 0; i < cols * rows; i++) bits[i] = d[i * 4] > 110 ? 1 : 0;
     }
+    // the photo, one bit per cell: fitted to the bank (cover), grey, then dithered (Floyd-Steinberg) so the cells
+    // carry its shading
+    function picture(img){
+      const off = document.createElement('canvas'); off.width = cols; off.height = rows;
+      const o = off.getContext('2d', {willReadFrequently:true}), k = Math.max(cols / img.width, rows / img.height);
+      const w = img.width * k, h = img.height * k;
+      o.fillStyle = '#000'; o.fillRect(0, 0, cols, rows); o.drawImage(img, (cols - w) / 2, (rows - h) / 2, w, h);
+      const d = o.getImageData(0, 0, cols, rows).data, g = new Float32Array(cols * rows);
+      for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255;
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++){
+        const i = y * cols + x, v = g[i] > .5 ? 1 : 0, e = g[i] - v; bits[i] = v;
+        if (x + 1 < cols) g[i + 1] += e * 7 / 16;
+        if (y + 1 < rows){ if (x) g[i + cols - 1] += e * 3 / 16; g[i + cols] += e * 5 / 16; if (x + 1 < cols) g[i + cols + 1] += e / 16; }
+      }
+    }
+    const draw = () => { if (photo) picture(photo); else spell(DRAM.words); };
     function build(){
       const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
       if (!r.width) return;
@@ -65,8 +84,8 @@ export default function init({$, reduce, once, hx, C, SKIN, SITE}){
       cell = W < 480 ? 7 : 9; gut = W < 480 ? 48 : 62;
       cols = Math.floor((W - gut - 8) / cell); rows = Math.floor((H - TOP * 2) / cell);
       const n = cols * rows;
-      bits = new Uint8Array(n); charge = new Float32Array(n); leak = new Float32Array(n);
-      spell(DRAM.words);
+      bits = new Uint8Array(n); charge = new Float32Array(n); leak = new Float32Array(n); ink2 = new Float32Array(n);
+      draw();
       for (let i = 0; i < n; i++){ charge[i] = 1; leak[i] = .02 + Math.random() ** 3 * .2; }
       if (sweep >= rows) sweep = 0;
       // the panel itself never changes: the rule beside the gutter and a socket for every cell
@@ -99,6 +118,8 @@ export default function init({$, reduce, once, hx, C, SKIN, SITE}){
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++){ const i = y * cols + x; if (bits[i] && charge[i] <= .3){ lost++; bulb(c, L, x, y); } }
       c.globalCompositeOperation = DRAM.blend;
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++){ const i = y * cols + x, q = charge[i]; if (bits[i] && q > .3){ live++; bulb(c, Math.min(L - 1, (q - .3) / .7 * L | 0), x, y); } }
+      // what the cursor wrote outside the picture: faint, fading
+      for (let i = 0; i < ink2.length; i++) if (ink2[i] > 0 && !bits[i]) bulb(c, Math.min(L - 1, ink2[i] * FAINT * L | 0), i % cols, i / cols | 0);
       c.globalCompositeOperation = 'source-over';
       if (!reduce && refreshing){   // the refresh, a bright line sweeping down the rows
         const sy = TOP + row * cell, g = c.createLinearGradient(0, sy - 44, 0, sy);
@@ -130,10 +151,11 @@ export default function init({$, reduce, once, hx, C, SKIN, SITE}){
         }
         for (let i = 0; i < charge.length; i++) charge[i] = Math.max(0, charge[i] - leak[i] * dt);
       }
+      for (let i = 0; i < ink2.length; i++) if (ink2[i] > 0) ink2[i] = Math.max(0, ink2[i] - dt / FADE);
       if (ptr){
         const cx = (ptr.x - gut) / cell, cy = (ptr.y - TOP) / cell, R = 4;
         for (let y = Math.max(0, cy - R | 0); y < Math.min(rows, cy + R + 1); y++) for (let x = Math.max(0, cx - R | 0); x < Math.min(cols, cx + R + 1); x++)
-          if ((x - cx) ** 2 + (y - cy) ** 2 < R * R){ const i = y * cols + x; bits[i] = 1; charge[i] = 1; }
+          if ((x - cx) ** 2 + (y - cy) ** 2 < R * R){ const i = y * cols + x; if (bits[i]) charge[i] = 1; else ink2[i] = 1; }
       }
       paint();
     }
@@ -145,7 +167,18 @@ export default function init({$, reduce, once, hx, C, SKIN, SITE}){
     new ResizeObserver(build).observe(cv);
     document.fonts.ready.then(build);   // redraw the name once the fonts have loaded
     build(); requestAnimationFrame(frame);
+    // the photo, if there is one (shared/data.js photo: a path from this page); until it loads, the name
+    if (C.photo){ const img = new Image(); img.onload = () => { photo = img; if (bits){ draw(); charge.fill(1); } }; img.src = C.photo; }
+    // for the tests: what the bank shows, and how bright a cell is (0 dark, 1 full) at a point in the canvas
+    const at = (x, y) => { const cx = Math.floor((x - gut) / cell), cy = Math.floor((y - TOP) / cell); return cx >= 0 && cy >= 0 && cx < cols && cy < rows ? cy * cols + cx : -1; };
+    const info = () => { let lit = 0, l = cols, r = 0, t = rows, b = 0;
+      for (let i = 0; i < bits.length; i++) if (bits[i]){ lit++; const x = i % cols, y = i / cols | 0; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+      return {words:photo ? null : DRAM.words, photo:!!photo, lit, margin:Math.min(l, cols - 1 - r, t, rows - 1 - b)}; };
+    const peekAt = (x, y) => { const i = at(x, y); return i < 0 ? -1 : bits[i] ? Math.max(0, (charge[i] - .3) / .7) : +(ink2[i] * FAINT).toFixed(3); };
+    const emptyCell = () => { for (let y = rows - 3; y > 2; y--) for (let x = 4; x < cols - 4; x++){ let ok = true;
+      for (let dy = -5; dy <= 5 && ok; dy++) for (let dx = -5; dx <= 5; dx++){ const j = (y + dy) * cols + x + dx; if (j < 0 || j >= bits.length || bits[j]){ ok = false; break; } }
+      if (ok) return [gut + x * cell + cell / 2, TOP + y * cell + cell / 2]; } return [gut + 10, TOP + 10]; };
     // write(words): the bank spells something else from now on (fully charged, as if just written); rebuild(): redraw it all
-    return {write(words){ DRAM.words = words; if (bits){ spell(words); charge.fill(1); } }, refresh, rebuild:build, skin:DRAM};
+    return {write(words){ DRAM.words = words; photo = null; if (bits){ spell(words); charge.fill(1); } }, refresh, rebuild:build, skin:DRAM, info, peekAt, emptyCell};
   })();
 }

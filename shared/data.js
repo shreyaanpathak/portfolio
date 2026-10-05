@@ -2,6 +2,9 @@
 // Themes may restyle and re-voice it (SKIN.content in main/), but the facts live here.
 window.PORTFOLIO = {
   name:'Shreyaan Pathak',
+  // the DRAM bank's picture: put the photo at shared/face.png (or .jpg) and set this to '../shared/face.png'; until
+  // then the bank spells the name
+  photo:null,
   email:'pathak.shr@northeastern.edu',
   linkedin:'https://www.linkedin.com/in/shreyaanpathak/',
   where:'Seattle, WA',

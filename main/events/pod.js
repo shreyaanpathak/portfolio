@@ -14,7 +14,7 @@
 
   const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FRAG = `precision highp float;
-uniform vec2 uRes; uniform float uTime, uTear, uDrain, uShake;
+uniform vec2 uRes; uniform float uTime, uTear, uDrain, uShake;   // uDrain: how far the torn skin has fallen
 uniform vec4 uHit[5];            // x, y (aspect-corrected 0..1), time of the hit, strength
 uniform vec2 uTearAt;
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -48,24 +48,12 @@ float cracks(vec2 p){
 void main(){
   vec2 uv = gl_FragCoord.xy / uRes;
   vec2 p = vec2((uv.x - .5) * uRes.x / uRes.y + .5, uv.y) + vec2(uShake * .004 * sin(uTime * 90.), uShake * .004 * cos(uTime * 77.));
-  // draining: once it's torn, the screen is all liquid, and its surface slides down off the screen, wavering, leaving
-  // thin runs on the glass behind it
-  if (uDrain > 0.){
-    float level = 1.04 - uDrain * 1.3;
-    float edge = level + .012 * sin(uv.x * 17. + uTime * 2.6) + .007 * sin(uv.x * 43. - uTime * 4.1);
-    float runs = pow(fbm(vec2(uv.x * 26., 3.)), 4.) * 3.;   // where the runs hang, and how long they are
-    float behind = uv.y - edge;
-    if (behind > 0.){
-      float run = smoothstep(.35, .7, runs) * smoothstep(.06, .0, abs(fract(uv.x * 26.) - .5) - .12) * exp(-behind / (.05 + runs * .25));
-      if (run < .02) { gl_FragColor = vec4(0.); return; }
-      gl_FragColor = vec4(vec3(.55, .03, .02) * (.7 + .5 * run), run * .85); return;
-    }
-    float flow = fbm(vec2(uv.x * 7., uv.y * 1.6 + uTime * 1.4)), streak = fbm(vec2(uv.x * 40., uv.y * 3. + uTime * 2.2));
-    vec3 liq = mix(vec3(.30, .01, .01), vec3(.82, .08, .04), flow) * (.8 + .4 * streak);
-    float gloss = smoothstep(.62, .9, streak) * .35 + smoothstep(.03, .0, abs(behind + .015)) * .5;   // highlights, and the bright meniscus at its surface
-    liq += vec3(1., .55, .45) * gloss;
-    gl_FragColor = vec4(liq, .96); return;
-  }
+  // falling away: once it's torn open, the skin sags and slides down off the screen under its own weight (uDrain is
+  // how far it has fallen), so everything below is drawn in the skin's own frame, shifted down
+  float fall = uDrain * uDrain * 1.35;
+  p.y += fall;
+  float topEdge = 1.02 + .03 * fbm(vec2(p.x * 9., 1.)) - .02;   // its upper edge, ragged where it tore loose
+  if (p.y > topEdge) { gl_FragColor = vec4(0.); return; }
   float e = 1.5 / uRes.y;
   float h = height(p), hx = height(p + vec2(e, 0.)), hy = height(p + vec2(0., e));
   vec3 n = normalize(vec3((h - hx) / e * .9, (h - hy) / e * .9, 1.));
@@ -84,12 +72,27 @@ void main(){
   vec3 L = normalize(vec3(-.4, .6, .9)); float spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 40.);
   col += vec3(1., .85, .75) * spec * .55 + vec3(.6, .1, .05) * max(dot(n, L), 0.) * .12;
   col *= 1. - cracks(p) * .85;
-  // the tear: a jagged mouth that opens from the last punch
+  // the tear: a ragged rip spreading from the last punch, longer than it is wide, its lips thick and wet; strands
+  // of membrane stretch across it and snap as it opens
   if (uTear > 0.){
-    vec2 t = p - uTearAt; float j = fbm(vec2(t.y * 14., 3.)) * .07 + fbm(vec2(t.x * 30., 8.)) * .02;
-    float mouth = abs(t.x * .9 + t.y * .4 + j) - uTear * (.02 + .5 * smoothstep(.0, 1., uTear) * (1. - abs(t.y) * 1.2));
-    if (mouth < 0.) { gl_FragColor = vec4(0.); return; }
-    col = mix(col, vec3(1., .75, .55), smoothstep(.012, .0, mouth) * .9);   // the torn rim glows
+    vec2 t = (p - uTearAt) * vec2(1.7, .75);
+    float ang = atan(t.y, t.x), jag = fbm(vec2(ang * 2.2, 4.)) * .09 + fbm(vec2(ang * 9., 7.)) * .03;
+    float open = uTear * (.36 + uDrain * .25), edge = length(t) - open - jag * uTear;
+    if (edge < 0.){
+      // strands across the hole, thinning as they stretch, gone by the time it's fully open
+      float sx = fract(p.x * 34. + hash(vec2(floor(p.x * 34.), 2.)) * 3.), keep = step(hash(vec2(floor(p.x * 34.), 9.)), .3) * smoothstep(.85, .45, uTear);
+      float strand = keep * smoothstep(.18, .0, abs(sx - .5) - .02) * smoothstep(-.1, .0, edge);
+      if (strand < .05) { gl_FragColor = vec4(0.); return; }
+      gl_FragColor = vec4(vec3(.62, .07, .04) * (.7 + .6 * strand), strand * .8); return;
+    }
+    col = mix(col, vec3(.16, .0, .0), smoothstep(.03, .0, edge) * .7);        // the lip curls under, dark and thick
+    col = mix(col, vec3(1., .62, .42), smoothstep(.012, .0, abs(edge - .006)) * .85);   // and catches the light
+  }
+  // as it falls, fluid runs off its lower edge in streams
+  if (uDrain > 0.){
+    float run = smoothstep(.75, .95, fbm(vec2(p.x * 22., 5.))) * smoothstep(.0, .25, uDrain); col = mix(col, vec3(.5, .02, .01), run * .6);
+    col = mix(col, vec3(.16, .0, .0), smoothstep(.035, .0, topEdge - p.y) * .6);                   // its torn upper edge, thick
+    col = mix(col, vec3(1., .62, .42), smoothstep(.008, .0, abs(topEdge - p.y - .006)) * .7);   // and wet
   }
   col *= 1. - smoothstep(.45, 1.15, length((uv - .5) * vec2(1.2, 1.)));   // vignette
   gl_FragColor = vec4(col, 1.);
@@ -155,11 +158,12 @@ void main(){
       box.addEventListener('pointerdown', onPtr); addEventListener('keydown', onKey);
       box.tabIndex = -1; box.focus({preventScroll:true});
     });
-    // it tears open, then the liquid floods down and drains away
+    // it rips open from the last punch, hangs for a beat, then the torn skin falls away (the shader squares the fall:
+    // it starts slow and drops faster, like something heavy and wet)
     word.classList.add('gone');
-    await ramp(v => { tear = v; }, reduce ? 0 : 900);
-    await wait(reduce ? 0 : 150);
-    await ramp(v => { drain = v; }, reduce ? 0 : 2600, v => v * v * (3 - 2 * v));
+    await ramp(v => { tear = v; }, reduce ? 0 : 1100, v => 1 - (1 - v) ** 3);
+    await wait(reduce ? 0 : 450);
+    await ramp(v => { drain = v; }, reduce ? 0 : 1500);
     done = true; cancelAnimationFrame(frame); removeEventListener('resize', size);
     if (R){ const ext = R.g.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); }
     box.remove();

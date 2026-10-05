@@ -22,7 +22,9 @@ with sync_playwright() as p:
     check(d['events'] == ['trolley'] and d['old'] == 0 and d['scene'], f"by default: the scene, the trolley scheduled, no old dressing ({d})", fails)
     L = pg.evaluate("() => MOBIL_RAIL.length()")
     check(pg.evaluate("() => document.documentElement.scrollHeight") == L + 900, f'document height is the path plus a screen ({L})', fails)
-    # arriving at a bay, then walking down inside it
+    # (the path is measured again once skills is made taller below)
+    # a bay too tall to fit even at 60% is walked down: make skills one
+    pg.evaluate("() => { const d = document.createElement('div'); d.style.height = '3000px'; d.id = 'tallTest'; document.querySelector('#skills > .wrap').appendChild(d); }"); time.sleep(.6)
     pg.evaluate("() => scrollTo(0, MOBIL_RAIL.offsetOf('skills'))"); time.sleep(.4)
     check(pg.evaluate(LEFT, 'skills') == 0, f"skills in view at its offset (left {pg.evaluate(LEFT, 'skills')})", fails)
     t0 = pg.evaluate("() => document.getElementById('skills').scrollTop")
@@ -30,6 +32,7 @@ with sync_playwright() as p:
     t1 = pg.evaluate("() => document.getElementById('skills').scrollTop")
     check(t1 - t0 == 300, f'300 px more scroll walks 300 px down inside skills ({t0} -> {t1})', fails)
     shot(pg, 'rail_skills')
+    pg.evaluate("() => document.getElementById('tallTest').remove()"); time.sleep(.6)
     # a nav link
     pg.click('.nav a[href="#writing"]'); time.sleep(2.5)
     check(pg.evaluate(LEFT, 'writing') == 0, f"the nav's Writing link lands on writing (left {pg.evaluate(LEFT, 'writing')})", fails)
@@ -41,7 +44,8 @@ with sync_playwright() as p:
     y = pg.evaluate("() => { const y = MOBIL_RAIL.offsetOf('experience') + 50; scrollTo(0, y); return y; }"); time.sleep(.6)
     pg.reload(wait_until='load'); pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000); time.sleep(1)
     pg.evaluate("() => { MATRIX.FX.sentinel = [99999,99999]; MATRIX.state.busy = true; document.documentElement.style.scrollBehavior = 'auto'; }")
-    check(pg.evaluate(LEFT, 'experience') == 0 and abs(pg.evaluate('() => scrollY') - y) < 2, f"reload keeps experience in view (left {pg.evaluate(LEFT, 'experience')}, y {pg.evaluate('() => scrollY')} vs {y})", fails)
+    off = y - pg.evaluate("() => MOBIL_RAIL.offsetOf('experience')")
+    check(abs(pg.evaluate(LEFT, 'experience') + off) <= 1 and abs(pg.evaluate('() => scrollY') - y) < 2, f"reload keeps the exact place, {off} px past experience (left {pg.evaluate(LEFT, 'experience')}, y {pg.evaluate('() => scrollY')} vs {y})", fails)
     # FAQ grows: its bottom is still reachable
     pg.evaluate("() => scrollTo(0, MOBIL_RAIL.offsetOf('faq'))"); time.sleep(.5)
     pg.evaluate("() => { const q = document.querySelector('#faq .qa button, #faq .qa summary, #faq .qa'); q.click(); }"); time.sleep(1.2)
@@ -57,6 +61,10 @@ with sync_playwright() as p:
     time.sleep(.3)
     check(a[0] and a[1] and pg.evaluate(LEFT, 'hero') == 0, f'Tab into the hero brings it into view ({a})', fails)
     # a hash on arrival
+    # the address's #section changing on the same page walks to that bay
+    pg.evaluate("() => { location.hash = 'faq'; }"); time.sleep(.6)
+    check(pg.evaluate(LEFT, 'faq') == 0, f"changing the address to #faq walks to it (left {pg.evaluate(LEFT, 'faq')})", fails)
+    pg.goto('about:blank')
     pg.goto(BASE + '/main/?theme=mobil#writing', wait_until='load'); pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000); time.sleep(1)
     check(pg.evaluate(LEFT, 'writing') == 0, f"arriving with #writing lands on it (left {pg.evaluate(LEFT, 'writing')})", fails)
     pg.evaluate("() => { MATRIX.FX.sentinel = [99999,99999]; MATRIX.state.busy = true; document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, 0); }"); time.sleep(.4)

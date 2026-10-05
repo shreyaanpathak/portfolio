@@ -54,16 +54,21 @@ function apply(y){
   let i = 0;
   while (i < bays.length - 1 && y >= vStart[i + 1] - W) i++;   // the bay whose sideways leg or vertical leg we're on
   let left, down;
+  // between bays, the one we're heading for (standing at a bay's start isn't setting off for the next)
+  const heading = i > 0 && y > vStart[i] - W && y < vStart[i] ? i : -1;
   if (i > 0 && y < vStart[i]){ left = W * (i - 1) + (y - (vStart[i] - W)); down = 0; cur = y - (vStart[i] - W) < W / 2 ? i - 1 : i; }
   else { left = W * i; down = y - vStart[i]; cur = i; }
   bays.forEach((b, k) => { const want = k < i ? vLen[k] : k > i ? 0 : down; if (b.scrollTop !== want) b.scrollTop = want; });
   const m = main(); if (m.scrollLeft !== left) m.scrollLeft = left;
   setX(left);
   if (cur !== shown) mark();
+  // say where the walk is (limbo.js listens): the bay being approached, the bay you're in, the bays already passed
+  if (heading !== toward || cur !== at){ toward = heading; at = cur;
+    document.dispatchEvent(new CustomEvent('mb:walk', {detail:{to:heading > 0 ? bays[heading] : null, at:bays[cur], from:heading > 0 ? bays.slice(0, heading) : []}})); }
 }
 // the bay you're in is the one lit on the platform strip, and the strip says which platform it is (the bus's own
 // observer can lag a jump, so the walk says it directly)
-let shown = -1;
+let shown = -1, toward = -1, at = -1;
 function mark(){
   shown = cur;
   const secs = bays.filter(b => b.tagName === 'SECTION');
@@ -81,6 +86,7 @@ function yOf(el){
 }
 function go(y, smooth){
   scrollTo({top:y, behavior:smooth ? 'smooth' : 'instant'});
+  if (!smooth) apply(y);   // at once, so a re-layout right after knows which bay we're in
   requestAnimationFrame(() => apply(scrollY));
 }
 
@@ -102,12 +108,15 @@ function onFocus(e){
 }
 
 // keep the walk in step when a bay's content changes size (an answer opening, an image arriving) or the screen does
-let relT = 0;
+let relT = 0, pin = null;
+function repin(){ if (on && pin){ const y = bays.includes(pin) ? vStart[bays.indexOf(pin)] : yOf(pin); if (y !== null && Math.abs(scrollY - y) > 1) go(y, false); } }
 function relayout(){
   if (!on) return;
-  const i = cur, b = bays[i], within = scrollY - vStart[i];
+  if (pin){ measure(); return repin(); }
+  // keep the place relative to the bay we're in: down inside it, or part of the way to a neighbour
+  const i = cur, within = scrollY - vStart[i];
   measure();
-  go(vStart[i] + clamp(within, 0, vLen[i]), false);
+  go(vStart[i] + clamp(within, -innerWidth, vLen[i] + innerWidth), false);
 }
 const later = () => { clearTimeout(relT); relT = setTimeout(relayout, 120); };
 
@@ -139,6 +148,15 @@ function build(){
     : hash && bayOf(hash) ? (bays.includes(hash) ? vStart[bays.indexOf(hash)] : yOf(hash)) : 0;
   built = true;
   go(y, false);
+  // arriving with a #hash, the browser makes its own jump to the section (as if the page were read top to bottom) as
+  // the page settles; until the visitor does anything, the bay stays pinned
+  if (hash && bayOf(hash) && !back){
+    pin = hash;
+    const release = () => { pin = null; ['wheel', 'keydown', 'pointerdown', 'touchstart'].forEach(t => removeEventListener(t, release, true)); };
+    ['wheel', 'keydown', 'pointerdown', 'touchstart'].forEach(t => addEventListener(t, release, true));
+    [0, 120, 400, 1000, 2000].forEach(ms => setTimeout(repin, ms));
+    setTimeout(release, 4000);
+  }
 }
 
 function destroy(){
@@ -167,6 +185,12 @@ export function rail(){
   addEventListener('scroll', drift, {passive:true});
   document.addEventListener('click', onClick, true);
   document.addEventListener('focusin', onFocus);
+  // the address's #section changing (typed, or Back and Forward between sections) walks to that bay
+  addEventListener('hashchange', () => {
+    const t = on && location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const y = t && (bays.includes(t) ? vStart[bays.indexOf(t)] : yOf(t));
+    if (y !== null && y !== undefined && y !== false) go(y, false);
+  });
   addEventListener('resize', () => { if (MQ.matches && !on) build(); else if (!MQ.matches && on) destroy(); else later(); });
   // the Matrix's overlays sit in the bay they're over, so they travel with it (matrix/dom.js over())
   window.SKIN.overHost = r => { if (!on) return null; const x = r.left + (r.width || 0) / 2, y = r.top + (r.height || 0) / 2; return bays.find(b => { const q = b.getBoundingClientRect(); return x >= q.left && x < q.right && y >= q.top && y < q.bottom; }) || null; };

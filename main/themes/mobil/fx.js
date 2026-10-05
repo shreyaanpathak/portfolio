@@ -116,7 +116,7 @@ export function chooseSwap(cands){
 }
 // MOBIL -> LIMBO: the same five letters, each sliding to its new place
 const TO = {MOBIL:'LIMBO', LIMBO:'MOBIL'};
-function rearrange(el, word){
+export function rearrange(el, word){
   const now = el.textContent.trim(); if (now === word) return;
   if (!el.querySelector('i')) el.innerHTML = [...now].map(ch => `<i>${ch}</i>`).join('');
   const spans = [...el.querySelectorAll('i')], from = spans.map(s => s.getBoundingClientRect().left);

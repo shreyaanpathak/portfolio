@@ -304,6 +304,7 @@
     const scene = import('./mobil/scene.js').then(m => { try { m.mount(); } catch (e) { console.error('mobil: scene failed', e); } }).catch(e => console.error(e));
     scene.then(() => import('./mobil/station.js')).then(m => { try { m.dress(); } catch (e) { console.error('mobil: station failed', e); } }).catch(e => console.error(e));
     import('./mobil/train.js').then(m => { try { m.track(); } catch (e) { console.error('mobil: train failed', e); } }).catch(e => console.error(e));
+    if (document.documentElement.classList.contains('mb-tiled')) import('./mobil/limbo.js').then(m => { try { m.arm(); } catch (e) { console.error('mobil: limbo failed', e); } }).catch(e => console.error(e));
     import('./mobil/loop.js').then(m => { try { m.loop(); } catch (e) { console.error('mobil: loop failed', e); } }).catch(e => console.error(e))
       .then(() => scene.then(() => import('./mobil/rail.js')).then(m => { try { m.rail(); } catch (e) { console.error('mobil: rail failed', e); } }).catch(e => console.error(e)));
   };

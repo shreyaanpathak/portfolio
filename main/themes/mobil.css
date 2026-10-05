@@ -403,6 +403,13 @@ html.mb-rail #faq .intro > .pool{grid-column:2;grid-row:1 / 5;margin-top:0}
 html.mb-rail #faq .intro > .kvstat{grid-row:4}
 html.mb-rail #faq .intro > .lede{font-size:15px}
 
+/* the station repeats (mobil/limbo.js): a copy of a bay already passed, over the one you walk into */
+html.mb-rail main > .mb-limbo-bay{position:absolute;top:0;width:100vw;height:100vh;overflow:hidden;z-index:2;flex:none;pointer-events:none;animation:mbLimboIn .5s steps(4) both}
+.mb-limbo-bay .mb-plaque b{color:#6B1E14}
+.mb-limbo-bay.out{animation:mbLimboOut .3s steps(3) forwards}
+@keyframes mbLimboIn{0%{opacity:0}40%{opacity:.7}55%{opacity:.2}100%{opacity:1}}
+@keyframes mbLimboOut{0%{opacity:1}35%{opacity:.15}65%{opacity:.7}100%{opacity:0}}
+
 /* ---------- the Matrix here ---------- */
 .mb-dead{position:absolute;z-index:57;pointer-events:none;background:#030805;opacity:0}
 .mb-deadcode{position:absolute;z-index:58;pointer-events:none}

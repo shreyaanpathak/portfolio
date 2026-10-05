@@ -460,7 +460,7 @@ export async function start({name = 'stranger'} = {}){
   // tear down
   alive = false; B.done = true;
   root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerdown', onDown); removeEventListener('keydown', onKey, true); removeEventListener('resize', resize);
-  start.cleanup = () => { try { ALL.forEach(e => e.s.dispose()); composer.dispose?.(); bloom.dispose(); ST.dispose(); } catch (e) {} root.remove(); document.documentElement.classList.remove('ff-on'); };
+  start.cleanup = () => { try { ALL.forEach(e => e.s.dispose()); composer.dispose?.(); bloom.dispose(); ST.dispose(); H.dispose(); } catch (e) {} root.remove(); document.documentElement.classList.remove('ff-on'); };
   if (result !== 'won') start.cleanup();
   return result;
 }

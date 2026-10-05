@@ -116,6 +116,21 @@ with sync_playwright() as p:
         else:
             check(False, 'abort: the fight came up', fails)
         ctx.close()
+    if want('reduce'):
+        ctx = b.new_context(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce'); pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+        pg.goto(BASE + '/main/', wait_until='load')
+        pg.evaluate("""(story) => { localStorage.clear(); localStorage.setItem('architect.v1', JSON.stringify({id:0x3FA2 << 16, name:'Neo', visits:4, deepest:'hero', found:[]}));
+          localStorage.setItem('themes.v1', JSON.stringify({unlocked:['depth', 'lastcity', 'city', 'smith'], current:'smith', pending:[]})); localStorage.setItem('story.v1', JSON.stringify(story)); }""", READY)
+        pg.goto(BASE + '/main/', wait_until='load')
+        ok = fight_up(pg) and forward(pg, "() => !!document.querySelector('.ff-let.on')")
+        if ok:
+            pg.locator('.ff-let').click()
+            try:
+                pg.wait_for_function("() => STATE.themes.current() === 'source' && STATE.story.load().smith.act === 'done'", timeout=60000)
+            except Exception:
+                ok = False
+        check(ok, 'reduced motion: the whole fight and the burn still complete', fails)
+        ctx.close()
     if want('phone'):
         pg, errs, ctx = visit(b, READY, w=390, mobile=True)
         up = fight_up(pg); check(up, 'on a phone the street comes up too', fails)

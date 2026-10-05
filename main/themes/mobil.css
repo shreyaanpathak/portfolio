@@ -334,6 +334,12 @@ footer a{color:#A8BCB1}
 .mb-lrv.open .leaf.l{transform:translateX(-70px)}
 .mb-lrv.open .leaf.r{transform:translateX(70px)}
 
+/* ---------- walking the platform (mobil/rail.js): main fixed to the screen, the bays side by side ---------- */
+html.mb-rail .nav{position:fixed;left:0;right:0;top:0}
+html.mb-rail main{position:fixed;inset:0;z-index:1;display:flex;overflow:hidden}
+html.mb-rail main > section,html.mb-rail main > .mb-runout{flex:0 0 100vw;width:100vw;height:100vh;min-height:0;overflow:hidden}
+#mbRailSpace{width:1px;pointer-events:none}
+
 /* ---------- the Matrix here ---------- */
 .mb-dead{position:absolute;z-index:57;pointer-events:none;background:#030805;opacity:0}
 .mb-deadcode{position:absolute;z-index:58;pointer-events:none}

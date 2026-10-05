@@ -1,0 +1,77 @@
+"""Task 3: walking the Mobil Ave platform sideways (main/themes/mobil/rail.js), behind ?rail=1."""
+import time
+from playwright.sync_api import sync_playwright
+from pw import page, shot, check, done, BASE
+
+LEFT = "id => Math.round(document.getElementById(id).getBoundingClientRect().left)"
+fails = []
+with sync_playwright() as p:
+    pg, errs = page(p, query='rail=1')
+    pg.wait_for_function("() => window.MOBIL_RAIL && document.documentElement.classList.contains('mb-rail')", timeout=8000)
+    on = pg.evaluate("() => document.documentElement.classList.contains('mb-rail') && !!window.MOBIL_RAIL")
+    check(on, 'rail on at 1440', fails)
+    L = pg.evaluate("() => MOBIL_RAIL.length()")
+    check(pg.evaluate("() => document.documentElement.scrollHeight") == L + 900, f'document height is the path plus a screen ({L})', fails)
+    # arriving at a bay, then walking down inside it
+    pg.evaluate("() => scrollTo(0, MOBIL_RAIL.offsetOf('skills'))"); time.sleep(.4)
+    check(pg.evaluate(LEFT, 'skills') == 0, f"skills in view at its offset (left {pg.evaluate(LEFT, 'skills')})", fails)
+    t0 = pg.evaluate("() => document.getElementById('skills').scrollTop")
+    pg.evaluate("() => scrollBy(0, 300)"); time.sleep(.4)
+    t1 = pg.evaluate("() => document.getElementById('skills').scrollTop")
+    check(t1 - t0 == 300, f'300 px more scroll walks 300 px down inside skills ({t0} -> {t1})', fails)
+    shot(pg, 'rail_skills')
+    # a nav link
+    pg.click('.nav a[href="#writing"]'); time.sleep(2.5)
+    check(pg.evaluate(LEFT, 'writing') == 0, f"the nav's Writing link lands on writing (left {pg.evaluate(LEFT, 'writing')})", fails)
+    # End reaches the tunnel
+    pg.keyboard.press('End'); time.sleep(2.5)
+    rl = pg.evaluate("() => Math.round(document.querySelector('.mb-runout').getBoundingClientRect().left)")
+    check(rl == 0, f'End shows the tunnel (left {rl})', fails)
+    # reload mid-path
+    y = pg.evaluate("() => { const y = MOBIL_RAIL.offsetOf('experience') + 50; scrollTo(0, y); return y; }"); time.sleep(.6)
+    pg.reload(wait_until='load'); pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000); time.sleep(1)
+    pg.evaluate("() => { MATRIX.FX.sentinel = [99999,99999]; MATRIX.state.busy = true; document.documentElement.style.scrollBehavior = 'auto'; }")
+    check(pg.evaluate(LEFT, 'experience') == 0 and abs(pg.evaluate('() => scrollY') - y) < 2, f"reload keeps experience in view (left {pg.evaluate(LEFT, 'experience')}, y {pg.evaluate('() => scrollY')} vs {y})", fails)
+    # FAQ grows: its bottom is still reachable
+    pg.evaluate("() => scrollTo(0, MOBIL_RAIL.offsetOf('faq'))"); time.sleep(.5)
+    pg.evaluate("() => { const q = document.querySelector('#faq .qa button, #faq .qa summary, #faq .qa'); q.click(); }"); time.sleep(1.2)
+    pg.evaluate("() => scrollTo(0, MOBIL_RAIL.offsetOf('contact') - innerWidth)"); time.sleep(.5)
+    fb = pg.evaluate("() => { const w = document.querySelector('#faq > .wrap'), r = w.getBoundingClientRect(); return [Math.round(r.bottom), innerHeight, Math.round(document.getElementById('faq').getBoundingClientRect().left)]; }")
+    check(fb[2] == 0 and fb[0] <= fb[1], f'after an FAQ answer opens, the end of the FAQ leg shows its last line (bottom {fb[0]} of {fb[1]})', fails)
+    # Tab into a bay off screen
+    pg.evaluate("() => { scrollTo(0, MOBIL_RAIL.offsetOf('writing')); document.querySelector('.nav .brand').focus(); }"); time.sleep(.4)
+    for _ in range(25):
+        pg.keyboard.press('Tab'); time.sleep(.08)
+        if pg.evaluate("() => !!document.activeElement.closest('#hero')"): break
+    a = pg.evaluate("() => { const e = document.activeElement, r = e.getBoundingClientRect(); return [!!e.closest('#hero'), r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight]; }")
+    time.sleep(.3)
+    check(a[0] and a[1] and pg.evaluate(LEFT, 'hero') == 0, f'Tab into the hero brings it into view ({a})', fails)
+    # a hash on arrival
+    pg.goto(BASE + '/main/?theme=mobil&rail=1#writing', wait_until='load'); pg.wait_for_function("() => window.MOBIL_RAIL && MOBIL_RAIL.length() > 0", timeout=8000); time.sleep(1)
+    check(pg.evaluate(LEFT, 'writing') == 0, f"arriving with #writing lands on it (left {pg.evaluate(LEFT, 'writing')})", fails)
+    pg.evaluate("() => { MATRIX.FX.sentinel = [99999,99999]; MATRIX.state.busy = true; document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, 0); }"); time.sleep(.4)
+    # walk the whole path: every reveal in every bay comes in
+    total = pg.evaluate("() => MOBIL_RAIL.length()")
+    for yy in range(0, total + 400, 350):
+        pg.evaluate(f"() => scrollTo(0, {yy})"); time.sleep(.06)
+    time.sleep(1)
+    left = pg.evaluate("() => [...document.querySelectorAll('main .rv:not(.in)')].map(e => (e.closest('section') || {}).id + ' ' + e.tagName).slice(0, 5)")
+    check(not left, f'every reveal on the path came in {left}', fails)
+    check(pg.evaluate("() => document.documentElement.scrollWidth") == 1440, 'no sideways page overflow', fails)
+    # narrower than 1200: the normal page, and back
+    pg.set_viewport_size({'width': 900, 'height': 900}); time.sleep(.8)
+    st = pg.evaluate("() => [document.documentElement.classList.contains('mb-rail'), getComputedStyle(document.querySelector('main')).position, !!document.getElementById('mbRailSpace')]")
+    check(st == [False, 'relative', False], f'at 900 wide the page is a normal page again ({st})', fails)
+    pg.set_viewport_size({'width': 1440, 'height': 900}); time.sleep(.8)
+    check(pg.evaluate("() => document.documentElement.classList.contains('mb-rail')"), 'back at 1440 the rail is rebuilt', fails)
+    check(not errs, f'1440: no errors {errs[:3]}', fails)
+    pg.context.browser.close()
+    # phones: no rail, the station drifts
+    pg, errs = page(p, w=375, query='rail=1')
+    check(not pg.evaluate("() => document.documentElement.classList.contains('mb-rail')"), '375: no rail', fails)
+    pg.evaluate("() => scrollTo(0, 1000)"); time.sleep(.4)
+    bx = pg.evaluate("() => getComputedStyle(document.querySelector('.mb-scene-art')).backgroundPositionX")
+    check(bx == '-500px', f'375: the station drifts at half the scroll ({bx})', fails)
+    check(not errs, f'375: no errors {errs[:3]}', fails)
+    pg.context.browser.close()
+done(fails, 'rail')

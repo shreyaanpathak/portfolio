@@ -293,8 +293,12 @@
   SKIN.mount = function mount(){
     if (window.top !== window) return;   // the intro reads this page in a hidden frame
     FX().catch(e => console.error('mobil: fx failed to load', e));
-    import('./mobil/station.js').then(m => { try { m.dress(); } catch (e) { console.error('mobil: station failed', e); } }).catch(e => console.error(e));
+    // the platform you walk along (the station scene, the trolley, walking sideways): still behind ?rail=1
+    const rail = /[?&]rail=1(&|$)/.test(location.search);
+    const scene = rail ? import('./mobil/scene.js').then(m => { try { m.mount(); } catch (e) { console.error('mobil: scene failed', e); } }).catch(e => console.error(e)) : Promise.resolve();
+    scene.then(() => import('./mobil/station.js')).then(m => { try { m.dress(); } catch (e) { console.error('mobil: station failed', e); } }).catch(e => console.error(e));
     import('./mobil/train.js').then(m => { try { m.track(); } catch (e) { console.error('mobil: train failed', e); } }).catch(e => console.error(e));
-    import('./mobil/loop.js').then(m => { try { m.loop(); } catch (e) { console.error('mobil: loop failed', e); } }).catch(e => console.error(e));
+    import('./mobil/loop.js').then(m => { try { m.loop(); } catch (e) { console.error('mobil: loop failed', e); } }).catch(e => console.error(e))
+      .then(() => rail && scene.then(() => import('./mobil/rail.js')).then(m => { try { m.rail(); } catch (e) { console.error('mobil: rail failed', e); } }).catch(e => console.error(e)));
   };
 })();

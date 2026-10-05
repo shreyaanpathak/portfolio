@@ -1,0 +1,160 @@
+/* MOBIL AVE, walking the platform. On a wide screen the page doesn't scroll down: each section is a bay of the
+   station, the bays stand side by side, and scrolling walks you along them. A bay taller than the screen is walked
+   down first, then the walk carries on sideways to the next one. The last bay is the tunnel.
+   The page keeps its own vertical scroll (the wheel, the keyboard, the scrollbar and everything that reads scrollY go
+   on working): <main> is fixed to the screen, the document is made as tall as the walk, and the scroll position is
+   turned into main.scrollLeft and each bay's scrollTop. Nothing is transformed, so every rect the page measures is
+   where it looks. Links to a section, Tab, a #hash on arrival and a reload all land on the right bay.
+   Narrower than 1200 px it's an ordinary page, and the station behind it drifts sideways as you scroll.
+   window.MOBIL_RAIL = {offsetOf(id), current(), length(), relayout(), destroy()}. */
+import {mount as sceneMount, setX} from './scene.js';
+
+const MQ = matchMedia('(min-width: 1200px)');
+const root = document.documentElement;
+const KEY = 'mb.rail.y';
+let on = false, bays = [], vStart = [], vLen = [], total = 0, cur = 0, space = null, raf = 0, ro = null;
+let moved = [], built = false;   // built: the first build has happened (a reload's saved place is used once)   // what was moved into place, to put back: [el, parent, nextSibling]
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const main = () => document.querySelector('main');
+const bayOf = el => el && bays.find(b => b.contains(el));
+
+// the walk: a sideways leg into each bay (one screen wide), then its vertical leg (however much taller it is)
+function measure(){
+  const W = innerWidth, H = innerHeight;
+  let t = 0;
+  vStart = []; vLen = [];
+  bays.forEach((b, i) => { if (i) t += W; vStart[i] = t; vLen[i] = Math.max(0, b.scrollHeight - H); t += vLen[i]; });
+  total = t;
+  space.style.height = (total + H) + 'px';
+  // the ticks on the platform strip, where each bay starts
+  bays.forEach((b, i) => { if (b._tick) b._tick.style.left = (total ? vStart[i] / total * 100 : 0) + '%'; });
+}
+
+// put the walk at y
+function apply(y){
+  raf = 0;
+  if (!on) return;
+  const W = innerWidth;
+  y = clamp(y, 0, total);
+  let i = 0;
+  while (i < bays.length - 1 && y >= vStart[i + 1] - W) i++;   // the bay whose sideways leg or vertical leg we're on
+  let left, down;
+  if (i > 0 && y < vStart[i]){ left = W * (i - 1) + (y - (vStart[i] - W)); down = 0; cur = y - (vStart[i] - W) < W / 2 ? i - 1 : i; }
+  else { left = W * i; down = y - vStart[i]; cur = i; }
+  bays.forEach((b, k) => { const want = k < i ? vLen[k] : k > i ? 0 : down; if (b.scrollTop !== want) b.scrollTop = want; });
+  const m = main(); if (m.scrollLeft !== left) m.scrollLeft = left;
+  setX(left);
+}
+const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => apply(scrollY)); try { sessionStorage.setItem(KEY, location.pathname + '|' + Math.round(scrollY)); } catch (e) {} };
+
+// where an element is on the walk: its bay's vertical leg, as far down as it sits in the bay
+function yOf(el){
+  const b = bayOf(el); if (!b) return null;
+  const i = bays.indexOf(b), within = el.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop;
+  return vStart[i] + clamp(within - 120, 0, vLen[i]);
+}
+function go(y, smooth){
+  scrollTo({top:y, behavior:smooth ? 'smooth' : 'instant'});
+  requestAnimationFrame(() => apply(scrollY));
+}
+
+function onClick(e){
+  const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || !on) return;
+  const t = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+  const y = t && bays.includes(t) ? vStart[bays.indexOf(t)] : yOf(t);
+  if (y === null || y === undefined) return;
+  e.preventDefault();
+  history.replaceState(null, '', a.getAttribute('href'));
+  go(y, !matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function onFocus(e){
+  if (!on) return;
+  const y = yOf(e.target); if (y === null) return;
+  const r = e.target.getBoundingClientRect(), seen = bays[cur] === bayOf(e.target) && r.top >= 0 && r.bottom <= innerHeight;
+  if (seen) return requestAnimationFrame(() => apply(scrollY));   // the browser may have nudged a scroll box: undo it
+  go(y, false);
+}
+
+// keep the walk in step when a bay's content changes size (an answer opening, an image arriving) or the screen does
+let relT = 0;
+function relayout(){
+  if (!on) return;
+  const i = cur, b = bays[i], within = scrollY - vStart[i];
+  measure();
+  go(vStart[i] + clamp(within, 0, vLen[i]), false);
+}
+const later = () => { clearTimeout(relT); relT = setTimeout(relayout, 120); };
+
+function build(){
+  if (on) return;
+  const m = main(); if (!m) return;
+  const keep = cur;
+  const move = (el, parent, before = null) => { if (!el || el.parentNode === parent) return; moved.push([el, el.parentNode, el.nextSibling]); parent.insertBefore(el, before); };
+  // the footer goes with the payphone, the tunnel becomes the last bay
+  move(document.querySelector('body > footer'), document.getElementById('contact') || m);
+  move(document.querySelector('.mb-runout'), m);
+  bays = [...m.querySelectorAll(':scope > section, :scope > .mb-runout')];
+  space = document.createElement('div'); space.id = 'mbRailSpace'; space.setAttribute('aria-hidden', 'true');
+  m.after(space);
+  root.classList.add('mb-rail');
+  on = true;
+  history.scrollRestoration = 'manual';
+  measure();
+  ro = new ResizeObserver(later);
+  bays.forEach(b => [...b.children].forEach(c => ro.observe(c)));
+  // where to start: the bay we were on before a resize, the place a reload or Back left off, or a #hash
+  const hash = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const nav = (performance.getEntriesByType('navigation')[0] || {}).type;
+  let saved = null;
+  try { const [p, y] = (sessionStorage.getItem(KEY) || '').split('|'); if (p === location.pathname) saved = +y; } catch (e) {}
+  const back = (nav === 'reload' || nav === 'back_forward') && saved !== null && !built;
+  const y = keep ? vStart[keep]
+    : back ? saved
+    : hash && bayOf(hash) ? (bays.includes(hash) ? vStart[bays.indexOf(hash)] : yOf(hash)) : 0;
+  built = true;
+  go(y, false);
+}
+
+function destroy(){
+  if (!on) return;
+  const id = bays[cur] && bays[cur].id;
+  on = false;
+  ro && ro.disconnect(); ro = null;
+  bays.forEach(b => { b.scrollTop = 0; if (b._tick) b._tick.style.left = ''; });
+  main().scrollLeft = 0;
+  root.classList.remove('mb-rail');
+  space && space.remove(); space = null;
+  moved.reverse().forEach(([el, parent, next]) => parent.insertBefore(el, next && next.parentNode === parent ? next : null));
+  moved = [];
+  history.scrollRestoration = 'auto';
+  const s = id && document.getElementById(id);
+  scrollTo({top:s ? s.getBoundingClientRect().top + scrollY - 70 : 0, behavior:'instant'});
+}
+
+// narrower than 1200 px: the station drifts sideways at half the scroll
+const drift = () => { if (!on) setX(scrollY * .5); };
+
+export function rail(){
+  if (window.MOBIL_RAIL) return window.MOBIL_RAIL;
+  sceneMount();
+  addEventListener('scroll', onScroll, {passive:true});
+  addEventListener('scroll', drift, {passive:true});
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('focusin', onFocus);
+  addEventListener('resize', () => { if (MQ.matches && !on) build(); else if (!MQ.matches && on) destroy(); else later(); });
+  // the Matrix's overlays sit in the bay they're over, so they travel with it (matrix/dom.js over())
+  window.SKIN.overHost = r => { if (!on) return null; const x = r.left + r.width / 2, y = r.top + r.height / 2; return bays.find(b => { const q = b.getBoundingClientRect(); return x >= q.left && x < q.right && y >= q.top && y < q.bottom; }) || null; };
+  window.MOBIL_RAIL = {
+    offsetOf:id => { const i = bays.findIndex(b => b.id === id || (id === 'runout' && b.classList.contains('mb-runout'))); return i < 0 ? null : vStart[i]; },
+    // the bay you're in; on a narrow screen, the section under the middle of it
+    current:() => {
+      if (on){ const b = bays[cur]; return !b ? '' : b.id || 'runout'; }
+      const y = innerHeight / 2, s = [...document.querySelectorAll('main > section')].find(el => { const r = el.getBoundingClientRect(); return r.top <= y && r.bottom > y; });
+      return s ? s.id : '';
+    },
+    length:() => total, relayout, destroy,
+  };
+  if (MQ.matches) build(); else drift();
+  return window.MOBIL_RAIL;
+}

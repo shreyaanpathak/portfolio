@@ -9,9 +9,10 @@ Date: 2026-10-04. Status: waiting for review. Replaces the tile-bay look shipped
   with rails along the bottom.
 - The page moves sideways, not down: scrolling walks you along the platform, bay to bay. A section taller than the
   screen scrolls down inside its bay before the walk continues.
-- The site's content sits on foggy glass panels on top of the scene: the DRAM board and every other component.
+- The site's content sits straight on top of the scene (an earlier idea of frosted glass panels was dropped): the
+  DRAM board and every other component, with the train going behind the text and the components.
 - The train is the Boston Green Line trolley (cream body, green band along the bottom, black window band, rounded cab,
-  destination sign). It is as tall as the screen and runs on the track behind the glass: usually it passes through,
+  destination sign). It is as tall as the screen and runs on the track behind the content: usually it passes through,
   sometimes it stops and opens its doors.
 
 ## Layers, back to front
@@ -23,9 +24,10 @@ Date: 2026-10-04. Status: waiting for review. Replaces the tile-bay look shipped
    track, its full height the height of the screen. Through: about 3 s, shudder. Stop (1 in 3): brakes in, doors
    open, waits about 4 s, closes, pulls out. Every 40 to 80 s through the Matrix scheduler, never while the chart is
    open, never with reduced motion. It replaces the old in-front `train` event (train.js `pass`), which is removed.
-3. **Glass** (the sections): each section's content is one frosted panel: `backdrop-filter: blur()`, a light white
-   tint, a bright top edge, soft shadow. The components inside keep their Mobil Ave styles (the dark boards, the
-   adverts, the line map, the payphone).
+3. **Content** (the sections), straight on the scene, no panel behind it. The components keep their own Mobil Ave
+   surfaces (the dark boards, the adverts behind glass, the line map, the payphone), which are opaque, so they read
+   over anything. Loose text (headings, ledes, kickers, chips) gets a soft pale halo so it stays readable over the
+   wall and over a passing trolley; while a trolley is behind the page the halo is a little stronger.
 
 ## Walking sideways (desktop, 1200 px and wider)
 
@@ -45,14 +47,14 @@ Date: 2026-10-04. Status: waiting for review. Replaces the tile-bay look shipped
 
 ## Phones and narrow screens (under 1200 px)
 
-The page scrolls down as normal; the scene stays behind it and drifts sideways as you scroll, the glass panels stack.
+The page scrolls down as normal; the scene stays behind it and drifts sideways as you scroll.
 Sideways walking on a phone would mean turning vertical swipes into sideways movement, which fights the browser.
 
 ## What goes
 
 From today's `mobil.css`: the tiled section backgrounds, per-section strip lights, enamel plaques, edge pillars,
-alcove lip, and the section-top light pool. The plaque text (platform number and section) moves onto each glass
-panel's top edge.
+alcove lip, and the section-top light pool. The platform number and section are said by the MOBIL AVE signs in the
+scene and by the platform strip along the top.
 
 ## Risks to check
 
@@ -60,12 +62,12 @@ panel's top edge.
   tested in the sideways layout; any that can't work there is switched to screen coordinates or turned off in this
   world.
 - Reveal-on-scroll (`.rv`) uses IntersectionObserver, which follows transforms; to be confirmed.
-- `backdrop-filter` over a moving scene costs GPU time: measured, and the blur radius lowered if frames drop.
+- Text over the scene and the trolley: checked for contrast at every bay, with the trolley passing and stopped.
 
 ## Build order (the live page is never broken)
 
 1. scene.js and trolley.js, tested on their own page-free harness.
-2. rail.js and the new glass styles behind a flag (`?rail=1`), tested at 1440 and 375.
+2. rail.js and the new styles behind a flag (`?rail=1`), tested at 1440 and 375.
 3. Switch Mobil Ave over, remove the old tile-bay styles and the old train event, push.
 
 ## Testing

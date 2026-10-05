@@ -7,6 +7,7 @@
    each frame: every frame while you scroll, at most 30 fps otherwise, nothing while the tab is hidden or the
    Architect's room is open. Reduced motion: drawn once, nothing moves. */
 import {rng, canvas, LOOK, spec, tower, farStrip, farTile, frameTile, goldify} from './towers.js';
+import * as fore from './fore.js';
 
 const TAU = Math.PI * 2;
 const K = {far:.07, cloud:.16, mid:.17, near:.36, frame:.62};   // parallax: screen px moved per px scrolled
@@ -57,7 +58,10 @@ export function createSky({reduce}){
     // the mainframe: a point in the far city that only shows in gold
     const door = {x:W * (narrow ? .78 : .7), y:far.y + far.base - FH * .34};
     const blinkSprite = glowDot();
-    scene = {hz, sky, far, farT, FH, mids, nears, frames, fw, FP, tall, door, blinkSprite, gold:null, narrow};
+    // the depth of the view (fore.js): glows round the spires, the cable masses, the platform, the red lights
+    [...mids, ...nears].forEach(m => { try { m.glow = fore.glowFor(m, dpr); } catch (e) {} });
+    const F = fore.build(W, H, dpr, sc, narrow);
+    scene = {hz, sky, far, farT, FH, mids, nears, frames, fw, FP, tall, door, blinkSprite, gold:null, narrow, F};
     need = true;
     queueGold();
   }
@@ -124,6 +128,7 @@ export function createSky({reduce}){
     const top = spriteSet ? spriteSet.top : tw.cap, body = spriteSet ? spriteSet.body : tw.body;
     if (!top || !body) return;
     const th = tw.T + tw.H;
+    if (!spriteSet && tw.glow && y + th > -tw.glow.pad){ ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .9 * (dimmed ?? 1); ctx.drawImage(tw.glow.c, x - tw.glow.pad, y - tw.glow.pad, tw.glow.w, tw.glow.h); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     if (y + th > 0) ctx.drawImage(top, x, y, tw.W, th);
     let by = y + th;
     if (by < -tw.P) by += Math.floor((-tw.P - by) / tw.P + 1) * tw.P;   // skip tiles above the screen
@@ -196,6 +201,7 @@ export function createSky({reduce}){
       g.addColorStop(0, `rgba(190,200,255,${(.5 * fl).toFixed(3)})`); g.addColorStop(.5, `rgba(120,120,240,${(.2 * fl).toFixed(3)})`); g.addColorStop(1, 'rgba(90,80,200,0)');
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
     }
+    fore.horizon(ctx, W, H, horizon, fl);
     drawClouds(t, s, fl);
     st.bolts.forEach(b => { if (b.k === K.far) strokeBolt(b, flashAt(t - b.t0, b.F) > .05 ? Math.min(1, flashAt(t - b.t0, b.F) * 1.6) : 0, s); });
     // the far city and the deep mass below its horizon
@@ -205,6 +211,7 @@ export function createSky({reduce}){
       for (let y = farY + S.FH; y < H; y += 300) if (y > -300) ctx.drawImage(S.farT, 0, y, W, 300);
       S.far.blink.forEach(b => blinks.push([b.x, farY + b.y, b]));
     } else for (let y = farY + S.FH - Math.ceil((farY + S.FH) / 300) * 300; y < H; y += 300) ctx.drawImage(S.farT, 0, y, W, 300);
+    fore.embers(ctx, S.F, W, H, f => farY + S.far.base + f * H * 1.4, t);
     // haze rising off the far city
     const hz = ctx.createLinearGradient(0, farY + S.far.base - 160, 0, farY + S.far.base + 140);
     hz.addColorStop(0, 'rgba(80,62,170,0)'); hz.addColorStop(.55, 'rgba(92,72,190,.22)'); hz.addColorStop(1, 'rgba(60,48,140,0)');
@@ -216,9 +223,12 @@ export function createSky({reduce}){
     drawArcs(t, s);
     S.nears.forEach(m => drawTower(m, K.near, s, null, blinks, t));
     drawBlinks(blinks, t, lights);
+    fore.mist(ctx, W, H, t);
+    fore.shafts(ctx, W, H, t, fl);
     // the machine shapes framing the edges
     const fy = -((s * K.frame) % S.FP);
     for (let y = fy; y < H; y += S.FP){ ctx.drawImage(S.frames[0], 0, y, S.fw, S.FP); ctx.drawImage(S.frames[1], W - S.fw, y, S.fw, S.FP); }
+    fore.front(ctx, S.F, W, H, s, t, fl);
     if (fl > .05 && st.shadows) drawShadows(fl);
     // lights dropping, lights out
     const dark = Math.max(st.dim * .5, st.out * .9);

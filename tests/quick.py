@@ -6,7 +6,10 @@ from pw import page, check, done, BASE
 
 OLD = re.compile(r'Shrey(?!aan)')
 fails = []
+ONLY = sys.argv[1:]          # run some parts only: python quick.py names intro packets
+want = lambda k: not ONLY or k in ONLY
 with sync_playwright() as p:
+  if want('names'):
     # 1.1 the name everywhere, no footer on the main page
     b = p.chromium.launch(channel='chrome', headless=True)
     for path in ['/', '/intro/', '/main/', '/terminal/', '/resume/', '/simulation/', '/nowhere/at/all']:
@@ -20,6 +23,7 @@ with sync_playwright() as p:
     pg, errs = page(p, theme='depth')
     check(pg.evaluate("() => !document.querySelector('body > footer')"), 'main: no footer', fails)
     pg.context.browser.close()
+  if want('intro'):
     # 1.2 the intro's hidden copy of the main page is always the default world, whatever world is current
     b = p.chromium.launch(channel='chrome', headless=True); pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
     pg.add_init_script("""localStorage.setItem('themes.v1', JSON.stringify({unlocked:['depth','fields','city'], current:'fields', pending:[]}));
@@ -35,4 +39,27 @@ with sync_playwright() as p:
     own = pg.evaluate("() => [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href).filter(h => new URL(h).origin === location.origin)")
     check(not own, f"intro: none of the main page's stylesheets are copied into the intro ({own})", fails)
     b.close()
+  if want('packets'):
+    # 1.3 a packet arriving lights its component, and only it, in every world; the first arrival too
+    ARRIVE = """id => { const sec = document.getElementById(id), sig = sec.querySelector('.traces .sig[data-k="0"]'); if (!sig) return 'no trace';
+      sig.dispatchEvent(new AnimationEvent('animationiteration', {bubbles: true, animationName: 'signal'}));
+      const ring = [...sec.querySelectorAll('.rx-ring')], lit = [...sec.querySelectorAll('.rx')].map(e => e.tagName + '.' + (e.className.baseVal ?? e.className));
+      const T = {hero:'.bank', now:'#simd', projects:'.card.a', skills:'#ice', experience:'.wal-wrap .intro h2', writing:'.ann', faq:'.pool'};
+      const t = sec.querySelector(T[id]).getBoundingClientRect(), text = sec.querySelectorAll('.rx-text').length, head = !!sec.querySelector('h2.rx-text');
+      const r = ring[0] && ring[0].getBoundingClientRect();
+      return {rings: ring.length, text, head, lit, fits: r ? Math.abs(r.left - t.left) < 3 && Math.abs(r.top - t.top) < 3 && Math.abs(r.width - t.width) < 3 && Math.abs(r.height - t.height) < 3 : null}; }"""
+    for world in ('depth', 'city', 'white'):
+        pg, errs = page(p, theme=world)
+        for sid in ('hero', 'now', 'projects', 'skills', 'experience', 'writing', 'faq'):
+            pg.evaluate(f"() => document.getElementById('{sid}').scrollIntoView()"); time.sleep(.5)
+            r = pg.evaluate(ARRIVE, sid)
+            # a boxed component gets a ring that fits it; an unboxed one (or a heading) lights the section's heading
+            ok = r != 'no trace' and not r['lit'] and ((r['rings'] == 1 and r['fits'] and r['text'] == 0) or (r['rings'] == 0 and r['head'] and r['text'] == 1))
+            if sid == 'experience': ok = ok and r['rings'] == 0
+            check(ok, f'{world} {sid}: the arrival lights only its component ({r})', fails)
+        # the first real arrival after scrolling to a section lights it
+        pg.evaluate("() => { document.getElementById('writing').scrollIntoView(); window._rings = 0; new MutationObserver(ms => ms.forEach(m => { m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('rx-ring')) _rings++; }); if (m.type === 'attributes' && m.target.classList.contains('rx-text')) _rings++; })).observe(document.getElementById('writing'), {childList: true, subtree: true, attributes: true, attributeFilter: ['class']}); }")
+        time.sleep(9.5)
+        check(pg.evaluate("() => _rings") >= 1, f'{world}: the first real arrival lights the component', fails)
+        pg.context.browser.close()
 done(fails, 'quick')

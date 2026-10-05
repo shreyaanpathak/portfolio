@@ -43,12 +43,28 @@ export default function init({$, reduce, hx, fnv, C, SKIN, SITE}){
     const svg = sec.querySelector(':scope > .traces');
     svg.addEventListener('animationiteration', e => {
       if (e.target.dataset.k !== '0') return;
-      const target = sec.querySelector(TARGET[sec.id]);
-      [target, svg].forEach(el => { el.classList.add('rx'); clearTimeout(el._rx); el._rx = setTimeout(() => el.classList.remove('rx'), 420); });
+      glow(sec.querySelector(TARGET[sec.id]), sec);
       sec.dispatchEvent(new CustomEvent('bus:arrive'));
     });
     const t = document.createElement('i'); t.className = 'mtick'; mtrack.appendChild(t); sec._tick = t;
   });
+  // the burst lands: the component lights, and only it. A component with a box gets a ring drawn exactly round it (its
+  // own element, so no world's styling of the component can clip or restyle it); one without (a heading) glows itself
+  const boxed = el => { const c = getComputedStyle(el), bw = parseFloat(c.borderTopWidth) + parseFloat(c.borderLeftWidth);
+    return bw > 0 || (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent') || c.backgroundImage !== 'none' || c.boxShadow !== 'none' || el.tagName === 'CANVAS'; };
+  function glow(el, sec){
+    if (!el) return;
+    if (!boxed(el) || /^H[1-6]$/.test(el.tagName)){
+      el = /^H[1-6]$/.test(el.tagName) ? el : sec.querySelector('h2') || el;   // no box: its section's heading lights
+      el.classList.add('rx-text'); clearTimeout(el._rx); el._rx = setTimeout(() => el.classList.remove('rx-text'), 700); return;
+    }
+    let ring = sec._ring;
+    if (!ring || !ring.isConnected){ ring = sec._ring = document.createElement('i'); ring.className = 'rx-ring'; ring.setAttribute('aria-hidden', 'true'); }
+    const r = el.getBoundingClientRect(), s = sec.getBoundingClientRect();
+    Object.assign(ring.style, {left:(r.left - s.left) + 'px', top:(r.top - s.top + sec.scrollTop) + 'px', width:r.width + 'px', height:r.height + 'px', borderRadius:getComputedStyle(el).borderRadius});
+    ring.remove(); void ring.offsetWidth; sec.appendChild(ring);   // a fresh element each burst, so the glow replays
+    clearTimeout(ring._t); ring._t = setTimeout(() => ring.remove(), 900);
+  }
   // offset of el inside root (offsets ignore the reveal transforms)
   const within = (el, root) => { let x = 0, y = 0; for (let n = el; n && n !== root; n = n.offsetParent){ x += n.offsetLeft; y += n.offsetTop; } return {x, y}; };
   // what each chip drives: its section's main component

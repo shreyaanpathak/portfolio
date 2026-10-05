@@ -73,5 +73,10 @@ h2.rx{box-shadow:none!important;text-shadow:0 0 30px rgba(var(--acc-rgb),.8)}
   .mpkt{position:absolute;top:-4px;left:var(--p,0%);width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--hi-2);box-shadow:0 0 12px var(--accent);z-index:1}
   .mbus b{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent);min-width:56px;text-align:right}
 }
+/* a burst has landed (bus.js glow()): a ring exactly round the component, or a glow on a heading */
+.rx-ring{position:absolute;z-index:4;pointer-events:none;box-sizing:border-box;border:2px solid var(--hi);box-shadow:0 0 0 2px rgba(var(--acc-rgb),.55),0 0 48px 2px rgba(var(--acc-rgb),.8),inset 0 0 34px -6px rgba(var(--acc-rgb),.7);animation:rxRing .9s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes rxRing{0%{opacity:0}8%{opacity:1}35%{opacity:1}100%{opacity:0}}
+.rx-text{text-shadow:0 0 28px rgba(var(--acc-rgb),.85),0 0 2px rgba(var(--hi-rgb),.9)!important;transition:text-shadow .12s}
+@media (prefers-reduced-motion:reduce){ .rx-ring{animation:none;opacity:0} }
 /* the bus pulses: quiet for 5 s, then a burst travels for 3 s and arrives as the cycle ends */
 @keyframes signal{0%,62.4%{stroke-dashoffset:300;stroke-opacity:0}62.5%{stroke-dashoffset:300;stroke-opacity:1;animation-timing-function:cubic-bezier(.5,0,.5,1)}100%{stroke-dashoffset:0;stroke-opacity:1}}

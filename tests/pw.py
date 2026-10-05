@@ -6,11 +6,11 @@ SHOTS = os.path.join(os.path.dirname(__file__), 'shots')
 os.makedirs(SHOTS, exist_ok=True)
 
 
-def page(p, theme='mobil', w=1440, query='', path='/main/', hold=True):
+def page(p, theme='mobil', w=1440, query='', path='/main/', hold=True, h=None):
     """Open the main page in a world. Returns (pg, errs): errs collects page errors, console errors and any
     response of 400 or more (the reload ping and the favicon aside)."""
     b = p.chromium.launch(channel='chrome', headless=True)
-    pg = b.new_page(viewport={'width': w, 'height': 900 if w > 500 else 812})
+    pg = b.new_page(viewport={'width': w, 'height': h or (900 if w > 500 else 812)})
     pg.route('**/__mtime', lambda r: r.abort())
     errs = []
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)[:300]))

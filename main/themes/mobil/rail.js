@@ -4,7 +4,8 @@
    The page keeps its own vertical scroll (the wheel, the keyboard, the scrollbar and everything that reads scrollY go
    on working): <main> is fixed to the screen, the document is made as tall as the walk, and the scroll position is
    turned into main.scrollLeft and each bay's scrollTop. Nothing is transformed, so every rect the page measures is
-   where it looks. Links to a section, Tab, a #hash on arrival and a reload all land on the right bay.
+   where it looks. Links to a section, Tab, a #hash on arrival and a reload all land on the right bay. Each bay is fitted
+   to the screen (fit()), so the walk is sideways only; a bay that can't fit even at 60% is walked down as before.
    Narrower than 1200 px it's an ordinary page, and the station behind it drifts sideways as you scroll.
    window.MOBIL_RAIL = {offsetOf(id), current(), length(), relayout(), destroy()}. */
 import {mount as sceneMount, setX} from './scene.js';
@@ -19,9 +20,22 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const main = () => document.querySelector('main');
 const bayOf = el => el && bays.find(b => b.contains(el));
 
-// the walk: a sideways leg into each bay (one screen wide), then its vertical leg (however much taller it is)
+// a bay fits the screen: its content is laid out for a wide, short bay (mobil.css), and if it is still taller than
+// the room between the bay's padding (the strip lights above, the platform's edge below) it is scaled down to fit,
+// never below 60%. Measured with the zoom cleared and set again in the same moment, so nothing watching sees a change.
+function fit(b){
+  const w = b.querySelector(':scope > .wrap'); if (!w) return;
+  w.style.zoom = '';
+  // how far the whole bay runs over (the footer and anything else in it included), taken out of the content's height
+  const over = b.scrollHeight - b.clientHeight, h = w.getBoundingClientRect().height;
+  const z = over > 0 ? Math.max(.6, Math.floor((1 - over / h) * 1000) / 1000 - .002) : 1;
+  w.style.zoom = z < 1 ? String(z) : '';
+}
+
+// the walk: a sideways leg into each bay (one screen wide), then its vertical leg (whatever still doesn't fit)
 function measure(){
   const W = innerWidth, H = innerHeight;
+  bays.forEach(fit);
   let t = 0;
   vStart = []; vLen = [];
   bays.forEach((b, i) => { if (i) t += W; vStart[i] = t; vLen[i] = Math.max(0, b.scrollHeight - b.clientHeight); t += vLen[i]; });   // a bay can be shorter than the screen (it ends at the platform's edge)
@@ -132,7 +146,7 @@ function destroy(){
   const id = bays[cur] && bays[cur].id;
   on = false;
   ro && ro.disconnect(); ro = null;
-  bays.forEach(b => { b.scrollTop = 0; if (b._tick) b._tick.style.left = ''; });
+  bays.forEach(b => { b.scrollTop = 0; if (b._tick) b._tick.style.left = ''; const w = b.querySelector(':scope > .wrap'); if (w) w.style.zoom = ''; });
   main().scrollLeft = 0;
   root.classList.remove('mb-rail');
   space && space.remove(); space = null;

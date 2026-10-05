@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="mb-tiled">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,78 +11,43 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="main/page/base.css">
+<link rel="stylesheet" href="main/themes/mobil.css">
 <!--
   THE 404: MOBIL AVE. Any address that doesn't exist ends up here, on the station from the third film: limbo between
-  the Matrix and the machine world, a platform that only exists so something can wait on it. One bay of it, the same
-  mint tile and strip lights as the Mobil Ave world on the main page: a sign, a bench, the platform edge, and the dark
-  tunnel. The sign's MOBIL slowly reads LIMBO. Being here puts Mobil Ave on the visitor's map; the main page
-  announces it the next time they're there. The only way out is the train back.
+  the Matrix and the machine world. It is the same platform as the Mobil Ave world on the main page, built from the
+  same pieces (main/themes/mobil/: the tiled scene, its strip lights, the Green Line trolley coming through every 10 s),
+  with one cork board on the wall and its notice. The sign's MOBIL slowly reads LIMBO. Being here puts Mobil Ave on the
+  visitor's map; the main page announces it the next time they're there. The only way out is the train back.
 -->
 <style>
-  :root{--ink:#0E1A14;--ink-2:#3B4F44;--muted:#6A8075;--green:#1E5E44;--tube:#F2FFF6;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
-  *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{min-height:100dvh;overflow:hidden;font-family:"IBM Plex Sans",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;background:#C9DCD0}
-  /* the wall: mint tile, lit from the strip along the top */
-  .wall{position:fixed;inset:0 0 34% 0;background:radial-gradient(70% 90% at 50% 0,rgba(250,255,252,.7),rgba(232,244,237,.35) 60%,rgba(150,176,160,.4)),
-    url(main/themes/mobil/tex/tile.webp) 50% 0/512px 512px}
-  .strip{position:fixed;left:0;right:0;top:0;height:18px;z-index:2;background:linear-gradient(180deg,#1E2823,#2C3832);display:flex;justify-content:center;gap:30px;padding-top:6px;box-shadow:0 2px 0 rgba(255,255,255,.5)}
-  .strip i{width:min(236px,26vw);height:6px;border-radius:3px;background:var(--tube);box-shadow:0 0 6px 1px rgba(214,255,232,.9),0 6px 26px 6px rgba(210,255,230,.45)}
-  .strip i.dying{animation:dying 7s steps(1) infinite}
-  @keyframes dying{0%,62%,70%,100%{opacity:1}63%,66%{opacity:.15}64%,67%{opacity:.8}}
-  /* the platform: concrete, the cream safety line, the edge, then the track bed and the dark */
-  .floor{position:fixed;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,#9AA69F,#7F8C85 40%,#6E7A73);box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
-  .floor::before{content:"";position:absolute;left:0;right:0;bottom:30%;height:12px;background:#E9E6CF;box-shadow:0 -1px 0 rgba(0,0,0,.15)}
-  .floor::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(180deg,#2A332E 0 4px,#0B100E 4px),url(main/themes/mobil/tex/ballast-h.webp) 0 4px/256px 128px;background-blend-mode:normal,normal;opacity:.96}
-  /* the tunnel mouth at the end of the platform, dark */
-  .mouth{position:fixed;right:-4vw;bottom:0;width:min(380px,32vw);height:68%;border-radius:50% 50% 0 0/30% 30% 0 0;background:radial-gradient(70% 60% at 50% 60%,#000 35%,#030605 65%,#0A120E);box-shadow:inset 0 0 0 10px #3A4741,inset 0 0 0 12px rgba(255,255,255,.12),inset 0 30px 60px rgba(0,0,0,.9)}
-  .mouth b{position:absolute;left:30%;top:46%;width:10px;height:10px;border-radius:50%;background:#FFF3D6;box-shadow:0 0 14px 4px rgba(255,240,200,.6);opacity:.0;animation:lights 9s ease-in infinite}
-  .mouth b + b{left:auto;right:42%}
-  @keyframes lights{0%,55%{opacity:0;transform:scale(.4)}85%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.4)}}
-  /* a bench, where something waits */
-  .bench{position:fixed;left:8vw;bottom:calc(34% - 6px);width:min(240px,34vw);height:58px}
-  .bench::before{content:"";position:absolute;left:0;right:0;top:12px;height:12px;border-radius:2px;background:linear-gradient(180deg,#6B5440,#4A3A2C)}
-  .bench::after{content:"";position:absolute;left:0;right:0;top:30px;height:28px;background:linear-gradient(90deg,#2A332E 0 8px,transparent 8px calc(100% - 8px),#2A332E calc(100% - 8px)),linear-gradient(180deg,#5E4A38 0 8px,transparent 8px)}
-
-  main{position:relative;z-index:3;min-height:100dvh;display:grid;place-items:center;padding:60px 16px 38vh}
-  .card{width:min(560px,100%);text-align:center;display:grid;gap:18px;justify-items:center}
-  .sign{display:inline-flex;flex-direction:column;gap:4px;padding:12px 24px 10px;background:linear-gradient(180deg,#FBFDFB,#EEF3EF);border:2px solid var(--ink);border-radius:3px;
-    box-shadow:inset 0 0 0 3px #FBFDFB,inset 0 0 0 4px rgba(14,26,20,.4),0 14px 24px -14px rgba(0,0,0,.55)}
-  .sign b{font-size:clamp(26px,5vw,38px);font-weight:700;letter-spacing:.22em;line-height:1;color:var(--ink)}
-  .sign b i{display:inline-block;font-style:normal}
-  .sign small{font:500 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
-  h1{font-size:clamp(26px,4.4vw,40px);font-weight:600;letter-spacing:-.03em;line-height:1.1}
-  p{max-width:44ch;color:var(--ink-2);font-size:17px;line-height:1.6}
-  code{font-family:var(--mono);font-size:14px;color:var(--green);background:rgba(251,253,251,.8);padding:1px 6px;border:1px solid rgba(14,26,20,.18);border-radius:2px;display:inline-block;max-width:100%;overflow-wrap:anywhere}
-  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-  .btn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 20px;border-radius:3px;font-weight:500;font-size:15px;text-decoration:none;border:1.5px solid transparent;transition:background .2s,border-color .2s}
-  .go{background:var(--green);color:#F2FFF6;box-shadow:0 10px 20px -12px rgba(14,40,28,.7)}
-  .go:hover{background:#174A36}
-  .alt{background:#FBFDFB;border-color:rgba(14,26,20,.55);color:var(--ink)}
-  .alt:hover{border-color:var(--green);color:var(--green)}
-  .note{font:500 11.5px var(--mono);letter-spacing:.1em;color:var(--ink-2);min-height:1.4em}
-  :focus-visible{outline:2px solid var(--green);outline-offset:3px}
-  @media (max-width:620px){ .bench,.mouth{display:none} main{padding-bottom:40vh} }
-  @media (prefers-reduced-motion:reduce){ .strip i.dying,.mouth b{animation:none} }
+  body{min-height:100dvh;overflow:hidden;background:#CFEFE4;color:#0E1A14}
+  main{position:relative;z-index:1;min-height:100dvh;display:grid;place-items:center;padding:110px 16px 70px}
+  .note{position:relative;width:min(600px,100%);padding:30px 34px 32px;display:grid;gap:16px;justify-items:start}
+  .note .mb-cork-board{position:absolute;inset:0;transform:none!important;width:auto!important;height:auto!important}
+  .note > :not(.mb-cork-board){position:relative}
+  .note h1{font-size:clamp(26px,4.4vw,40px);font-weight:600;letter-spacing:-.03em;line-height:1.1}
+  .note p{max-width:44ch;color:#3B4F44;font-size:17px;line-height:1.6}
+  code{font-family:var(--mono);font-size:14px;color:#1E5E44;background:rgba(251,253,251,.85);padding:1px 6px;border:1px solid rgba(14,26,20,.18);border-radius:2px;display:inline-block;max-width:100%;overflow-wrap:anywhere}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
+  .stamp{font:500 11.5px var(--mono);letter-spacing:.1em;color:#3B4F44;min-height:1.4em}
+  @media (max-width:620px){ .note{padding:26px 22px} }
 </style>
 </head>
 <body>
-<div class="wall" aria-hidden="true"></div>
-<div class="strip" aria-hidden="true"><i></i><i class="dying"></i><i></i></div>
-<div class="floor" aria-hidden="true"></div>
-<div class="mouth" aria-hidden="true"><b></b><b></b></div>
-<div class="bench" aria-hidden="true"></div>
 <main>
-  <div class="card">
-    <div class="sign"><b id="name">MOBIL AVE</b><small>platform 1 · nowhere</small></div>
+  <div class="note">
+    <div class="mb-cork-board" aria-hidden="true"><i class="pin"></i><i class="pin"></i><i class="pin"></i><i class="pin"></i></div>
+    <div class="mb-plaque"><b id="name"><span class="mb-name">MOBIL</span> AVE</b><small>platform 1 · nowhere</small></div>
     <h1>This page doesn’t exist.</h1>
     <p>Neither does this station. You’re between worlds: <code id="where"></code> leads here, and here leads nowhere.
       There’s one train, and it only goes back.</p>
     <div class="row">
-      <a class="btn go" href="main/">Take the train back</a>
-      <a class="btn alt" href="terminal/">Find a terminal</a>
+      <a class="btn btn-primary" href="main/">Take the train back</a>
+      <a class="btn btn-ghost" href="terminal/">Find a terminal</a>
     </div>
-    <div class="note" id="note" role="status"></div>
+    <div class="stamp" id="note" role="status"></div>
   </div>
 </main>
 <script src="shared/state.js"></script>
@@ -93,22 +58,19 @@
   let fresh = false;
   try { fresh = STATE.themes.unlock('mobil', true); } catch (e) {}
   document.getElementById('note').textContent = fresh ? 'new coordinates: mobil ave. they’ll be on your chart.' : 'you’ve been here before.';
-  // MOBIL is LIMBO rearranged: the letters drift into their other places, and back
-  const el = document.getElementById('name');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const word = el.childNodes[0];
-  const [a, rest] = [word.textContent.slice(0, 5), word.textContent.slice(5)];
-  el.innerHTML = [...a].map(c => `<i>${c}</i>`).join('') + rest;
-  const swap = to => {
-    const spans = [...el.querySelectorAll('i')], from = spans.map(s => s.getBoundingClientRect().left), used = new Set();
-    const order = [...to].map(ch => { const k = spans.findIndex((s, i) => !used.has(i) && s.textContent === ch); used.add(k); return k; });
-    const tail = el.lastChild;
-    order.forEach(k => el.insertBefore(spans[k], tail));
-    spans.forEach((s, i) => { const dx = from[i] - s.getBoundingClientRect().left; if (dx) s.animate([{transform:`translateX(${dx}px)`}, {transform:'none'}], {duration:1400, easing:'cubic-bezier(.65,0,.35,1)', delay:i * 50}); });
-  };
-  let limbo = false;
-  setInterval(() => { limbo = !limbo; swap(limbo ? 'LIMBO' : 'MOBIL'); }, 6000);
 })();
+</script>
+<script type="module">
+  // the platform: the same scene and trolley as the Mobil Ave world
+  import {mount} from './main/themes/mobil/scene.js';
+  import {schedule} from './main/themes/mobil/trolley.js';
+  import {rearrange} from './main/themes/mobil/fx.js';
+  try { mount(); schedule(); } catch (e) { console.error('404: the platform failed', e); }
+  // MOBIL is LIMBO rearranged: the letters drift into their other places, and back
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const n = document.querySelector('#name .mb-name'); let limbo = false;
+    setInterval(() => { limbo = !limbo; rearrange(n, limbo ? 'LIMBO' : 'MOBIL'); }, 6000);
+  }
 </script>
 </body>
 </html>

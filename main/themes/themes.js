@@ -54,10 +54,14 @@
   async function go(id){
     if (!ST.set(id)) return;
     try { sessionStorage.setItem('travel', id); } catch (e) {}
-    const leave = window.SKIN && window.SKIN.leave;
-    try { if (leave) await leave(id); else await flood(); } catch (e) {}
+    document.documentElement.classList.add('no-hunt');   // nothing comes for you while you're leaving
+    // a world's way out gets 4 s at most: the page goes either way
+    try { const leave = window.SKIN && window.SKIN.leave; await Promise.race([leave ? leave(id) : flood(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
     scrollTo({top:0, behavior:'instant'});
-    location.replace(location.pathname + location.hash);
+    // a real reload into the new world (going to the same address with a #section in it would only scroll, and the
+    // old world would carry on under a frozen screen of code)
+    history.replaceState(null, '', location.pathname);
+    location.reload();
   }
   // the default way out: the page tints green and fills with falling code
   function flood(){

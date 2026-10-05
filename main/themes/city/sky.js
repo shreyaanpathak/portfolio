@@ -41,14 +41,14 @@ export function createSky({reduce}){
     for (let i = 0; i < nm; i++){
       const B = (8 + r() * 15) * sc, Ht = hz * (.45 + r() * .6), sp = spec(r, {B, H:Ht, tipH:Ht * (.18 + r() * .3), layer:'mid'});
       const x = (i + .15 + r() * .7) / nm * W, top = hz - (.08 + r() ** 1.2 * .62) * hz;
-      mids.push(Object.assign(tower(sp, LOOK.mid, dpr), {x, top}));
+      mids.push(placed(tower(sp, LOOK.mid, dpr), x, top));
     }
     const ns = narrow ? [[.03, 1], [.97, -1]] : [[.035, 1], [.135, 1], [.865, -1], [.965, -1]];
     ns.forEach(([fx, side], i) => {
       const B = (narrow ? 20 : 26 + r() * 22) * sc, Ht = hz * (.75 + r() * .5), sp = spec(r, {B, H:Ht, tipH:Ht * (.2 + r() * .25), layer:'near', seg:30 + r() * 30});
       sp.rimDir = side;   // lit on the side facing the middle of the screen
       const top = hz - (.42 + (i % 2 ? .1 : .38) + r() * .1) * hz;
-      nears.push(Object.assign(tower(sp, LOOK.near, dpr), {x:fx * W, top}));
+      nears.push(placed(tower(sp, LOOK.near, dpr), fx * W, top));
     });
     const fw = Math.round(narrow ? 24 : Math.min(130, Math.max(46, W * .06))), FP = 1100;
     const frames = [frameTile(-1, fw, FP, dpr, 91), frameTile(1, fw, FP, dpr, 92)];
@@ -61,6 +61,8 @@ export function createSky({reduce}){
     need = true;
     queueGold();
   }
+  // a tower set down in the city: its picture is `cap` (tower() calls it top), `top` is where its foot line sits
+  const placed = (tw, x, top) => Object.assign(tw, {cap:tw.top, x, top});
   function glowDot(){
     const [c, x] = canvas(10, 10, dpr), g = x.createRadialGradient(5, 5, 0, 5, 5, 5);
     g.addColorStop(0, 'rgba(240,244,255,1)'); g.addColorStop(.18, 'rgba(210,222,255,.85)'); g.addColorStop(.45, 'rgba(150,170,255,.22)'); g.addColorStop(1, 'rgba(150,170,255,0)');
@@ -72,8 +74,8 @@ export function createSky({reduce}){
     const s = scene, gold = {mids:[], nears:[], frames:[]};
     goldJobs = [
       () => { gold.far = goldify(s.far.c, .9); }, () => { gold.farT = goldify(s.farT, .7); },
-      ...s.mids.flatMap((m, i) => [() => { gold.mids[i] = {top:goldify(m.top)}; }, () => { gold.mids[i].body = goldify(m.body); }]),
-      ...s.nears.flatMap((m, i) => [() => { gold.nears[i] = {top:goldify(m.top)}; }, () => { gold.nears[i].body = goldify(m.body); }]),
+      ...s.mids.flatMap((m, i) => [() => { gold.mids[i] = {top:goldify(m.cap)}; }, () => { gold.mids[i].body = goldify(m.body); }]),
+      ...s.nears.flatMap((m, i) => [() => { gold.nears[i] = {top:goldify(m.cap)}; }, () => { gold.nears[i].body = goldify(m.body); }]),
       () => { gold.frames = s.frames.map(f => goldify(f, .6)); },
       () => { if (scene === s) s.gold = gold; },
     ];
@@ -119,7 +121,7 @@ export function createSky({reduce}){
   function drawTower(tw, k, s, spriteSet, blinks, t, dimmed){
     const y = tw.top - tw.T - s * k, x = tw.x - tw.cx;
     if (y > H) return;
-    const top = spriteSet ? spriteSet.top : tw.top, body = spriteSet ? spriteSet.body : tw.body;
+    const top = spriteSet ? spriteSet.top : tw.cap, body = spriteSet ? spriteSet.body : tw.body;
     if (!top || !body) return;
     const th = tw.T + tw.H;
     if (y + th > 0) ctx.drawImage(top, x, y, tw.W, th);

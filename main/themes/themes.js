@@ -68,7 +68,7 @@
     const M = window.MATRIX;
     if (reduce || !M || !M.code) return Promise.resolve();
     document.documentElement.classList.add('mx-seeing');
-    return M.code.cover(900);
+    return M.code.cover(1300);
   }
 
   /* ---------- new coordinates: a world unlocks ---------- */

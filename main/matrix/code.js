@@ -49,7 +49,7 @@ export async function cover(ms = 900, colours){
   const t0 = performance.now(), D = reduce ? 0 : ms; let last = t0;
   await Promise.race([wait(D + 500), new Promise(res => (function frame(now){
     const t = now - t0, dt = Math.min(.05, (now - last) / 1000); last = now;
-    const dark = Math.max(0, Math.min(1, (t - D * .6) / (D * .3)));   // the page goes; only the code is left
+    const dark = Math.max(0, Math.min(1, (t - D * .45) / (D * .3)));   // the page goes; only the code is left (and stays a beat)
     c.clearRect(0, 0, W, H);
     if (dark){ c.globalAlpha = dark; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); }
     draw(c, dt, () => Math.min(1, t / 300) * (.9 + .1 * dark));

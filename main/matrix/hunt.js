@@ -8,7 +8,7 @@
 // wake at the top. Aim at it (the cursor becomes a crosshair) and click to fire the ship's EMP: ten hits kill it,
 // and each hit stuns it (it can't attack and its clock stops). The first kill unlocks the Last City.
 // In the tunnels (a world with SKIN.sentinelsSearch) it can't find you: it scans, sweeps again, reads NO MATCH and
-// leaves without attacking (you can still shoot it while it looks).
+// leaves without attacking (you can still shoot it while it looks: five hits there, and it won't leave mid-fight).
 // Only worlds with Sentinels in them get hunted (THEMES.allows('sentinels')). The world's lights are SKIN.scene.
 import {$, rand, wait, FX, mx, scene, skin, reduce} from './state.js';
 import {me, save} from './visitor.js';
@@ -23,12 +23,15 @@ export async function sentinel(){
   if (mx.roomOpen || mx.hunter || !window.SENTINEL) return;
   mx.hunter = 'coming';   // the model may still be loading
   let ctl;
-  try { ctl = await SENTINEL.spawn({hp:HP}); } catch (e) { mx.hunter = null; return; }   // no WebGL: no Sentinels
+  // in the tunnels it only looks for you, so it's there for a few seconds: five hits bring it down there
+  try { ctl = await SENTINEL.spawn({hp:skin().sentinelsSearch ? 5 : HP}); } catch (e) { mx.hunter = null; return; }   // no WebGL: no Sentinels
   if (mx.roomOpen){ ctl.stop(); mx.hunter = null; return; }
   mx.hunter = ctl;
   document.body.appendChild(ctl.el);
   if (lamps()) lamps().dim(true);
   const hud = threat(ctl);
+  ctl.elapsed = () => hud.elapsed;
+  label(ctl); warn();
   let killed = false;
   await Promise.race([ctl.enter(), wait(1800)]);
   if (!ctl.dying){ ctl.stare(true); ctl.rage(.35); await wait(400); }
@@ -37,6 +40,9 @@ export async function sentinel(){
     // the tunnels hide you (SKIN.sentinelsSearch): it sweeps again, finds nothing, and moves on
     if (!ctl.dying){ hud.searching = true; ctl.rage(.45); await scan(ctl, 2200); }
     if (!ctl.dying){ hud.lost = true; ctl.stare(false); ctl.rage(.2); await wait(900); }
+    // it doesn't leave in the middle of being shot: while you keep hitting it, it stays to take it
+    const t0 = performance.now();
+    while (!ctl.dying && ctl.stunned() && performance.now() - t0 < 8000) await wait(100);
   } else {
     if (!ctl.dying){ ctl.rage(.85); await alarm(ctl); }
     if (!ctl.dying) killed = await attack(ctl, hud);
@@ -47,6 +53,27 @@ export async function sentinel(){
   if (ctl.dying) await ctl.dead;
   ctl.stop(); ctl.el.remove(); mx.hunter = null; document.documentElement.classList.remove('mx-aim');
   if (lamps()) lamps().dim(false);
+}
+// the navigation chart is open (the operator talking): nothing happens to you while you read
+const reading = () => !!document.querySelector('.nav-chart[open]');
+// the first Sentinel that finds you in the Fields brings the operator's warning (the pod left it waiting)
+function warn(){
+  const S = window.STATE; if (!S || !window.THEMES || THEMES.current !== 'fields' || !S.story.load().fieldsWarn) return;
+  S.story.patch(v => { v.fieldsWarn = false; });
+  THEMES.navigate({to:'depth', lines:['a sentinel. it’s found you.', 'this place is very dangerous. get out.', 'get to the tunnels. now.']});
+}
+// until you've shot one, every Sentinel carries a label: click it to shoot it
+function label(ctl){
+  if (reduce || !window.STATE || STATE.story.load().shotOnce) return;
+  const el = document.createElement('div'); el.className = 'mx-shoot-hint'; el.setAttribute('role', 'status');
+  el.innerHTML = '<i class="ph ph-crosshair"></i><span>click it to shoot it</span>';
+  document.body.appendChild(el); ctl._label = el;
+  (function follow(){
+    if (!el.isConnected) return;
+    if (!ctl.el.isConnected || ctl.dying){ el.remove(); return; }
+    const [x, y] = ctl.head(); el.style.transform = `translate3d(${x.toFixed(0)}px,${(y + 70).toFixed(0)}px,0) translateX(-50%)`;
+    requestAnimationFrame(follow);
+  })();
 }
 // under the nav: LOCKING ON while it scans you, then the ten seconds of its attack as a red bar draining
 function threat(ctl){
@@ -94,10 +121,10 @@ async function attack(ctl, hud){
   hud.attacking = true; ctl.rage(1);
   const m = $('main');
   let last = performance.now();
-  const clock = () => { const n = performance.now(); if (!ctl.stunned()) hud.elapsed += n - last; last = n; return hud.elapsed; };
+  const clock = () => { const n = performance.now(); if (!ctl.stunned() && !reading()) hud.elapsed += n - last; last = n; return hud.elapsed; };
   const hold = async ms => { const end = hud.elapsed + ms; while (!ctl.dying && clock() < Math.min(end, ATTACK)) await wait(50); };
   while (!ctl.dying && clock() < ATTACK){
-    if (ctl.stunned()){ await wait(60); continue; }
+    if (ctl.stunned() || reading()){ await wait(60); continue; }
     await ctl.lunge();
     if (ctl.dying) break;
     if (ctl.stunned()) continue;   // hit mid-lunge: no claws this time
@@ -180,7 +207,10 @@ export async function shoot(x, y){
   if (!h || h.dying || now - lastShot < 350) return;
   lastShot = now;
   bolt(...ship(), x, y);
-  if (h.struck(x, y) !== 'dead') return;
+  const r = h.struck(x, y);
+  // the first hit: they know how now
+  if (r && window.STATE && !STATE.story.load().shotOnce){ STATE.story.patch(v => { v.shotOnce = true; }); document.querySelectorAll('.mx-shoot-hint').forEach(e => e.remove()); }
+  if (r !== 'dead') return;
   // the last hit: it's held in the current, then the full EMP goes off and it falls
   document.documentElement.classList.remove('mx-aim');
   h.dead = (async () => {

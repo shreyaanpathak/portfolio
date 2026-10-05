@@ -176,3 +176,11 @@ html.mx-aim,html.mx-aim *{cursor:crosshair!important}
   .tv.big{grid-column:1 / span 3;grid-row:auto}
 }
 @media (prefers-reduced-motion:reduce){ .tv canvas,.tv .noise{animation:none} }
+
+/* until you've shot one: the label under a Sentinel (matrix/hunt.js label()) */
+.mx-shoot-hint{position:fixed;left:0;top:0;z-index:9100;pointer-events:none;display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;
+  background:rgba(10,4,4,.82);border:1px solid rgba(255,80,60,.6);color:#FFE3DD;font:600 13px var(--mono,ui-monospace,monospace);letter-spacing:.06em;
+  box-shadow:0 0 22px rgba(255,60,40,.45);white-space:nowrap;animation:mxHint 1.2s ease-in-out infinite}
+.mx-shoot-hint .ph{font-size:16px;color:#FF6A55}
+@keyframes mxHint{50%{box-shadow:0 0 34px rgba(255,60,40,.75)}}
+@media (prefers-reduced-motion:reduce){ .mx-shoot-hint{animation:none} }

@@ -39,4 +39,45 @@ with sync_playwright() as p:
     check(r['photo'] and r['centre'] > .3 and r['corner'] <= 0, f'with a photo the bank shows it ({r})', fails)
     pg.screenshot(path=os.path.join(os.path.dirname(__file__), 'shots', 'dram_photo.png'))
     b.close()
+  if want('hints'):
+    # 3.3 the Fields: no transmission after the pod; it comes with the first Sentinel, whose attack waits while you read
+    pg, errs = page(p, theme='fields', hold=False)
+    pg.evaluate("() => { MATRIX.FX.sentinel = [99999, 99999]; STATE.story.patch(v => { v.shotOnce = false; }); }")
+    pg.evaluate("() => { window._pod = POD.play(); }"); time.sleep(1)
+    for _ in range(6): pg.mouse.click(720, 450); time.sleep(.25)
+    time.sleep(6)
+    check(pg.evaluate("() => !document.querySelector('.nav-chart[open]') && STATE.story.load().fieldsWarn === true"), 'Fields: no transmission straight after the pod, one waiting for the first Sentinel', fails)
+    pg.evaluate("() => { MATRIX.fire.sentinel(); }")
+    for _ in range(40):
+        time.sleep(.25)
+        if pg.evaluate("() => !!document.querySelector('.nav-chart[open]')"): break
+    time.sleep(4)   # the operator types the lines out
+    said = pg.evaluate("() => (document.querySelector('.nav-chart .nc-say') || {}).textContent || ''")
+    check('get out' in said.lower() and 'tunnel' in said.lower(), f'Fields: the first Sentinel brings the transmission ({said[:80]})', fails)
+    hint = pg.evaluate("() => { const h = document.querySelector('.mx-shoot-hint'); return !!h && h.getBoundingClientRect().width > 0 && /click/i.test(h.textContent); }")
+    check(hint, 'the Sentinel carries a "click it to shoot it" label', fails)
+    e0 = pg.evaluate("() => MATRIX.hunter && MATRIX.hunter.elapsed ? MATRIX.hunter.elapsed() : -1"); time.sleep(2)
+    e1 = pg.evaluate("() => MATRIX.hunter && MATRIX.hunter.elapsed ? MATRIX.hunter.elapsed() : -1")
+    check(e0 >= 0 and e1 == e0, f'its attack waits while the chart is open ({e0} -> {e1})', fails)
+    pg.evaluate("() => CHART.close()"); time.sleep(.5)
+    pg.evaluate("() => MATRIX.fire.shoot()"); time.sleep(.5)
+    check(pg.evaluate("() => !document.querySelector('.mx-shoot-hint') && STATE.story.load().shotOnce === true"), 'after the first hit the label is gone for good', fails)
+    shot(pg, 'hints_fields')
+    pg.context.browser.close()
+    # the tunnels: it can't find you, but you can bring it down while it looks; no label once you've shot one
+    pg, errs = page(p, theme='depth', hold=False)
+    pg.evaluate("() => { MATRIX.FX.sentinel = [99999, 99999]; STATE.story.patch(v => { v.shotOnce = true; }); STATE.themes.save(Object.assign(STATE.themes.load(), {unlocked: ['depth']})); MATRIX.fire.sentinel(); }")
+    for _ in range(40):
+        time.sleep(.25)
+        if pg.evaluate("() => !!(MATRIX.hunter && MATRIX.hunter.head)"): break
+    time.sleep(1.2)
+    check(pg.evaluate("() => !document.querySelector('.mx-shoot-hint')"), 'tunnels: no label once one has been shot', fails)
+    hits = []
+    for _ in range(14):
+        hits.append(pg.evaluate("() => { const h = MATRIX.hunter; return h && h.head ? (h.dying ? 'dying' : 'alive') : 'gone'; }")); pg.evaluate("() => MATRIX.fire.shoot()"); time.sleep(.4)
+    print('   tunnels hunter states:', ' '.join(hits))
+    time.sleep(3)
+    check(pg.evaluate("() => STATE.themes.has('lastcity')"), 'tunnels: a Sentinel shot down while it scans unlocks the Last City', fails)
+    check(not errs, f'no errors {errs[:3]}', fails)
+    pg.context.browser.close()
 done(fails, 'features')

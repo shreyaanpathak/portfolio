@@ -69,21 +69,58 @@ function front(W, H){
   </svg>`;
 }
 
+// THE TILED LOOK (html.mb-tiled): the original Mobil Ave bay. The tile wall itself is the stylesheet's (mobil.css,
+// .mb-scene-art under html.mb-tiled: the light graded over tile.webp); this draws what stands on it, one bay wide:
+// the recessed housing of the strip lights under the platform strip, and a square tiled pillar at each bay's edge.
+// The platform's edge with its alcoves (in front of the trolley) is the stylesheet's too, on .mb-scene-front.
+const tiled = () => root.classList.contains('mb-tiled');
+export const HOUSING = 92;   // the housing hangs just under the nav and the platform strip
+function tiledBay(W, H){
+  const f = v => v.toFixed(1), pw = Math.max(48, Math.min(72, W * .04)), top = HOUSING + 16, bot = H - 44;
+  const pillar = cx => {
+    let j = '';
+    for (let y = top + 30; y < bot - 20; y += 32) j += `<rect x="${f(cx - pw / 2)}" y="${f(y)}" width="${f(pw)}" height="1.5" fill="#9DB9AA" opacity=".55"/>`;
+    for (let x = cx - pw / 2 + pw / 3; x < cx + pw / 2 - 2; x += pw / 3) j += `<rect x="${f(x)}" y="${f(top)}" width="1.2" height="${f(bot - top)}" fill="#9DB9AA" opacity=".35"/>`;
+    return `<rect x="${f(cx - pw / 2)}" y="${f(top)}" width="${f(pw)}" height="${f(bot - top)}" fill="url(#pl)"/>${j}
+      <rect x="${f(cx - pw / 2 - 5)}" y="${f(top)}" width="${f(pw + 10)}" height="10" fill="#B9C6BC"/>
+      <rect x="${f(cx - pw / 2 - 4)}" y="${f(bot - 30)}" width="${f(pw + 8)}" height="30" fill="url(#base)"/>
+      <rect x="${f(cx - pw * .42)}" y="${f(top + (bot - top) * .3)}" width="${f(pw * .84)}" height="30" fill="#F6FAF7" stroke="#0E1A14" stroke-width="1.5"/>
+      <text x="${f(cx)}" y="${f(top + (bot - top) * .3 + 13)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="8.5" font-weight="700" letter-spacing=".9" fill="#0E1A14">MOBIL</text>
+      <text x="${f(cx)}" y="${f(top + (bot - top) * .3 + 24)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="8.5" font-weight="700" letter-spacing=".9" fill="#0E1A14">AVE</text>`;
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>
+    <linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="#C7D8CE"/><stop offset=".3" stop-color="#F1F8F3"/><stop offset=".62" stop-color="#DCEBE2"/><stop offset="1" stop-color="#AFC4B8"/></linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E6E65"/><stop offset="1" stop-color="#3A4741"/></linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6FFF9" stop-opacity=".55"/><stop offset="1" stop-color="#F6FFF9" stop-opacity="0"/></linearGradient></defs>
+    <rect y="${HOUSING + 16}" width="${W}" height="180" fill="url(#glow)"/>
+    <rect y="${HOUSING}" width="${W}" height="16" fill="#26302B"/><rect y="${HOUSING + 16}" width="${W}" height="2" fill="#F6FFF9" opacity=".6"/>
+    ${pillar(0)}${pillar(W)}
+  </svg>`;
+}
+
 // the strip lights: three to a bay, as wide as the illustration's, drawn for two bays so they can wrap
 function tubes(W, H){
   let s = '';
-  for (let b = 0; b < 3; b++) [.06, .37, .72].forEach(k => { s += `<i class="mb-tube" style="left:${(b * W + W * k).toFixed(0)}px;top:${(H * .052).toFixed(0)}px;width:${(W * .16).toFixed(0)}px"></i>`; });
+  const top = tiled() ? HOUSING + 5 : H * .052, ks = tiled() ? [.12, .42, .72] : [.06, .37, .72];
+  for (let b = 0; b < 3; b++) ks.forEach(k => { s += `<i class="mb-tube" style="left:${(b * W + W * k).toFixed(0)}px;top:${top.toFixed(0)}px;width:${(W * .16).toFixed(0)}px"></i>`; });
   return s;
 }
 
 function draw(){
   const W = innerWidth, H = innerHeight;
   bayW = W;
-  art.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(bay(W, H))}")`;
-  art.style.backgroundSize = `${W}px ${H}px`;
   lights.innerHTML = tubes(W, H);
-  near.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(front(W, H))}")`;
-  near.style.backgroundSize = `${W}px ${(H - H * .86).toFixed(1)}px`;
+  if (tiled()){
+    // the housing and pillars over the stylesheet's tile wall; the platform edge is all stylesheet
+    art.style.setProperty('--mb-bay', `url("data:image/svg+xml,${encodeURIComponent(tiledBay(W, H))}")`);
+    art.style.setProperty('--mb-bayw', `${W}px ${H}px`);
+    near.style.backgroundImage = ''; near.style.backgroundSize = '';
+  } else {
+    art.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(bay(W, H))}")`;
+    art.style.backgroundSize = `${W}px ${H}px`;
+    near.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(front(W, H))}")`;
+    near.style.backgroundSize = `${W}px ${(H - H * .86).toFixed(1)}px`;
+  }
   setX(x);
 }
 
@@ -109,5 +146,6 @@ export function setX(px){
   lights.style.transform = `translate3d(${-(((px % bayW) + bayW) % bayW).toFixed(1)}px,0,0)`;
 }
 export const trainLayer = () => train;
-export const trackY = () => innerHeight * .97;   // the rails the trolley runs on, behind the near edge
-export const frontY = () => innerHeight * .86;   // where the near platform's edge starts
+// the rails the trolley runs on, and where the edge in front of it starts
+export const trackY = () => tiled() ? innerHeight - 16 : innerHeight * .97;
+export const frontY = () => tiled() ? innerHeight - 44 : innerHeight * .86;

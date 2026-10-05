@@ -37,4 +37,23 @@ with sync_playwright() as p:
         pg.evaluate('() => new Promise(r => setTimeout(r, 300))')
         shot(pg, f'scene_only_{w}')
         pg.context.browser.close()
+    # the tiled look (plan 2): the tiled wall as the scene, the platform edge in front
+    for w in (1440, 375):
+        pg, errs = page(p, w=w, query='tiled=1')
+        pg.wait_for_function("() => document.querySelector('.mb-scene')", timeout=8000)
+        r = pg.evaluate("""async () => { const m = await import('/main/themes/mobil/scene.js');
+          const art = document.querySelector('.mb-scene-art'), f = document.querySelector('.mb-scene-front');
+          const tubes = [...document.querySelectorAll('.mb-scene .mb-tube')].filter(t => { const r = t.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; }).length;
+          return {tiled: document.documentElement.classList.contains('mb-tiled'), bg: getComputedStyle(art).backgroundImage, tubes,
+                  front: Math.round(f.getBoundingClientRect().top), track: Math.round(m.trackY()), h: innerHeight}; }""")
+        check(r['tiled'], f'{w} tiled: html.mb-tiled', fails)
+        check('tile.webp' in r['bg'], f'{w} tiled: the wall is the tile ({r["bg"][:60]})', fails)
+        check(r['tubes'] >= 3, f'{w} tiled: strip lights on screen ({r["tubes"]})', fails)
+        check(abs(r['front'] - (r['h'] - 44)) <= 1, f'{w} tiled: the platform edge is the bottom 44 px ({r["front"]})', fails)
+        check(r['track'] == r['h'] - 16, f'{w} tiled: trackY is 16 px above the bottom ({r["track"]})', fails)
+        check(not errs, f'{w} tiled: no errors {errs[:3]}', fails)
+        pg.add_style_tag(content='main,footer,.nav,.mbus,.mb-runout,.bus-pkt{visibility:hidden!important} .mb-scene{z-index:100}')
+        pg.evaluate('() => new Promise(r => setTimeout(r, 300))')
+        shot(pg, f'scene_tiled_{w}')
+        pg.context.browser.close()
 done(fails, 'scene')

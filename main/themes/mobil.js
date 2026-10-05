@@ -298,6 +298,8 @@
   SKIN.mount = function mount(){
     if (window.top !== window) return;   // the intro reads this page in a hidden frame
     FX().catch(e => console.error('mobil: fx failed to load', e));
+    // the tiled look (plan 2, still behind ?tiled=1)
+    if (/[?&]tiled=1(&|$)/.test(location.search)) document.documentElement.classList.add('mb-tiled');
     // the platform you walk along: the station drawn behind the page, then its dressing, then (wide screens) the walk
     const scene = import('./mobil/scene.js').then(m => { try { m.mount(); } catch (e) { console.error('mobil: scene failed', e); } }).catch(e => console.error(e));
     scene.then(() => import('./mobil/station.js')).then(m => { try { m.dress(); } catch (e) { console.error('mobil: station failed', e); } }).catch(e => console.error(e));

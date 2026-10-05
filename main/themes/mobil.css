@@ -288,6 +288,14 @@ footer a{color:#A8BCB1}
 .mb-scene-lights .mb-tube{height:7px;box-shadow:0 0 8px 2px var(--tube-glow),0 10px 40px 10px rgba(220,255,238,.5)}
 .mb-scene-train{position:absolute;inset:0}
 .mb-scene-front{position:absolute;left:0;right:0;top:86%;bottom:0;background-repeat:repeat-x}
+/* the tiled look (html.mb-tiled): the scene is the original bay. The wall: tile under the strip lights' light; the
+   housing and the pillars (scene.js) over it; in front of the trolley, the platform's edge and its row of alcoves */
+html.mb-tiled .mb-scene-art{background:var(--mb-bay) 0 0/var(--mb-bayw) no-repeat,
+  linear-gradient(180deg,rgba(250,255,252,.62),rgba(232,244,237,.42) 30%,rgba(196,218,205,.28) 85%,rgba(150,176,160,.4)) 0 0/100% 100%,
+  url(mobil/tex/tile.webp) 0 0/512px 512px;background-repeat:repeat-x,no-repeat,repeat}
+html.mb-tiled .mb-scene-front{top:auto;height:44px;
+  background:linear-gradient(180deg,#E6EEE7 0 3px,#B9C6BC 3px 12px,#E9E6CF 12px 16px,#2A332E 16px 18px,transparent 18px) 0 0/100% 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='26'%3E%3Cpath d='M12 26V12Q12 4 32 4Q52 4 52 12V26Z' fill='%23050A07'/%3E%3Cpath d='M12 26V12Q12 4 32 4Q52 4 52 12V26' fill='none' stroke='%232E3A33' stroke-width='2'/%3E%3C/svg%3E") 0 18px/64px 26px repeat-x,#7F9087}
 /* the trolley (mobil/trolley.js): its cars side by side, pocket doors sliding into the walls */
 .mb-lrv{position:absolute;left:0;right:0;pointer-events:none}
 .mb-lrv-cars{display:flex;height:100%;will-change:transform}

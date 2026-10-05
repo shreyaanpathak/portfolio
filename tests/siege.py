@@ -61,4 +61,14 @@ with sync_playwright() as p:
         check(pg.evaluate('() => window.RESULT') == 'skipped', 'phones get the message and skip it', fails)
         pg.close()
     b.close()
+    if want('nogl'):
+        b2 = p.chromium.launch(channel='chrome', headless=True, args=['--disable-3d-apis', '--disable-webgl'])
+        pg = b2.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
+        pg.goto(BASE + '/main/events/siege/play.html', wait_until='load')
+        try:
+            pg.wait_for_function('() => window.RESULT', timeout=40000); r = pg.evaluate('() => window.RESULT')
+        except Exception:
+            r = None
+        check(r == 'skipped', f'without WebGL: a message, and the story goes on ({r})', fails)
+        b2.close()
 done(fails, 'siege')

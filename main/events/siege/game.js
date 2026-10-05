@@ -6,7 +6,8 @@
    kills) drops every one near you. Escape: you break out toward the Machine City ('won'). Hull gone: the screen fills
    with code and you're back in the Last City to try again ('lost'). Escape key: abandon ('aborted').
      window.SIEGE = {preload(), start({name}) -> Promise<'won' | 'lost' | 'aborted' | 'skipped'>, release()}
-   Desktop only: on a phone or a small screen there's a message, the crew gets you out, and it resolves 'skipped'.
+   Desktop only: on a phone or a small screen, or without WebGL, there's a message, the crew gets you out, and it
+   resolves 'skipped'.
    Credits: Sentinel by DuduOliveira (CC BY 4.0); the APU, the emplacements, the gunships, the dropships and the cockpit
    from Sketchfab (main/models/manifest.json, CC BY 4.0); textures from ambientCG and Poly Haven (CC0). */
 import {R, HOLE} from './zion.js';
@@ -43,12 +44,15 @@ async function preload(){
 }
 
 const desktop = () => matchMedia('(min-width: 1000px) and (pointer: fine)').matches;
+const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
 
 async function start({name = 'stranger'} = {}){
   css();
-  if (!desktop()){
+  // a phone, or a machine that can't draw the dock: the crew flies you out, and the story goes on
+  const small = !desktop();
+  if (small || !webgl()){
     const m = document.createElement('div'); m.className = 'sg-phone'; m.setAttribute('role', 'alert');
-    m.innerHTML = `<b>THE SIEGE</b><p>The machines are in the dock. Flying out of it takes a bigger screen and a mouse.</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
+    m.innerHTML = `<b>THE SIEGE</b><p>${small ? 'The machines are in the dock. Flying out of it takes a bigger screen and a mouse.' : 'The machines are in the dock, and this machine can’t draw it (no WebGL).'}</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
     document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
     await wait(5200); m.classList.remove('on'); await wait(600); m.remove();
     return 'skipped';

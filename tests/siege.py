@@ -112,6 +112,14 @@ with sync_playwright() as p:
         pg.evaluate("() => { __siege.play(); __siege.skip(); }"); time.sleep(2); shot(pg, 'siege_ui')
         check(not errs, f'ui: no errors {errs[:3]}', fails)
         pg.close()
+    if want('reduce'):
+        cx = b.new_context(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce'); pg = cx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+        pg.goto(BASE + '/main/events/siege/play.html', wait_until='load'); pg.wait_for_function('() => window.__siege && __siege.S.ready', timeout=120000)
+        pg.evaluate('() => __siege.play()'); t0 = time.time()
+        try: pg.wait_for_function("() => __siege.S.phase === 'ready'", timeout=15000); ok = True
+        except Exception: ok = False
+        check(ok and pg.evaluate('() => __siege.dig.t') <= 5, f"reduced motion: the opening is over in about 4 s ({pg.evaluate('() => __siege.dig.t'):.1f} s of its own clock)", fails)
+        cx.close()
     if want('front'):
         # in first person, every one that winds up to come at you is in front of you
         pg, errs = game(); pg.evaluate("() => { __siege.P.setView('fp'); }"); time.sleep(6)   # (they take a few seconds to come in and settle)

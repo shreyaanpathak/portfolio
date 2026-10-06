@@ -159,6 +159,9 @@ export async function start({name = 'stranger', from = 1} = {}){
     const {makeBuilding} = await import('./sets/building.js'), ph = await getPhysics();
     const tower = ST.towers.children.filter(t => t.position.x < 0 && t.geometry.parameters.depth > 12).sort((a, b) => Math.abs(a.position.z - (Z0 - 8)) - Math.abs(b.position.z - (Z0 - 8)))[0];
     building = makeBuilding(THREE, scene, ph, {tower, HQ:!small});
+    // (the figures in the windows round where it breaks open go when it does)
+    const open = building.open; building.open = () => { open(); const F = crowd.figures; if (!F) return; const m = new THREE.Matrix4(), p = V(), z = new THREE.Matrix4().makeScale(0, 0, 0);
+      for (let i = 0; i < F.count; i++){ F.getMatrixAt(i, m); p.setFromMatrixPosition(m); if (p.distanceTo(building.hole.at) < building.hole.r + 2.5) F.setMatrixAt(i, z); } F.instanceMatrix.needsUpdate = true; };
     try { await renderer.compileAsync(scene, camera); } catch (e) {}
     return building;
   }
@@ -213,11 +216,22 @@ export async function start({name = 'stranger', from = 1} = {}){
 
   /* ---------- each frame ---------- */
   let last = performance.now(), live = true, frames = 0;
+  // a slow machine: fewer of them watching first, then fewer pixels (never below three quarters); the fight itself
+  // (the moves, the chapters' goals) never changes
+  const LOAD = {avg:1 / 60, slow:0, crowd:1, px0:renderer.getPixelRatio(), px:renderer.getPixelRatio(), t:0};
+  function pace(real){
+    LOAD.t += real; if (LOAD.t < 3) return;   // (not while the first frames settle)
+    LOAD.avg += (real - LOAD.avg) * .05; LOAD.slow = LOAD.avg > 1 / 40 ? LOAD.slow + real : 0;
+    if (LOAD.slow < 1.5) return;
+    LOAD.slow = 0; LOAD.avg = 1 / 50;
+    if (LOAD.crowd > 0){ LOAD.crowd = Math.max(0, LOAD.crowd - .5); crowd.thin(LOAD.crowd); }
+    else if (LOAD.px > LOAD.px0 * .75 + 1e-3){ LOAD.px = Math.max(LOAD.px0 * .75, LOAD.px - LOAD.px0 * .125); renderer.setPixelRatio(LOAD.px); resize(); }
+  }
   function frame(now){
     if (!live) return;
     const real = Math.min(.05, (now - last) / 1000); last = now; frames++;
     if (!controls.paused){
-      rt += real;
+      rt += real; pace(real);
       slowK += (slowGoal - slowK) * Math.min(1, real * slowRate * (reduce ? 3 : 1));
       const k = slowK * cine.scale, dt = real * k; ft += dt;
       for (let i = timers.length - 1; i >= 0; i--){ const x = timers[i]; if (x.t && x.t.dead){ timers.splice(i, 1); x.reject(STOP); continue; } if ((x.real ? rt : ft) >= x.at){ timers.splice(i, 1); x.resolve(); } }
@@ -306,7 +320,7 @@ export async function start({name = 'stranger', from = 1} = {}){
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, events, marks, ctx, you, him, ai, combat, cine, controls, ST, U, crowd, input:press, ready:true};
+    get building(){ return building; }, load:LOAD, events, marks, ctx, you, him, ai, combat, cine, controls, ST, U, crowd, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won';

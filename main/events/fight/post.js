@@ -37,7 +37,7 @@ export function makePost(THREE, renderer, scene, camera){
   composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));   // the edges smoothed
   const fin = new ShaderPass({uniforms:{tDiffuse:{value:null}, uFlash:{value:0}, uRed:{value:0}, uAb:{value:0}, uSlow:{value:0}, uDark:{value:0}, uGold:{value:0}}, vertexShader:VERT, fragmentShader:FINAL});
   composer.addPass(fin);
-  const resize = () => composer.setSize(innerWidth, innerHeight);
+  const resize = () => { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); };   // (the pixel ratio too: it drops on a slow machine)
   resize();
   return {U:fin.uniforms, render(){ composer.render(); }, resize, dispose(){ bloom.dispose(); composer.dispose?.(); }};
 }

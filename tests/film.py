@@ -252,6 +252,55 @@ with sync_playwright() as p:
         pg, errs, ok, marks = chapter(11, go, "() => window.RESULT === 'won'")
         check(ok and 'burned' in marks, f"ch11: the words, the DRAM, Let him in, the burn, and it's won ({marks})", fails)
         check(not errs, f'ch11: no errors {errs[:2]}', fails); pg.close()
+    FPS = "() => new Promise(r => { let n = 0; const t0 = performance.now(); (function f(){ n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(n / 3); })(); })"
+    GPU = "() => { const gl = window.__film.ST.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL).slice(0, 40) : '?'; }"
+    if want('load'):
+        pg, errs = film(b, '&chapter=2')
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(4)
+        print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(GPU)} (crowd {pg.evaluate('() => window.__film.crowd.visible')}, px {pg.evaluate('() => window.__film.ST.renderer.getPixelRatio()'):.2f})")
+        for _ in range(6): pg.evaluate("() => { const L = window.__film.load; L.avg = .06; L.slow = 2; }"); time.sleep(.3)
+        r = pg.evaluate("() => ({shown:window.__film.crowd.visible, all:window.__film.crowd.count, px:window.__film.ST.renderer.getPixelRatio(), px0:window.__film.load.px0})")
+        check(r['shown'] <= r['all'] * .5 + 1 and abs(r['px'] - r['px0'] * .75) < 1e-3, f"a slow machine: the crowd thins to half, then the pixels drop to three quarters, no lower ({r})", fails)
+        pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT)
+        try: pg.wait_for_function(MARK('matched'), timeout=150000); ok = True
+        except Exception: ok = False
+        check(ok, 'and the squall can still be won at the lowest load', fails)
+        check(not errs, f'load: no errors {errs[:2]}', fails); pg.close()
+    if want('resize'):
+        pg, errs = film(b, '&chapter=2')
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(1)
+        pg.set_viewport_size({'width': 900, 'height': 700}); time.sleep(1.2)
+        r = pg.evaluate("() => { const R = window.__film.ST.renderer, c = R.domElement; return {w:c.width, h:c.height, cw:c.clientWidth, ch:c.clientHeight, px:R.getPixelRatio()}; }")
+        shot(pg, 'film_resized')
+        check(abs(r['w'] - r['cw'] * r['px']) <= 2 and abs(r['h'] - r['ch'] * r['px']) <= 2 and r['cw'] == 900, f'resized mid-fight: the picture follows the window ({r})', fails)
+        check(not errs, f'resize: no errors {errs[:2]}', fails); pg.close()
+    if want('phone'):
+        cx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+        pg = cx.new_page(); pg.route('**/__mtime', lambda r: r.abort()); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        pg.goto(BASE + '/main/events/fight/play.html', wait_until='load')
+        try: pg.wait_for_function("() => window.__film && window.__film.running && window.__film.chapter === 1", timeout=150000); ok = True
+        except Exception: ok = False
+        time.sleep(3); shot(pg, 'film_phone')
+        n = pg.evaluate("() => document.querySelectorAll('.fx-touch button').length")
+        check(ok and n == 2, f'a phone: the fight runs, with its two touch buttons ({n})', fails)
+        check(not errs, f'phone: no errors {errs[:2]}', fails); cx.close()
+    if want('reduce2'):
+        for n, steps in ((9, None), (11, None)):
+            pg, errs = film(b, f'&chapter={n}', reduce=True)
+            pg.wait_for_function(f"() => window.__film.chapter === {n} && window.__film.running", timeout=90000)
+            ok = True
+            try:
+                if n == 11: pg.wait_for_function("() => document.querySelector('.ff-let.on')", timeout=40000); pg.click('.ff-let'); pg.wait_for_function("() => window.RESULT === 'won'", timeout=60000)
+                else: pg.wait_for_function("() => window.__film.chapter >= 10", timeout=120000)
+            except Exception as e: ok = False; print('   ', str(e)[:160])
+            check(ok, f"reduced motion: chapter {n} plays through ({pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')})", fails)
+            check(not errs, f'reduce {n}: no errors {errs[:2]}', fails); pg.close()
+    if want('rtx'):
+        b3 = p.chromium.launch(channel='chrome', headless=True, args=ARGS + ['--force_high_performance_gpu'])
+        pg, errs = film(b3, '&chapter=2')
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(4)
+        print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(GPU)} (crowd {pg.evaluate('() => window.__film.crowd.visible')})")
+        pg.close(); b3.close()
     if want('ai'):
         pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))

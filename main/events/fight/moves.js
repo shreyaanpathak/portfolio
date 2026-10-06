@@ -10,7 +10,8 @@
      here, once, by posing a body frame by frame.
    A def: {name, kind, dur, speed, loop, hold, hits:[{t0, t1, limb:'hL'|'hR'|'fL'|'fR', reach, height, force, launch,
    unblockable, guardBreak}], chain:[t0, t1] (when the next move can follow), travel (metres forward over the move, or
-   the motion capture's own curve, scaled), tell:[t0, t1] (what the other one can read), air}. Times are in the clip's
+   the motion capture's own curve, scaled), tell:[t0, t1] (what the other one can read), air, release (a throw: when the
+   one thrown is let go)}. Times are in the clip's
    own seconds; `speed` plays it faster (the fight divides by it). */
 import {makeBody, NEUTRAL} from './body.js';
 
@@ -69,6 +70,11 @@ const HAND = {
   cannon_hit:{kind:'special', dur:.6, travel:.5, tell:[0, .04], chain:[.4, .6], hits:[{t0:.1, t1:.22, limb:'hR', height:'high', force:6, unblockable:true, launch:2}],
     keys:[[0, P('stance', B.cannonWind)], [.16, P('stance', B.cannon), 'out'], [.36, P('stance', B.cannon)], [.6, P('stance')]]},
   // guards
+  // the tells: the moment before a blow, held while he waits to throw it (which hand or foot, read from the shoulders and the weight)
+  tell_hL:{kind:'wind', dur:.2, hold:true, keys:[[0, P('stance')], [.2, P('stance', {hL:[.15, 1.5, .13], turn:.46, drop:.12, lean:.06}), 'out']]},
+  tell_hR:{kind:'wind', dur:.2, hold:true, keys:[[0, P('stance')], [.2, P('stance', {hR:[-.24, 1.44, -.04], turn:.64, drop:.12, lean:.06}), 'out']]},
+  tell_fL:{kind:'wind', dur:.2, hold:true, keys:[[0, P('stance')], [.2, P('stance', {drop:.17, lean:-.05, turn:.2, fL:[.13, .05, .16], hL:[.15, 1.5, .24]}), 'out']]},
+  tell_fR:{kind:'wind', dur:.2, hold:true, keys:[[0, P('stance')], [.2, P('stance', {drop:.17, lean:-.05, turn:.52, fR:[-.18, .05, -.3], hR:[-.15, 1.46, .1]}), 'out']]},
   block_high:{kind:'block', dur:.3, hold:true, keys:[[0, P('stance')], [.12, P('stance', B.blockHigh), 'out'], [.3, P('stance', B.blockHigh)]]},
   block_low:{kind:'block', dur:.3, hold:true, keys:[[0, P('stance')], [.12, P('stance', B.blockLow), 'out'], [.3, P('stance', B.blockLow)]]},
   parry_l:{kind:'parry', dur:.3, keys:[[0, P('stance', B.blockHigh)], [.08, P('stance', {...B.blockHigh, hL:[-.16, 1.52, .44], turn:-.3, fistL:.4, fistR:1}), 'out'], [.3, P('stance', {fistL:1, fistR:1})]]},
@@ -106,11 +112,12 @@ const HAND = {
   land:{kind:'move', dur:.5, keys:[[0, P('stance', {lift:.2, fL:[.13, .1, .2], fR:[-.17, .1, -.2]})], [.12, P('stance', {drop:.4, lean:.35, hL:[.25, .8, .3], hR:[-.25, .85, .3]}), 'out'], [.5, P('stance')]]},
 };
 // the motion capture: [clip name, kind, speed, travel scale, air]
+// name: [kind, speed, travel scale, in the air, {release: when a throw lets go, end: where the move ends (clip seconds)}]
 const MOCAP = {
   kick_front:['kick', 1.5, .4], kick_side:['kick', 1.6, .4], kick_back:['kick', 1.6, .25], kick_round:['kick', 1.5, .5], kick_axe:['kick', 1.5, .3],
   kick_spin_heel:['kick', 1.45, .35], kick_jump_front:['kick', 1.5, .2, true], kick_jump_spin:['kick', 1.45, .25, true], kick_body:['kick', 1.5, .6],
   kick_round_low:['kick', 1.5, .5], teep:['kick', 1.5, .5], knee:['kick', 1.3, 1], elbow:['punch', 1.3, 1], combo_mt:['combo', 1.4, .3],
-  guard_mt:['move', 1, 0], sweep:['kick', 1.4, .3], hip_throw:['throw', 1.3, 0], takedown:['throw', 1.3, .5], takedown_single:['throw', 1.3, .3],
+  guard_mt:['move', 1, 0], sweep:['kick', 1.4, .3], hip_throw:['throw', 1.3, 0, false, {release:2.3, end:3}], takedown:['throw', 1.3, .5, false, {release:1.3, end:2}], takedown_single:['throw', 1.3, .3],
   slam:['throw', 1.2, 0], stand_up:['move', 1.2, 0],
 };
 const LIMBS = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
@@ -168,10 +175,10 @@ export async function loadMoves(THREE, {smith, you}){
   for (const name in HAND){ const d = HAND[name]; clips[name] = bake(THREE, scratch, name, d); defs[name] = {name, speed:1, loop:false, hold:false, hits:[], travel:0, chain:null, tell:null, air:false, ...d, keys:undefined}; }
   for (const clip of glb.animations){
     const base = clip.name.replace(/_m$/, ''), m = MOCAP[base]; if (!m) continue;
-    const [kind, speed, travel, air] = m, hits = kind === 'move' || kind === 'throw' ? [] : strikes(THREE, scratch, clip);
-    const last = hits.length ? hits[hits.length - 1].t1 : clip.duration * .5;
+    const [kind, speed, travel, air, o = {}] = m, hits = kind === 'move' || kind === 'throw' ? [] : strikes(THREE, scratch, clip);
+    const dur = Math.min(clip.duration, o.end ?? clip.duration), last = hits.length ? hits[hits.length - 1].t1 : dur * .5;
     clips[clip.name] = clip;
-    defs[clip.name] = {name:clip.name, kind, dur:clip.duration, speed, loop:base === 'guard_mt', hold:false, hits, chain:[last, clip.duration * .85], travel, root:info[clip.name]?.root || null,
+    defs[clip.name] = {name:clip.name, kind, dur, speed, loop:base === 'guard_mt', hold:false, hits, chain:[last, dur * .85], travel, root:info[clip.name]?.root || null, release:o.release,
       tell:hits.length ? [0, Math.max(0, hits[0].t0)] : null, air:!!air, mirrored:clip.name.endsWith('_m')};
   }
   scratch.dispose();

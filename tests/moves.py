@@ -1,6 +1,7 @@
 """The fight's moves. The motion capture baked onto the shared skeleton (main/models/moves.glb and moves.json, from
 tools/moves.py): every move there, every track bound to a bone on both Smith and you, no NaN and no bone changing length
 as it plays, and the hips' travel across the ground taken out of the clip (it's in moves.json, for the game to apply).
+    a throw lets go of you within 2 s, and is over within 2.5 s
     python tests/moves.py [baked] [library]"""
 import sys, json
 from playwright.sync_api import sync_playwright
@@ -67,6 +68,8 @@ LIBRARY = r"""async () => {
     if (key === 'smith'){ const A = makeAnimator(THREE, body, M), h = M.def('jab').hits[0]; A.play('jab', {fade:0}); A.update((h.t0 + h.t1) / 2);
       const hand = body.hand('L'), chest = body.chest(); out.jab = +(hand.z - chest.z).toFixed(3); out.jabHigh = +hand.y.toFixed(3);
       const kick = M.def('kick_side'); out.kick = kick.hits.map(x => [x.limb, +x.t0.toFixed(2), x.height, x.reach]); }
+  // the throws: the one thrown is let go within 2 s, and the thrower is his own man again within 2.5 s
+  out.throws = ['hip_throw', 'takedown'].map(n => { const d = M.def(n); return [n, +((d.release ?? d.dur) / d.speed).toFixed(2), +(d.dur / d.speed).toFixed(2)]; });
   }
   return out; }"""
 
@@ -92,6 +95,7 @@ with sync_playwright() as p:
         check(not r['badwin'], f"every hit window lies inside its move ({r['badwin'][:4]})", fails)
         check(not r['bad'], f"every move plays on both without NaN or a bone changing length ({r['bad'][:3]})", fails)
         check(r['jab'] > .3 and r['jabHigh'] > 1.35, f"the jab's left hand is out in front at head height when it hits ({r['jab']} m out, {r['jabHigh']} m up)", fails)
+        check(all(x[1] <= 2 and x[2] <= 2.5 for x in r['throws']), f"a throw lets go within 2 s and is over within 2.5 s ({r['throws']})", fails)
         check(len(r['kick']) >= 1 and r['kick'][0][0][0] == 'f', f"the side kick's hit is found, on a foot ({r['kick']})", fails)
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()

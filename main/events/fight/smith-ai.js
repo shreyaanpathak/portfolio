@@ -1,0 +1,196 @@
+/* THE FIGHT, his side: Smith fighting you. He tells every blow before he throws it (which hand or foot, high or low: a
+   short loading pose, and a 'tell' the film draws as the rain pushing back from that hand), then chains his blows into
+   combinations. He reads you: a miss of yours is punished, a guard held too long is grabbed, a heavy blow being wound
+   up is cut short, and distance is closed with a walk, a lunge or (in the air) a dash. He blocks more as the fight goes
+   on, parries now and then, mirrors you in the first squall, and later feints.
+     makeSmithAI({combat, him, you, moves, on, rand}) -> {update(dt), hear(type, e), profile(name), bolt(), stop(), go(),
+                                                          busy, plan, name}
+   update(dt): each frame, before combat.update. hear(type, e): every combat event (whoever owns combat's `on` passes
+   them on). profile(name): how he fights in each part of the film (PROFILES). bolt(): lightning has struck; in the
+   crater it sets off a raging flurry that goes through a guard. stop() / go(): a chapter takes him over for a set piece,
+   then hands him back. on(type, e) hears 'tell' {f, move, limb, height, dur, feint}; him.tell is the tell showing now. */
+import {RULES} from './combat.js';
+
+// tell: seconds he holds the tell before the move starts (the move's own wind-up comes on top); block: his chance to
+// guard a blow, at the start of the fight and at its end; combo: blows in a combination; gap: seconds between them;
+// range: how close he gets before a punch (kicks reach a little further); walk, lunge, dash: m/s
+export const PROFILES = {
+  squall:{tell:.16, block:[.3, .4], parry:.08, counter:.75, mirror:.35, feint:0, combo:[2, 4], gap:[.45, 1], grabAfter:.7, grab:.6,
+    range:1.1, walk:2.4, lunge:7, dash:0, dive:false, rage:false,
+    moves:{jab:3, cross:3, hook_l:2, hook_r:2, uppercut:1, elbow:1, kick_round:1, kick_front:1, knee:.6}},
+  air:{tell:.14, block:[.5, .6], parry:.12, counter:.8, mirror:.12, feint:.12, combo:[3, 5], gap:[.25, .6], grabAfter:.6, grab:.7,
+    range:1.15, walk:3, lunge:8, dash:13, dive:false, rage:false,
+    moves:{jab:2, cross:3, hook_l:2, hook_r:2, uppercut:2, palm:1, kick_round:2, kick_jump_spin:1, knee:1}},
+  building:{tell:.18, block:[.4, .55], parry:.1, counter:.75, mirror:.08, feint:.15, combo:[3, 6], gap:[.35, .8], grabAfter:.5, grab:.8,
+    range:1.1, walk:2.6, lunge:8, dash:0, dive:false, rage:false,
+    moves:{hook_l:3, hook_r:3, cross:2, elbow:2, knee:2, palm:2, heavy_hit:1, kick_body:2, kick_spin_heel:1}},
+  sky:{tell:.15, block:[.45, .6], parry:.14, counter:.8, mirror:0, feint:.2, combo:[2, 4], gap:[.3, .7], grabAfter:.6, grab:.6,
+    range:1.15, walk:3, lunge:8, dash:15, dive:true, rage:false,
+    moves:{uppercut:3, palm:3, heavy_hit:2, hook_r:2, cross:2, kick_jump_spin:1, kick_round:1}},
+  crater:{tell:.06, block:[.2, .3], parry:.05, counter:.85, mirror:0, feint:.1, combo:[4, 7], gap:[.2, .5], grabAfter:.5, grab:.5,
+    range:1.1, walk:3.2, lunge:9, dash:0, dive:false, rage:true,
+    moves:{jab:2, cross:3, hook_l:3, hook_r:3, uppercut:2, palm:2, elbow:2, knee:2, kick_round:1}},
+};
+const OPP = {hL:'hR', hR:'hL', fL:'fR', fR:'fL'};
+
+export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math.random}){
+  const def = n => moves.def(n), first = d => d && d.hits && d.hits[0];
+  const between = ([a, b]) => a + (b - a) * rand(), count = ([a, b]) => a + Math.floor(rand() * (b - a + 1));
+  let P = PROFILES.squall, name = 'squall', t = 0, age = 0, plan = null, gap = .6, guardFor = 0, grabAt = 0, guard = null, off = false;
+  let circle = 1, circleT = 0, lungeCD = 0, last = null;
+  const dir = {x:0, y:0, z:0};
+
+  // where you are from him: the distance (in the air, through the air) and the way
+  function toYou(){
+    const air = him.flying && you.air, dx = you.pos.x - him.pos.x, dy = air ? you.pos.y - him.pos.y : 0, dz = you.pos.z - him.pos.z;
+    const d = Math.hypot(dx, dy, dz) || 1e-6; dir.x = dx / d; dir.y = dy / d; dir.z = dz / d; return d;
+  }
+  function face(rate){ let k = Math.atan2(you.pos.x - him.pos.x, you.pos.z - him.pos.z) - him.yaw; k = Math.atan2(Math.sin(k), Math.cos(k)); him.yaw += Math.sign(k) * Math.min(Math.abs(k), rate); }
+  function go(speed, dt){ if (him.flying){ him.vel.x = dir.x * speed; him.vel.y = dir.y * speed; him.vel.z = dir.z * speed; } else { him.vel.x = dir.x * speed; him.vel.z = dir.z * speed; } }
+  const reach = n => n === 'grab' ? RULES.grab - .25 : (P.range + (def(n)?.kind === 'kick' ? .25 : 0));
+  // a blow from his profile's mix, by weight (only the ones he has, and not the same one twice running)
+  function pick(){
+    const ms = Object.entries(P.moves).filter(([n]) => first(def(n)) && n !== last);
+    let r = rand() * ms.reduce((s, [, w]) => s + w, 0);
+    for (const [n, w] of ms){ r -= w; if (r <= 0) return n; }
+    return ms.length ? ms[ms.length - 1][0] : 'jab';
+  }
+  const picks = n => { const out = []; for (let i = 0; i < n; i++){ const m = pick(); out.push(m); last = m; } return out; };
+  const blockChance = () => P.block[0] + (P.block[1] - P.block[0]) * Math.min(1, age / 120);
+  const can = () => !off && him.down <= 0 && him.thrown <= 0 && him.stun <= 0 && you.down <= 0 && you.thrown <= 0;
+
+  // a plan: what he's about to do. approach -> tell -> strike, then the next blow's tell, and so on
+  function begin(kind, steps, {tell = P.tell, feint = false} = {}){
+    plan = {kind, steps, i:0, phase:'approach', at:t, dur:tell, feint, since:t};
+  }
+  function end(next = between(P.gap)){ plan = null; him.tell = null; gap = next; if (him.rage){ him.rage = false; } }
+  function tell(limbOverride = null){
+    const n = plan.steps[plan.i], d = def(n), h = first(d), limb = limbOverride || (n === 'grab' ? 'hR' : h.limb), height = n === 'grab' ? 'mid' : h.height;
+    plan.phase = 'tell'; plan.at = t;
+    plan.dur = limbOverride ? P.tell + .1 : Math.max(.001, plan.kind === 'flurry' ? P.tell : plan.dur);
+    him.tell = {move:limbOverride ? null : n, limb:n === 'grab' && !limbOverride ? 'both' : limb, height, at:t, dur:plan.dur, feint:!!limbOverride};
+    on('tell', {f:him.id, move:him.tell.move, limb:him.tell.limb, height, dur:plan.dur, feint:!!limbOverride});
+    // the first of a combination is read off his whole body: the shoulders turning, the weight going back
+    if ((plan.i === 0 || limbOverride) && combat.free(him) && def('tell_' + limb) && !him.flying) combat.start(him, 'tell_' + limb);
+  }
+  function strike(){
+    const n = plan.steps[plan.i];
+    if (n === 'grab') combat.act(him, 'grab'); else combat.act(him, 'move:' + n);
+    plan.phase = 'strike'; plan.move = him.move; him.tell = null;
+  }
+  function holdGuard(d, parry){
+    guard = {d, parry, since:t};
+    if (!parry) combat.act(him, 'guard_on');
+  }
+  function dropGuard(){ if (!guard) return; guard = null; if (him.guard) combat.act(him, 'guard_off'); }
+
+  function update(dt){
+    if (combat.clock.stop > 0) return;
+    const k = (combat.clock.focus ? (combat.clock.focusBy === him ? RULES.bullet.you : RULES.bullet.smith) : 1) * (him.scale ?? 1), sdt = dt * k;
+    t += sdt; age += sdt; lungeCD -= sdt;
+    if (off) return;
+    if (him.down > 0 || him.thrown > 0){ if (plan) end(.4); dropGuard(); return; }
+    if (him.stun > 0){ if (plan) end(.3); return; }
+    const d = toYou();
+    face((plan && plan.phase === 'strike' ? 4 : 10) * sdt);
+    // flying when you fly (in the parts of the film he can)
+    if ((P.dash || P.dive) && you.air && you.flying && !him.flying){ him.air = true; him.flying = true; him.vel.y += 3; }
+    if (him.flying && !you.air && !P.dive) him.flying = false;
+
+    // his guard: held while your blow lasts (a parry: raised just before it lands)
+    if (guard){
+      const gd = guard.d, h = first(gd);
+      if (guard.parry && !him.guard && you.move === gd && you.t >= h.t0 - .1 * (gd.speed || 1)) combat.act(him, 'guard_on');
+      const over = you.move !== gd || you.t > gd.hits[gd.hits.length - 1].t1 + .05;
+      if (over || t - guard.since > 1.5) dropGuard();
+    }
+    // how long you've been hiding behind your guard
+    if (you.guard){ guardFor += sdt; } else { guardFor = 0; grabAt = P.grabAfter; }
+
+    if (plan){
+      const n = plan.steps[plan.i];
+      if (plan.phase === 'approach'){
+        if (d > reach(n)){
+          if (t - plan.since > 2.5) return end(.3);
+          const dash = P.dash && (him.flying || d > 2.5) ? P.dash * (plan.kind === 'dive' ? 1.2 : 1) : 0;
+          if (dash){ go(dash, sdt); if (plan.kind === 'dive' && combat.free(him) && him.move?.name !== 'fly_dive' && def('fly_dive')) combat.start(him, 'fly_dive'); }
+          else if (!him.air && d > reach(n) + .8 && d < 4 && lungeCD <= 0){ go(P.lunge, sdt); lungeCD = 1; }
+          else if (!him.air && combat.free(him)) go(Math.max(him.vel.length(), P.walk), sdt);
+          return;
+        }
+        if (him.flying) him.vel.multiplyScalar(.3);
+        if (plan.feint) tell(OPP[first(def(n))?.limb] || 'hL'); else tell();
+        return;
+      }
+      if (plan.phase === 'tell'){
+        if (d > reach(n) + .6 && !plan.chained){ plan.phase = 'approach'; plan.since = t; him.tell = null; return; }
+        // his own blows carry him in: he settles back to where the next one reaches
+        if (!him.air && n !== 'grab'){ const s = Math.max(-2.5, Math.min(2.5, (d - (reach(n) - .05)) * 6)); him.vel.x = dir.x * s; him.vel.z = dir.z * s; }
+        if (t - plan.at < plan.dur || !combat.free(him)) return;
+        if (him.tell && him.tell.feint){ plan.feint = false; plan.dur = P.tell; tell(); return; }   // the feint: the other hand's the real one
+        strike(); return;
+      }
+      // strike: when this blow is spent, tell the next (or the combination's over)
+      if (him.move !== plan.move) return end(.3);   // knocked out of it
+      const md = plan.move, lastHit = md && md.hits && md.hits.length ? md.hits[md.hits.length - 1].t1 : 0;
+      if (him.t <= lastHit && combat.busy(him)) return;
+      if (plan.i + 1 >= plan.steps.length || d > reach(plan.steps[plan.i + 1]) + .5) return end();
+      plan.i++; plan.chained = true; plan.dur = P.tell; tell();
+      return;
+    }
+
+    // between combinations: keep your distance, circle, read you
+    if (you.down > 0 || you.thrown > 0){ if (!him.air && combat.free(him) && d > 2) go(P.walk * .5, sdt); return; }
+    if (you.guard && guardFor >= grabAt && can()){ grabAt = guardFor + 1.2; if (rand() < P.grab){ begin('grab', ['grab'], {tell:Math.max(.2, P.tell)}); return; } }
+    gap -= sdt;
+    if (gap <= 0 && can()){
+      if (P.dive && him.flying && him.pos.y > you.pos.y + 2.5) begin('dive', picks(1), {tell:P.tell});
+      else begin('combo', picks(count(P.combo)), {tell:P.tell, feint:rand() < P.feint});
+      return;
+    }
+    if (!combat.free(him) || guard) return;
+    circleT -= sdt; if (circleT <= 0){ circle = rand() < .5 ? -1 : 1; circleT = 1.5 + rand() * 1.5; }
+    if (d > 2.2) go(P.walk, sdt);
+    else if (d < .9) go(-1.6, sdt);
+    else if (!him.air){ him.vel.x = dir.z * .9 * circle; him.vel.z = -dir.x * .9 * circle; }
+  }
+
+  function hear(type, e){
+    if (off) return;
+    if (type === 'start' && e.f === you.id){
+      const d = def(e.move);
+      if (e.move === 'heavy_wind' || e.move === 'cannon_wind'){   // winding up: cut it short, or get out of the way
+        if (!plan && can() && rand() < .6){ dropGuard(); begin('counter', picks(1)); }
+        else if (!plan){ toYou(); go(-3.5, 0); }
+        return;
+      }
+      if (!first(d)) return;
+      if (plan && plan.phase === 'tell' && !plan.chained && rand() < blockChance() * .5){ end(.2); }
+      if (plan || guard || him.stun > 0 || him.down > 0) return;
+      const r = rand();
+      if (r < P.parry) holdGuard(d, true);
+      else if (r < P.parry + blockChance()) holdGuard(d, false);
+      else if (rand() < P.mirror && can()){ const same = first(def(e.move)) && P.moves[e.move] !== undefined ? e.move : pick(); begin('trade', [same, pick()]); }
+      return;
+    }
+    if (type === 'whiff' && e.f === you.id){
+      if (him.stun > 0 || him.down > 0 || (plan && plan.phase === 'strike')) return;
+      if (rand() < P.counter){ dropGuard(); if (plan) end(0); begin('counter', picks(rand() < .5 ? 1 : 2)); }
+      return;
+    }
+    if (type === 'parry' && e.f === him.id){ dropGuard(); if (plan) end(0); begin('counter', picks(2), {tell:Math.min(P.tell, .14)}); return; }
+    if ((type === 'hit' || type === 'guard_break') && e.to === him.id){ if (plan) end(.35); dropGuard(); return; }
+    if ((type === 'perfect_dodge' && e.f === you.id) || ((type === 'thrown' || type === 'down') && e.f === him.id)){ if (plan) end(.5); dropGuard(); }
+  }
+
+  return {
+    update, hear,
+    profile(n){ if (!PROFILES[n]) return; P = PROFILES[n]; name = n; if (plan) end(.4); dropGuard(); },
+    bolt(){ if (!P.rage || !can()) return; if (plan) end(0); dropGuard(); begin('flurry', picks(count([4, 6])), {tell:P.tell}); him.rage = true; },
+    stop(){ off = true; if (plan) end(); dropGuard(); him.tell = null; },
+    go(){ off = false; gap = .5; },
+    get busy(){ return !!plan || !!guard; },
+    get plan(){ return plan; },
+    get name(){ return name; },
+  };
+}

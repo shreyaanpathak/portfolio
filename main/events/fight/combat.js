@@ -1,7 +1,8 @@
 /* THE FIGHT, the combat: who does what to whom, and when. No drawing: the fighters' bodies are posed by the caller to
    the move and moment this says (each body: limb(name, out) for a hand or foot, hurt(out) for where blows land), and
    this reads them back to find what connects.
-     makeCombat({THREE, moves, on}) -> {add(f), remove(f), act(f, action), update(dt), resolve(), clock, fighters, other(f)}
+     makeCombat({THREE, moves, on}) -> {add(f), remove(f), act(f, action), update(dt), resolve(), clock, fighters, other(f),
+                                        free(f) (can act now), busy(f) (mid-move)}
    update(dt) moves every fighter on (their moves, their travel, falling, flying, being thrown); then pose the bodies;
    then resolve() finds the blows that land and what they do. on(type, e) hears about it all: start, hit, block, parry,
    guard_break, perfect_dodge, whiff, throw, thrown, stagger, down, up, lost, launch, focus_on, focus_off.
@@ -70,7 +71,7 @@ export function makeCombat({THREE, moves, on = () => {}}){
     if (action === 'grab'){
       const g = other(f), d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 99;
       if (g && d <= RULES.grab && !g.air && !g.down && g.iframes <= 0){
-        start(f, 'hip_throw'); g.thrown = (def('hip_throw')?.dur || 1.2) / (def('hip_throw')?.speed || 1); g.thrownBy = f; g.guard = false; start(g, def('hammer_thrown') ? 'hammer_thrown' : 'stagger');
+        start(f, 'hip_throw'); const th = def('hip_throw'); g.thrown = (th?.release ?? th?.dur ?? 1.2) / (th?.speed || 1); g.thrownBy = f; g.guard = false; start(g, def('hammer_thrown') ? 'hammer_thrown' : 'stagger');
         on('throw', {from:f.id, to:g.id, move:'hip_throw'}); on('thrown', {f:g.id});
       } else { start(f, def('palm') ? 'palm' : 'jab'); on('whiff', {f:f.id, move:'grab'}); }
       return;
@@ -167,7 +168,7 @@ export function makeCombat({THREE, moves, on = () => {}}){
       on('whiff', {f:f.id, move:f.move.name}); f.struck.add(f.move.hits.indexOf(h) + ':' + g.id); return;
     }
     // guarded
-    if (g.guard && !h.unblockable){
+    if (g.guard && !h.unblockable && !f.rage){   // (f.rage: his flurries in the crater go through a guard)
       if (h.guardBreak){ g.guard = false; knock(g, 'stagger', .5); g.vel.addScaledVector(dir, 2.5); stop(h); on('guard_break', {from:f.id, to:g.id, move:f.move.name, point}); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
       if (now - g.guardT <= RULES.parry){ f.stun = RULES.open; g.counter = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.parry); start(g, h.limb === 'hL' || h.limb === 'fL' ? 'parry_r' : 'parry_l');
         if (def(f.move.name)) start(f, 'stagger'); f.stun = RULES.open; on('parry', {f:g.id, from:f.id, point, slow:true}); return; }
@@ -197,6 +198,6 @@ export function makeCombat({THREE, moves, on = () => {}}){
     add(f){ Object.assign(f, {vel:f.vel || V(), hp:f.hp ?? 1, maxHp:f.hp ?? 1, poise:1, focus:f.focus ?? 0, guard:false, guardT:-9, dodgeT:-9, move:null, t:0, stun:0, down:0, iframes:0, thrown:0, counter:0, queue:null, air:false, flying:false, scale:1, struck:new Set(), lastTravel:[0, 0], held:0});
       fighters.push(f); start(f, 'stance'); return f; },
     remove(f){ const i = fighters.indexOf(f); if (i >= 0) fighters.splice(i, 1); },
-    act, update, resolve, start:(f, n, o) => start(f, n, o), down,
+    act, update, resolve, start:(f, n, o) => start(f, n, o), down, free, busy,
   };
 }

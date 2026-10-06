@@ -79,5 +79,14 @@
     "url": "https://open3dmodel.com/3d-models/matrix-agent-smith_11821.html",
     "use": "Smith in the fight (rigged onto the shared skeleton)",
     "bytes": 2015768
+  },
+  "you": {
+    "title": "Businessman (Rigged)",
+    "author": "Jungle Jim",
+    "license": "CC BY 4.0",
+    "url": "https://sketchfab.com/3d-models/8933d61fcb1e46f3aead661227bb4fed",
+    "file": "you.glb",
+    "use": "you in the fight, dressed black, on the shared skeleton",
+    "bytes": 2506096
   }
 }

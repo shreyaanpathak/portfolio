@@ -53,7 +53,8 @@ def pack(target):
     m = json.load(open(os.path.join(OUT, 'manifest.json')))
     e = dict(ENTRY[target])
     if 'from' in e:   # made from another model: its title, author, licence and page, as the manifest has them
-        e = {**{k: m[e.pop('from')][k] for k in ('title', 'author', 'license', 'url')}, **e}
+        src = m[e.pop('from')]
+        e = {**{k: src[k] for k in ('title', 'author', 'license', 'url')}, **e}
     m[target] = {**e, 'bytes': os.path.getsize(dest)}
     json.dump(m, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=2)
     print(f'{target}: {os.path.getsize(raw) / 1e6:.1f} MB -> {os.path.getsize(dest) / 1e6:.1f} MB, main/models/{target}.glb')

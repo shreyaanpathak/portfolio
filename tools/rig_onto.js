@@ -47,6 +47,18 @@ function home(n){
 }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+// a Mixamo bone's name (the businessman's) -> ours
+function MIXAMO(raw){
+  const n = raw.replace(/_\d+$/, '').replace(/^mixamorig:?/, '');
+  const T = {Hips:'pelvis', Spine:'spine_01', Spine1:'spine_02', Spine2:'spine_03', Neck:'neck_01', Head:'head', HeadTop_End:'head'};
+  if (T[n]) return T[n];
+  const m = /^(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase|Toe_End|Hand(Thumb|Index|Middle|Ring|Pinky)(\d))$/.exec(n);
+  if (!m) return null;
+  const side = m[1] === 'Left' ? 'l' : 'r';
+  if (m[3]) return `${m[3].toLowerCase()}_0${Math.min(3, +m[4])}_${side}`;
+  return {Shoulder:'clavicle', Arm:'upperarm', ForeArm:'lowerarm', Hand:'hand', UpLeg:'thigh', Leg:'calf', Foot:'foot', ToeBase:'ball', Toe_End:'ball'}[m[2]] + '_' + side;
+}
+
 const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 // the old body: its skinned meshes at rest, stood 1.86 m tall, and its skeleton's rest transforms (clean names)
@@ -108,18 +120,26 @@ async function source(target){
   } else {
     const g = await loader().loadAsync('/main/models/businessman.glb');
     g.scene.updateMatrixWorld(true);
+    const v = V();
     g.scene.traverse(o => {
-      if (!o.isMesh) return;
-      // its own bind pose, in the scene's space
-      const geo = new THREE.BufferGeometry(), p = o.geometry.attributes.position, v = V(), pos = new Float32Array(p.count * 3);
-      for (let i = 0; i < p.count; i++){ if (o.isSkinnedMesh){ v.fromBufferAttribute(p, i).applyMatrix4(o.bindMatrix).applyMatrix4(o.bindMatrixInverse); } else v.fromBufferAttribute(p, i); v.applyMatrix4(o.matrixWorld); pos.set([v.x, v.y, v.z], i * 3); }
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      // only what's skinned (the unskinned copies of the eyes and teeth would float)
+      if (!o.isSkinnedMesh) return;
+      const p = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, pos = new Float32Array(p.count * 3), own = [];
+      for (let i = 0; i < p.count; i++){
+        o.getVertexPosition(i, v); o.localToWorld(v); pos.set([v.x, v.y, v.z], i * 3);
+        const w = {}; for (let j = 0; j < 4; j++){ const x = sw.getComponent(i, j); if (!x) continue; const b = MIXAMO(o.skeleton.bones[si.getComponent(i, j)].name); if (b) w[b] = (w[b] || 0) + x; }
+        own.push(w);
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       if (o.geometry.attributes.uv) geo.setAttribute('uv', o.geometry.attributes.uv.clone());
       if (o.geometry.index) geo.setIndex(o.geometry.index.clone());
       geo.computeVertexNormals();
-      const src = Array.isArray(o.material) ? o.material[0] : o.material, mat = new THREE.MeshStandardMaterial({name:src.name || o.name, map:src.map || null, normalMap:src.normalMap || null, roughness:.6, metalness:0});
-      parts.push({name:mat.name, geo, mat});
+      const src = Array.isArray(o.material) ? o.material[0] : o.material;
+      const mat = new THREE.MeshStandardMaterial({name:src.name || o.name, map:src.map || null, normalMap:src.normalMap || null, roughness:.6, metalness:0, alphaTest:/Hair/.test(src.name) ? .4 : 0, side:/Hair/.test(src.name) ? THREE.DoubleSide : THREE.FrontSide});
+      parts.push({name:mat.name, geo, mat, own});
     });
+    // its joints, for the fitting
+    parts.joints = {}; g.scene.traverse(o => { if (!o.isBone) return; const b = MIXAMO(o.name); if (b && !parts.joints[b]) parts.joints[b] = o.getWorldPosition(V()); });
   }
   return parts;
 }
@@ -129,10 +149,12 @@ function stand(parts, oldVerts){
   const box = new THREE.Box3(); parts.forEach(p => { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); });
   const k = HEIGHT / (box.max.y - box.min.y);
   parts.forEach(p => { p.geo.translate(0, -box.min.y, 0); p.geo.scale(k, k, k); });
+  if (parts.joints) for (const n in parts.joints) parts.joints[n].y -= box.min.y, parts.joints[n].multiplyScalar(k);
   const slab = (ps, y0, y1) => { let a = Infinity, b = -Infinity, sx = 0, n = 0; ps.forEach(q => { if (q.y < y0 || q.y > y1) return; a = Math.min(a, q.z); b = Math.max(b, q.z); sx += q.x; n++; }); return {z:(a + b) / 2, x:sx / Math.max(1, n)}; };
   const mine = []; parts.forEach(p => { const a = p.geo.attributes.position; for (let i = 0; i < a.count; i++) mine.push(V().fromBufferAttribute(a, i)); });
   const a = slab(mine, .95, 1.05), b = slab(oldVerts.map(o => o.p), .95, 1.05);
   parts.forEach(p => p.geo.translate(b.x - a.x, 0, b.z - a.z));
+  if (parts.joints) for (const n in parts.joints) parts.joints[n].add(V(b.x - a.x, 0, b.z - a.z));
   return {k, shift:[b.x - a.x, b.z - a.z]};
 }
 
@@ -154,7 +176,7 @@ function landmarks(target, parts){
 }
 
 // the fitted skeleton: world matrices for every shared bone, from the old rest and the landmarks
-function fit(oldRest, L){
+function fit(oldRest, L, J){
   const W = {}; for (const n in oldRest) W[n] = oldRest[n].clone();
   const pos = n => V().setFromMatrixPosition(W[n]);
   // move a bone and everything under it by a world transform
@@ -172,6 +194,18 @@ function fit(oldRest, L){
       const now = pos(k), slide = t.clone().sub(now);
       apply(k, new THREE.Matrix4().makeTranslation(slide.x, slide.y, slide.z));
     }
+  }
+  if (J){
+    // its own joints: down the tree, a limb's bone re-aimed at its child's joint, any other bone moved to its own
+    const AIM = /^(upperarm|lowerarm|hand|calf|foot|ball)_/;
+    const depth = n => { let d = 0; for (let p = SKELETON[n]; p; p = SKELETON[p]) d++; return d; };
+    Object.keys(W).sort((a, b) => depth(a) - depth(b)).forEach(n => {
+      if (!J[n]) return;
+      const par = SKELETON[n];
+      if (par && AIM.test(n) && W[par]){ chain(par, n, n, J[n], null); return; }
+      const d = J[n].clone().sub(pos(n)); apply(n, new THREE.Matrix4().makeTranslation(d.x, d.y, d.z));
+    });
+    return W;
   }
   for (const side of ['l', 'r']){
     const hand = L[`hand_${side}`];
@@ -204,6 +238,7 @@ function transfer(parts, oldVerts, oldPos, pin){
     let W = [];
     for (let i = 0; i < n; i++){
       v.fromBufferAttribute(a, i);
+      if (part.own){ W.push({...part.own[i]}); continue; }
       if (pin.test(part.name)){ W.push({head:1}); continue; }
       const j = nearest(v); if (j < 0){ W.push({pelvis:1}); report.far++; continue; }
       W.push({...oldVerts[j].w});
@@ -215,14 +250,32 @@ function transfer(parts, oldVerts, oldPos, pin){
     const sided = () => W.forEach((w, i) => { v.fromBufferAttribute(a, i); const other = own || (v.x > .015 ? /_r$/ : v.x < -.015 ? /_l$/ : null); if (!other) return;
       for (const b in w) if (other.test(b)){ const to = /arm|hand|clavicle|thumb|index|middle|ring|pinky/.test(b) ? 'spine_03' : 'pelvis'; w[to] = (w[to] || 0) + w[b]; delete w[b]; } });
     sided();
+    // weights that came with the body are its own, except at the crotch, where auto-weighting gives each leg's seam
+    // wholly to its thigh and a raised leg tears the trousers: there they lean on the pelvis toward the middle
+    const crotch = q => Math.abs(q.x) < .08 && q.y > .7 && q.y < 1.02;
+    // (the shoulders' seams too, within 14 cm of each shoulder joint, the armpit included)
+    const sh = parts.joints ? ['upperarm_l', 'upperarm_r'].map(n => parts.joints[n]).filter(Boolean) : [];
+    const seam = q => crotch(q) || sh.some(j => j.distanceTo(q) < .14);
+    if (part.own){
+      const ids = [];
+      W.forEach((w, i) => { v.fromBufferAttribute(a, i); if (!seam(v)) return; ids.push(i); if (!crotch(v)) return; const f = .7 * (1 - Math.abs(v.x) / .08) * Math.min(1, (1.02 - v.y) / .08, (v.y - .7) / .08);
+        for (const b in w) w[b] *= 1 - f; w.pelvis = (w.pelvis || 0) + f; });
+      // and smoothed by distance (4 cm), not along the triangles: the trousers aren't joined across the inseam, nor
+      // the jacket across the shoulders
+      const P = ids.map(i => V().fromBufferAttribute(a, i));
+      for (let pass = 0; pass < 3; pass++){
+        const next = ids.map((i, m) => { const s = {}; let t = 0; ids.forEach((j, q) => { const d = P[m].distanceTo(P[q]); if (d > .04) return; const k = 1 - d / .04; t += k; for (const b in W[j]) s[b] = (s[b] || 0) + W[j][b] * k; }); for (const b in s) s[b] /= t; return s; });
+        ids.forEach((i, m) => { W[i] = next[m]; });
+      }
+    }
     // four passes of smoothing over the triangles' neighbours, the nearer the more (none from past 9 cm: a long
-    // triangle down a coarse leg mustn't carry the calf's weight up to the hip)
+    // triangle down a coarse leg mustn't carry the calf's weight up to the hip); not for a body's own weights
     if (!pin.test(part.name)){
       const idx = part.geo.index, nb = Array.from({length:n}, () => new Map()), P = i => V().fromBufferAttribute(a, i);
       const link = (x, y) => { const k = Math.max(0, 1 - P(x).distanceTo(P(y)) / .09); if (k > 0){ nb[x].set(y, k); nb[y].set(x, k); } };
       for (let t = 0; t < idx.count; t += 3){ const x = idx.getX(t), y = idx.getX(t + 1), z = idx.getX(t + 2); link(x, y); link(y, z); link(z, x); }
       for (let pass = 0; pass < 4; pass++){
-        W = W.map((w, i) => { const s = {}; const add = (o, k) => { for (const b in o) s[b] = (s[b] || 0) + o[b] * k; }; add(w, 2); nb[i].forEach((k, j) => add(W[j], k)); return s; });
+        W = W.map((w, i) => { if (part.own) return w; const s = {}; const add = (o, k) => { for (const b in o) s[b] = (s[b] || 0) + o[b] * k; }; add(w, 2); nb[i].forEach((k, j) => add(W[j], k)); return s; });
       }
     }
     sided();
@@ -234,17 +287,61 @@ function transfer(parts, oldVerts, oldPos, pin){
   return report;
 }
 
+// your coat: three chains of bones from the waist (behind you, and down each side), and the long skirt they carry,
+// open at the front; its girth taken from your body at each height, flaring toward the hem. coat.js swings them.
+const COAT = {top:1.12, joints:[1.0, .8, .6], hem:.4, open:.3, chains:{b:Math.PI, l:Math.PI / 2, r:Math.PI * 1.5}};
+function coat(parts, W){
+  const pw = new THREE.Vector3(), pq = new THREE.Quaternion(), ps = new THREE.Vector3(); W.pelvis.decompose(pw, pq, ps);
+  const all = []; parts.forEach(p => { const a = p.geo.attributes.position; for (let i = 0; i < a.count; i += 2) all.push(V().fromBufferAttribute(a, i)); });
+  const BINS = 32, ang = (x, z) => (Math.atan2(x - pw.x, z - pw.z) + Math.PI * 2) % (Math.PI * 2);
+  // the body's reach from its middle, by angle, around a height
+  const girth = y => { const r = new Array(BINS).fill(0); all.forEach(q => { if (Math.abs(q.y - y) > .04) return; const b = Math.floor(ang(q.x, q.z) / (Math.PI * 2) * BINS) % BINS; r[b] = Math.max(r[b], Math.hypot(q.x - pw.x, q.z - pw.z)); });
+    return r.map((x, i) => Math.max(x, r[(i + 1) % BINS] * .9, r[(i + BINS - 1) % BINS] * .9, .14)); };
+  const G = {}; const g = y => { const k = Math.max(.86, Math.round(y * 50) / 50); return G[k] ||= girth(k); };   // below the crotch: the hips' girth
+  // (at the top the coat lies a few millimetres over the jacket, so there's no step where they meet)
+  const radius = (th, y) => { const r = g(y), f = th / (Math.PI * 2) * BINS, i = Math.floor(f) % BINS, t = f - Math.floor(f); return r[i] * (1 - t) + r[(i + 1) % BINS] * t + .008 + Math.max(0, COAT.joints[0] - y) * .18; };
+  // the bones
+  const extra = {};
+  for (const c in COAT.chains){ const th = COAT.chains[c];
+    COAT.joints.forEach((y, i) => { const r = radius(th, y) - .02, at = V(pw.x + Math.sin(th) * r, y, pw.z + Math.cos(th) * r);
+      extra[`coat_${c}_${i + 1}`] = {parent:i ? `coat_${c}_${i}` : 'pelvis', world:new THREE.Matrix4().compose(at, pq, V(1, 1, 1))}; }); }
+  // the skirt
+  const NT = 34, NY = 14, pos = [], uv = [], w = [], idx = [];
+  for (let j = 0; j <= NY; j++){
+    const y = COAT.top + (COAT.hem - COAT.top) * j / NY, u = (COAT.joints[0] - y) / .2;
+    for (let i = 0; i <= NT; i++){
+      const th = COAT.open + (Math.PI * 2 - COAT.open * 2) * i / NT, r = radius(th, y);
+      pos.push(pw.x + Math.sin(th) * r, y, pw.z + Math.cos(th) * r); uv.push(i / NT, j / NY);
+      // across: the nearest chains by angle; down: the bones above it, blended at the joints
+      const ws = {}; let tot = 0;
+      for (const c in COAT.chains){ let d = Math.abs(th - COAT.chains[c]); d = Math.min(d, Math.PI * 2 - d); const k = Math.max(0, 1 - d / (Math.PI / 2)); if (!k) continue; tot += k;
+        if (u <= 0){ const top = Math.min(1, -u / .5); ws.pelvis = (ws.pelvis || 0) + k * top; ws[`coat_${c}_1`] = (ws[`coat_${c}_1`] || 0) + k * (1 - top); continue; }
+        const f = Math.min(2.999, Math.max(0, u - .5)), a = Math.floor(f), t = u < .5 ? 0 : f - a;
+        ws[`coat_${c}_${a + 1}`] = (ws[`coat_${c}_${a + 1}`] || 0) + k * (1 - t); if (t > 0 && a + 2 <= 3) ws[`coat_${c}_${a + 2}`] = (ws[`coat_${c}_${a + 2}`] || 0) + k * t;
+        else if (t > 0) ws[`coat_${c}_${a + 1}`] += k * t; }
+      w.push(Object.entries(ws).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([b, x]) => [b, x / (tot || 1)]));
+    }
+  }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NT; i++){ const a = j * (NT + 1) + i, b = a + 1, c = a + NT + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  w.forEach(l => { const t = l.reduce((s, x) => s + x[1], 0) || 1; l.forEach(x => x[1] /= t); });
+  parts.push({name:'Coat', geo, mat:new THREE.MeshStandardMaterial({name:'Coat', color:0x0b0c0d, roughness:.72, metalness:0, side:THREE.DoubleSide}), w});
+  return extra;
+}
+
 // the fitted skeleton as bones (rest = the fitted pose), the parts skinned to it, exported
-async function exportGLB(target, parts, W){
+async function exportGLB(target, parts, W, extra = {}){
   const root = new THREE.Group(); root.name = target;
+  const TREE = {...SKELETON}, WW = {...W};
+  for (const n in extra){ TREE[n] = extra[n].parent; WW[n] = extra[n].world; }
   const bones = {};
-  for (const n in SKELETON){ if (!W[n]) continue; const b = new THREE.Bone(); b.name = n; bones[n] = b; }
-  for (const n in bones){ const p = SKELETON[n]; (p && bones[p] ? bones[p] : root).add(bones[n]); }
+  for (const n in TREE){ if (!WW[n]) continue; const b = new THREE.Bone(); b.name = n; bones[n] = b; }
+  for (const n in bones){ const p = TREE[n]; (p && bones[p] ? bones[p] : root).add(bones[n]); }
   // locals from worlds, parents first
+  const depth = n => { let d = 0; for (let p = TREE[n]; p; p = TREE[p]) d++; return d; };
   const order = Object.keys(bones).sort((a, b) => depth(a) - depth(b));
-  function depth(n){ let d = 0; for (let p = SKELETON[n]; p; p = SKELETON[p]) d++; return d; }
   root.updateMatrixWorld(true);
-  order.forEach(n => { const b = bones[n], pw = b.parent.matrixWorld.clone().invert(); const L = pw.multiply(W[n]); L.decompose(b.position, b.quaternion, b.scale); b.scale.set(1, 1, 1); b.updateMatrixWorld(true); });
+  order.forEach(n => { const b = bones[n], pw = b.parent.matrixWorld.clone().invert(); const L = pw.multiply(WW[n]); L.decompose(b.position, b.quaternion, b.scale); b.scale.set(1, 1, 1); b.updateMatrixWorld(true); });
   const list = order.map(n => bones[n]), ix = new Map(list.map((b, i) => [b.name, i]));
   const skeleton = new THREE.Skeleton(list);
   parts.forEach(part => {
@@ -261,10 +358,11 @@ async function exportGLB(target, parts, W){
 
 export async function build(target){
   const O = await old(), parts = await source(target), at = stand(parts, O.verts), L = landmarks(target, parts);
-  const W = fit(O.rest, L), oldPos = reshapeOld(O.verts, O.rest, W);
+  const W = fit(O.rest, L, parts.joints), oldPos = reshapeOld(O.verts, O.rest, W);
   const pin = target === 'smith' ? /Smith_(face|hair|eyes|mouth|sunglasses)/ : /^$/;
   const rep = transfer(parts, O.verts, oldPos, pin);
-  const glb = await exportGLB(target, parts, W);
+  const extra = target === 'you' ? coat(parts, W) : {};
+  const glb = await exportGLB(target, parts, W, extra);
   const J = n => W[n] ? V().setFromMatrixPosition(W[n]).toArray().map(x => +x.toFixed(3)) : null;
   return {glb, report:{target, parts:parts.map(p => p.name), stood:at, landmarks:Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v && v.toArray ? v.toArray().map(x => +x.toFixed(3)) : v])),
     joints:Object.fromEntries(['upperarm_l', 'lowerarm_l', 'hand_l', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'neck_01', 'head'].map(n => [n, J(n)])), far:rep.far}};

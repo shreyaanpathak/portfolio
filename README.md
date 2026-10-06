@@ -76,6 +76,9 @@ rewrites that base for the host.
 - "Matrix Agent Smith", found on open3dmodel.com (https://open3dmodel.com/3d-models/matrix-agent-smith_11821.html); its author and
   licence are not stated: Smith in the fight, rigged onto the shared skeleton by tools/rig_onto.py (main/models/smith.glb).
 - "Matrix Nebuchadnezzar" by 863jsarts, CC BY, https://www.thingiverse.com/thing:3291500: the Nebuchadnezzar in the siege (main/models/neb.glb).
+- "Motifect Martial Arts Motion Pack" by Motifect (https://motifect.itch.io/motifect-martial-arts-motion-pack), free for use in
+  games: the fight's kicks, throws and takedowns, baked onto the shared skeleton by tools/moves.py (main/models/moves.glb);
+  the raw files are not redistributed.
 - "Infinite, 3D Head Scan" by Lee Perry-Smith (Infinite Realities), CC BY 3.0, from the three.js examples: the shape of the
   Deus Ex Machina's face on the résumé (resume/deus/LICENSE.txt).
 - Textures for the siege's dock: ambientCG (Rock030, MetalPlates013, MetalPlates006, Concrete046), CC0.

@@ -88,5 +88,14 @@
     "file": "you.glb",
     "use": "you in the fight, dressed black, on the shared skeleton",
     "bytes": 2506096
+  },
+  "moves": {
+    "file": "moves.glb",
+    "title": "Motifect Martial Arts Motion Pack",
+    "author": "Motifect",
+    "license": "free for use in games (raw files not redistributed)",
+    "url": "https://motifect.itch.io/motifect-martial-arts-motion-pack",
+    "use": "the fight's kicks, throws and takedowns, baked onto the shared skeleton",
+    "bytes": 934268
   }
 }

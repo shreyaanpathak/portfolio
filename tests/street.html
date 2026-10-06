@@ -4,13 +4,19 @@
 <script type="module">
 // the fight's street alone, from where the fight stands, the view shaking a little (as it does when blows land):
 // ?q=high|low  &shake=0..1  &post=1 (drawn through the fight's post chain: bloom, the NaN clamp, the reflection every
-// other frame, as fight.js did it before the road was rebuilt)
+// other frame, as fight.js did it before the road was rebuilt)  &crowd=1 (the Smiths watching: crowd.js)
 import * as THREE from 'three';
 import {createStreet} from '/main/themes/smith/street.js';
 const q = new URLSearchParams(location.search), shake = +(q.get('shake') ?? .6);
 const ST = createStreet({canvas:document.getElementById('c'), quality:q.get('q') || 'high', agents:0});
 await Promise.race([ST.ready, new Promise(r => setTimeout(r, 4000))]);
 const Z0 = -26, cam = ST.camera; cam.fov = 58; cam.far = 260; cam.updateProjectionMatrix();
+let crowd = null;
+if (q.get('crowd')){
+  const {model} = await import('/main/models/use.js'), {makeCrowd} = await import('/main/events/fight/crowd.js'), {gpu} = await import('/main/events/siege/budget.js');
+  const G = gpu(ST.renderer); crowd = makeCrowd(THREE, ST.scene, await model('smith'), {count:G.dedicated ? 360 : 140, towers:ST.towers, W:14, z0:Z0 + 24, z1:Z0 - 56});
+  window.CROWD = crowd; window.GPU = G;
+}
 let t = 0, last = performance.now(), n = 0, draw = () => ST.renderer.render(ST.scene, cam);
 if (q.get('post')){
   const {EffectComposer} = await import('three/addons/postprocessing/EffectComposer.js'), {RenderPass} = await import('three/addons/postprocessing/RenderPass.js');
@@ -30,6 +36,7 @@ function frame(now){
   const s = shake * (.5 + .5 * Math.sin(t * 1.3));
   cam.position.copy(at).add(new THREE.Vector3((Math.random() - .5) * .06 * s, (Math.random() - .5) * .05 * s, 0));
   cam.lookAt(look.x + (Math.random() - .5) * .4 * s, look.y + (Math.random() - .5) * .3 * s, look.z);
+  if (crowd) crowd.update(dt, cam.position);
   ST.update(t + 1000, dt, false); draw();
   window.FRAMES = n; requestAnimationFrame(frame);
 }

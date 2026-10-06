@@ -24,29 +24,31 @@ const NOISE = `
     return mix(mix(mix(bH(i), bH(i + vec3(1, 0, 0)), f.x), mix(bH(i + vec3(0, 1, 0)), bH(i + vec3(1, 1, 0)), f.x), f.y),
                mix(mix(bH(i + vec3(0, 0, 1)), bH(i + vec3(1, 0, 1)), f.x), mix(bH(i + vec3(0, 1, 1)), bH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
   float bF(vec3 p){ return .5 * bN(p) + .25 * bN(p * 2.03) + .125 * bN(p * 4.01) + .0625 * bN(p * 8.07); }`;
-export function burnable(m, U, look = null){
+export function burnable(m, U, look = null, {instanced = false} = {}){
+  // instanced (the crowd): each copy's burn and glow come from its own attribute, and its chest from its own matrix
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = `varying vec3 vBurnP;
+    sh.vertexShader = (instanced ? 'attribute vec2 aBurn; varying vec2 vBurnI; varying vec3 vCoreI;' + String.fromCharCode(10) : '') + `varying vec3 vBurnP;
 ` + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
-  vBurnP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
-    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed; uniform vec3 uCore; varying vec3 vBurnP;
+  vBurnP = (modelMatrix * ${instanced ? 'instanceMatrix * ' : ''}vec4(transformed, 1.0)).xyz;${instanced ? `
+  vBurnI = aBurn; vCoreI = (modelMatrix * instanceMatrix * vec4(0., 1.3, 0., 1.)).xyz;` : ''}`);
+    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed; uniform vec3 uCore; varying vec3 vBurnP;${instanced ? ' varying vec2 vBurnI; varying vec3 vCoreI;' : ''}
 ${NOISE}
 ` + sh.fragmentShader
       .replace('#include <map_fragment>', look ? `#include <map_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(${look.tint.map(v => v.toFixed(3)).join(', ')}), ${look.desat.toFixed(2)});` : '#include <map_fragment>')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        float bv = bF(vBurnP * 4.2 + uSeed) * .55 + distance(vBurnP, uCore) * .55, bth = uBurn * 1.35 - .12;
-        if (uBurn > 0. && bv < bth) discard;`)
+        ${instanced ? 'float burnK = vBurnI.x, glowK = vBurnI.y; vec3 core = vCoreI;' : 'float burnK = uBurn, glowK = uGlow; vec3 core = uCore;'}
+        float bv = bF(vBurnP * 4.2 + uSeed) * .55 + distance(vBurnP, core) * .55, bth = burnK * 1.35 - .12;
+        if (burnK > 0. && bv < bth) discard;`)
       .replace('#include <tonemapping_fragment>', `
         float veins = smoothstep(.6, .68, bF(vBurnP * 9. + uSeed * 1.7));
-        gl_FragColor.rgb += vec3(1., .66, .25) * veins * uGlow * 5.;
-        if (uBurn > 0.){ float d = bv - bth; gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1., .5, .1) * 9., 1. - smoothstep(0., .07, d)); gl_FragColor.rgb += vec3(1., .62, .22) * 3. * (1. - smoothstep(0., .3, d)); }
+        gl_FragColor.rgb += vec3(1., .66, .25) * veins * glowK * 5.;
+        if (burnK > 0.){ float d = bv - bth; gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1., .5, .1) * 9., 1. - smoothstep(0., .07, d)); gl_FragColor.rgb += vec3(1., .62, .22) * 3. * (1. - smoothstep(0., .3, d)); }
         #include <tonemapping_fragment>`);
   };
-  m.customProgramCacheKey = () => 'fight-burn' + (look ? JSON.stringify(look) : '');
+  m.customProgramCacheKey = () => 'fight-burn' + (instanced ? '-i' : '') + (look ? JSON.stringify(look) : '');
 }
-
 // how each figure's parts are dressed: [pattern, {material props}, look]
 const DRESS = {
   smith:[
@@ -69,6 +71,7 @@ const DRESS = {
 };
 const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/, you:/^(New_Mat|Hair_01|Hair_Base|New_Mat\.\d+)$/};
 
+export {DRESS};
 export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   const model = cloneSkinned(gltf.scene), root = new THREE.Group(); root.add(model);
   const bones = {}, BU = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:Math.random() * 20}, uCore:{value:new THREE.Vector3()}};

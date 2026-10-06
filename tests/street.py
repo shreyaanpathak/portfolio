@@ -6,7 +6,9 @@ dips, done the way games do it (Lagarde's wet surfaces), and nothing glitches on
     storm: a strike lights the street (the sky light and the environment up within a frame), and its thunder comes when
            sound would bring it (distance / 340 m/s, within 50 ms)
     code:  with code in the rain, its green fills the view; a ring of code from an impact draws
-    python tests/street.py [road] [storm] [code]"""
+    crowd: the Smiths watching (crowd.js): 120 or more on integrated graphics, 300 or more on a dedicated card; thin(0)
+           halves them; the burn takes the nearest first; 45 fps or better with them all there
+    python tests/street.py [road] [storm] [code] [crowd]"""
 import sys, time, io, json
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, BASE
@@ -121,6 +123,27 @@ with sync_playwright() as p:
         time.sleep(.1); shot(pg, 'street_codering')
         check(r >= 1, f'a ring of code from an impact draws ({r})', fails)
         check(not errs, f'code: no errors {errs[:2]}', fails)
+        pg.close()
+    if want('crowd'):
+        pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
+        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+        pg.goto(BASE + '/tests/street.html?crowd=1&shake=0', wait_until='load'); pg.wait_for_function('() => window.READY && window.CROWD && window.FRAMES > 30', timeout=120000)
+        time.sleep(1.5); shot(pg, 'street_crowd')
+        r = pg.evaluate("() => ({count:CROWD.count, dedicated:GPU.dedicated, name:GPU.name.slice(0, 28), figures:CROWD.figures ? CROWD.figures.count : 0})")
+        want_n = 300 if r['dedicated'] else 120
+        check(r['count'] >= want_n, f"{r['count']} Smiths line the street on {r['name']} ({want_n} wanted), {r['figures']} more in the windows", fails)
+        fps = pg.evaluate("() => new Promise(res => { const f0 = window.FRAMES, t0 = performance.now(); setTimeout(() => res((window.FRAMES - f0) / ((performance.now() - t0) / 1000)), 3000); })")
+        print(f'   fps {fps:.1f}')
+        check(fps >= 45, f'45 fps or better with them all there ({fps:.1f})', fails)
+        v = pg.evaluate("() => { const a = CROWD.visible; CROWD.thin(0); const b = CROWD.visible; CROWD.thin(1); return [a, b]; }")
+        check(abs(v[1] - v[0] / 2) <= 1, f'thinned for a slow machine, half of them stay ({v})', fails)
+        r = pg.evaluate("""() => { const C = window.CROWD, cam = window.ST.camera.position, ab = C.meshes[0].geometry.attributes.aBurn.array, ids = [];
+          for (let i = 0; i < C.visible; i++){ const m = C.meshes[0].instanceMatrix.array; ids.push([i, Math.hypot(m[i * 16 + 12] - cam.x, m[i * 16 + 14] - cam.z)]); }
+          ids.sort((a, b) => a[1] - b[1]); const near = ids[0], far = ids[ids.length - 1];
+          C.burnFrame(.25 + near[1] * .18 + .4 + .3, cam);
+          return {near:[near[1], ab[near[0] * 2 + 1]], far:[far[1], ab[far[0] * 2 + 1]]}; }""")
+        check(r['near'][1] > 0 and r['far'][1] == 0, f"the burn takes the nearest first (glow {r['near'][1]:.2f} at {r['near'][0]:.0f} m, {r['far'][1]:.2f} at {r['far'][0]:.0f} m)", fails)
+        check(not errs, f'crowd: no errors {errs[:2]}', fails)
         pg.close()
     b.close()
 done(fails, 'street')

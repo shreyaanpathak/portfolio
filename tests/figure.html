@@ -5,6 +5,8 @@
 // one of the fight's figures on the shared skeleton, posed by hand, under a key and a rim light:
 // ?m=smith|you  &p=rest|arms|kick|twist|crouch (comma list: side by side)  &cam=x,y,z;tx,ty,tz
 // or &clip=<move from moves.glb>&n=8: that move at n moments, side by side (its travel applied)
+// or &moves=a,b,c&at=.15,.5,.85: rows of moves from moves.js (hand-keyed too), each at those fractions of its length
+//    (&view=side: seen from his left, facing right)
 import * as THREE from 'three';
 import {model} from '/main/models/use.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
@@ -19,6 +21,19 @@ const g = await model(key);
 const clipName = q.get('clip'), moves = clipName ? await model('moves') : null, info = clipName ? await fetch('/main/models/moves.json').then(r => r.json()) : null;
 const clip = moves && moves.animations.find(a => a.name === clipName);
 if (clip){ const n = +(q.get('n') || 8); poses.length = 0; for (let i = 0; i < n; i++) poses.push('@' + (clip.duration * i / (n - 1)).toFixed(3)); }
+if (q.get('moves')){
+  const {loadMoves} = await import('/main/events/fight/moves.js'), {makeBody} = await import('/main/events/fight/body.js');
+  const M = await loadMoves(THREE, {smith:await model('smith'), you:await model('you')}), names = q.get('moves').split(','), ats = (q.get('at') || '.15,.5,.85').split(',').map(Number);
+  names.forEach((n, row) => ats.forEach((f, col) => {
+    const b = makeBody(THREE, g, {kind:key}); scene.add(b.root); const side = q.get('view') === 'side'; b.root.position.set(side ? 0 : (col - (ats.length - 1) / 2) * 1.5, -row * 2.4, side ? -(col - (ats.length - 1) / 2) * 2 : 0);
+    const c = M.clip(n, b), d = M.def(n); if (!c) return; const mx = new THREE.AnimationMixer(b.root); mx.clipAction(c).play(); mx.setTime(d.dur * f);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = '#cfe'; x.font = '30px monospace'; x.fillText(n + ' ' + f, 4, 44);
+    if (col === 0){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)})); sp.scale.set(2, .25, 1); if (q.get('view') === 'side') sp.position.set(0, -row * 2.4 + 1, ats.length + .8); else sp.position.set(-ats.length * .75 - .6, -row * 2.4 + 1, 0); scene.add(sp); }
+  }));
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100), H = names.length * 2.4, Wd = ats.length * 1.5 + 2.6, asp = innerWidth / innerHeight;
+  const hh = Math.max(H, Wd / asp) / 2; cam.left = -hh * asp; cam.right = hh * asp; cam.top = hh; cam.bottom = -hh; const cy = -(names.length - 1) * 1.2 + 1; if (q.get('view') === 'side'){ cam.position.set(10, cy, .6); cam.lookAt(0, cy, .6); } else { cam.position.set(-.6, cy, 10); cam.lookAt(-.6, cy, 0); } cam.updateProjectionMatrix();
+  r.render(scene, cam); window.READY = true; throw 'done';
+}
 const turn = (bones, n, axis, deg) => { const b = bones[n]; if (!b) return; const pw = b.parent.getWorldQuaternion(new THREE.Quaternion()), qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis), deg * Math.PI / 180);
   b.quaternion.premultiply(pw.clone().invert().multiply(qq).multiply(pw)); b.updateMatrixWorld(true); };
 const POSE = {

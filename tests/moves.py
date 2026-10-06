@@ -43,6 +43,33 @@ BAKED = r"""async (names) => {
   }
   return out; }"""
 
+LIBRARY = r"""async () => {
+  const THREE = window.THREE, {model} = await import('/main/models/use.js');
+  const {loadMoves} = await import('/main/events/fight/moves.js'), {makeBody} = await import('/main/events/fight/body.js'), {makeAnimator} = await import('/main/events/fight/animator.js');
+  const smith = await model('smith'), you = await model('you'), t0 = performance.now();
+  const M = await loadMoves(THREE, {smith, you}), out = {count:M.names.length, ms:Math.round(performance.now() - t0), noclip:[], badwin:[], bad:[], kinds:{}};
+  M.names.forEach(n => { const k = M.def(n).kind; out.kinds[k] = (out.kinds[k] || 0) + 1; });
+  const P = (o, v = new THREE.Vector3()) => o.getWorldPosition(v);
+  for (const key of ['smith', 'you']){
+    const body = makeBody(THREE, key === 'smith' ? smith : you, {kind:key}); body.root.updateMatrixWorld(true);
+    const pairs = Object.values(body.bones).filter(b => b.parent && b.parent.isBone && !/^coat_/.test(b.name)).map(b => [b.parent, b, P(b.parent).distanceTo(P(b))]);
+    const mixer = new THREE.AnimationMixer(body.root);
+    for (const n of M.names){
+      const c = M.clip(n, body), d = M.def(n); if (!c){ out.noclip.push(key + ':' + n); continue; }
+      d.hits.forEach(h => { if (h.t0 < 0 || h.t1 > d.dur + 1e-3 || h.t0 >= h.t1) out.badwin.push(n); });
+      const a = mixer.clipAction(c); a.play(); let worst = 0, nan = false;
+      for (let i = 0; i <= 20; i++){ mixer.setTime(c.duration * i / 20); body.root.updateMatrixWorld(true);
+        pairs.forEach(([x, y, l]) => { const dd = P(x).distanceTo(P(y)); if (!Number.isFinite(dd)) nan = true; else if (l > .005) worst = Math.max(worst, Math.abs(dd - l) / l); }); }
+      a.stop(); if (nan || worst > .01) out.bad.push([key, n, nan, +worst.toFixed(3)]);
+    }
+    mixer.uncacheRoot(body.root);
+    // the jab, through the animator: in the middle of its hit window the left hand is well out in front of the chest
+    if (key === 'smith'){ const A = makeAnimator(THREE, body, M), h = M.def('jab').hits[0]; A.play('jab', {fade:0}); A.update((h.t0 + h.t1) / 2);
+      const hand = body.hand('L'), chest = body.chest(); out.jab = +(hand.z - chest.z).toFixed(3); out.jabHigh = +hand.y.toFixed(3);
+      const kick = M.def('kick_side'); out.kick = kick.hits.map(x => [x.limb, +x.t0.toFixed(2), x.height, x.reach]); }
+  }
+  return out; }"""
+
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True)
     pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
@@ -58,6 +85,14 @@ with sync_playwright() as p:
                 check(not f['unbound'], f"{k}: every track lands on a bone ({f['unbound']})", fails)
                 check(not f['bad'], f"{k}: no NaN, no bone changing length ({f['bad'][:3]})", fails)
                 check(not f['drift'], f"{k}: the hips' travel is out of the clips ({f['drift'][:3]})", fails)
+    if want('library'):
+        r = pg.evaluate(LIBRARY)
+        print(f"   {r['count']} moves {r['kinds']} in {r['ms']} ms; side kick hits {r['kick']}")
+        check(not r['noclip'], f"every move has its clip on both bodies ({r['noclip'][:4]})", fails)
+        check(not r['badwin'], f"every hit window lies inside its move ({r['badwin'][:4]})", fails)
+        check(not r['bad'], f"every move plays on both without NaN or a bone changing length ({r['bad'][:3]})", fails)
+        check(r['jab'] > .3 and r['jabHigh'] > 1.35, f"the jab's left hand is out in front at head height when it hits ({r['jab']} m out, {r['jabHigh']} m up)", fails)
+        check(len(r['kick']) >= 1 and r['kick'][0][0][0] == 'f', f"the side kick's hit is found, on a foot ({r['kick']})", fails)
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()
 done(fails, 'moves')

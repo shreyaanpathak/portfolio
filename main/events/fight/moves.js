@@ -1,0 +1,189 @@
+/* THE FIGHT, the moves: every move either fighter makes, as an animation clip on the shared skeleton, with what the
+   fight needs to know about it.
+     loadMoves(THREE, {smith, you}) -> Promise<{defs, def(name), clip(name, body), names}>   (smith, you: their glTFs)
+   Two kinds:
+   - motion capture (main/models/moves.glb, the Motifect pack baked by tools/moves.py): the kicks, the knee and elbow,
+     the throws and takedowns, each also mirrored (<name>_m). Where they hit is found here: the frame where a hand or
+     foot reaches furthest out in front, and which one.
+   - keyed by hand (HAND below), in body.js's posing language: the punches, guards and parries, the hits taken, the
+     falls and getting up, the flip, the beckon, the energy ball, the throat, the hammer throw, flight. Baked into clips
+     here, once, by posing a body frame by frame.
+   A def: {name, kind, dur, speed, loop, hold, hits:[{t0, t1, limb:'hL'|'hR'|'fL'|'fR', reach, height, force, launch,
+   unblockable, guardBreak}], chain:[t0, t1] (when the next move can follow), travel (metres forward over the move, or
+   the motion capture's own curve, scaled), tell:[t0, t1] (what the other one can read), air}. Times are in the clip's
+   own seconds; `speed` plays it faster (the fight divides by it). */
+import {makeBody, NEUTRAL} from './body.js';
+
+const FPS = 30;
+// building blocks
+const B = {
+  stance:{hL:[.1, 1.46, .27], hR:[-.12, 1.41, .17], fL:[.13, 0, .22], fR:[-.17, 0, -.24], drop:.08, lean:.1, turn:.32, tilt:0, fist:1, elbow:1},
+  guard:{hL:[.08, 1.48, .28], hR:[-.08, 1.46, .25], fL:[.13, 0, .2], fR:[-.16, 0, -.22], drop:.1, lean:.18, turn:.12, fist:1, elbow:1},
+  jab:{hL:[.03, 1.58, .66], hR:[-.13, 1.4, .2], lean:.24, turn:.55, drop:.07, fL:[.14, 0, .3]},
+  cross:{hL:[.14, 1.42, .2], hR:[-.02, 1.58, .64], lean:.3, turn:-.45, tilt:-.06, fL:[.14, 0, .3], fR:[-.18, 0, -.22]},
+  blockHigh:{hL:[.06, 1.62, .3], hR:[-.07, 1.6, .28], elbow:1.4, fist:1, lean:.04, drop:.1, turn:.1},
+  blockLow:{hL:[.12, 1.15, .36], hR:[-.1, 1.12, .34], drop:.16, lean:.22, elbow:1.2},
+  windHeavy:{hR:[-.34, 1.36, -.32], hL:[.14, 1.45, .32], turn:.75, drop:.12, lean:.04},
+  heavy:{hR:[0, 1.56, .78], hL:[.16, 1.4, .15], lean:.38, turn:-.65, fL:[.15, 0, .38], fR:[-.17, 0, -.18]},
+  cannonWind:{hR:[-.38, 1.3, -.45], hL:[.32, 1.48, .36], turn:.95, drop:.22, lean:-.06, fR:[-.2, 0, -.34]},
+  cannon:{hR:[0, 1.62, .9], hL:[.2, 1.35, -.05], lean:.45, turn:-.75, drop:.04, fL:[.15, 0, .45], fR:[-.18, 0, -.15]},
+  lying:{pitch:-1.5, lift:-.82, fL:[.15, 0, .45], fR:[-.15, 0, .45], hL:[.45, 1.1, -.3], hR:[-.45, 1.1, -.3], fist:.2, lean:0, turn:0, drop:0},
+  gather:{hL:[.16, 1.36, .36], hR:[-.16, 1.14, .44], drop:.16, lean:.15, turn:0, fist:0},
+  fly:{pitch:1.45, hR:[-.04, 2.05, .12], hL:[.22, 1.05, .02], fL:[.08, 0, -.05], fR:[-.08, .04, -.08], fist:1, lean:0, turn:0, drop:0},
+  rise:{pitch:.1, hL:[.18, .95, .1], hR:[-.18, .95, .1], fL:[.07, 0, 0], fR:[-.07, .15, .12], fist:1, lean:0, turn:0, drop:0},
+  dive:{pitch:2.3, hR:[-.06, 2.0, .1], hL:[.06, 2.0, .1], fL:[.06, 0, -.05], fR:[-.06, 0, -.05], fist:1, lean:0, turn:0, drop:0},
+};
+const P = (base, o = {}) => ({...NEUTRAL, ...(typeof base === 'string' ? B[base] : base), ...o});
+const mirror = p => { const m = {...p}; for (const [a, b] of [['hL', 'hR'], ['fL', 'fR'], ['fistL', 'fistR']]){ const x = p[a], y = p[b]; m[a] = Array.isArray(y) ? [-y[0], y[1], y[2]] : y; m[b] = Array.isArray(x) ? [-x[0], x[1], x[2]] : x; }
+  ['turn', 'tilt', 'yaw', 'roll'].forEach(k => { if (m[k]) m[k] = -m[k]; }); return m; };
+
+// the hand-keyed moves: keys [t, pose, ease ('io' in-out, 'out' fast then settling, 'in', 'lin')]
+const HAND = {
+  stance:{kind:'move', loop:true, dur:1.6, keys:[[0, P('stance')], [.8, P('stance', {drop:.1, hL:[.1, 1.44, .27], hR:[-.12, 1.39, .17]})], [1.6, P('stance')]]},
+  idle:{kind:'move', loop:true, dur:2.4, keys:[[0, P(NEUTRAL)], [1.2, P(NEUTRAL, {drop:.01, lean:.03})], [2.4, P(NEUTRAL)]]},
+  walk:{kind:'move', loop:true, dur:1, keys:[0, .25, .5, .75, 1].map((t, i) => { const ph = t * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+    return [t, P(NEUTRAL, {fL:[.12, Math.max(0, s) * .1, .28 * c], fR:[-.12, Math.max(0, -s) * .1, -.28 * c], hL:[.24, .9, -.16 * c], hR:[-.24, .9, .16 * c], drop:.02 + Math.abs(s) * .02, lean:.08, turn:.05 * c, fist:.4}), 'lin']; })},
+  run:{kind:'move', loop:true, dur:.6, keys:[0, .15, .3, .45, .6].map(t => { const ph = t / .6 * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+    return [t, P(NEUTRAL, {fL:[.12, Math.max(0, s) * .3, .45 * c], fR:[-.12, Math.max(0, -s) * .3, -.45 * c], hL:[.22, 1.1, -.3 * c], hR:[-.22, 1.1, .3 * c], drop:.06, lean:.35, fist:1, elbow:.8}), 'lin']; })},
+  step_f:{kind:'move', loop:true, dur:.6, keys:[[0, P('stance')], [.3, P('stance', {fL:[.13, .06, .34], fR:[-.17, 0, -.14], drop:.06})], [.6, P('stance')]]},
+  step_b:{kind:'move', loop:true, dur:.6, keys:[[0, P('stance')], [.3, P('stance', {fL:[.13, 0, .1], fR:[-.17, .06, -.36], drop:.06})], [.6, P('stance')]]},
+  step_l:{kind:'move', loop:true, dur:.6, keys:[[0, P('stance')], [.3, P('stance', {fL:[.26, .06, .22], fR:[-.06, 0, -.24], drop:.06})], [.6, P('stance')]]},
+  step_r:{kind:'move', loop:true, dur:.6, keys:[[0, P('stance')], [.3, P('stance', {fL:[.02, 0, .22], fR:[-.3, .06, -.24], drop:.06})], [.6, P('stance')]]},
+  // punches
+  jab:{kind:'punch', dur:.36, travel:.12, tell:[0, .07], chain:[.16, .36], hits:[{t0:.07, t1:.16, limb:'hL', height:'high', force:1}],
+    keys:[[0, P('stance')], [.1, P('stance', B.jab), 'out'], [.2, P('stance', B.jab)], [.36, P('stance')]]},
+  cross:{kind:'punch', dur:.42, travel:.16, tell:[0, .1], chain:[.2, .42], hits:[{t0:.1, t1:.2, limb:'hR', height:'high', force:1.4}],
+    keys:[[0, P('stance')], [.13, P('stance', B.cross), 'out'], [.24, P('stance', B.cross)], [.42, P('stance')]]},
+  hook_l:{kind:'punch', dur:.5, travel:.1, tell:[0, .16], chain:[.27, .5], hits:[{t0:.18, t1:.27, limb:'hL', height:'high', force:1.8}],
+    keys:[[0, P('stance')], [.12, P('stance', {hL:[.36, 1.5, .22], turn:.7})], [.24, P('stance', {hL:[-.12, 1.55, .48], turn:-.45, lean:.2}), 'out'], [.32, P('stance', {hL:[-.14, 1.53, .44], turn:-.5, lean:.2})], [.5, P('stance')]]},
+  hook_r:{kind:'punch', dur:.5, travel:.1, tell:[0, .16], chain:[.27, .5], hits:[{t0:.18, t1:.27, limb:'hR', height:'high', force:1.8}],
+    keys:[[0, P('stance')], [.12, P('stance', {hR:[-.4, 1.45, .1], turn:.55})], [.24, P('stance', {hR:[.14, 1.55, .48], turn:-.7, lean:.22}), 'out'], [.32, P('stance', {hR:[.16, 1.53, .44], turn:-.75, lean:.22})], [.5, P('stance')]]},
+  uppercut:{kind:'punch', dur:.52, travel:.08, tell:[0, .2], chain:[.32, .52], hits:[{t0:.22, t1:.32, limb:'hR', height:'high', force:2, launch:.6}],
+    keys:[[0, P('stance')], [.16, P('stance', {hR:[-.14, 1.02, .3], drop:.2, lean:.3, turn:.1})], [.28, P('stance', {hR:[-.03, 1.7, .42], drop:.02, lean:.02, turn:-.35, lift:.04}), 'out'], [.52, P('stance')]]},
+  palm:{kind:'punch', dur:.5, travel:.18, tell:[0, .16], chain:[.3, .5], hits:[{t0:.22, t1:.3, limb:'hR', height:'mid', force:2.4, launch:.4}],
+    keys:[[0, P('stance')], [.14, P('stance', {hR:[-.25, 1.35, -.05], turn:.5})], [.26, P('stance', {hR:[0, 1.42, .74], fistR:.05, fistL:1, lean:.34, turn:-.55, fL:[.15, 0, .36]}), 'out'], [.5, P('stance', {fistR:1, fistL:1})]]},
+  heavy_wind:{kind:'wind', dur:.5, hold:true, tell:[0, .5], keys:[[0, P('stance')], [.5, P('stance', B.windHeavy)]]},
+  heavy_hit:{kind:'punch', dur:.45, travel:.25, tell:[0, .05], chain:[.26, .45], hits:[{t0:.08, t1:.18, limb:'hR', height:'high', force:3, guardBreak:true, launch:.5}],
+    keys:[[0, P('stance', B.windHeavy)], [.12, P('stance', B.heavy), 'out'], [.26, P('stance', B.heavy)], [.45, P('stance')]]},
+  cannon_wind:{kind:'wind', dur:.8, hold:true, tell:[0, .8], keys:[[0, P('stance')], [.8, P('stance', B.cannonWind)]]},
+  cannon_hit:{kind:'special', dur:.6, travel:.5, tell:[0, .04], chain:[.4, .6], hits:[{t0:.1, t1:.22, limb:'hR', height:'high', force:6, unblockable:true, launch:2}],
+    keys:[[0, P('stance', B.cannonWind)], [.16, P('stance', B.cannon), 'out'], [.36, P('stance', B.cannon)], [.6, P('stance')]]},
+  // guards
+  block_high:{kind:'block', dur:.3, hold:true, keys:[[0, P('stance')], [.12, P('stance', B.blockHigh), 'out'], [.3, P('stance', B.blockHigh)]]},
+  block_low:{kind:'block', dur:.3, hold:true, keys:[[0, P('stance')], [.12, P('stance', B.blockLow), 'out'], [.3, P('stance', B.blockLow)]]},
+  parry_l:{kind:'parry', dur:.3, keys:[[0, P('stance', B.blockHigh)], [.08, P('stance', {...B.blockHigh, hL:[-.16, 1.52, .44], turn:-.3, fistL:.4, fistR:1}), 'out'], [.3, P('stance', {fistL:1, fistR:1})]]},
+  parry_r:{kind:'parry', dur:.3, keys:[[0, P('stance', B.blockHigh)], [.08, P('stance', {...B.blockHigh, hR:[.16, 1.52, .44], turn:.6, fistR:.4, fistL:1}), 'out'], [.3, P('stance', {fistL:1, fistR:1})]]},
+  // what being hit does
+  hit_head_l:{kind:'react', dur:.55, travel:-.12, keys:[[0, P('stance')], [.08, P('stance', {hL:[.4, 1.25, -.12], hR:[-.38, 1.3, -.1], lean:-.4, turn:-.45, tilt:.2, fist:.4, fR:[-.18, 0, -.34]}), 'out'], [.25, P('stance', {hL:[.36, 1.28, -.05], hR:[-.34, 1.32, -.05], lean:-.3, turn:-.35, tilt:.15, fist:.5})], [.55, P('stance')]]},
+  hit_head_r:{kind:'react', dur:.55, travel:-.12, keys:[[0, P('stance')], [.08, P('stance', {hL:[.4, 1.25, -.12], hR:[-.38, 1.3, -.1], lean:-.4, turn:.75, tilt:-.2, fist:.4, fR:[-.18, 0, -.34]}), 'out'], [.25, P('stance', {lean:-.3, turn:.65, tilt:-.15, fist:.5})], [.55, P('stance')]]},
+  hit_head_back:{kind:'react', dur:.6, travel:-.2, keys:[[0, P('stance')], [.08, P('stance', {lean:-.55, pitch:-.12, hL:[.35, 1.2, -.1], hR:[-.35, 1.2, -.1], fist:.4}), 'out'], [.3, P('stance', {lean:-.35, pitch:-.06})], [.6, P('stance')]]},
+  hit_body:{kind:'react', dur:.6, travel:-.15, keys:[[0, P('stance')], [.1, P('stance', {hL:[.12, 1.08, .28], hR:[-.14, 1.06, .26], drop:.18, lean:.65, turn:.1, tilt:-.06, fist:.6}), 'out'], [.35, P('stance', {hL:[.12, 1.12, .28], hR:[-.14, 1.1, .26], drop:.15, lean:.5, fist:.6})], [.6, P('stance')]]},
+  spin_away:{kind:'react', dur:.8, travel:-.6, keys:[[0, P('stance')], [.4, P('stance', {yaw:3.14, lift:.25, hL:[.6, 1.3, 0], hR:[-.6, 1.3, 0], fist:.3}), 'lin'], [.8, P('stance', {yaw:6.283}), 'out']]},
+  stagger:{kind:'react', dur:.8, travel:-.45, keys:[[0, P('stance')], [.2, P('stance', {lean:-.25, fL:[.13, .1, .05], fR:[-.17, 0, -.4], hL:[.35, 1.2, 0], hR:[-.35, 1.2, 0], fist:.3})], [.45, P('stance', {lean:-.1, fL:[.13, 0, -.1], fR:[-.17, 0, -.3]})], [.8, P('stance')]]},
+  knockdown:{kind:'react', dur:1, travel:-.6, keys:[[0, P('stance')], [.25, P('stance', {lean:-.4, hL:[.4, 1.3, 0], hR:[-.4, 1.3, 0], fL:[.14, .2, .3]})], [.6, P({...B.lying, pitch:-1.2, lift:-.55, fL:[.14, .3, .5], fR:[-.14, .2, .4], hL:[.5, 1.0, -.2], hR:[-.5, 1.0, -.2]}), 'in'], [1, P('lying'), 'out']]},
+  down:{kind:'react', loop:true, dur:2, keys:[[0, P('lying')], [1, P('lying', {lift:-.8})], [2, P('lying')]]},
+  get_up:{kind:'move', dur:1, keys:[[0, P('lying')], [.35, P({...B.lying, pitch:-1.9, lift:-.7, fL:[.14, .4, .1], fR:[-.14, .4, .1]})], [.6, P('stance', {pitch:-.3, lift:.25, fL:[.14, .1, .2], fR:[-.14, .1, -.1]}), 'out'], [1, P('stance')]]},
+  // the fancy ones
+  back_flip:{kind:'move', dur:.85, travel:-1.1, air:true, keys:[[0, P('stance')], [.15, P('stance', {drop:.25, lean:.2})], [.3, P('stance', {lift:.6, pitch:-2.0, fL:[.12, .5, .25], fR:[-.12, .5, .25], hL:[.35, 1.6, 0], hR:[-.35, 1.6, 0]}), 'lin'], [.55, P('stance', {lift:.4, pitch:-4.6, fL:[.12, .5, .25], fR:[-.12, .5, .25]}), 'lin'], [.75, P('stance', {lift:0, pitch:-6.283, drop:.25}), 'out'], [.85, P('stance', {pitch:-6.283})]]},
+  beckon:{kind:'move', dur:1.4, keys:[[0, P('stance', {fistR:1})], [.3, P('stance', {hR:[-.05, 1.35, .55], fistR:0, fistL:1, lean:.05, turn:-.1})], [.5, P('stance', {hR:[-.05, 1.36, .5], fistR:.8, fistL:1, lean:.05, turn:-.1})], [.7, P('stance', {hR:[-.05, 1.35, .55], fistR:0, fistL:1, lean:.05, turn:-.1})], [.9, P('stance', {hR:[-.05, 1.36, .5], fistR:.8, fistL:1, lean:.05, turn:-.1})], [1.1, P('stance', {hR:[-.05, 1.35, .55], fistR:0, fistL:1})], [1.4, P('stance', {fistR:1, fistL:1})]]},
+  coat_open:{kind:'move', dur:1.1, keys:[[0, P(NEUTRAL)], [.35, P(NEUTRAL, {hL:[.45, 1.05, -.05], hR:[-.45, 1.05, -.05], fist:.2})], [.7, P('stance', {hL:[.3, 1.2, .1], hR:[-.3, 1.2, .1]})], [1.1, P('stance')]]},
+  ball_gather:{kind:'special', loop:true, dur:1.2, keys:[[0, P('gather')], [.3, P('gather', {hL:[.18, 1.2, .45], hR:[-.18, 1.3, .36]})], [.6, P('gather', {hL:[.16, 1.12, .38], hR:[-.16, 1.38, .42]})], [.9, P('gather', {hL:[.14, 1.28, .48], hR:[-.14, 1.24, .32]})], [1.2, P('gather')]]},
+  ball_slam:{kind:'special', dur:.55, travel:.3, chain:[.35, .55], hits:[{t0:.12, t1:.24, limb:'hR', height:'mid', force:8, unblockable:true, launch:3}],
+    keys:[[0, P('gather')], [.16, P('gather', {hL:[.09, 1.3, .78], hR:[-.09, 1.28, .78], lean:.38, fL:[.15, 0, .4], fR:[-.17, 0, -.2], drop:.06}), 'out'], [.35, P('gather', {hL:[.09, 1.3, .76], hR:[-.09, 1.28, .76], lean:.36})], [.55, P('stance')]]},
+  throat_lift:{kind:'special', dur:1.2, hold:true, keys:[[0, P('stance')], [.3, P('stance', {hR:[0, 1.55, .55], fistR:.5, lean:.1})], [1.2, P('stance', {hR:[0, 1.95, .5], lean:-.05, fistR:.6})]]},
+  held_by_throat:{kind:'react', loop:true, dur:1, keys:[[0, P(NEUTRAL, {lift:.45, hL:[.06, 1.55, .14], hR:[-.06, 1.55, .14], fL:[.12, 0, .05], fR:[-.12, -.05, -.05], fist:.2, lean:-.05})], [.5, P(NEUTRAL, {lift:.45, hL:[.06, 1.55, .14], hR:[-.06, 1.55, .14], fL:[.12, .05, .12], fR:[-.12, -.02, -.08], fist:.2})], [1, P(NEUTRAL, {lift:.45, hL:[.06, 1.55, .14], hR:[-.06, 1.55, .14], fL:[.12, 0, .05], fR:[-.12, -.05, -.05], fist:.2, lean:-.05})]]},
+  hammer_spin:{kind:'special', dur:1.4, keys:[[0, P('stance', {hR:[0, 1.4, .6], hL:[.1, 1.4, .6], lean:-.1})], [1.4, P('stance', {yaw:12.566, hR:[0, 1.4, .6], hL:[.1, 1.4, .6], lean:-.2}), 'in']]},
+  hammer_thrown:{kind:'react', loop:true, dur:1, keys:[[0, P(NEUTRAL, {pitch:-.5, hL:[.5, 1.3, -.1], hR:[-.5, 1.3, -.1], fL:[.14, .2, .2], fR:[-.14, .1, .25], fist:.2})], [1, P(NEUTRAL, {pitch:-.55, hL:[.55, 1.25, -.1], hR:[-.5, 1.32, -.1], fL:[.14, .25, .2], fR:[-.14, .1, .3], fist:.2})]]},
+  // flight
+  fly:{kind:'move', loop:true, air:true, dur:1.2, keys:[[0, P('fly')], [.6, P('fly', {hR:[-.04, 2.04, .15], fR:[-.08, .08, -.12]})], [1.2, P('fly')]]},
+  fly_rise:{kind:'move', loop:true, air:true, dur:1.2, keys:[[0, P('rise')], [.6, P('rise', {fR:[-.07, .18, .14]})], [1.2, P('rise')]]},
+  fly_dive:{kind:'move', loop:true, air:true, dur:1, keys:[[0, P('dive')], [.5, P('dive', {fL:[.06, .03, -.08]})], [1, P('dive')]]},
+  air_guard:{kind:'block', loop:true, air:true, dur:1, keys:[[0, P('rise', {...B.blockHigh, pitch:.15})], [1, P('rise', {...B.blockHigh, pitch:.2})]]},
+  comet:{kind:'special', loop:true, air:true, dur:.8, keys:[[0, P('dive', {pitch:2.6, hL:[.2, 1.4, .45], hR:[-.2, 1.4, .45], fist:.6})], [.8, P('dive', {pitch:2.65, hL:[.2, 1.42, .45], hR:[-.2, 1.38, .45], fist:.6})]]},
+  crouch_launch:{kind:'move', dur:.55, keys:[[0, P('stance')], [.3, P('stance', {drop:.45, lean:.45, hL:[.2, .9, .3], hR:[-.2, .9, .3], fist:1})], [.45, P('rise', {lift:.25, lean:-.05}), 'out'], [.55, P('rise', {lift:.5})]]},
+  land:{kind:'move', dur:.5, keys:[[0, P('stance', {lift:.2, fL:[.13, .1, .2], fR:[-.17, .1, -.2]})], [.12, P('stance', {drop:.4, lean:.35, hL:[.25, .8, .3], hR:[-.25, .85, .3]}), 'out'], [.5, P('stance')]]},
+};
+// the motion capture: [clip name, kind, speed, travel scale, air]
+const MOCAP = {
+  kick_front:['kick', 1.5, .4], kick_side:['kick', 1.6, .4], kick_back:['kick', 1.6, .25], kick_round:['kick', 1.5, .5], kick_axe:['kick', 1.5, .3],
+  kick_spin_heel:['kick', 1.45, .35], kick_jump_front:['kick', 1.5, .2, true], kick_jump_spin:['kick', 1.45, .25, true], kick_body:['kick', 1.5, .6],
+  kick_round_low:['kick', 1.5, .5], teep:['kick', 1.5, .5], knee:['kick', 1.3, 1], elbow:['punch', 1.3, 1], combo_mt:['combo', 1.4, .3],
+  guard_mt:['move', 1, 0], sweep:['kick', 1.4, .3], hip_throw:['throw', 1.3, 0], takedown:['throw', 1.3, .5], takedown_single:['throw', 1.3, .3],
+  slam:['throw', 1.2, 0], stand_up:['move', 1.2, 0],
+};
+const LIMBS = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
+
+const ease = (k, u) => k === 'lin' ? u : k === 'out' ? 1 - Math.pow(1 - u, 3) : k === 'in' ? u * u * u : u * u * (3 - 2 * u);
+function at(keys, t){
+  let i = 0; while (i < keys.length - 2 && keys[i + 1][0] <= t) i++;
+  const [t0, a] = keys[i], [t1, b, k] = keys[Math.min(i + 1, keys.length - 1)];
+  const u = t1 > t0 ? ease(k || 'io', Math.max(0, Math.min(1, (t - t0) / (t1 - t0)))) : 1, o = {};
+  for (const key in a){ const x = a[key], y = b[key] ?? x; o[key] = Array.isArray(x) ? x.map((v, j) => v + (y[j] - v) * u) : x + (y - x) * u; }
+  return o;
+}
+
+// a hand-keyed move baked into a clip: the body posed and solved each frame, every bone's turn and the hips' place kept
+function bake(THREE, body, name, def){
+  const N = Math.round(def.dur * FPS) + 1, bones = Object.values(body.bones).filter(b => !/^coat_/.test(b.name));
+  const tracks = bones.map(b => ({b, v:[]})), pv = [], times = [];
+  for (let f = 0; f < N; f++){
+    const t = Math.min(def.dur, f / FPS); times.push(t);
+    body.pose(at(def.keys, t)); body.solve(0);
+    tracks.forEach(x => x.v.push(...x.b.quaternion.toArray()));
+    pv.push(...body.bones.pelvis.position.toArray());
+  }
+  body.rest();
+  return new THREE.AnimationClip(name, def.dur, [...tracks.map(x => new THREE.QuaternionKeyframeTrack(`${x.b.name}.quaternion`, times, x.v)), new THREE.VectorKeyframeTrack('pelvis.position', times, pv)]);
+}
+
+// where a motion-capture move hits: the frames where a hand or foot is furthest out in front of the hips (model space),
+// one hit per peak of 45 cm or more, a quarter second apart
+function strikes(THREE, body, clip){
+  const mixer = new THREE.AnimationMixer(body.root), act = mixer.clipAction(clip); act.play();
+  const N = 60, v = new THREE.Vector3(), hip = new THREE.Vector3(), ext = {hL:[], hR:[], fL:[], fR:[]}, hgt = {hL:[], hR:[], fL:[], fR:[]};
+  for (let i = 0; i <= N; i++){
+    mixer.setTime(clip.duration * i / N); body.root.updateMatrixWorld(true);
+    body.bones.pelvis.getWorldPosition(hip);
+    for (const k in LIMBS){ body.bones[LIMBS[k]].getWorldPosition(v); ext[k].push(v.z - hip.z); hgt[k].push(v.y); }
+  }
+  act.stop(); mixer.uncacheRoot(body.root); body.rest();
+  const hits = [];
+  for (const k in ext){ const e = ext[k];
+    for (let i = 1; i < N; i++) if (e[i] >= .45 && e[i] >= e[i - 1] && e[i] >= e[i + 1]){
+      const t = clip.duration * i / N, y = hgt[k][i];
+      if (hits.some(h => Math.abs(h.t - t) < .25 && h.reach >= e[i])) continue;
+      for (let j = hits.length - 1; j >= 0; j--) if (Math.abs(hits[j].t - t) < .25) hits.splice(j, 1);
+      hits.push({t, limb:k, reach:+e[i].toFixed(3), height:y > 1.3 ? 'high' : y > .75 ? 'mid' : 'low'});
+    } }
+  return hits.sort((a, b) => a.t - b.t).map(h => ({t0:Math.max(0, h.t - .07), t1:h.t + .06, limb:h.limb, reach:h.reach, height:h.height, force:h.limb[0] === 'f' ? 2.2 : 1.6}));
+}
+
+export async function loadMoves(THREE, {smith, you}){
+  const {model} = await import('../../models/use.js');
+  const [glb, info] = await Promise.all([model('moves'), fetch(new URL('../../models/moves.json', import.meta.url)).then(r => r.json())]);
+  const scratch = makeBody(THREE, you, {kind:'you', near:false}), bakeRest = scratch.pelvisRest.clone();
+  const defs = {}, clips = {};
+  for (const name in HAND){ const d = HAND[name]; clips[name] = bake(THREE, scratch, name, d); defs[name] = {name, speed:1, loop:false, hold:false, hits:[], travel:0, chain:null, tell:null, air:false, ...d, keys:undefined}; }
+  for (const clip of glb.animations){
+    const base = clip.name.replace(/_m$/, ''), m = MOCAP[base]; if (!m) continue;
+    const [kind, speed, travel, air] = m, hits = kind === 'move' || kind === 'throw' ? [] : strikes(THREE, scratch, clip);
+    const last = hits.length ? hits[hits.length - 1].t1 : clip.duration * .5;
+    clips[clip.name] = clip;
+    defs[clip.name] = {name:clip.name, kind, dur:clip.duration, speed, loop:base === 'guard_mt', hold:false, hits, chain:[last, clip.duration * .85], travel, root:info[clip.name]?.root || null,
+      tell:hits.length ? [0, Math.max(0, hits[0].t0)] : null, air:!!air, mirrored:clip.name.endsWith('_m')};
+  }
+  scratch.dispose();
+  // a clip made for one body, fitted to another: the hips' track moved by the difference in where their hips rest
+  const fitted = new WeakMap();
+  function clip(name, body){
+    const c = clips[name]; if (!c) return null;
+    let per = fitted.get(body); if (!per) fitted.set(body, per = {});
+    if (per[name]) return per[name];
+    const out = c.clone(), track = out.tracks.find(t => t.name === 'pelvis.position');
+    if (track){ const r = body.pelvisRest, dx = r.x - bakeRest.x, dy = r.y - bakeRest.y, dz = r.z - bakeRest.z;
+      for (let i = 0; i < track.values.length; i += 3){ track.values[i] += dx; track.values[i + 1] += dy; track.values[i + 2] += dz; } }
+    return per[name] = out;
+  }
+  return {defs, def:n => defs[n], clip, names:Object.keys(defs)};
+}
+export {HAND, B, P, mirror};

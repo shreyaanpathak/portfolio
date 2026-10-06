@@ -1,0 +1,187 @@
+/* THE FIGHT, a body: Smith (main/models/smith.glb, the zip's Agent Smith) or you (main/models/you.glb, the businessman
+   in a long black coat), both on the shared skeleton (tools/rig_onto.py), so every move plays on either.
+     makeBody(THREE, gltf, {kind:'smith'|'you', near}) -> {root, bones, kind, burn, rest(), pose(p), solve(t),
+       aimHead(at, k), fist(side, amount), hand(side, out), foot(side, out), headPos(out), face(out), chest(out),
+       hurt(out), meshes(), headMeshes(), dispose()}
+   pose(p) + solve(): the posing language the hand-keyed moves are written in (moves.js bakes them into clips): where
+   the hands and feet are (his own space, metres, facing +z, feet at y = 0), the hips' drop, the body's lean / turn /
+   tilt (radians), the fists (0 open .. 1 shut; fistL / fistR for one hand, -1 to follow fist), the elbows (1 down, 0 straight), and the whole body's lift (metres)
+   and pitch / yaw / roll about the hips (for flips, spins, flight). The limbs are solved to their points (two-bone IK,
+   knees and elbows bending toward poles), then the body is turned as one from the hips.
+   The burn (Act 7's end, burn.js) is compiled into every material from the start: burn.uBurn, uGlow, uSeed, uCore. */
+import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
+
+export const KEYS = ['hL', 'hR', 'fL', 'fR', 'drop', 'lean', 'turn', 'tilt', 'fist', 'fistL', 'fistR', 'elbow', 'lift', 'pitch', 'yaw', 'roll'];
+export const NEUTRAL = {hL:[.24, .86, .04], hR:[-.24, .86, .04], fL:[.12, 0, .02], fR:[-.12, 0, -.02], drop:0, lean:.02, turn:0, tilt:0, fist:.25, fistL:-1, fistR:-1, elbow:1, lift:0, pitch:0, yaw:0, roll:0};
+export const CURL = {L:1, R:-1};   // which way each hand's fingers curl about its knuckle line
+const HIDDEN = /Smith_(mouth|eyes)$/;   // too small to matter in the crowd
+
+// the burn: gold veins crack open, then the body burns away from the chest out, edges glowing like paper in a flame.
+// look: {desat 0..1, tint [r, g, b]}: colour taken out of a texture and another put in (the suits, your shirt)
+const NOISE = `
+  float bH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float bN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+    return mix(mix(mix(bH(i), bH(i + vec3(1, 0, 0)), f.x), mix(bH(i + vec3(0, 1, 0)), bH(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(bH(i + vec3(0, 0, 1)), bH(i + vec3(1, 0, 1)), f.x), mix(bH(i + vec3(0, 1, 1)), bH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  float bF(vec3 p){ return .5 * bN(p) + .25 * bN(p * 2.03) + .125 * bN(p * 4.01) + .0625 * bN(p * 8.07); }`;
+export function burnable(m, U, look = null){
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = `varying vec3 vBurnP;
+` + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  vBurnP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed; uniform vec3 uCore; varying vec3 vBurnP;
+${NOISE}
+` + sh.fragmentShader
+      .replace('#include <map_fragment>', look ? `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(${look.tint.map(v => v.toFixed(3)).join(', ')}), ${look.desat.toFixed(2)});` : '#include <map_fragment>')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        float bv = bF(vBurnP * 4.2 + uSeed) * .55 + distance(vBurnP, uCore) * .55, bth = uBurn * 1.35 - .12;
+        if (uBurn > 0. && bv < bth) discard;`)
+      .replace('#include <tonemapping_fragment>', `
+        float veins = smoothstep(.6, .68, bF(vBurnP * 9. + uSeed * 1.7));
+        gl_FragColor.rgb += vec3(1., .66, .25) * veins * uGlow * 5.;
+        if (uBurn > 0.){ float d = bv - bth; gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1., .5, .1) * 9., 1. - smoothstep(0., .07, d)); gl_FragColor.rgb += vec3(1., .62, .22) * 3. * (1. - smoothstep(0., .3, d)); }
+        #include <tonemapping_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'fight-burn' + (look ? JSON.stringify(look) : '');
+}
+
+// how each figure's parts are dressed: [pattern, {material props}, look]
+const DRESS = {
+  smith:[
+    [/Smith_(coat\d|arm[LR]|leg[LR])$/, {roughness:.62, metalness:0, envMapIntensity:.7}, {desat:.85, tint:[.42, .44, .46]}],   // the suit: matte, near black
+    [/Smith_shirt$/, {roughness:.6}, null],
+    [/Smith_tie$/, {roughness:.45}, {desat:.6, tint:[.5, .5, .52]}],
+    [/Smith_(face|head|hands|mouth)$/, {roughness:.52, envMapIntensity:.85}, {desat:.25, tint:[1.03, .96, .92]}],
+    [/Smith_hair$/, {roughness:.4, envMapIntensity:1.1}, {desat:.9, tint:[.2, .17, .15]}],
+    [/Smith_sunglasses$/, {roughness:.08, metalness:.85, envMapIntensity:2.6}, {desat:1, tint:[.08, .08, .08]}],
+    [/Smith_shoes$/, {roughness:.18, envMapIntensity:2}, null],
+    [/Smith_earheadset$/, {roughness:.2}, null],
+  ],
+  you:[
+    [/^Suit$/, {roughness:.66, metalness:0, envMapIntensity:.6}, {desat:1, tint:[.14, .14, .15]}],   // black suit, black shirt, black tie
+    [/^Coat$/, {roughness:.7, envMapIntensity:.6}, null],
+    [/^material_9$/, {roughness:.2, envMapIntensity:2}, {desat:1, tint:[.2, .2, .2]}],   // the shoes
+    [/Hair/, {roughness:.42, envMapIntensity:1.1}, {desat:.6, tint:[.35, .3, .27]}],
+    [/^(maleBody|New_Mat)$/, {roughness:.55, envMapIntensity:.85}, null],
+  ],
+};
+const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/, you:/^(New_Mat|Hair_01|Hair_Base|New_Mat\.\d+)$/};
+
+export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
+  const model = cloneSkinned(gltf.scene), root = new THREE.Group(); root.add(model);
+  const bones = {}, BU = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:Math.random() * 20}, uCore:{value:new THREE.Vector3()}};
+  model.traverse(o => {
+    if (o.isBone) bones[o.name] = o;
+    if (!o.isMesh) return;
+    o.frustumCulled = false; o.castShadow = near; o.receiveShadow = true;
+    if (!near && HIDDEN.test(o.material.name)){ o.visible = false; return; }
+    const m = o.material = o.material.clone();
+    let look = null;
+    for (const [re, props, lk] of DRESS[kind] || []) if (re.test(m.name)){ Object.assign(m, props); look = lk; break; }
+    burnable(m, BU, look);
+  });
+  root.updateMatrixWorld(true);
+  const restQ = new Map(); Object.values(bones).forEach(b => restQ.set(b, b.quaternion.clone()));
+  const pelvisRest = bones.pelvis.position.clone();
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+  const pelvisModel = root.worldToLocal(bones.pelvis.getWorldPosition(V()));
+  // which way the face points in the head bone's own space (at rest he faces +z)
+  const headFwd = V().set(0, 0, 1).applyQuaternion(bones.head.getWorldQuaternion(Q()).invert()).normalize();
+  // the fingers, for the fists: each joint curls about the line of the knuckles
+  const fingers = {L:[], R:[]}, knuckle = {L:[bones.index_01_l, bones.pinky_01_l], R:[bones.index_01_r, bones.pinky_01_r]};
+  Object.values(bones).forEach(x => { const m = /^(index|middle|ring|pinky|thumb)_0([123])_([lr])$/.exec(x.name); if (m) fingers[m[3].toUpperCase()].push({bone:x, thumb:m[1] === 'thumb', j:+m[2]}); });
+  const side = s => s.toLowerCase();
+
+  // ---------- the solver ----------
+  const tq = Q(), pq = Q(), pqi = Q(), wq = Q(), mq = Q(), mqi = Q(), rq = Q(), d0 = V(), d1 = V(), a = V(), c = V(), e = V(), t = V(), pole = V(), tmp = V(), hv = V(), hv2 = V(), fv = V(), pp = V();
+  const wpos = (o, out) => o.getWorldPosition(out);
+  function turnWorld(bone, q){ bone.parent.getWorldQuaternion(pq); pqi.copy(pq).invert(); bone.quaternion.premultiply(tq.copy(pqi).multiply(q).multiply(pq)); bone.updateMatrixWorld(true); }
+  function turnModel(bone, ex, ey, ez){
+    if (!ex && !ey && !ez) return;
+    root.getWorldQuaternion(mq); mqi.copy(mq).invert();
+    rq.setFromEuler(new THREE.Euler(ex, ey, ez, 'YXZ'));
+    turnWorld(bone, wq.copy(mq).multiply(rq).multiply(mqi));
+  }
+  function aim(bone, child, at, w = 1){
+    wpos(bone, a); wpos(child, c);
+    d0.subVectors(c, a).normalize(); d1.subVectors(at, a).normalize();
+    wq.setFromUnitVectors(d0, d1); if (w < 1) wq.slerp(tq.identity(), 1 - w);
+    turnWorld(bone, wq);
+  }
+  function reach(up, mid, end, target, polePt){
+    wpos(up, a); wpos(mid, e); wpos(end, c);
+    const la = a.distanceTo(e), lb = e.distanceTo(c);
+    t.copy(target); let dist = a.distanceTo(t);
+    const max = (la + lb) * .999; if (dist > max){ t.sub(a).setLength(max).add(a); dist = max; }
+    dist = Math.max(dist, Math.abs(la - lb) + 1e-3);
+    const x = (la * la - lb * lb + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, la * la - x * x));
+    d1.subVectors(t, a).normalize();
+    pole.subVectors(polePt, a); pole.addScaledVector(d1, -pole.dot(d1));
+    if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0); pole.normalize();
+    tmp.copy(a).addScaledVector(d1, x).addScaledVector(pole, h);
+    aim(up, mid, tmp); aim(mid, end, t);
+  }
+  const W = (x, y, z, out) => root.localToWorld(out.set(x, y, z));
+  function fist(s, amt){
+    if (amt <= 0) return;
+    const [i0, i1] = knuckle[s]; if (!i0 || !i1) return;
+    wpos(i0, a); wpos(i1, c); const axis = d0.subVectors(c, a).normalize(), k = CURL[s];
+    fingers[s].forEach(f => { const ang = amt * (f.thumb ? .45 : f.j === 1 ? 1.25 : f.j === 2 ? 1.5 : 1.0) * k; turnWorld(f.bone, wq.setFromAxisAngle(axis, f.thumb ? ang * .6 : ang)); });
+  }
+  // the head and neck turned toward a point in the world (k: how much)
+  function aimHead(at, k = .85){
+    if (!at) return;
+    wpos(bones.head, a); const look = d1.subVectors(at, a).normalize().clone();
+    fv.copy(headFwd).applyQuaternion(bones.head.getWorldQuaternion(wq)); tq.setFromUnitVectors(fv, look);
+    turnWorld(bones.neck_01, rq.identity().slerp(tq, k * .45));
+    fv.copy(headFwd).applyQuaternion(bones.head.getWorldQuaternion(wq)); tq.setFromUnitVectors(fv, look);
+    turnWorld(bones.head, rq.identity().slerp(tq, k * .7));
+  }
+  function rest(){ restQ.forEach((q, b) => b.quaternion.copy(q)); bones.pelvis.position.copy(pelvisRest); root.updateMatrixWorld(true); }
+
+  // ---------- the pose ----------
+  const cur = {}; KEYS.forEach(k => { cur[k] = Array.isArray(NEUTRAL[k]) ? NEUTRAL[k].slice() : NEUTRAL[k]; });
+  function pose(p){ KEYS.forEach(k => { if (p[k] === undefined) return; if (Array.isArray(p[k])) cur[k] = p[k].slice(); else cur[k] = p[k]; }); }
+  function solve(time = 0){
+    rest();
+    const br = Math.sin(time * 1.7) * .005;
+    W(pelvisModel.x, pelvisModel.y - cur.drop + br, pelvisModel.z + cur.lean * .05, pp);
+    bones.pelvis.parent.worldToLocal(bones.pelvis.position.copy(pp)); bones.pelvis.updateMatrixWorld(true);
+    turnModel(bones.pelvis, 0, cur.turn * .35, 0);
+    ['spine_01', 'spine_02', 'spine_03'].forEach(s => turnModel(bones[s], cur.lean / 3, cur.turn * .65 / 3, cur.tilt / 3));
+    for (const s of ['L', 'R']){
+      const f = cur['f' + s], x = side(s); W(f[0], f[1] + .085, f[2], hv); W(f[0] * 1.2, .5 + f[1], f[2] + 1.2, hv2);
+      reach(bones['thigh_' + x], bones['calf_' + x], bones['foot_' + x], hv, hv2);
+      W(f[0] + .02 * (s === 'L' ? 1 : -1), f[1] + .02, f[2] + .24, fv); aim(bones['foot_' + x], bones['ball_' + x], fv, .9);
+    }
+    for (const s of ['L', 'R']){
+      const h = cur['h' + s], sx = s === 'L' ? 1 : -1, x = side(s);
+      W(h[0], h[1], h[2], hv); W(sx * (.55 + .2 * cur.elbow), .7 + .25 * (1 - cur.elbow), -.35 * cur.elbow + .2, hv2);
+      turnModel(bones['clavicle_' + x], 0, 0, sx * -.08 * (h[1] > 1.45 ? 1 : 0));
+      reach(bones['upperarm_' + x], bones['lowerarm_' + x], bones['hand_' + x], hv, hv2);
+      fist(s, cur['fist' + s] >= 0 ? cur['fist' + s] : cur.fist);
+    }
+    // the whole body, turned as one about the hips, and lifted
+    if (cur.pitch || cur.yaw || cur.roll) turnModel(bones.pelvis, cur.pitch, cur.yaw, cur.roll);
+    if (cur.lift){ bones.pelvis.position.y += cur.lift / bones.pelvis.parent.getWorldScale(tmp).y; bones.pelvis.updateMatrixWorld(true); }
+  }
+
+  const hurtList = [{bone:'head', up:.08, r:.13, part:'head'}, {bone:'spine_03', up:.06, r:.2, part:'body'}, {bone:'spine_01', up:0, r:.19, part:'body'},
+                    {bone:'calf_l', up:.2, r:.12, part:'legs'}, {bone:'calf_r', up:.2, r:.12, part:'legs'}];
+  return {
+    root, bones, kind, burn:BU, pelvisRest,
+    rest, pose, solve, aimHead, fist, cur,
+    hand(s, out = V()){ return wpos(bones['hand_' + side(s)], out); },
+    foot(s, out = V()){ return wpos(bones['ball_' + side(s)], out); },
+    headPos(out = V()){ return wpos(bones.head, out).add(tmp.set(0, .1, 0)); },
+    face(out = V()){ wpos(bones.head, out); return out.add(tmp.set(0, .08, .1).applyQuaternion(root.getWorldQuaternion(wq))); },
+    chest(out = V()){ return wpos(bones.spine_03, out); },
+    // where blows land: spheres on the head, the chest, the belly and the legs, in the world
+    hurt(out = []){ hurtList.forEach((h, i) => { const o = out[i] || (out[i] = {p:V(), r:h.r, part:h.part}); wpos(bones[h.bone], o.p); o.p.y += h.up; }); return out; },
+    meshes(){ const m = []; model.traverse(o => { if (o.isMesh && o.visible) m.push(o); }); return m; },
+    headMeshes(){ const m = []; model.traverse(o => { if (o.isMesh && HEADS[kind].test(o.material.name)) m.push(o); }); return m; },
+    dispose(){ model.traverse(o => { if (o.isMesh) o.material.dispose(); }); },
+  };
+}

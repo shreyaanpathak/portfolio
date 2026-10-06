@@ -1,0 +1,63 @@
+/* THE FIGHT, a body in motion: plays the moves (moves.js) on one body (body.js), one at a time, crossfading, and lays
+   over them what a fighter does whatever the move: the head and neck tracking the other one, a flinch when hit.
+     makeAnimator(THREE, body, moves) -> {play(name, {fade, speed, at}), current, def, t, progress, done, update(dt) -> travel,
+                                          look(at), flinch(part, side), scale}
+   update(dt) advances the move by dt * its speed * scale (scale: bullet time) and returns how far the move carried
+   the body since the last update, in its own space ([dx, dz]: forward is +z), for whoever moves the body to apply. */
+const LOOKS = {react:.25, special:.6};
+
+export function makeAnimator(THREE, body, moves){
+  const mixer = new THREE.AnimationMixer(body.root), actions = {};
+  let cur = null, curDef = null, lookAt = null, flinchT = 0, flinchPart = null, flinchSide = 1, lastTravel = [0, 0];
+  const tmp = new THREE.Vector3(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const action = name => {
+    if (actions[name]) return actions[name];
+    const c = moves.clip(name, body), d = moves.def(name); if (!c || !d) return null;
+    const a = mixer.clipAction(c);
+    a.setLoop(d.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !d.loop;
+    return actions[name] = a;
+  };
+  // how far a move has carried the body by clip time t: its own curve (motion capture, scaled) or its distance, eased
+  function travel(d, t){
+    if (!d) return [0, 0];
+    if (d.root){ const r = d.root; let i = 0; while (i < r.length - 2 && r[i + 1][0] <= t) i++; const [t0, x0, z0] = r[i], [t1, x1, z1] = r[Math.min(i + 1, r.length - 1)], u = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 1;
+      return [(x0 + (x1 - x0) * u) * d.travel, (z0 + (z1 - z0) * u) * d.travel]; }
+    if (!d.travel) return [0, 0];
+    const u = Math.min(1, t / d.dur); return [0, d.travel * u * u * (3 - 2 * u)];
+  }
+  const api = {
+    scale:1,
+    play(name, {fade = .1, speed = null, at = 0} = {}){
+      const a = action(name); if (!a) return null;
+      const d = moves.def(name);
+      a.reset(); a.time = at; a.timeScale = speed ?? d.speed; a.setEffectiveWeight(1); a.play();
+      if (cur && cur !== a){ if (fade > 0) cur.crossFadeTo(a, fade, false); else cur.stop(); }
+      cur = a; curDef = d; lastTravel = travel(d, at);
+      return a;
+    },
+    get current(){ return curDef ? curDef.name : null; },
+    get def(){ return curDef; },
+    get t(){ return cur ? cur.time : 0; },
+    get progress(){ return cur && curDef ? cur.time / curDef.dur : 0; },
+    get done(){ return !cur || (!curDef.loop && cur.time >= curDef.dur - 1e-3); },
+    look(at){ lookAt = at ? (lookAt || V()).copy(at) : null; },
+    flinch(part = 'head', side = 1){ flinchT = .28; flinchPart = part; flinchSide = side; },
+    update(dt){
+      mixer.update(dt * api.scale);
+      body.root.updateMatrixWorld(true);
+      const now = travel(curDef, cur ? cur.time : 0), out = [now[0] - lastTravel[0], now[1] - lastTravel[1]]; lastTravel = now;
+      // the head keeps on him, less while being hit or mid-spin
+      if (lookAt) body.aimHead(lookAt, LOOKS[curDef?.kind] ?? .85);
+      // a blow's flinch, laid over the move
+      if (flinchT > 0){
+        flinchT = Math.max(0, flinchT - dt * api.scale); const j = Math.sin(flinchT / .28 * Math.PI);
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(flinchPart === 'head' ? -.45 * j : .35 * j, .35 * j * flinchSide, 0));
+        const b = flinchPart === 'head' ? body.bones.head : body.bones.spine_02;
+        b.quaternion.multiply(q); b.updateMatrixWorld(true);
+      }
+      body.chest(body.burn.uCore.value);   // the burn starts in the chest
+      return out;
+    },
+  };
+  return api;
+}

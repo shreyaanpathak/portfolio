@@ -1,5 +1,5 @@
 /* THE FIGHT, called in: in the Agent Smith world, once you've connected to the mainframe (story.mainframe), he's
-   waiting. A few seconds after you arrive the street comes up over the page and it starts (fight.js).
+   waiting. A few seconds after you arrive the street comes up over the page and it starts (film.js).
    Won (you let him in, and he burned): he's beaten. The infection is gone from every world (story.smith.act 'done',
    no worlds left his), the page's copies burn back to gold, The Source unlocks and you're taken there (applied).
    His own world keeps what's left of him. Abandoned (Escape): he waits for next time. */
@@ -21,8 +21,8 @@ export async function run(){
   while (document.hidden || document.querySelector('dialog[open]')) await wait(500);
   html.classList.add('no-hunt'); window.SMITH_STREET_PAUSE = true;
   let r = 'aborted';
-  const film = new URLSearchParams(location.search).get('fight') === 'film';   // (the film fight, until it takes over)
-  try { await import(film ? './film.js' : './fight.js'); r = await window.FIGHT.start({name:name()}); }
+  let from = 1; try { from = +(sessionStorage.getItem('fight.from') || 1); sessionStorage.removeItem('fight.from'); } catch (e) {}   // (a test can start it further in)
+  try { await import('./film.js'); r = await window.FIGHT.start({name:name(), from}); }
   catch (e){ console.error('fight: failed to start', e); }
   if (r === 'won'){ await cure(); return r; }
   window.SMITH_STREET_PAUSE = false; html.classList.remove('no-hunt');

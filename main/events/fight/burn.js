@@ -5,7 +5,7 @@
      everything burns every Smith lights up from the inside, gold veins, and burns away like paper held to a flame,
                       embers and ash rising through the rain; the rain turns to gold sparks, then stops.
    burn(ctx) resolves when the street is empty and warm with light; the caller burns the page and moves on.
-   ctx: from fight.js ({root, H, U, scene, camera, ST, FX, ALL, me, pointer, B, reduce}); {plain:true} without WebGL. */
+   ctx: from the film's end (chapters/end.js: {root, H, U, scene, camera, ST, FX, ALL, me, pointer, B, reduce, crowd}); {plain:true} without WebGL. */
 const wait = (ms, reduce) => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 250) : ms));
 const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789';
 

@@ -1,30 +1,22 @@
 /* AGENT SMITH, the street (three.js): the rain fight's city at night. A wide wet street running away between glass
    and brick towers, lit windows, street lamps in the downpour; the asphalt is soaked and its puddles mirror
-   everything (a planar reflection under the road, shown through the puddles); heavy rain with splashes on the road;
-   green-black fog; lightning that lights the whole street and the clouds; and agents standing in the rain.
+   everything (road.js: one wet surface with water in its dips, done properly); heavy rain with drops splashing up;
+   green-black fog; the storm (storm.js: forked bolts and sheet lightning lighting everything, thunder after);
+   and agents standing in the rain.
      createStreet({canvas, quality, agents}) -> {renderer, scene, camera, update(t, dt, draw), strike(), resize(), dispose(),
                                                   agents:[{root, pose, ...}], setCamera(x, y, z, tx, ty, tz), ready,
-                                                  rain (its uniforms: push, gold, alpha), towers, lamps, splash}
+                                                  rain (its uniforms: push, gold, alpha), towers, lamps, road}
    quality 'low' is the world's backdrop behind the page; 'high' is the fight. */
 import * as THREE from 'three';
-import {Reflector} from 'three/addons/objects/Reflector.js';
+import {makeRoad} from './road.js';
+import {makeStorm} from './storm.js';
+import {makeCode} from './code.js';
+import {gpu} from '../../events/siege/budget.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {agent} from './agent.js';
 
 const TEX = new URL('./tex/', import.meta.url).href;
 
-// the puddles: soft-edged blobs of standing water, as a mask (white is road, black is water)
-function puddleMask(seed = 7){
-  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
-  let s = seed; const r = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
-  for (let i = 0; i < 26; i++){
-    const px = r() * S, py = r() * S, R = 20 + r() * 70, g = x.createRadialGradient(px, py, 0, px, py, R);
-    g.addColorStop(0, 'rgba(70,70,70,.95)'); g.addColorStop(.6, 'rgba(90,90,90,.7)'); g.addColorStop(1, 'rgba(120,120,120,0)');
-    x.fillStyle = g; x.save(); x.translate(px, py); x.scale(1, .4 + r() * .6); x.translate(-px, -py); x.beginPath(); x.arc(px, py, R, 0, 7); x.fill(); x.restore();
-  }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
-}
 // lit windows for the towers: a random few warm and green-white, most dark
 function windowLights(seed){
   const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
@@ -70,15 +62,9 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
 
   /* ---------- the street ---------- */
   const W = 14, L = 140;
-  const reflector = new Reflector(new THREE.PlaneGeometry(W * 2.5, L), {textureWidth:HQ ? 768 : 512, textureHeight:HQ ? 768 : 512, color:0x58665c, clipBias:.003});
-  reflector.rotation.x = -Math.PI / 2; reflector.position.set(0, -.002, -L / 2 + 15); scene.add(reflector);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.5, L), new THREE.MeshStandardMaterial({
-    map:tex('road_c.jpg', [3, 12], true), normalMap:tex('road_n.jpg', [3, 12]), roughnessMap:tex('road_r.jpg', [3, 12]),
-    roughness:.5, metalness:.0, color:0x2c3a31, transparent:true, alphaMap:puddleMask(), envMapIntensity:.25, normalScale:new THREE.Vector2(.9, .9)}));
-  road.material.alphaMap.repeat.set(2, 7);
-  road.rotation.x = -Math.PI / 2; road.position.copy(reflector.position); road.receiveShadow = true; scene.add(road);
+  const road = makeRoad(THREE, renderer, scene, camera, {HQ, W, L, z0:-L / 2 + 15, tex, gpu:gpu(renderer)});
   // pavements either side, raised a kerb's height
-  const kerbMat = new THREE.MeshStandardMaterial({color:0x1c241f, roughness:.45, metalness:.1, map:tex('road_c.jpg', [1, 18], true), envMapIntensity:.25});
+  const kerbMat = new THREE.MeshStandardMaterial({color:0x141a16, roughness:.26, metalness:.05, map:tex('road_c.jpg', [1, 18], true), envMapIntensity:.45});   // soaked too
   [-1, 1].forEach(s => { const k = new THREE.Mesh(new THREE.BoxGeometry(5, .16, L), kerbMat); k.position.set(s * (W + 2.5), .08, -L / 2 + 15); k.receiveShadow = true; scene.add(k); });
 
   /* ---------- the towers ---------- */
@@ -114,22 +100,23 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
     const light = new THREE.SpotLight(0xd8f0c8, HQ ? 60 : 40, 22, .62, .55, 1.6); light.position.set(-s * 2, 7.2, 0); light.target.position.set(-s * 3, 0, 0);
     if (HQ && k < 2){ light.castShadow = true; light.shadow.mapSize.set(1024, 1024); }
     g.add(light, light.target);
-    const c = new THREE.Mesh(new THREE.ConeGeometry(3.4, 7.1, 48, 1, true), cone); c.position.set(-s * 2.4, 3.65, 0); c.layers.set(1); g.add(c);   // (a cone of haze has no reflection)
-    lamps.push({light, base:light.intensity});
+    const c = new THREE.Mesh(new THREE.ConeGeometry(3.4, 7.1, 48, 1, true), cone); c.position.set(-s * 2.4, 3.65, 0); c.layers.set(1); g.add(c);   // (a cone of haze has no reflection: overlapping and added up in the water, it blows out)
+    lamps.push({light, base:light.intensity, bulb});
   }
 
   /* ---------- the rain: soft streaks, blurred by their fall, bright where they pass through a lamp's light ---------- */
   // (each drop is a thin quad turned to face you along its fall; far fewer than hard lines, and it's left out of the
   // puddles' reflection, layer 1, which would draw it all again)
   const lampAt = lamps.map((l, i) => { const s = i % 2 ? 1 : -1, z = 4 - i * 11; return new THREE.Vector3(s * (W + .6) - s * 2, 7.27, z); });
-  const rainU = {uT:{value:0}, uH:{value:20}, uFlash:{value:0}, uCam:{value:new THREE.Vector3()}, uPushC:{value:new THREE.Vector3()}, uPushR:{value:0}, uPushK:{value:0}, uGold:{value:0}, uAlpha:{value:1}, uLamps:{value:lampAt}};
-  const RAIN_V = `attribute vec3 aOff; attribute float aSeed; uniform float uT, uH, uPushR, uPushK, uWide; uniform vec3 uCam, uPushC; uniform vec3 uLamps[6];
-    varying float vA; varying vec2 vUv; varying float vLit;
+  const rainU = {uT:{value:0}, uH:{value:20}, uFlash:{value:0}, uCam:{value:new THREE.Vector3()}, uPushC:{value:new THREE.Vector3()}, uPushR:{value:0}, uPushK:{value:0}, uGold:{value:0}, uAlpha:{value:1}, uLamps:{value:lampAt}, uCode:{value:0}, tGlyph:{value:null}};
+  const RAIN_V = `attribute vec3 aOff; attribute float aSeed; uniform float uT, uH, uPushR, uPushK, uWide, uCode; uniform vec3 uCam, uPushC; uniform vec3 uLamps[6];
+    varying float vA; varying vec2 vUv; varying float vLit; varying float vCode, vSeed;
     void main(){
       vec3 p = aOff; p.y = mod(p.y - uT * (15. + aSeed * 9.), uH); p.z += uCam.z - 9.; p.x += uCam.x;
       vec3 d = p - uPushC; float L = length(d); p += d / max(L, .001) * uPushK * exp(-(L - uPushR) * (L - uPushR) * .12);   // a shockwave blows it back
       vec3 axis = normalize(vec3(.05, 1., .02)), side = normalize(cross(axis, normalize(cameraPosition - p)));
       float len = mix(.45, 1.05, aSeed) * uWide, w = mix(.009, .018, fract(aSeed * 7.31)) * uWide;
+      vCode = step(fract(aSeed * 13.7 + .31), uCode); vSeed = aSeed; w *= 1. + vCode * 3.6; len *= 1. + vCode * .5;   // a line of code, wider and longer
       vec3 wp = p + side * position.x * w + axis * position.y * len;
       float lit = 0.;
       for (int i = 0; i < 6; i++){ vec3 q = uLamps[i] - p; lit += (1. - smoothstep(0., 4.2, length(q.xz))) * step(p.y, uLamps[i].y) * smoothstep(-.5, 2., p.y); }
@@ -137,8 +124,17 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
       vA = (.16 + aSeed * .22) * smoothstep(0., 1., p.y);
       gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.);
     }`;
-  const RAIN_F = `uniform float uFlash, uGold, uAlpha; varying float vA; varying vec2 vUv; varying float vLit;
+  const RAIN_F = `uniform float uFlash, uGold, uAlpha, uT; uniform sampler2D tGlyph; varying float vA; varying vec2 vUv; varying float vLit; varying float vCode, vSeed;
     void main(){
+      if (vCode > .5){
+        // a strip of glyphs, changing as it falls, the leading one bright
+        float row = floor(vUv.y * 9.), k = floor(fract(sin(dot(vec2(row + floor(vSeed * 97.), floor(uT * 7. + vSeed * 50.)), vec2(12.9898, 78.233))) * 43758.5453) * 64.);
+        float g = texture2D(tGlyph, (vec2(mod(k, 8.), floor(k / 8.)) + vec2(vUv.x, fract(vUv.y * 9.))) / 8.).r;
+        float head = 1. - smoothstep(0., .14, vUv.y), fade = smoothstep(1., .25, vUv.y);
+        vec3 cc = mix(vec3(.25, .95, .45), vec3(.85, 1., .9), head) * (1.2 + vLit + uFlash * 2.);
+        gl_FragColor = vec4(cc, g * fade * (.55 + head * .45) * uAlpha * (1. - uGold));
+        return;
+      }
       float across = 1. - abs(vUv.x - .5) * 2.; across *= across;
       float along = smoothstep(0., .12, vUv.y) * pow(1. - vUv.y, .7);   // brightest at the leading end, the tail fading up
       vec3 c = mix(mix(vec3(.5, .66, .58), vec3(.92, 1., .9), clamp(vLit, 0., 1.)), vec3(1.), uFlash);
@@ -159,9 +155,25 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
   rainLayer(HQ ? 3200 : small ? 1100 : 2200, {x:28, z:44, z0:7.5}, 1);
   rainLayer(HQ ? 90 : small ? 30 : 50, {x:6, z:3, z0:7.4}, 1.35);   // a few close by (not too close: a drop at your nose fills the screen), bigger, for depth
   const rainMat = {uniforms:rainU};
-  // splashes: rings opening on the road where drops land
-  const SPL = HQ ? 500 : 180, splash = new THREE.InstancedMesh(new THREE.RingGeometry(.02, .05, 12), new THREE.MeshBasicMaterial({color:0xbfe8cc, transparent:true, opacity:.35, depthWrite:false, blending:THREE.AdditiveBlending}), SPL);
-  splash.rotation.x = 0; const sp = Array.from({length:SPL}, () => ({x:0, z:0, t:Math.random()}));
+  // splashes: where a drop lands, a few droplets thrown up and out, falling back (drawn by the GPU, round the camera)
+  const SPL = HQ ? 420 : 160, DROPS = 5, sg = new THREE.BufferGeometry(), seeds = new Float32Array(SPL * DROPS * 3);
+  for (let i = 0; i < SPL; i++){ const a = Math.random(), b = Math.random(); for (let d = 0; d < DROPS; d++) seeds.set([a, b, d], (i * DROPS + d) * 3); }
+  sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPL * DROPS * 3), 3)); sg.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
+  const splashU = {uT:{value:0}, uCam:{value:new THREE.Vector3()}, uA:{value:.5}, uPx:{value:innerHeight}};
+  const splash = new THREE.Points(sg, new THREE.ShaderMaterial({uniforms:splashU, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`attribute vec3 aSeed; uniform float uT, uPx; uniform vec3 uCam; varying float vA;
+      vec2 h2(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+      void main(){
+        float cyc = uT * (1.6 + aSeed.x) + aSeed.y * 10., k = floor(cyc), ph = fract(cyc);
+        vec2 h = h2(vec2(k, aSeed.x * 91.7 + aSeed.y * 13.1));
+        vec3 base = vec3(uCam.x + (h.x - .5) * 18., 0., uCam.z - 1.5 - h.y * 24.);
+        float ang = aSeed.z * 1.2566 + h.x * 6.283, sp = .5 + .5 * fract(aSeed.z * 7.31 + h.y);
+        vec3 p = base + vec3(cos(ang), 0., sin(ang)) * ph * .09 * sp; p.y = sin(min(ph * 1.6, 1.) * 3.1416) * .07 * sp;
+        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(uPx * .0045 / -mv.z, 1., 3.5); vA = (1. - ph) * step(ph, .62);
+      }`,
+    fragmentShader:`uniform float uA; varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(vec3(.75, .9, .8) * uA * vA * (1. - d * 2.), 1.); }`}));
+  splash.frustumCulled = false; splash.layers.set(1);
   scene.add(splash);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), v3 = new THREE.Vector3(), sc3 = new THREE.Vector3();
 
@@ -170,40 +182,25 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
   const spots = HQ ? [[0, 0, 0]] : [[-2.4, 0, -6], [3.1, 0, -11], [-.6, 0, -17], [5.5, 0, -24], [-5, 0, -30], [1.6, 0, -38]];
   spots.slice(0, Math.max(0, agents)).forEach(([x, y, z], i) => { const a = agent(THREE, {wet:1, seed:i + 1}); a.root.position.set(x, y, z); a.root.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z); a.root.traverse(o => { if (o.isMesh) o.castShadow = HQ; }); scene.add(a.root); people.push(a); });
 
-  /* ---------- lightning ---------- */
-  const boltLine = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color:0xf2fff6, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, fog:false}));
-  scene.add(boltLine);
-  let flash = 0, flashT = -9, next = 3 + Math.random() * 5;
-  const CURVE = [[0, 1], [.05, .3], [.1, 1], [.16, .25], [.24, .75], [.36, .1], [.7, 0]];
-  const curve = u => { if (u <= 0 || u >= .7) return 0; for (let i = 1; i < CURVE.length; i++) if (u < CURVE[i][0]){ const [a, va] = CURVE[i - 1], [b, vb] = CURVE[i]; return va + (vb - va) * (u - a) / (b - a); } return 0; };
-  function strike(at){
-    flashT = performance.now() / 1000;
-    const x0 = (Math.random() - .5) * 80, z0 = -60 - Math.random() * 40, pts = [new THREE.Vector3(x0, 90, z0)];
-    let p = pts[0].clone(); for (let i = 0; i < 18; i++){ p = p.clone().add(new THREE.Vector3((Math.random() - .5) * 9, -5 - Math.random() * 2, (Math.random() - .5) * 4)); pts.push(p); }
-    boltLine.geometry.dispose(); boltLine.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, .35, 4);
-  }
+  /* ---------- lightning (storm.js) ---------- */
+  const storm = makeStorm(THREE, scene, {HQ, camera, hemi, hemiBase:.35, light:bolt, fogBase:FOG});
+  let flash = 0;
+  const strike = opts => storm.strike(opts);
+  const code = makeCode(THREE, rainMat.uniforms);   // (none of it to start: the fight turns it up)
 
-  function resize(){ const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  function resize(){ const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); road.resize(); splashU.uPx.value = h; }
   resize();
 
   function update(t, dt, draw = true){
-    if (t > next){ next = t + 6 + Math.random() * 9; strike(); }
-    flash = curve(t - flashT);
-    bolt.intensity = flash * (HQ ? 9 : 6); boltLine.material.opacity = flash > .2 ? Math.min(1, flash * 1.4) : 0;
-    if (HQ && flash > .05) bolt.shadow.needsUpdate = true;
-    scene.fog.color.copy(FOG).lerp(new THREE.Color(0x6f9a80), flash * .6); scene.background.copy(scene.fog.color);
-    hemi.intensity = .35 + flash * 1.4;
+    storm.update(t, dt); flash = storm.flash;
     lamps.forEach((l, i) => { l.light.intensity = l.base * (Math.sin(t * 37 + i * 3) > .985 ? .4 : 1); });   // a lamp buzzes now and then
     rainMat.uniforms.uT.value = t; rainMat.uniforms.uFlash.value = flash; rainMat.uniforms.uCam.value.copy(camera.position);
-    sp.forEach((s, i) => {
-      s.t += dt * 2.6; if (s.t > 1){ s.t = 0; s.x = camera.position.x + (Math.random() - .5) * 18; s.z = camera.position.z - 2 - Math.random() * 22; }
-      const k = .4 + s.t * 3.2; v3.set(s.x, .01, s.z); sc3.set(k, k, k); mtx.compose(v3, q, sc3); splash.setMatrixAt(i, mtx);
-    });
-    splash.instanceMatrix.needsUpdate = true; splash.material.opacity = .35 * (1 - .5 * flash);
+    splashU.uT.value = t; splashU.uCam.value.copy(camera.position); splashU.uA.value = .5 * (1 - .5 * flash) * rainMat.uniforms.uAlpha.value;
+    road.update(t, rainMat.uniforms.uAlpha.value);
     people.forEach(a => a.update(t, dt));
     if (draw) renderer.render(scene, camera);
   }
   function setCamera(x, y, z, tx, ty, tz){ camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); }
   function dispose(){ renderer.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ [].concat(o.material).forEach(m => { Object.values(m).forEach(v => v && v.isTexture && v.dispose()); m.dispose(); }); } }); }
-  return {renderer, scene, camera, update, strike, resize, dispose, agents:people, setCamera, ready, flash:() => flash, rain:rainMat.uniforms, towers, lamps, splash, reflector, bolt};
+  return {renderer, scene, camera, update, strike, resize, dispose, agents:people, setCamera, ready, flash:() => flash, rain:rainMat.uniforms, towers, lamps, splash, road, reflector:road.reflector, bolt, storm, code};
 }

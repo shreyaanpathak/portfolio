@@ -78,10 +78,10 @@ export async function start({name = 'stranger'} = {}){
   await Promise.race([ST.ready, new Promise(r => setTimeout(r, 3000))]);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  // the puddles' reflection leaves the odd pixel that isn't a number, and bloom would smear it over everything:
-  // zero those, and cap the brightest highlights, before the glow
+  // a pixel that isn't a number would be smeared over everything by the bloom: zero it; and cap the brightest
+  // highlights (an overflow is bright, not black: it was blacking them out that drew streaks across the road)
   composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}}, vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader:'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.); gl_FragColor = min(c, vec4(6.)); }'}));
+    fragmentShader:'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c))) c = vec4(0.); gl_FragColor = min(c, vec4(6.)); }'}));
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .55, .4, .82); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const fin = new ShaderPass({uniforms:{tDiffuse:{value:null}, uFlash:{value:0}, uRed:{value:0}, uAb:{value:0}, uSlow:{value:0}, uDark:{value:0}, uGold:{value:0}},
@@ -92,8 +92,6 @@ export async function start({name = 'stranger'} = {}){
   const resize = () => { ST.resize(); composer.setSize(innerWidth, innerHeight); };
   addEventListener('resize', resize); resize();
   const FX = makeFX(THREE, scene, {reduce});
-  // the puddles' reflection is a second render of the street: every other frame is enough for water
-  { const r = ST.reflector, before = r.onBeforeRender; let n = 0; r.onBeforeRender = function(...a){ if ((n++ & 1) === 0) before.apply(this, a); }; }
 
   // Smiths. Each: the rig, where he is, which way he faces, what he's doing
   const ALL = [], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

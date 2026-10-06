@@ -83,4 +83,5 @@ rewrites that base for the host.
   Deus Ex Machina's face on the résumé (resume/deus/LICENSE.txt).
 - Textures for the siege's dock: ambientCG (Rock030, MetalPlates013, MetalPlates006, Concrete046), CC0.
 - Particle sprites: Kenney, CC0. Photo textures: Poly Haven, CC0 (each world's own sources are credited in its files).
-- three.js (MIT), GSAP (intro), Phosphor Icons (MIT), IBM Plex and other fonts from Google Fonts (OFL).
+- three.js (MIT; its r150 LightningStrike and LightningStorm vendored in main/vendor/lightning/ for the storm), @pmndrs/vanilla
+  (MIT; BlurPass for the wet road's reflection), GSAP (intro), Phosphor Icons (MIT), IBM Plex and other fonts from Google Fonts (OFL).

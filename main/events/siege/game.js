@@ -61,7 +61,7 @@ async function start({name = 'stranger'} = {}){
   const small = !desktop();
   if (small || !webgl()){
     const m = document.createElement('div'); m.className = 'sg-phone'; m.setAttribute('role', 'alert');
-    m.innerHTML = `<b>THE SIEGE</b><p>${small ? 'The machines are in the dock. Flying out of it takes a bigger screen and a mouse.' : 'The machines are in the dock, and this machine can’t draw it (no WebGL).'}</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
+    m.innerHTML = `<b>The siege</b><p>${small ? 'The machines are in the dock. Flying out of it takes a bigger screen and a mouse.' : 'The machines are in the dock, and this machine can’t draw it (no WebGL).'}</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
     document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
     await wait(5200); m.classList.remove('on'); await wait(600); m.remove();
     return 'skipped';
@@ -71,15 +71,15 @@ async function start({name = 'stranger'} = {}){
   const root = document.createElement('div'); root.className = 'sg'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The siege of the Last City');
   root.innerHTML = `<canvas class="sg-cv"></canvas><canvas class="sg-rain"></canvas>
     <div class="sg-hud">
-      <div class="sg-obj" role="status" aria-live="polite"><b>DESTROY THE SENTINELS</b><span>0 / ${OPEN_AT}</span></div>
-      <div class="sg-bars"><label><em>HULL</em><i class="sg-hull"><s></s></i></label><label><em>EMP</em><i class="sg-emp"><s></s></i><kbd>SPACE</kbd></label></div>
-      <i class="sg-mark" aria-hidden="true"><b>EXIT</b></i>
+      <div class="sg-obj" role="status" aria-live="polite"><b>Take them down.</b><span>0 of ${OPEN_AT}</span></div>
+      <div class="sg-bars"><label><em>Hull</em><i class="sg-hull"><s></s></i></label><label><em>EMP</em><i class="sg-emp"><s></s></i><small>ready</small></label></div>
+      <i class="sg-mark" aria-hidden="true"><b>Out</b></i>
       <i class="sg-cross" aria-hidden="true"></i>
-      <div class="sg-keys"><span><kbd>MOUSE</kbd> aim</span><span><kbd>CLICK</kbd> fire</span><span><kbd>W</kbd><kbd>S</kbd> speed</span><span><kbd>A</kbd><kbd>D</kbd> strafe</span><span><kbd>SPACE</kbd> EMP</span><span><kbd>V</kbd> view</span></div>
+      <p class="sg-keys">Mouse to aim, click to fire, W and S for speed, A and D to slide (twice to roll), Space for the EMP, V for the view.</p>
       <div class="sg-say" role="status" aria-live="polite"></div>
       <i class="sg-hit"></i>
     </div>
-    <div class="sg-pause"><b>PREPARING THE HELM</b><span>Esc again to leave the siege</span></div>`;
+    <div class="sg-pause"><b>Getting the helm ready.</b></div>`;
   document.body.appendChild(root);
   document.documentElement.classList.add('sg-on');
   const cv = root.querySelector('.sg-cv'), $ = s => root.querySelector(s);
@@ -129,8 +129,8 @@ async function start({name = 'stranger'} = {}){
   };
   const objective = () => {
     const o = $('.sg-obj');
-    if (S.open){ o.classList.add('open'); o.querySelector('b').textContent = 'EXIT OPEN'; o.querySelector('span').textContent = 'fly up through the opening'; }
-    else o.querySelector('span').textContent = `${Math.min(S.kills, OPEN_AT)} / ${OPEN_AT}`;
+    if (S.open){ o.classList.add('open'); o.querySelector('b').textContent = 'The way out is open.'; o.querySelector('span').textContent = 'Fly up through the top'; }
+    else o.querySelector('span').textContent = `${Math.min(S.kills, OPEN_AT)} of ${OPEN_AT}`;
   };
 
   // ---------- input: the mouse is locked to the helm ----------
@@ -138,7 +138,7 @@ async function start({name = 'stranger'} = {}){
   const onLock = () => {
     S.locked = document.pointerLockElement === root;
     if (S.locked){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }
-    else if (!S.over){ S.paused = true; S.pausedAt = performance.now(); S.firing = false; input.keys.clear(); setAxes(); root.classList.add('paused'); }
+    else if (!S.over){ S.paused = true; S.pausedAt = performance.now(); S.firing = false; input.keys.clear(); setAxes(); root.classList.add('paused'); $('.sg-pause b').textContent = 'Click to take the helm again, or press Escape to leave.'; }
   };
   const onMove = e => { if (!S.paused && S.phase === 'flight') P.look(e.movementX || 0, e.movementY || 0); };
   const liftOff = () => { if (S.phase !== 'ready') return false; S.phase = 'flight'; return true; };
@@ -242,7 +242,7 @@ async function start({name = 'stranger'} = {}){
     renderer.setRenderTarget(null);
     post.draw(0);
     hidden.forEach(o => { o.visible = false; }); culled.forEach(o => { o.frustumCulled = true; });
-    S.ready = true; $('.sg-pause b').textContent = 'CLICK TO TAKE THE HELM';
+    S.ready = true; $('.sg-pause b').textContent = 'Click to take the helm.';
   }
   // ---------- the loop ----------
   say('start'); tip(root, G);

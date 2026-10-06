@@ -36,7 +36,7 @@ with sync_playwright() as p:
             time.sleep(.25)
         check(hit, f'a Sentinel in the middle of the view goes down to the emitters ({pg.evaluate(ST)})', fails)
         txt = pg.evaluate("() => document.querySelector('.sg-obj').textContent")
-        check('DESTROY THE SENTINELS' in txt and f"{min(pg.evaluate('() => __siege.S.kills'), 14)} / 14" in txt, f'the one line of HUD counts them ({txt!r})', fails)
+        check('Take them down.' in txt and f"{min(pg.evaluate('() => __siege.S.kills'), 14)} of 14" in txt, f'the one line of HUD counts them ({txt!r})', fails)
         pg.keyboard.press('v'); time.sleep(1.2); v1 = pg.evaluate("() => __siege.P.view"); shot(pg, 'siege_third'); pg.keyboard.press('v'); time.sleep(.6); v2 = pg.evaluate("() => __siege.P.view")
         check(v1 == 'fp' and v2 == 'tp', f'V: to the helm and back behind the ship ({v1}, {v2})', fails)
         fps = pg.evaluate("() => new Promise(r => { let n = 0; const t0 = performance.now(); (function f(){ n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else r(n / 2); })(); })")
@@ -97,6 +97,21 @@ with sync_playwright() as p:
         check(s2[3] == 'flight' and sum((a - b) ** 2 for a, b in zip(s1[:3], s2[:3])) ** .5 > 3, f'after the go, W lifts off ({s2[3]})', fails)
         check(not errs, f'opening: no errors {errs[:3]}', fails)
         pg.close()
+    if want('ui'):
+        pg, errs = game(play=False); time.sleep(.5)
+        LOOK = """() => { const bad = []; document.querySelectorAll('.sg, .sg *').forEach(e => { const s = getComputedStyle(e), ls = parseFloat(s.letterSpacing) || 0, fs = parseFloat(s.fontSize) || 16;
+            if (s.textTransform === 'uppercase' || ls / fs > .05) bad.push((e.className || e.tagName) + ' ' + s.textTransform + ' ' + s.letterSpacing); });
+          return {bad, kbd:document.querySelectorAll('.sg kbd').length, job:document.querySelector('.sg-obj b').textContent, count:document.querySelector('.sg-obj span').textContent,
+            pause:document.querySelector('.sg-pause').innerText.trim(), caps:[...document.querySelectorAll('.sg *')].filter(e => e.children.length === 0 && /[A-Z]{4,}/.test(e.textContent.replace(/EMP/g, ''))).map(e => e.textContent.slice(0, 30))}; }"""
+        r = pg.evaluate(LOOK); shot(pg, 'siege_ui_pause')
+        import re
+        check(not r['bad'] and not r['kbd'], f"plain: no capitals by transform, no wide letter spacing, no key pills ({r['bad'][:3]}, {r['kbd']} kbd)", fails)
+        check(not r['caps'], f"no words shouted in capitals ({r['caps'][:3]})", fails)
+        check(re.fullmatch(r"[A-Z][^A-Z]*[.]", r['job'] or '') is not None and re.fullmatch(r"\d+ of 14", r['count']) is not None, f"the job reads as the operator's line, the count as n of 14 ({r['job']!r}, {r['count']!r})", fails)
+        check(len(re.findall(r"[.!?](\s|$)", r['pause'])) == 1, f"the pause is one sentence ({r['pause']!r})", fails)
+        pg.evaluate("() => { __siege.play(); __siege.skip(); }"); time.sleep(2); shot(pg, 'siege_ui')
+        check(not errs, f'ui: no errors {errs[:3]}', fails)
+        pg.close()
     if want('front'):
         # in first person, every one that winds up to come at you is in front of you
         pg, errs = game(); pg.evaluate("() => { __siege.P.setView('fp'); }"); time.sleep(6)   # (they take a few seconds to come in and settle)
@@ -128,7 +143,7 @@ with sync_playwright() as p:
         # the fourteenth one down opens it
         pg.evaluate("() => { const s = __siege; s.S.kills = 13; const f = s.F.list.find(x => x.alive()); s.kill(f, f.head(new s.THREE.Vector3())); }")
         time.sleep(.5); txt = pg.evaluate("() => document.querySelector('.sg-obj').textContent")
-        check('EXIT OPEN' in txt and pg.evaluate("() => document.querySelector('.sg').classList.contains('open')"), f'the fourteenth one down: the line says the exit is open, and the marker shows ({txt!r})', fails)
+        check('The way out is open' in txt and pg.evaluate("() => document.querySelector('.sg').classList.contains('open')"), f'the fourteenth one down: the line says the exit is open, and the marker shows ({txt!r})', fails)
         shot(pg, 'siege_open')
         pg.close()
     if want('lose'):

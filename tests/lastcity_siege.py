@@ -27,7 +27,7 @@ def visit(b, act, w=1440, mobile=False):
 def started(pg, s=90):
     try:
         pg.wait_for_function('() => window.__siege && __siege.S.ready && document.querySelector(".sg")', timeout=s * 1000)
-        pg.evaluate('() => __siege.play()'); return True   # (take the helm)
+        pg.evaluate('() => { __siege.play(); __siege.skip(); }'); return True   # (take the helm, past the opening)
     except Exception:
         return False
 

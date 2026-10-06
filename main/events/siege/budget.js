@@ -33,7 +33,7 @@ export function tip(root, g){
   if (!g.integrated) return;
   try { if (sessionStorage.getItem('gpu.tip')) return; sessionStorage.setItem('gpu.tip', '1'); } catch (e) {}
   const el = document.createElement('div'); el.className = 'sg-tip'; el.setAttribute('role', 'note');
-  el.innerHTML = `<b>RUNNING ON INTEGRATED GRAPHICS</b><span>If this computer has a faster graphics card, give it to your browser: Windows Settings, Display, Graphics, your browser, High performance. Then restart the browser.</span>`;
+  el.innerHTML = `<b>Running on integrated graphics</b><span>If this computer has a faster graphics card, give it to your browser: Windows Settings, Display, Graphics, your browser, High performance. Then restart the browser.</span>`;
   root.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
   setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 700); }, 9000);
 }

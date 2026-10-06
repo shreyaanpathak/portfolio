@@ -62,5 +62,13 @@
     "license": "CC BY 4.0",
     "url": "https://sketchfab.com/3d-models/0b169f4ebcac4eb287002f129d55bfff",
     "bytes": 3415336
+  },
+  "neb": {
+    "file": "neb.glb",
+    "title": "Matrix Nebuchadnezzar",
+    "author": "863jsarts",
+    "license": "CC BY",
+    "url": "https://www.thingiverse.com/thing:3291500",
+    "bytes": 1834968
   }
 }

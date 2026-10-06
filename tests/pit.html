@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>pit</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {buildCockpit} from '../main/events/siege/cockpit.js';
+const r = new THREE.WebGLRenderer({canvas:document.getElementById('c'), antialias:true}); r.setSize(innerWidth, innerHeight, false); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2c3640);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
+scene.add(new THREE.HemisphereLight(0xb4c8dc, 0x2a2420, 1.0)); const d = new THREE.DirectionalLight(0xe4eeff, 1.6); d.position.set(3, 20, -10); scene.add(d);
+// something to look at outside
+for (let i = 0; i < 40; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(4, 30 * Math.random() + 5, 4), new THREE.MeshStandardMaterial({color:0x556070})); b.position.set((Math.random() - .5) * 200, 0, -60 - Math.random() * 100); scene.add(b); }
+const tl = new THREE.TextureLoader(), T = n => { const t = tl.load('../main/events/siege/tex/' + n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+const tex = {c:T('plates_c.jpg'), n:T('plates_n.jpg'), r:T('plates_r.jpg')}; tex.c.colorSpace = THREE.SRGBColorSpace;
+const C = buildCockpit(THREE, {tex}); scene.add(C.group);
+const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .02, 500); cam.position.set(0, 0, 0); cam.lookAt(0, -.05, -1);
+const comp = new EffectComposer(r); comp.addPass(new RenderPass(scene, cam)); comp.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .6, .4, .85)); comp.addPass(new OutputPass());
+await new Promise(res => setTimeout(res, 1500));
+C.update(.2, 2, {foes:[{x:10, z:-30, near:true}, {x:-25, z:-50}, {x:40, z:10}], hull:.8, emp:.6, kills:5, of:14});
+comp.render(); window.READY = true;
+</script></body></html>

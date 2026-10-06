@@ -1,72 +1,79 @@
-/* THE SIEGE, the ship you fly: the Nebuchadnezzar, from the pilot's seat. The cockpit (the fetched model, or a frame
-   built here) sits round the camera; the mouse steers: the further the pointer is from the middle of the screen, the
-   harder the ship turns toward it, banking as it goes. W or Shift for full thrust, S to slow; hold the mouse button
-   to fire the twin emitters at whatever is under the crosshair. Space fires the ship's EMP when it's charged.
-     buildPilot(THREE, {cockpit}) -> {ship, camera, update(dt, input), guns(out[2]), forward(out), speed, hull}
-   input: {mx, my} (the pointer, -1 to 1 from the middle), {boost, slow} (booleans). */
-export function buildPilot(THREE, {cockpit = null} = {}){
+/* THE SIEGE, flying the Nebuchadnezzar. The mouse is your eyes and the ship follows them: move it and the Neb turns
+   (the pointer is locked, the crosshair stays in the middle); W and S speed up and slow down, A and D slide sideways;
+   V switches between the helm (first person, cockpit.js) and a camera chasing the ship (third person, neb.js).
+     buildPilot(THREE, {tex, neb, reduce}) -> {ship, camera, view, setView(v), toggleView(), look(dx, dy), update(dt, input),
+                                              guns(out[2]), forward(out), st:{speed, shake, yawRate, pitchRate}, cockpit, radius}
+   input: {throttle (-1 slow .. 1 fast), strafe (-1 left .. 1 right)}. The ship looks down its -z. */
+import {buildCockpit} from './cockpit.js';
+
+export const LENGTH = 22;   // the Neb, nose to tail, as it flies here
+
+export function buildPilot(THREE, {tex, neb = null, reduce = false} = {}){
   const ship = new THREE.Group();
-  const camera = new THREE.PerspectiveCamera(70, 1, .05, 2600);
-  const head = new THREE.Group(); ship.add(head); head.add(camera);
-  head.position.set(0, 0, 0);
+  const camera = new THREE.PerspectiveCamera(72, 1, .04, 2600);
+  // the outside of the ship (third person), scaled from its 34 m model
+  const k = LENGTH / 34;
+  // (the ship's own point, where it flies from and what collides, is the middle of its hull)
+  if (neb){ neb.group.scale.setScalar(k); neb.group.position.set(0, -5 * k, 0); ship.add(neb.group); neb.light.position.set(0, -6 * k, 0); ship.add(neb.light); }
+  // the helm, round the pilot's eyes at the nose
+  const eye = new THREE.Vector3(0, 1.6 * k, -14.2 * k);   // behind the windows at the nose
+  const pit = buildCockpit(THREE, {tex, reduce});
+  const head = new THREE.Group(); head.position.copy(eye); ship.add(head); head.add(pit.group);
 
-  // the cockpit round you
-  const pit = new THREE.Group(); camera.add(pit);
-  if (cockpit){
-    const o = cockpit.scene.clone(true), b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3());
-    const k = 1.9 / s.y; o.scale.multiplyScalar(k);
-    const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3());
-    // the seat is at the back (the model's -z), the console and the sloped glass at the front (+z): sit in the seat at
-    // eye height, a third of the way in, and turn the model round so its front is the camera's -z
-    const eye = new THREE.Vector3(c.x, b2.min.y + (b2.max.y - b2.min.y) * .74, b2.min.z + (b2.max.z - b2.min.z) * .36);
-    o.rotation.y = Math.PI; o.position.set(eye.x, -eye.y, eye.z);
-    // the dock's lights are huge and a metre from your face: no mirror-smooth surfaces (their highlights would bloom
-    // over the whole view), the glass barely there, and the screens the Neb's green CRTs, not blue
-    o.traverse(m => {
-      if (!m.isMesh) return;
-      m.frustumCulled = false; m.renderOrder = 10;
-      [].concat(m.material).forEach(x => {
-        x.roughness = Math.max(x.roughness ?? 1, .55); if (!/chrome/i.test(x.name)) x.metalness = Math.min(x.metalness ?? 0, .5);
-        if (/glass/i.test(x.name)){ x.transparent = true; x.opacity = .08; x.depthWrite = false; x.color.set(0x9fb4c8); }
-        if (/emm?issive/i.test(x.name)){ x.emissiveIntensity = .7; if (/blue/i.test(x.name)) x.emissive.set(0x7dffaa); }
-        else if (x.color) x.color.multiplyScalar(.7);
-      });
-    });
-    pit.add(o);
-  } else {
-    // a frame of dark ribbed steel round the glass, and the console below it, lit by its screens
-    const steel = new THREE.MeshStandardMaterial({color:0x22262a, metalness:.7, roughness:.45});
-    const strut = (x, y, w, h, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .08), steel); m.position.set(x, y, -1.1); m.rotation.z = rz; pit.add(m); };
-    strut(0, .62, 2.6, .12); strut(-.95, 0, .1, 1.5, .18); strut(.95, 0, .1, 1.5, -.18); strut(-.32, .2, .05, 1.0, .05); strut(.32, .2, .05, 1.0, -.05);
-    const con = new THREE.Mesh(new THREE.BoxGeometry(2.4, .4, .9), steel); con.position.set(0, -.62, -1.0); con.rotation.x = -.35; pit.add(con);
-    [-.6, -.2, .2, .6].forEach((x, i) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(.3, .16), new THREE.MeshBasicMaterial({color:[0x45e07f, 0x9fd0ff, 0x45e07f, 0xff6a50][i], toneMapped:false})); s.position.set(x, -.48, -.78); s.rotation.x = -.6; pit.add(s); });
+  const st = {speed:16, shake:0, yawRate:0, pitchRate:0};
+  let yaw = 0, pitch = 0, tyaw = 0, tpitch = 0, roll = 0;
+  let view = 'fp';
+  const tpOff = new THREE.Vector3(0, 6.5, 21), tpLook = new THREE.Vector3(0, 2.2, -24);
+  const camPos = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3(), lookAt = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const fwd = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
+
+  function setView(v){
+    view = v;
+    if (v === 'fp'){ head.add(camera); camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); pit.group.visible = true; if (neb) neb.group.visible = false; }
+    else { ship.parent && ship.parent.add(camera); pit.group.visible = false; if (neb) neb.group.visible = true; camPos.copy(ship.localToWorld(camGoal.copy(tpOff))); camera.position.copy(camPos); }
   }
-  // the light in the cockpit: dim and cold, the screens' glow
-  const lamp = new THREE.PointLight(0x9fd0ff, .35, 3, 2); lamp.position.set(0, .5, .25); camera.add(lamp);
+  // the ship takes its heading from where you're looking: set it to face a point (at the start)
+  function face(at){ const d = at.clone().sub(ship.position).normalize(); tyaw = yaw = Math.atan2(-d.x, -d.z); tpitch = pitch = Math.asin(Math.max(-1, Math.min(1, d.y))); apply(); }
+  function apply(){ e.set(pitch, yaw, roll, 'YXZ'); ship.quaternion.setFromEuler(e); }
+  // the mouse: pixels moved, turned into where you want to look
+  const SENS = .0022;
+  function look(dx, dy){ tyaw -= dx * SENS; tpitch = Math.max(-1.25, Math.min(1.25, tpitch - dy * SENS)); }
 
-  const vel = new THREE.Vector3(), fwd = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  let yawV = 0, pitchV = 0, roll = 0, speed = 18;
-  const st = {speed:18, hull:1, shake:0};
-  const e = new THREE.Euler(0, 0, 0, 'YXZ');
-  function update(dt, input){
-    // steering: rate toward the pointer, with a small dead zone so a centred pointer flies straight
-    const dz = v => Math.abs(v) < .06 ? 0 : (v - Math.sign(v) * .06) / .94;
-    const tx = dz(input.mx), ty = dz(input.my);
-    yawV += (-tx * 1.15 - yawV) * Math.min(1, dt * 4); pitchV += (-ty * .95 - pitchV) * Math.min(1, dt * 4);
-    e.setFromQuaternion(ship.quaternion, 'YXZ');
-    e.y += yawV * dt; e.x = Math.max(-1.35, Math.min(1.35, e.x + pitchV * dt));
-    roll += (yawV * .45 - roll) * Math.min(1, dt * 3); e.z = roll;
-    ship.quaternion.setFromEuler(e);
-    const want = input.boost ? 34 : input.slow ? 7 : 18; speed += (want - speed) * Math.min(1, dt * 1.6); st.speed = speed;
-    ship.getWorldDirection(fwd).negate();   // the ship looks down its -z
-    ship.position.addScaledVector(fwd, speed * dt);
-    // a hit shakes the cockpit
+  function update(dt, input = {}){
+    // the ship swings after your eyes, quick but not instant; it banks into the turn
+    const a = 1 - Math.exp(-dt * 9);
+    const dy = (tyaw - yaw) * a, dp = (tpitch - pitch) * a;
+    yaw += dy; pitch += dp; st.yawRate = dy / Math.max(dt, 1e-4); st.pitchRate = dp / Math.max(dt, 1e-4);
+    roll += ((view === 'tp' ? -st.yawRate * .35 : -st.yawRate * .04) - roll) * Math.min(1, dt * 4);
+    roll = Math.max(-.6, Math.min(.6, roll));
+    apply();
+    // thrust and the slide sideways
+    const want = 16 + (input.throttle > 0 ? 14 * input.throttle : input.throttle < 0 ? 11 * input.throttle : 0);
+    st.speed += (want - st.speed) * Math.min(1, dt * 1.8);
+    ship.getWorldDirection(fwd).negate(); right.set(1, 0, 0).applyQuaternion(ship.quaternion); up.set(0, 1, 0);
+    ship.position.addScaledVector(fwd, st.speed * dt).addScaledVector(right, (input.strafe || 0) * 11 * dt);
     st.shake = Math.max(0, st.shake - dt * 2.2);
-    head.position.set((Math.random() - .5) * st.shake * .12, (Math.random() - .5) * st.shake * .12, 0);
-    head.rotation.z = (Math.random() - .5) * st.shake * .04;
+    const sh = reduce ? 0 : st.shake;
+    if (view === 'fp'){
+      camera.position.set((Math.random() - .5) * sh * .1, (Math.random() - .5) * sh * .1, 0);
+      camera.rotation.set(0, 0, (Math.random() - .5) * sh * .03);
+    } else {
+      // the chase camera: behind and above, easing after the ship, looking ahead of it
+      ship.updateMatrixWorld(true);
+      camGoal.copy(tpOff); ship.localToWorld(camGoal); lookGoal.copy(tpLook); ship.localToWorld(lookGoal);
+      camPos.lerp(camGoal, 1 - Math.exp(-dt * 7)); lookAt.lerp(lookGoal, 1 - Math.exp(-dt * 10));
+      camera.position.copy(camPos).add(new THREE.Vector3((Math.random() - .5) * sh * .3, (Math.random() - .5) * sh * .3, 0));
+      camera.up.set(0, 1, 0); camera.lookAt(lookAt);
+    }
+    if (neb) neb.update(performance.now() / 1000, Math.max(0, (st.speed - 5) / 25), view === 'tp');
   }
-  // where the emitters fire from: under the glass, either side
-  function guns(out){ out[0].set(-.9, -.55, -1.6); out[1].set(.9, -.55, -1.6); camera.localToWorld(out[0]); camera.localToWorld(out[1]); return out; }
-  function forward(out){ return ship.getWorldDirection(out).negate(); }
-  return {ship, camera, update, guns, forward, st};
+  // where the shots come from: under the windscreen (first person) or the guns at the nose (third)
+  function guns(out){
+    if (view === 'fp'){ out[0].set(-.9, -.55, -1.6); out[1].set(.9, -.55, -1.6); camera.localToWorld(out[0]); camera.localToWorld(out[1]); }
+    else { out[0].set(-2.4 * k, -1.6 * k, -15 * k); out[1].set(2.4 * k, -1.6 * k, -15 * k); ship.localToWorld(out[0]); ship.localToWorld(out[1]); }
+    return out;
+  }
+  const forward = out => ship.getWorldDirection(out).negate();
+  setView('fp');
+  return {ship, camera, get view(){ return view; }, setView, toggleView(){ setView(view === 'fp' ? 'tp' : 'fp'); return view; }, face, look, update, guns, forward, st, cockpit:pit, radius:6};
 }

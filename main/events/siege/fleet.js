@@ -37,16 +37,16 @@ export async function buildFleet(THREE, Z, model){
   // APUs: on the floor round the tower, facing out at the dome
   if (apu){
     for (let k = 0; k < 6; k++){
-      const a = k / 6 * Math.PI * 2 + .2, r = 48 + (k % 2) * 16, f = fit(THREE, apu.scene, 7.5);
+      const a = k / 6 * Math.PI * 2 + .2, r = (48 + (k % 2) * 16) * (Z.K || 1), f = fit(THREE, apu.scene, 7.5);
       f.g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); f.g.rotation.y = -a + Math.PI / 2; group.add(f.g);
       shooters.push({obj:f.g, kind:'apu', h:f.h, guns:[[-.35, .62], [.35, .62]], rate:.045, next:Math.random(), range:220, spread:.035, yawOnly:true});
     }
   }
   // gun emplacements on the tiers
   if (emp){
-    [24, 62].forEach((y, tier) => {
+    (Z.tiers ? [Z.tiers[1], Z.tiers[2]] : [24, 62]).forEach((y, tier) => {
       for (let k = 0; k < 6; k++){
-        const a = k / 6 * Math.PI * 2 + tier * .5, r = Math.sqrt(Z.R * Z.R - y * y) - 10, f = fit(THREE, emp.scene, 5);
+        const a = k / 6 * Math.PI * 2 + tier * .5, r = Math.sqrt(Z.R * Z.R - y * y) - 10 * (Z.K || 1), f = fit(THREE, emp.scene, 5);
         f.g.position.set(Math.cos(a) * r, y + .1, Math.sin(a) * r); group.add(f.g);
         shooters.push({obj:f.g, kind:'emp', h:f.h, guns:[[0, .75]], rate:.09, next:Math.random(), range:200, spread:.025, yawOnly:true});
       }
@@ -54,7 +54,7 @@ export async function buildFleet(THREE, Z, model){
   }
   // gunships on patrol: round the dome at different heights and speeds, banking into the turn
   const patrols = [];
-  const ship = (src, n, size, gray) => { if (!src) return; for (let k = 0; k < n; k++){ const f = fit(THREE, src.scene, size); if (gray) steel(f.g); group.add(f.g); patrols.push({g:f.g, r:80 + Math.random() * 50, y:60 + Math.random() * 80, w:(.12 + Math.random() * .1) * (k % 2 ? 1 : -1), ph:Math.random() * 6.28}); shooters.push({obj:f.g, kind:'ship', h:f.h, guns:[[0, .3]], rate:.07, next:Math.random(), range:260, spread:.03}); } };
+  const ship = (src, n, size, gray) => { if (!src) return; for (let k = 0; k < n; k++){ const f = fit(THREE, src.scene, size); if (gray) steel(f.g); group.add(f.g); patrols.push({g:f.g, r:(80 + Math.random() * 50) * (Z.K || 1), y:(60 + Math.random() * 80) * (Z.K || 1), w:(.12 + Math.random() * .1) * (k % 2 ? 1 : -1), ph:Math.random() * 6.28}); shooters.push({obj:f.g, kind:'ship', h:f.h, guns:[[0, .3]], rate:.07, next:Math.random(), range:260, spread:.03}); } };
   ship(gun, 2, 26, true); ship(vtol, 2, 22, true);
   // dropships waiting on the pads
   if (drop) Z.docks.forEach((d, i) => { if (i % 2) return; const f = fit(THREE, drop.scene, 18); steel(f.g); f.g.position.copy(d.pos).add(new THREE.Vector3(0, 1.4, 0)); f.g.rotation.y = -d.a + Math.PI / 2; group.add(f.g); });

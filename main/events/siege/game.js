@@ -1,30 +1,33 @@
-/* THE SIEGE OF THE LAST CITY: the game. Smith is in everything, the machines have found the dock, and the Last City
-   needs every ship that can fly. You're in the Nebuchadnezzar's pilot seat, low in the dock (siege/zion.js), with the
-   dock's defenders fighting round you (siege/fleet.js). The Sentinels pour in through the opening at the top of the
-   dome, the only way out, and they plug it: clear enough of them and the way opens; fly out through it to escape.
-   They're weaker here than on the page: one hit each. Your hull takes their lunges; the EMP (Space, once charged by
-   kills) drops every one near you. Escape: you break out toward the Machine City ('won'). Hull gone: the screen fills
-   with code and you're back in the Last City to try again ('lost'). Escape key: abandon ('aborted').
+/* THE SIEGE OF THE LAST CITY: the game. The machines have found the dock and the Last City needs every ship that can
+   fly. You fly the Nebuchadnezzar (pilot.js: from its helm, cockpit.js, or behind it, neb.js; V switches) low in the
+   dock (zion.js), its defenders fighting round you (fleet.js), the swarm pouring in through the opening at the top
+   (swarm.js) and the ones that hunt you coming at you (siege-foes.js, one hit each here).
+     The job, on screen the whole time: destroy enough of them to clear the opening, then fly up through it.
+     Mouse: aim (the pointer is locked; click to take the helm). Click: fire. Space or right click: the EMP, once your
+     kills have charged it. W / S: faster / slower. A / D: slide sideways. V: first or third person. Esc: pause.
+   In first person they only come at you from in front. How many come at once follows the machine (budget.js).
      window.SIEGE = {preload(), start({name}) -> Promise<'won' | 'lost' | 'aborted' | 'skipped'>, release()}
-   Desktop only: on a phone or a small screen, or without WebGL, there's a message, the crew gets you out, and it
-   resolves 'skipped'.
-   Credits: Sentinel by DuduOliveira (CC BY 4.0); the APU, the emplacements, the gunships, the dropships and the cockpit
-   from Sketchfab (main/models/manifest.json, CC BY 4.0); textures from ambientCG and Poly Haven (CC0). */
-import {R, HOLE} from './zion.js';
+   Desktop only: on a phone or a small screen, or without WebGL, the crew gets you out and it resolves 'skipped'.
+   Credits: the Nebuchadnezzar by 863jsarts (Thingiverse, CC BY); the Sentinel by DuduOliveira, the APUs, emplacements,
+   gunships and dropships from Sketchfab (main/models/manifest.json, CC BY 4.0); textures ambientCG, Poly Haven (CC0). */
+import {HOLE} from './zion.js';
+import {gpu, budget, tip} from './budget.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';
 const BASE = new URL('../../', import.meta.url).href;   // main/
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// the operator, in as few words as will do
 const LINES = {
-  start:['{n}, you have the helm. the swarm is coming in through the top.', 'that hole is the only way out. clear it and get us through.'],
-  how:['steer with the pointer. hold the button to fire. W for thrust. space for the EMP when it’s charged.'],
-  emp:['EMP charged. space, {n}. it takes them all down near us.'],
-  half:['the defenders are holding. keep thinning them out.'],
-  open:['that’s the opening. it’s clear. GO. GO.'],
-  low:['hull’s breaking up. get us out of here.'],
-  plugged:['the opening’s still full of them. clear it first.'],
+  start:'{n}, take the helm. Clear the swarm, then get us out through the top.',
+  emp:'EMP charged. Space.',
+  open:'The opening is clear. Go. Up and out.',
+  low:'Hull is failing.',
+  plugged:'Still full of them. Clear it first.',
 };
+const OPEN_AT = 14, EMP_AT = 6;
+// how much the machine takes: hunters at once, the swarm's size
+const LEVELS = [{hunters:6, swarm:80}, {hunters:9, swarm:180}, {hunters:12, swarm:300}, {hunters:16, swarm:450}, {hunters:22, swarm:650}];
 let kit = null;
 
 function css(){ const href = new URL('./hud.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
@@ -32,14 +35,16 @@ async function preload(){
   css();
   return kit ??= (async () => {
     const THREE = await import('three');
-    const [{GLTFLoader}, {DRACOLoader}, zion, fleet, pilot, foes, fx, use] = await Promise.all([
+    const [{GLTFLoader}, {DRACOLoader}, zion, fleet, pilot, neb, swarm, foes, fx, use] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js'),
-      import('./zion.js'), import('./fleet.js'), import('./pilot.js'), import('../siege-foes.js'), import('../siege-fx.js'), import('../../models/use.js')]);
+      import('./zion.js'), import('./fleet.js'), import('./pilot.js'), import('./neb.js'), import('./swarm.js'), import('../siege-foes.js'), import('../siege-fx.js'), import('../../models/use.js')]);
     const draco = new DRACOLoader().setDecoderPath(CDN + 'examples/jsm/libs/draco/gltf/');
-    const tl = new THREE.TextureLoader();
-    const [gltf, s2, s4, s6, cockpit] = await Promise.all([new GLTFLoader().setDRACOLoader(draco).loadAsync(BASE + 'models/sentinel-far.glb'),
-      ...['spark-2', 'spark-4', 'spark-6'].map(n => tl.loadAsync(BASE + 'textures/fx/' + n + '.webp')), use.model('cockpit')]);
-    return {THREE, zion, fleet, pilot, foes, fx, use, gltf, sparks:[s2, s4, s6], cockpit};
+    const tl = new THREE.TextureLoader(), T = n => tl.loadAsync(BASE + 'events/siege/tex/' + n).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; });
+    const loader = new GLTFLoader().setDRACOLoader(draco);
+    const [gltf, swarmG, s2, s4, s6, nebG, pc, pn, pr] = await Promise.all([loader.loadAsync(BASE + 'models/sentinel-far.glb'), loader.loadAsync(BASE + 'models/sentinel-swarm.glb'),
+      ...['spark-2', 'spark-4', 'spark-6'].map(n => tl.loadAsync(BASE + 'textures/fx/' + n + '.webp')), use.model('neb'), T('plates_c.jpg'), T('plates_n.jpg'), T('plates_r.jpg')]);
+    pc.colorSpace = THREE.SRGBColorSpace;
+    return {THREE, zion, fleet, pilot, neb, swarm, foes, fx, use, gltf, swarmG, sparks:[s2, s4, s6], nebG, steel:{c:pc, n:pn, r:pr}};
   })().catch(e => { kit = null; throw e; });
 }
 
@@ -58,99 +63,130 @@ async function start({name = 'stranger'} = {}){
     return 'skipped';
   }
   const K = await preload(), THREE = K.THREE, {makeFoes} = K.foes, FX = K.fx;
-  // the overlay: the game's canvas and its HUD
+  // the overlay: the game's canvas, and as little writing on it as will do
   const root = document.createElement('div'); root.className = 'sg'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The siege of the Last City');
   root.innerHTML = `<canvas class="sg-cv"></canvas><canvas class="sg-rain"></canvas>
     <div class="sg-hud">
-      <div class="sg-top"><span class="sg-title">NEBUCHADNEZZAR · HELM</span><span class="sg-kills">0 down</span></div>
-      <div class="sg-bars"><label>HULL<i class="sg-hull"><s></s></i></label><label>EMP<i class="sg-emp"><s></s></i></label></div>
-      <div class="sg-exit"><b>EXIT</b><span>· · ·</span></div>
-      <i class="sg-arrow"></i>
-      <div class="sg-cross"><i></i><i></i><i></i><i></i></div>
+      <div class="sg-obj" role="status" aria-live="polite"><b>DESTROY THE SENTINELS</b><span>0 / ${OPEN_AT}</span></div>
+      <div class="sg-bars"><label><em>HULL</em><i class="sg-hull"><s></s></i></label><label><em>EMP</em><i class="sg-emp"><s></s></i><kbd>SPACE</kbd></label></div>
+      <i class="sg-mark" aria-hidden="true"><b>EXIT</b></i>
+      <i class="sg-cross" aria-hidden="true"></i>
+      <div class="sg-keys"><span><kbd>MOUSE</kbd> aim</span><span><kbd>CLICK</kbd> fire</span><span><kbd>W</kbd><kbd>S</kbd> speed</span><span><kbd>A</kbd><kbd>D</kbd> strafe</span><span><kbd>SPACE</kbd> EMP</span><span><kbd>V</kbd> view</span></div>
       <div class="sg-say" role="status" aria-live="polite"></div>
-      <div class="sg-help">pointer: steer · hold click: fire · W: thrust · S: slow · space: EMP · esc: abandon</div>
       <i class="sg-hit"></i>
-    </div>`;
+    </div>
+    <div class="sg-pause"><b>PREPARING THE HELM</b><span>Esc again to leave the siege</span></div>`;
   document.body.appendChild(root);
   document.documentElement.classList.add('sg-on');
   const cv = root.querySelector('.sg-cv'), $ = s => root.querySelector(s);
   const renderer = new THREE.WebGLRenderer({canvas:cv, antialias:false, powerPreference:'high-performance'});
   const W = innerWidth, H = innerHeight; renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1c2530); scene.fog = new THREE.FogExp2(0x24303c, .0034);
+  const G = gpu(renderer);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1c2530); scene.fog = new THREE.FogExp2(0x24303c, .0042);
   const Z = K.zion.buildZion(THREE, {reduce}); scene.add(Z.group);
-  const P = K.pilot.buildPilot(THREE, {cockpit:K.cockpit}); scene.add(P.ship);
-  // low in the dock, looking up at the opening: the swarm pours in through it in front of you (lookAt aims the ship's
-  // +z; it flies down its -z)
-  P.ship.position.set(0, 26, 150); P.ship.lookAt(0, 150, 0); P.ship.rotateY(Math.PI);
+  const neb = K.neb.buildNeb(THREE, K.nebG, {tex:K.steel});
+  const P = K.pilot.buildPilot(THREE, {tex:K.steel, neb, reduce}); scene.add(P.ship);
+  // low in the dock, looking up at the opening: the swarm pours in through it in front of you
+  P.ship.position.set(0, 22, Z.R * .62); P.face(new THREE.Vector3(0, Z.top.y * .72, 0));
   P.camera.aspect = W / H; P.camera.updateProjectionMatrix();
   const fleet = await K.fleet.buildFleet(THREE, Z, K.use.model); scene.add(fleet.group);
+  const swarm = K.swarm.buildSwarm(THREE, K.swarmG, {top:Z.top.y, R:Z.R, max:LEVELS[LEVELS.length - 1].swarm}); scene.add(swarm.group);
   const sparks = FX.makeSparks(1400, 0); scene.add(sparks.mesh);
   const bolts = FX.makeBolts(24, 0x9fd0ff); scene.add(bolts.mesh);
-  const F = makeFoes(K.gltf, K.sparks, scene, {reduce, count:12, size:6, hands:false});
+  // the machine decides how many: a guess from its graphics chip, then its frame rate
+  const BUD = budget(LEVELS, G.dedicated ? 4 : G.integrated ? 1 : 2);
+  const F = makeFoes(K.gltf, K.sparks, scene, {reduce, count:LEVELS[LEVELS.length - 1].hunters, size:6, hands:false});
   F.list.forEach(f => { f.max = 1; f.enterMs = 1600; });   // weaker here: one hit; through the opening and straight at you
+  swarm.set(BUD.value('swarm'));
   const post = FX.makePost(renderer, scene, P.camera, W, H);
   post.bloom.strength = .85;
+  // a beacon at the opening, lit once it's clear
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(HOLE * .55, HOLE * .7, 70, 48, 1, true), new THREE.MeshBasicMaterial({color:new THREE.Color(.4, 2, 1), transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false}));
+  beacon.position.copy(Z.top).add(new THREE.Vector3(0, 10, 0)); scene.add(beacon);
 
   // ---------- state ----------
-  const S = {t:0, kills:0, mine:0, emp:0, hull:1, bump:0, open:false, over:null, spawned:0, nextSpawn:2.5, said:new Set(), hitFlash:0, flash:0, firing:false, fireT:0};
-  const OPEN_AT = 14, EMP_AT = 6, FOES_MAX = 10;
-  const input = {mx:0, my:0, boost:false, slow:false};
-  const camPos = new THREE.Vector3(), camProxy = {position:camPos};
-  const want = new THREE.Vector3(), shipWas = new THREE.Vector3(), shipStep = new THREE.Vector3(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), muz = [new THREE.Vector3(), new THREE.Vector3()], tmp = new THREE.Vector3(), fwd = new THREE.Vector3();
+  const S = {t:0, kills:0, mine:0, emp:0, hull:1, bump:0, open:false, over:null, spawned:0, nextSpawn:2.5, said:new Set(), hitFlash:0, flash:0, firing:false, fireT:0, paused:true, pausedAt:0, locked:false, keysT:0, ready:false};
+  const input = {throttle:0, strafe:0, keys:new Set()};
+  const camPos = new THREE.Vector3(), target = new THREE.Vector3(), aimProxy = {position:target};
+  const want = new THREE.Vector3(), shipWas = new THREE.Vector3(), shipStep = new THREE.Vector3(), ray = new THREE.Raycaster(), center = new THREE.Vector2(0, 0), muz = [new THREE.Vector3(), new THREE.Vector3()], tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), toF = new THREE.Vector3();
   const breach = {at:Z.top.clone().add(new THREE.Vector3(0, 6, 0)), n:new THREE.Vector3(0, -1, 0)};
-  const say = (key, extra) => { if (S.said.has(key) && !extra) return; S.said.add(key); const box = $('.sg-say'); const lines = LINES[key].map(l => l.replace('{n}', name)); (async () => { for (const l of lines){ box.textContent = ''; box.classList.add('on'); for (let i = 1; i <= l.length; i++){ box.textContent = l.slice(0, i); await wait(18); } await wait(2600); } box.classList.remove('on'); })(); };
-
-  // ---------- input ----------
-  const onMove = e => { input.mx = Math.max(-1, Math.min(1, (e.clientX / innerWidth) * 2 - 1)); input.my = Math.max(-1, Math.min(1, (e.clientY / innerHeight) * 2 - 1)); $('.sg-cross').style.transform = `translate(${e.clientX}px,${e.clientY}px)`; };
-  const onDown = e => { if (e.button === 0){ S.firing = true; e.preventDefault(); } };
-  const onUp = e => { if (e.button === 0) S.firing = false; };
-  const onKey = (e, down) => {
-    const k = e.key.toLowerCase();
-    if (k === 'w' || k === 'shift' || k === 'arrowup') input.boost = down;
-    if (k === 's' || k === 'arrowdown') input.slow = down;
-    if (down && (k === ' ' || k === 'e')){ e.preventDefault(); empFire(); }
-    if (down && k === 'escape'){ e.preventDefault(); S.over = S.over || 'aborted'; }
+  let sayN = 0;
+  const say = (key, again) => {
+    if (S.said.has(key) && !again) return; S.said.add(key);
+    const box = $('.sg-say'), l = LINES[key].replace('{n}', name), n = ++sayN;
+    (async () => { box.textContent = ''; box.classList.add('on'); for (let i = 1; i <= l.length && n === sayN; i++){ box.textContent = l.slice(0, i); await wait(16); } await wait(2600); if (n === sayN) box.classList.remove('on'); })();
   };
-  const kd = e => onKey(e, true), ku = e => onKey(e, false);
+  const objective = () => {
+    const o = $('.sg-obj');
+    if (S.open){ o.classList.add('open'); o.querySelector('b').textContent = 'EXIT OPEN'; o.querySelector('span').textContent = 'fly up through the opening'; }
+    else o.querySelector('span').textContent = `${Math.min(S.kills, OPEN_AT)} / ${OPEN_AT}`;
+  };
+
+  // ---------- input: the mouse is locked to the helm ----------
+  const lock = () => { try { const r = root.requestPointerLock({unadjustedMovement:true}); if (r && r.catch) r.catch(() => root.requestPointerLock()); } catch (e) { try { root.requestPointerLock(); } catch (x) {} } };
+  const onLock = () => {
+    S.locked = document.pointerLockElement === root;
+    if (S.locked){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }
+    else if (!S.over){ S.paused = true; S.pausedAt = performance.now(); S.firing = false; input.keys.clear(); setAxes(); root.classList.add('paused'); }
+  };
+  const onMove = e => { if (!S.paused) P.look(e.movementX || 0, e.movementY || 0); };
+  const onDown = e => {
+    if (S.paused && !S.ready){ e.preventDefault(); return; }
+    if (S.paused){ lock(); if (!('pointerLockElement' in document)) { S.paused = false; root.classList.remove('paused'); } e.preventDefault(); return; }
+    if (e.button === 0){ S.firing = true; e.preventDefault(); }
+    if (e.button === 2){ empFire(); e.preventDefault(); }
+  };
+  const onUp = e => { if (e.button === 0) S.firing = false; };
+  const setAxes = () => { const k = input.keys; input.throttle = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0); input.strafe = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0); };
+  const kd = e => {
+    const k = e.key.toLowerCase();
+    if (k === 'escape'){ e.preventDefault(); if (S.paused && performance.now() - S.pausedAt > 300) S.over = S.over || 'aborted'; return; }   // (Esc first frees the mouse and pauses; again, leaves)
+    if (S.paused) return;
+    if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)){ input.keys.add(k); setAxes(); e.preventDefault(); }
+    if (k === ' ' || k === 'e'){ e.preventDefault(); if (!e.repeat) empFire(); }
+    if (k === 'v' && !e.repeat){ P.toggleView(); root.classList.toggle('tp', P.view === 'tp'); }
+  };
+  const ku = e => { input.keys.delete(e.key.toLowerCase()); setAxes(); };
+  document.addEventListener('pointerlockchange', onLock);
   root.addEventListener('pointermove', onMove); root.addEventListener('pointerdown', onDown); addEventListener('pointerup', onUp);
   addEventListener('keydown', kd, true); addEventListener('keyup', ku, true);
   root.addEventListener('contextmenu', e => e.preventDefault());
+  root.classList.add('paused');
 
   // ---------- the Sentinels ----------
   const targets = F.list.map(f => ({f, pos:new THREE.Vector3(), get alive(){ return f.alive(); }}));
-  function spawn(){
-    const f = F.list.find(x => x.state === 'off'); if (!f) return;
-    // in through the opening, then to a place round you to hunt from
-    const hover = ahead(S.spawned, new THREE.Vector3());
-    f.enter(breach, hover); f.hp = 1; S.spawned++;
-    f.onStrike = () => { damage(.075); };
-  }
-  // where the i-th one hunts from: out in front of the ship, spread across the view, weaving, so you see them coming
-  // at you (a few hang wide, at the edges, to keep you turning)
+  // where the i-th one hunts from: out in front of the ship, spread across the view, weaving
   const right = new THREE.Vector3(), upV = new THREE.Vector3(0, 1, 0);
   function ahead(i, out){
     P.forward(fwd); right.crossVectors(fwd, upV).normalize();
-    const wide = i % 4 === 3, t = S.t, d = 24 + 10 * Math.sin(t * .35 + i * 1.7), x = (wide ? 1.6 : 1) * 16 * Math.sin(t * .42 + i * 2.3), y = 3 + 7 * Math.sin(t * .6 + i * 1.1);
+    const wide = i % 4 === 3, t = S.t, d = 30 + 12 * Math.sin(t * .35 + i * 1.7), x = (wide ? 1.5 : 1) * 18 * Math.sin(t * .42 + i * 2.3), y = 4 + 8 * Math.sin(t * .6 + i * 1.1);
     return out.copy(P.ship.position).addScaledVector(fwd, d).addScaledVector(right, x).addScaledVector(upV, y);
   }
+  function spawn(){
+    const f = F.list.find(x => x.state === 'off'); if (!f) return;
+    f.enter(breach, ahead(S.spawned, new THREE.Vector3())); f.hp = 1; S.spawned++;
+    f.onStrike = () => { damage(.07); };
+  }
   function kill(f, at){
-    if (!f.alive()) return;
+    if (!f.alive()) return false;
     if (f.struck(at) === 'dead'){
-      S.kills++; S.emp = Math.min(1, S.emp + 1 / EMP_AT); $('.sg-kills').textContent = S.kills + ' down';
+      S.kills++; S.emp = Math.min(1, S.emp + 1 / EMP_AT); objective();
       sparks.emit(f.head(tmp), new THREE.Vector3(0, 1, 0), 60, {speed:9, spread:1, life:1.2, kind:1});
       if (S.emp >= 1) say('emp');
-      if (S.kills === 7) say('half');
-      if (!S.open && S.kills >= OPEN_AT){ S.open = true; say('open', true); root.classList.add('open'); }
+      if (!S.open && S.kills >= OPEN_AT) openUp();
+      return true;
     }
+    return false;
   }
+  function openUp(){ S.open = true; say('open', true); root.classList.add('open'); objective(); }
   function empFire(){
-    if (S.emp < 1 || S.over) return;
+    if (S.emp < 1 || S.over || S.paused) return;
     S.emp = 0; S.flash = 1;
     F.list.forEach(f => { if (f.alive() && f.head(tmp).distanceTo(P.ship.position) < 90){ f.blast(); S.kills++; } });
-    $('.sg-kills').textContent = S.kills + ' down';
+    objective();
     for (let k = 0; k < 10; k++) bolts.add(P.ship.position.clone().add(new THREE.Vector3(0, -2, -6)), P.ship.position.clone().add(new THREE.Vector3((Math.random() - .5) * 80, (Math.random() - .5) * 60, (Math.random() - .5) * 80)), {width:.2, life:.35, branches:3});
-    if (!S.open && S.kills >= OPEN_AT){ S.open = true; say('open', true); root.classList.add('open'); }
+    if (!S.open && S.kills >= OPEN_AT) openUp();
   }
   function damage(k){
     if (S.over) return;
@@ -159,78 +195,111 @@ async function start({name = 'stranger'} = {}){
     if (S.hull < .35) say('low');
     if (S.hull <= 0) S.over = 'lost';
   }
+  // a shot down the middle of the view; aim assist takes the nearest one within a few degrees of it
   function shoot(){
     P.guns(muz);
-    ndc.set(input.mx, -input.my); ray.setFromCamera(ndc, P.camera);
-    let hitF = null, hd = 400;
-    F.list.forEach(f => { if (!f.alive()) return; const h = ray.intersectObject(f.proxy, false)[0]; if (h && h.distance < hd){ hd = h.distance; hitF = f; } });
-    const end = ray.ray.at(hitF ? hd : 260, new THREE.Vector3());
+    ray.setFromCamera(center, P.camera);
+    let hitF = null, hd = 400, best = .06;
+    F.list.forEach(f => {
+      if (!f.alive()) return;
+      const h = ray.intersectObject(f.proxy, false)[0];
+      if (h && h.distance < hd){ hd = h.distance; hitF = f; best = 0; return; }
+      if (best > 0){ toF.subVectors(f.head(tmp), ray.ray.origin); const d = toF.length(), a = toF.normalize().angleTo(ray.ray.direction); if (a < best && d < 260){ best = a; hitF = f; hd = d; } }
+    });
+    const end = hitF ? hitF.head(new THREE.Vector3()) : ray.ray.at(260, new THREE.Vector3());
     const g = muz[S.fireT % 2]; S.fireT++;
     bolts.add(g, end, {width:.06, life:.12, rough:.14, branches:1});
-    if (hitF){ const was = S.kills; kill(hitF, end); if (S.kills > was) S.mine++; }
+    if (hitF && kill(hitF, end)) S.mine++;
   }
 
-  window.__siege = {S, P, F, Z, input, empFire, kill, THREE, renderer, fleet, post, get res(){ return RES; }};   // for the tests
+  window.__siege = {S, P, F, Z, input, empFire, kill, THREE, renderer, fleet, post, swarm, gpu:G, get budget(){ return BUD; }, play(){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }};   // for the tests
+  // every shader compiled now, behind the pause screen (with the hidden things shown for it: the other view, the
+  // Sentinels not in yet), so the first seconds of flight don't stall while they're built
+  {
+    // (for the buffer the post-processing draws into, not the screen: they're different builds of each shader; and
+    // one frame drawn with nothing left out for being off screen)
+    const hidden = [], culled = []; scene.traverse(o => { if (!o.visible && !o.isLight){ hidden.push(o); o.visible = true; } if (o.isMesh || o.isPoints || o.isLine){ if (o.frustumCulled){ culled.push(o); o.frustumCulled = false; } } });
+    renderer.setRenderTarget(post.composer.readBuffer);
+    try { await renderer.compileAsync(scene, P.camera); } catch (e) { try { renderer.compile(scene, P.camera); } catch (x) {} }
+    renderer.setRenderTarget(null);
+    post.draw(0);
+    hidden.forEach(o => { o.visible = false; }); culled.forEach(o => { o.frustumCulled = true; });
+    S.ready = true; $('.sg-pause b').textContent = 'CLICK TO TAKE THE HELM';
+  }
   // ---------- the loop ----------
-  say('start'); setTimeout(() => say('how'), 6500);
+  say('start'); tip(root, G);
   let last = performance.now(), fireCD = 0;
-  // dynamic resolution: on a laptop's integrated graphics, draw fewer pixels rather than drop frames
-  const RES = {scale:1, avg:1 / 60, slow:0, fast:0};
+  // dynamic resolution too: on a laptop's integrated graphics, draw fewer pixels rather than drop frames
+  const RES = {scale:1, avg:1 / 60, slow:0};
   const resize = k => { RES.scale = k; const w = Math.round(W * k), h = Math.round(H * k); renderer.setSize(w, h, false); post.setSize(w, h); };
-  const pace = dt => {
-    RES.avg += (dt - RES.avg) * .05;
-    RES.slow = RES.avg > 1 / 42 ? RES.slow + dt : 0; RES.fast = RES.avg < 1 / 58 ? RES.fast + dt : 0;
-    if (RES.slow > 1.2 && RES.scale > .6){ resize(Math.max(.6, RES.scale - .15)); RES.slow = 0; RES.avg = 1 / 50; }
-    else if (RES.fast > 4 && RES.scale < 1){ resize(Math.min(1, RES.scale + .1)); RES.fast = 0; }
-  };
   const result = await new Promise(resolve => {
     function frame(now){
-      const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt;
+      const real = Math.min(.05, (now - last) / 1000); last = now;
       if (S.over){ resolve(S.over); return; }
-      pace(dt);
+      if (S.paused){ post.draw(S.t); requestAnimationFrame(frame); return; }
+      const dt = real; S.t += dt;
+      // the load follows the frame rate: fewer hunters and a smaller swarm when it's struggling, then fewer pixels
+      if (BUD.pace(dt)) swarm.set(BUD.value('swarm'));
+      RES.avg += (dt - RES.avg) * .05; RES.slow = RES.avg > 1 / 36 && BUD.level === 0 ? RES.slow + dt : 0;
+      if (RES.slow > 1.5 && RES.scale > .6){ resize(Math.max(.6, RES.scale - .15)); RES.slow = 0; RES.avg = 1 / 45; }
+      // the key card fades once you've had a few seconds with it
+      if (S.keysT && now - S.keysT > 9000) root.classList.add('keys-off');
       shipWas.copy(P.ship.position);
       P.update(dt, input);
       shipStep.subVectors(P.ship.position, shipWas);
       // the dome holds you in; the opening is full of them until it's cleared
-      // (a scrape costs hull once, then not again for a moment: grinding along the wall isn't instant death)
       S.bump = Math.max(0, S.bump - dt);
-      const hit = Z.collide(P.ship.position, 5);
+      const hit = Z.collide(P.ship.position, P.radius);
       if (hit > .5 && !S.bump){ damage(Math.min(.06, .02 + hit * .01)); S.bump = .6; }
-      const hr = Math.hypot(P.ship.position.x, P.ship.position.z), nearTop = P.ship.position.y > Z.top.y - 18;
-      if (nearTop && hr < HOLE + 6 && !S.open){ P.ship.position.y = Z.top.y - 18; if (!S.bump){ damage(.04); S.bump = .8; } say('plugged'); }
+      const hr = Math.hypot(P.ship.position.x, P.ship.position.z), nearTop = P.ship.position.y > Z.top.y - 14;
+      if (nearTop && hr < HOLE + 6 && !S.open){ P.ship.position.y = Z.top.y - 14; if (!S.bump){ damage(.04); S.bump = .8; } say('plugged'); }
       if (S.open && P.ship.position.y > Z.top.y + 8 && hr < HOLE){ S.over = 'won'; }
       P.camera.getWorldPosition(camPos);
-      // waves: they keep coming through the top
+      // what they come at: you at the helm, or the ship when you're behind it
+      if (P.view === 'fp') target.copy(camPos); else target.copy(P.ship.position);
+      // waves: they keep coming through the top, as many as the machine takes
       S.nextSpawn -= dt;
-      const alive = F.list.filter(f => f.alive()).length;
-      if (S.nextSpawn <= 0 && alive < FOES_MAX){ spawn(); S.nextSpawn = S.open ? 3.5 : 1.1 + Math.random() * 1.4; }
-      // each one hunts round you, and now and then winds up and comes at you
+      const alive = F.list.filter(f => f.alive()).length, cap = BUD.value('hunters');
+      if (S.nextSpawn <= 0 && alive < cap){ spawn(); S.nextSpawn = S.open ? 3.5 : .9 + Math.random() * 1.2; }
+      // each one hunts in front of you, and now and then winds up and comes at you
       let striking = F.list.filter(f => f.state === 'windup' || f.state === 'lunge').length;
+      P.forward(fwd);
       F.list.forEach((f, i) => {
         if (!f.alive()) return;
         const h = f.home || null;
-        // once in, they keep pace with you (carried along with the ship, so the chase doesn't leave them trailing
-        // behind it) and weave across the view in front
         if (f.state === 'enter'){ if (h) h.lerp(ahead(i, want), Math.min(1, dt * .6)); }
         else if (f.state !== 'dying' && f.state !== 'drop'){ f.pos.add(shipStep); if (h && f.state === 'hover') h.copy(ahead(i, want)); }
-        // two at most come at you at once: the rest keep their distance
-        if (f.state === 'hover' && striking < 2 && f.head(tmp).distanceTo(camPos) < 45 && Math.random() < dt * .3){ f.windup(); striking++; }
+        if (f.state !== 'hover' || striking >= 2) return;
+        f.head(tmp); const d = tmp.distanceTo(target);
+        // in first person only one you can see comes at you: it has to be in front, inside the view
+        const inFront = toF.subVectors(tmp, camPos).normalize().dot(fwd) > Math.cos(.5);
+        if (d < 45 && (P.view === 'tp' || inFront) && Math.random() < dt * .32){ f.windup(); striking++; }
       });
+      // a lunge you can't see coming doesn't land in first person: it pulls up short
+      if (P.view === 'fp') F.list.forEach(f => { if (f.state === 'windup' && toF.subVectors(f.head(tmp), camPos).normalize().dot(fwd) < Math.cos(.75)) f.state = 'hover'; });   // (out of sight, it calls it off)
       fireCD -= dt;
       if (S.firing && fireCD <= 0){ fireCD = .11; shoot(); }
-      F.update(dt, S.t, camProxy);
+      F.update(dt, S.t, aimProxy);
       targets.forEach(x => { if (x.f.alive()) x.f.head(x.pos); });
       fleet.update(dt, S.t, targets, (x, at) => kill(x.f, at));
+      swarm.update(dt, S.t);
       sparks.update && sparks.update(dt);
       bolts.update(dt, P.camera);
       Z.update(dt, S.t);
+      // the helm's screens: the radar (the Sentinels in the ship's frame), the hull, the EMP, the count
+      const foes = [];
+      P.ship.updateMatrixWorld(); const inv = P.ship.matrixWorld.clone().invert();
+      F.list.forEach(f => { if (!f.alive()) return; f.head(tmp).applyMatrix4(inv); foes.push({x:tmp.x, z:tmp.z, near:f.state === 'windup' || f.state === 'lunge'}); });
+      P.cockpit.update(dt, S.t, {yaw:P.st.yawRate * .6, pitch:P.st.pitchRate * .4, foes, hull:S.hull, emp:S.emp, open:S.open, kills:Math.min(S.kills, OPEN_AT), of:OPEN_AT});
       // HUD
       $('.sg-hull s').style.transform = `scaleX(${Math.min(1, S.hull).toFixed(3)})`; $('.sg-emp s').style.transform = `scaleX(${S.emp.toFixed(3)})`; root.classList.toggle('emp-ready', S.emp >= 1);
-      const exitAt = Z.top.clone().add(new THREE.Vector3(0, 10, 0)), d = exitAt.distanceTo(P.ship.position);
-      $('.sg-exit span').textContent = `${d | 0} m${S.open ? '' : ' · blocked'}`;
-      const sp = exitAt.clone().project(P.camera), on = sp.z < 1 && Math.abs(sp.x) < .95 && Math.abs(sp.y) < .95, ar = $('.sg-arrow');
-      const ax = on ? (sp.x + 1) / 2 * innerWidth : (Math.max(-.9, Math.min(.9, sp.z < 1 ? sp.x : -sp.x)) + 1) / 2 * innerWidth, ay = on ? (1 - sp.y) / 2 * innerHeight : (1 - Math.max(-.9, Math.min(.9, sp.z < 1 ? sp.y : -sp.y))) / 2 * innerHeight;
-      ar.style.transform = `translate(${ax.toFixed(0)}px,${ay.toFixed(0)}px)`; ar.classList.toggle('edge', !on);
+      // the exit marker: only once it's open, on the opening (or at the edge of the view, pointing to it)
+      if (S.open){
+        const exitAt = Z.top.clone().add(new THREE.Vector3(0, 10, 0)), sp = exitAt.clone().project(P.camera), on = sp.z < 1 && Math.abs(sp.x) < .92 && Math.abs(sp.y) < .92, mk = $('.sg-mark');
+        const cx = sp.z < 1 ? sp.x : -sp.x, cy = sp.z < 1 ? sp.y : -sp.y, m = on ? 1 : Math.max(Math.abs(cx), Math.abs(cy)) / .9 || 1;
+        mk.style.transform = `translate(${((cx / m + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - cy / m) / 2 * innerHeight).toFixed(0)}px) rotate(45deg)`; mk.classList.toggle('edge', !on);
+        beacon.material.opacity = .07 + .04 * Math.sin(S.t * 4);
+      }
       post.U.uRed.value = Math.max(S.hitFlash, S.hull < .35 ? .25 + .15 * Math.sin(S.t * 6) : 0); S.hitFlash = Math.max(0, S.hitFlash - dt * 3);
       post.U.uFlash.value = S.flash; S.flash = Math.max(0, S.flash - dt * 2.5);
       post.draw(S.t);
@@ -241,6 +310,7 @@ async function start({name = 'stranger'} = {}){
 
   // ---------- the end ----------
   root.classList.add('ending');
+  try { if (document.pointerLockElement === root) document.exitPointerLock(); } catch (e) {}
   if (result === 'lost'){
     const rc = root.querySelector('.sg-rain'), rain = FX.codeRain(rc); rc.classList.add('on');
     const t0 = performance.now();
@@ -248,9 +318,10 @@ async function start({name = 'stranger'} = {}){
   } else if (result === 'won'){
     S.flash = 1; root.classList.add('out');
     const t0 = performance.now();
-    await new Promise(res => (function f(now){ const u = (now - t0) / 1600; post.U.uFlash.value = Math.min(1, u * 1.2); post.U.uFlashCol.value.setRGB(.86, .9, 1); P.update(1 / 60, {mx:0, my:-.4, boost:true}); post.draw(S.t += 1 / 60); if (u < 1) requestAnimationFrame(f); else res(); })(t0));
+    await new Promise(res => (function f(now){ const u = (now - t0) / 1600; post.U.uFlash.value = Math.min(1, u * 1.2); post.U.uFlashCol.value.setRGB(.86, .9, 1); P.look(0, -6); P.update(1 / 60, {throttle:1}); post.draw(S.t += 1 / 60); if (u < 1) requestAnimationFrame(f); else res(); })(t0));
   }
   // tear down
+  document.removeEventListener('pointerlockchange', onLock);
   root.removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true);
   start.cleanup = () => { try { post.dispose(); F.dispose(); FX.disposeTree(scene); renderer.dispose(); } catch (e) {} root.remove(); document.documentElement.classList.remove('sg-on'); };
   if (result !== 'won') start.cleanup();

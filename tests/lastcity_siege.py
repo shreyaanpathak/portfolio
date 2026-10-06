@@ -8,7 +8,7 @@ from pw import check, done, BASE
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 fails = []
-WIN = "() => { const S = __siege.S; S.kills = 14; S.open = true; document.querySelector('.sg').classList.add('open'); const P = __siege.P; P.ship.position.set(0, __siege.Z.top.y - 30, 0); P.ship.quaternion.setFromEuler(new __siege.THREE.Euler(Math.PI / 2 - .05, 0, 0, 'YXZ')); }"
+WIN = "() => { const S = __siege.S; S.kills = 14; S.open = true; document.querySelector('.sg').classList.add('open'); const P = __siege.P, top = __siege.Z.top.y; P.ship.position.set(0, top - 22, 0); P.face(new __siege.THREE.Vector3(0, top + 80, .01)); }"
 STATE = "() => ({theme: STATE.themes.current(), unlocked: STATE.themes.load().unlocked, siege: STATE.story.load().siege || null})"
 
 
@@ -26,7 +26,8 @@ def visit(b, act, w=1440, mobile=False):
 
 def started(pg, s=90):
     try:
-        pg.wait_for_function('() => window.__siege && document.querySelector(".sg")', timeout=s * 1000); return True
+        pg.wait_for_function('() => window.__siege && __siege.S.ready && document.querySelector(".sg")', timeout=s * 1000)
+        pg.evaluate('() => __siege.play()'); return True   # (take the helm)
     except Exception:
         return False
 

@@ -4,10 +4,14 @@
     against you whiffing (only when he's idle), he counters within 0.5 s at least half the time
     every attack he starts is told first: 0.2 s or more from the tell to the blow (0.12 s in the crater)
     in the air he closes 6 m within 1.5 s
-    python tests/film.py [ai]"""
+  cine: the third-person shots (cine.js) in the arena (tests/arena.html):
+    each kind of shot ends in its own time; while it runs your head is drawn, he still looks at your eyes, and your
+    clicks and keys are ignored (and never fire after it); after it the first-person view is back where it was; the replay slows time
+    with reduced motion a shot is a cut: the camera holds still through it
+    python tests/film.py [ai] [cine]"""
 import sys
 from playwright.sync_api import sync_playwright
-from pw import check, done, BASE
+from pw import check, done, shot, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
@@ -85,5 +89,44 @@ with sync_playwright() as p:
         check(len(c['tells']) >= 15 and not bad, f"in the crater every attack is told 0.12 s or more before it lands ({len(c['tells'])} attacks, {len(bad)} short: {bad[:3]})", fails)
         check(a['d'] <= 1.5, f"in the air he closes 6 m within 1.5 s (down to {a['d']:.2f} m)", fails)
         check(not errs, f'ai: no errors {errs[:2]}', fails); pg.close()
+    if want('cine'):
+        import time
+        DUR = {'walk': 4, 'face': 3, 'orbit': 3, 'replay': 1.2, 'follow': 2.5, 'hole': 2.5, 'crane': 3, 'over': 2.5}
+        for q in ('', '?reduce=1'):
+            pg = b.new_page(viewport={'width': 1280, 'height': 800}); pg.route('**/__mtime', lambda r: r.abort())
+            errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+            pg.goto(BASE + '/tests/arena.html' + q, wait_until='load'); pg.wait_for_function('() => window.READY && window.FRAMES > 20', timeout=120000)
+            pg.mouse.move(640, 400); time.sleep(.5)
+            for kind in (DUR if not q else ['orbit', 'replay']):
+                pg.evaluate("""(kind) => { const A = window.ARENA, T = A.THREE, c = A.cam; A.cineLog = {kind, p0:c.position.toArray(), q0:c.quaternion.toArray(), head:[], moved:0, scale:[], eyes:0, t0:performance.now()};
+                  const him = A.him, you = A.you.fighter, hole = new T.Vector3(4, 12, A.Z0), out = new T.Vector3(1, 0, 0);
+                  const o = {walk:{you}, face:{a:you, b:him}, orbit:{at:him.pos.clone()}, replay:{at:him.pos.clone().add(new T.Vector3(0, 1.3, 0))}, follow:{target:him},
+                             hole:{at:hole, out}, crane:{at:him.pos.clone(), h0:1, h1:25}, over:{him, you}}[kind];
+                  let last = null; const L = A.cineLog;
+                  A.cine.shot(kind, o).then(() => { L.ms = performance.now() - L.t0; });
+                  (function f(){ if (!A.cine.active) return; L.head.push(c.layers.isEnabled(2)); L.scale.push(A.cine.scale); L.eyes = Math.max(L.eyes, A.you.eye().distanceTo(A.you.body.bones.head.getWorldPosition(new T.Vector3())));
+                    const p = c.position.toArray(); if (last && L.head.length > 3) L.moved = Math.max(L.moved, Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2])); last = p; requestAnimationFrame(f); })(); }""", kind)
+                time.sleep(.4)
+                # clicks and keys during the shot: ignored, then and after
+                n0 = pg.evaluate("() => window.ARENA.events.filter(e => e.type === 'start' && e.f === 'you' && !['stance', 'block_high'].includes(e.move)).length")
+                pg.mouse.down(); time.sleep(.05); pg.mouse.up(); pg.keyboard.press('KeyQ'); pg.keyboard.down('KeyW'); time.sleep(.1); pg.keyboard.up('KeyW')
+                pg.wait_for_function('() => window.ARENA.cineLog.ms !== undefined', timeout=15000); time.sleep(.6)
+                L = pg.evaluate("""() => { const A = window.ARENA, L = A.cineLog, c = A.cam; return {...L, p1:c.position.toArray(), q1:c.quaternion.toArray(), headAfter:c.layers.isEnabled(2),
+                  fired:A.events.filter(e => e.type === 'start' && e.f === 'you' && !['stance', 'block_high'].includes(e.move)).length}; }""")
+                back = max(abs(a - b) for a, b in zip(L['p0'], L['p1'])); turn = 1 - abs(sum(a * b for a, b in zip(L['q0'], L['q1'])))
+                tag = f'{kind}{q}'
+                check(abs(L['ms'] / 1000 - DUR[kind]) < .3, f"{tag}: the shot ends in its time ({L['ms'] / 1000:.2f} s of {DUR[kind]})", fails)
+                check(L['head'] and all(L['head']) and not L['headAfter'], f"{tag}: your head is drawn during the shot, and hidden again after ({sum(L['head'])}/{len(L['head'])} frames)", fails)
+                check(L['fired'] == n0, f"{tag}: a click, Q and W during the shot fire nothing, then or after ({L['fired'] - n0} moves)", fails)
+                check(back < .04 and turn < .002, f"{tag}: after it the first-person view is back where it was ({back:.3f} m, {turn:.4f})", fails)
+                check(L['eyes'] < .25, f"{tag}: your eyes (what he looks at) stay at your head, not the camera ({L['eyes']:.2f} m off)", fails)
+                if kind == 'replay': check(min(L['scale']) <= .3, f"{tag}: the replay slows time (to {min(L['scale'])})", fails)
+                if q: check(L['moved'] < .001, f"{tag}: with reduced motion the camera holds still through the shot (moved {L['moved'] * 1000:.1f} mm in a frame)", fails)
+                elif kind in ('orbit', 'crane', 'walk'): check(L['moved'] > .005, f"{tag}: the camera moves through the shot ({L['moved'] * 1000:.0f} mm in a frame)", fails)
+            if not q:   # a look at each (a screenshot stalls the page, so not while timing)
+                for kind in ('walk', 'face', 'over', 'replay', 'orbit'):
+                    pg.evaluate("(k) => { const A = window.ARENA, T = A.THREE; A.cine.shot(k, {dur:9, you:A.you.fighter, a:A.you.fighter, b:A.him, him:A.him, at:k === 'replay' ? A.him.pos.clone().add(new T.Vector3(0, 1.3, 0)) : A.him.pos.clone()}); }", kind)
+                    time.sleep(.8); shot(pg, 'cine_' + kind); pg.evaluate("() => window.ARENA.cine.cut()")
+            check(not errs, f'cine{q}: no errors {errs[:2]}', fails); pg.close()
     b.close()
 done(fails, 'film')

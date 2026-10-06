@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/main/events/fight/fight.css">
 <style>html,body{margin:0;background:#000;overflow:hidden}#root{position:fixed;inset:0}canvas{display:block;width:100vw;height:100vh}</style></head><body><div id="root"><canvas id="c"></canvas></div>
 <script type="module">
-// you and Smith on the street, the controls live: you.js, controls.js, combat.js, body.js and the moves, nothing else
+// you and Smith on the street, the controls live: you.js, controls.js, combat.js, body.js, cine.js and the moves, nothing else
 // (no chapters, no AI: he stands, and does what the test tells him). ?reduce=1: reduced motion. window.ARENA
 import * as THREE from 'three';
 import {createStreet} from '/main/themes/smith/street.js';
@@ -14,6 +14,7 @@ import {makeBody} from '/main/events/fight/body.js';
 import {makeAnimator} from '/main/events/fight/animator.js';
 import {makeYou} from '/main/events/fight/you.js';
 import {makeControls} from '/main/events/fight/controls.js';
+import {makeCine} from '/main/events/fight/cine.js';
 const q = new URLSearchParams(location.search), reduce = !!q.get('reduce');
 const ST = createStreet({canvas:document.getElementById('c'), quality:'high', agents:0});
 await Promise.race([ST.ready, new Promise(r => setTimeout(r, 4000))]);
@@ -30,19 +31,22 @@ const sb = makeBody(THREE, smithG, {kind:'smith', near:true}); ST.scene.add(sb.r
 const sa = makeAnimator(THREE, sb, moves), LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
 const him = combat.add({id:'smith', side:'smith', pos:new THREE.Vector3(0, 0, Z0), yaw:0, body:{limb:(n, out) => sb.bones[LIMB[n]].getWorldPosition(out), hurt:out => sb.hurt(out), headPos:out => sb.headPos(out)}});
 you.lock(him);
+const cine = makeCine(THREE, cam, {reduce, you, controls});
+ST.renderer.compile(ST.scene, cam);   // every body's materials now (your head too), not on the first third-person frame
 let last = performance.now(), n = 0;
 function frame(now){
   const real = Math.min(.05, (now - last) / 1000); last = now; n++;
   if (!controls.paused){
-    you.update(real, real); combat.update(real);
+    const k = cine.scale; you.update(real * k, real); combat.update(real * k);
     him.yaw = Math.atan2(you.fighter.pos.x - him.pos.x, you.fighter.pos.z - him.pos.z);
     you.pose(real);
     sb.root.position.copy(him.pos); sb.root.rotation.set(0, him.yaw, 0); if (him.move) sa.sync(him.move.name, him.t); sa.look(you.eye()); sa.update(real);
     combat.resolve();
+    cine.update(real);
   }
   ST.update(performance.now() / 1000, real, true);
   window.FRAMES = n; requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.ARENA = {ST, you, him, combat, controls, events, cam, THREE, Z0}; window.READY = true;
+window.ARENA = {ST, you, him, combat, controls, cine, events, cam, THREE, Z0}; window.READY = true;
 </script></body></html>

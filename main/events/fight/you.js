@@ -21,7 +21,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   const fighter = combat.add({id:'you', side:'you', pos:new THREE.Vector3(), yaw:0, floor,
     body:{limb:(n, out) => body.bones[LIMB[n]].getWorldPosition(out), hurt:out => body.hurt(out)}});
   let yaw = 0, pitch = 0, target = null, free = false, lastLook = -9, mode = 'fp', t = 0;
-  const eyeP = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const eyeP = new THREE.Vector3(), eyeW = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   camera.near = .05; camera.updateProjectionMatrix(); camera.layers.disable(2);
   // the head's own frame at rest, in the body's space: what it turns from
   body.rest(); const headRest = body.bones.head.getWorldQuaternion(new THREE.Quaternion()), turnQ = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
@@ -70,8 +70,9 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     // the camera at your eyes, riding your head (softened, or level with reduced motion)
     body.bones.head.getWorldPosition(eyeP); body.bones.head.getWorldQuaternion(headQ);
     e.set(pitch, yaw + Math.PI, 0); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
+    tmp.set(0, EYE.up, -EYE.fwd).applyQuaternion(camQ); eyeW.copy(eyeP).add(tmp);   // your eyes, whoever's camera is looking
     if (mode === 'fp'){
-      tmp.set(0, EYE.up, -EYE.fwd).applyQuaternion(camQ); camera.position.copy(eyeP).add(tmp);
+      camera.position.copy(eyeW);
       if (!reduce){
         // a flip or a spin: how far the head has turned from where it rests on the body, in the world; past a little,
         // half of that turn carries the view with it
@@ -88,7 +89,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     lock(f){ target = f; }, get free(){ return free; },
     at(p, y = yaw){ fighter.pos.copy(p); yaw = y; fighter.yaw = y; },
     get yaw(){ return yaw; }, set yaw(v){ yaw = v; }, get pitch(){ return pitch; }, set pitch(v){ pitch = v; },
-    eye(out = new THREE.Vector3()){ return out.copy(camera.position); },
+    eye(out = new THREE.Vector3()){ return out.copy(eyeW); },
     dispose(){ scene.remove(body.root); body.dispose(); },
   };
 }

@@ -8,7 +8,7 @@
    near: the full figure; otherwise the small hidden parts (teeth, tongue, tear lines, nails) are left out, for the
    copies in the crowd. Units: metres; he stands 1.86 m tall with his feet at y = 0. */
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
-import {fitKit, slickHair} from './likeness.js';
+import {fitKit, shapeHead, slickHair} from './likeness.js';
 
 const HEIGHT = 1.86;
 const BONE = {pelvis:'pelvis_03', s1:'spine_01_05', s2:'spine_02_06', s3:'spine_03_07', neck:'neck_01_08', head:'head_010',
@@ -107,7 +107,7 @@ export function makeSmith(THREE, gltf, {near = true} = {}){
   const rest = new Map(); Object.values(bones).forEach(x => rest.set(x, x.quaternion.clone()));
   const pelvisRestPos = b.pelvis.position.clone();
   const pelvisModel = root.worldToLocal(b.pelvis.getWorldPosition(new THREE.Vector3()));
-  slickHair(THREE, root);
+  shapeHead(THREE, root); slickHair(THREE, root);
   // the earpiece and its cord, the tie bar (the full figure only: in the crowd they'd be a pixel)
   if (near) fitKit(THREE, root).forEach(m => burnable(m.material, BU));
   // which way his face points, in the head bone's own space (measured at rest, where he faces +z)

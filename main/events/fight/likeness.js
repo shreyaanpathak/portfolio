@@ -2,7 +2,8 @@
    earpiece in his right ear and its clear coiled cord down behind the jaw into the back of his collar, and a silver tie
    bar between the lapels. The kit is skinned to his own bones with the weights of the body under it, so it moves with
    his head, his neck and his chest.
-     slickHair(THREE, root)          once per model (the clones share the hair), before any pose
+     shapeHead(THREE, root)          a shorter forehead, the hairline brought down: once per model, before any pose
+     slickHair(THREE, root)          once per model (the clones share the hair), before any pose, after shapeHead
      fitKit(THREE, root) -> [mesh]   root: his figure at rest (rig.js, before any pose), in his own space
    Places measured on the model at its 1.86 m (his right is -x, he faces +z). */
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -58,29 +59,65 @@ export function fitKit(THREE, root){
   return [cord, bar];
 }
 
-// the hair: every strand brought in toward the scalp under it (along the line from the middle of his head), to a third
-// of the way out, so it lies flat. Done in the geometry's own space, through each vertex's rest skinning, so the
-// skinning still holds.
-const SLICK = .36, GAP = .0015, MID = [0, 1.7, -.03];
-export function slickHair(THREE, root){
-  const sk = []; root.traverse(o => { if (o.isSkinnedMesh) sk.push(o); });
-  const hair = sk.find(o => /^Hair/.test(o.material.name)), scalp = sk.find(o => /^Scalp/.test(o.material.name));
-  if (!hair || !scalp || hair.geometry.userData.slick) return;
-  const v = new THREE.Vector3(), mid = new THREE.Vector3(...MID), dirs = [], rads = [];
-  for (let i = 0, n = scalp.geometry.attributes.position.count; i < n; i++){ scalp.getVertexPosition(i, v); scalp.localToWorld(v).sub(mid); rads.push(v.length()); dirs.push(v.normalize().clone()); }
-  const g = hair.geometry, Pa = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bones = hair.skeleton.bones, inv = hair.skeleton.boneInverses;
-  const out = new Float32Array(Pa.count * 3), A = new THREE.Matrix4(), T = new THREE.Matrix4(), M = new THREE.Matrix4(), p = new THREE.Vector3(), d = new THREE.Vector3();
-  for (let i = 0; i < Pa.count; i++){
-    v.fromBufferAttribute(Pa, i);
+// move a skinned mesh's vertices where they sit at rest, in his own space, and keep the skinning: each vertex goes
+// through its own rest transform into his space, is moved there, and comes back. move(p) moves p and returns its
+// Jacobian (a Matrix3, to carry the normals and tangents along) or null to leave them
+function reshape(THREE, mesh, move){
+  const g = mesh.geometry, Pa = g.attributes.position, Na = g.attributes.normal, Ta = g.attributes.tangent, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
+  const bones = mesh.skeleton.bones, inv = mesh.skeleton.boneInverses, n = Pa.count;
+  const P = new Float32Array(n * 3), N = Na ? new Float32Array(n * 3) : null, Tg = Ta ? new Float32Array(n * 4) : null;
+  const A = new THREE.Matrix4(), Ai = new THREE.Matrix4(), T = new THREE.Matrix4(), M = new THREE.Matrix4(), a3 = new THREE.Matrix3(), ai3 = new THREE.Matrix3(), jt = new THREE.Matrix3(), v = new THREE.Vector3(), d = new THREE.Vector3();
+  for (let i = 0; i < n; i++){
     M.elements.fill(0);
     for (let k = 0; k < 4; k++){ const w = SW.getComponent(i, k); if (!w) continue; const j = SI.getComponent(i, k);
       T.multiplyMatrices(bones[j].matrixWorld, inv[j]); for (let e = 0; e < 16; e++) M.elements[e] += w * T.elements[e]; }
-    A.copy(hair.matrixWorld).multiply(hair.bindMatrixInverse).multiply(M).multiply(hair.bindMatrix);
-    p.copy(v).applyMatrix4(A); d.subVectors(p, mid); const r = d.length(); d.divideScalar(r || 1);
+    A.copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(M).multiply(mesh.bindMatrix); Ai.copy(A).invert();
+    v.fromBufferAttribute(Pa, i).applyMatrix4(A);
+    const J = move(v);
+    v.applyMatrix4(Ai); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
+    if (J){ a3.setFromMatrix4(A); ai3.setFromMatrix4(Ai); jt.copy(J).invert().transpose(); }
+    // (three carries normals and tangents through the skinning as plain directions; so do we, both ways)
+    if (N){ d.fromBufferAttribute(Na, i); if (J) d.applyMatrix3(a3).applyMatrix3(jt).applyMatrix3(ai3).normalize(); N[i * 3] = d.x; N[i * 3 + 1] = d.y; N[i * 3 + 2] = d.z; }
+    if (Tg){ d.fromBufferAttribute(Ta, i); if (J) d.applyMatrix3(a3).applyMatrix3(J).applyMatrix3(ai3).normalize(); Tg[i * 4] = d.x; Tg[i * 4 + 1] = d.y; Tg[i * 4 + 2] = d.z; Tg[i * 4 + 3] = Ta.getW(i); }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  if (Tg) g.setAttribute('tangent', new THREE.Float32BufferAttribute(Tg, 4));
+}
+const heads = root => { const sk = []; root.traverse(o => { if (o.isSkinnedMesh) sk.push(o); }); const f = re => sk.find(o => re.test(o.material.name));
+  return {skin:f(/Skin_Head/), hair:f(/^Hair/), scalp:f(/^Scalp/)}; };
+const MID = [0, 1.7, -.03];   // the middle of his head
+
+// his forehead: the dome above the brow brought down (to SHORT of its height, easing in over the first few
+// centimetres), and the hair and scalp rolled forward over the skull (ROLL radians, about the middle of his head,
+// from the brow up), so the hairline comes down and forward
+const BROW = 1.735, EASE = .03, SHORT = .84, ROLL = .13;
+export function shapeHead(THREE, root){
+  const {skin, hair, scalp} = heads(root); if (!skin || skin.geometry.userData.shaped) return;
+  const mid = new THREE.Vector3(...MID), J = new THREE.Matrix3(), R = new THREE.Matrix3(), q = new THREE.Vector3();
+  const ease = d => { const t = Math.min(1, Math.max(0, d / EASE)); return [t * t * (3 - 2 * t), 6 * t * (1 - t) / EASE * (t > 0 && t < 1)]; };
+  const lower = p => { const d = p.y - BROW; if (d <= 0) return 1; const [e, de] = ease(d), c = 1 - SHORT; p.y = BROW + d * (1 - c * e); return 1 - c * e - c * d * de; };
+  const plain = p => { const k = lower(p); return k === 1 ? null : J.set(1, 0, 0, 0, k, 0, 0, 0, 1); };
+  const rolled = p => { const k = lower(p), a = ROLL * ease(p.y - BROW + EASE)[0]; if (k === 1 && !a) return null;
+    const c = Math.cos(a), s = Math.sin(a); q.subVectors(p, mid); p.set(mid.x + q.x, mid.y + q.y * c - q.z * s, mid.z + q.y * s + q.z * c);
+    return R.set(1, 0, 0, 0, c, -s, 0, s, c).multiply(J.set(1, 0, 0, 0, k, 0, 0, 0, 1)); };
+  reshape(THREE, skin, plain); skin.geometry.userData.shaped = true;
+  [hair, scalp].forEach(m => { if (m && !m.geometry.userData.shaped){ reshape(THREE, m, rolled); m.geometry.userData.shaped = true; } });
+}
+
+// the hair: every strand brought in toward the scalp under it (along the line from the middle of his head), to a third
+// of the way out, so it lies flat
+const SLICK = .36, GAP = .0015;
+export function slickHair(THREE, root){
+  const {hair, scalp} = heads(root); if (!hair || !scalp || hair.geometry.userData.slick) return;
+  const v = new THREE.Vector3(), mid = new THREE.Vector3(...MID), dirs = [], rads = [], d = new THREE.Vector3();
+  for (let i = 0, n = scalp.geometry.attributes.position.count; i < n; i++){ scalp.getVertexPosition(i, v); scalp.localToWorld(v).sub(mid); rads.push(v.length()); dirs.push(v.normalize().clone()); }
+  reshape(THREE, hair, p => {
+    d.subVectors(p, mid); const r = d.length(); d.divideScalar(r || 1);
     // the scalp's radius that way: its vertex nearest in direction
     let best = -2, rs = 0; for (let q = 0; q < dirs.length; q++){ const c = dirs[q].dot(d); if (c > best){ best = c; rs = rads[q]; } }
-    if (best > .96 && r > rs){ p.copy(mid).addScaledVector(d, rs + Math.max((r - rs) * SLICK, Math.min(r - rs, GAP))); v.copy(p).applyMatrix4(A.invert()); }
-    out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z;
-  }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.userData.slick = true;
+    if (best > .96 && r > rs) p.copy(mid).addScaledVector(d, rs + Math.max((r - rs) * SLICK, Math.min(r - rs, GAP)));
+    return null;
+  });
+  hair.geometry.userData.slick = true;
 }

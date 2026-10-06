@@ -23,6 +23,7 @@ against `localhost:5173`; offline tools run in Chrome via Playwright and gltf-tr
 - Never "Neo" or "Mr. Anderson" anywhere a visitor reads or hears: Smith says the visitor's name (`FIGHT.start({name})`).
   Test pages and tests use the name "Shreyaan" as the stand-in.
 - No all-caps or letter-spaced UI, no keycap pills: sentence case, normal tracking (siege and fight).
+- It's possible to lose a chapter; then you try it again (from its start).
 - No em or en dashes in any copy, comments or docs written in this round.
 - Modular files, each with a header comment saying what it is and its interface, in the style of the existing files.
 - Never break the live page: the new fight runs only behind `?fight=film` until Task 16 switches it over.
@@ -286,7 +287,8 @@ Each has its test added to the task that owns the code (Tasks 9, 10, 5, 9, 7).
 - Values: parry window 0.15 s before impact; perfect dodge 0.2 s; chain windows from each def; hit-stop light 0.05 s,
   heavy 0.11 s, finisher 0.2 s; bullet time: him x0.25, you x0.5; focus gains parry 0.25, perfect dodge 0.2, clean hit
   0.05; spends 0.12 per second; a parried attacker is open 0.6 s and your counter does double; poise breaks into a
-  stagger, then a knockdown; your hp at 0 is a knockdown, then you get up (no losing).
+  stagger, then a knockdown; your hp at 0 is a `lost` event (the director offers to try the chapter again) unless the
+  chapter has made you unbeatable for a scripted beat (`f.scripted`).
 - Hits: during a hit window, the attacking limb's world point against the defender's hurt spheres (head, chest, belly,
   legs); one hit per window per defender.
 - Two bodies never overlap: pushed apart to 0.55 m (ground) or 0.7 m (air) every update.
@@ -295,7 +297,7 @@ Each has its test added to the task that owns the code (Tasks 9, 10, 5, 9, 7).
   raised 0.1 s before impact is a parry (slow motion event, him open 0.6 s); raised 0.3 s before, a block; a dodge
   0.15 s before, a perfect dodge and a whiff; three punches inside their chain windows give jab, cross, hook, and one
   late gives jab again; a held punch breaks his guard; a grab within reach throws, out of reach whiffs; in bullet time
-  his clock runs at 0.25 and yours at 0.5; your hp at 0 knocks you down and you get up; inputs during a hit-stop are
+  his clock runs at 0.25 and yours at 0.5; your hp at 0 sends `lost` (and with `scripted` set, a knockdown instead); inputs during a hit-stop are
   buffered and play after it (one at most) (review focus 1); two fighters placed at the same point are pushed apart,
   no NaN (review focus 4).
 - [ ] **Step 2: Run.** Expected: FAIL (no `combat.js`).
@@ -373,7 +375,8 @@ Each has its test added to the task that owns the code (Tasks 9, 10, 5, 9, 7).
 
 **Files:**
 - Create: `main/events/fight/film.js` (the director: `window.FIGHT = {start, release}` alike, chapters as async
-  functions, `window.__film` for tests: `{chapter, go(n), you, him, combat, cine, ST}`), `main/events/fight/chapters/street.js`
+  functions and checkpoints; losing a chapter shows one plain line and a "Try again" button that restarts it;
+  `window.__film` for tests: `{chapter, go(n), you, him, combat, cine, ST}`), `main/events/fight/chapters/street.js`
 - Modify: `main/events/fight/call.js` (loads `film.js` when the page's URL has `?fight=film`), `main/events/fight/play.html`
   (`?fight=film`, name "Shreyaan")
 - Test: `tests/film.py` parts `ch1`, `ch2`, `ch3`
@@ -385,7 +388,8 @@ three times), then the matched punch (both heavy at once, hit-stop, both thrown 
 landing buckling the road); 3, his crouch and launch (shot `crane`), your jump to meet him (Space taught), the
 collision timed by a click at contact (the sphere clearing the rain, the glass of the towers).
 
-- [ ] **Step 1: Test**: `ch1` reaches the stance in under 25 s with no input; `ch2` with synthetic input (punch, guard,
+- [ ] **Step 1: Test**: `ch1` reaches the stance in under 25 s with no input; in `ch2`, doing nothing while he
+  attacks loses (the line and the button show), and the button restarts `ch2` with both at full health; `ch2` with synthetic input (punch, guard,
   heavy) meets its goal and plays the matched punch; `ch3` with a jump and a click at contact plays the sphere (the rain
   push uniform rises) and moves on; reduced motion completes all three.
 - [ ] **Step 2: Run.** Expected: FAIL.

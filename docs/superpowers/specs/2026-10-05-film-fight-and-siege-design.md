@@ -13,6 +13,7 @@ Date: 2026-10-05 (revised the same day). For Shreyaan's portfolio (`main/events/
 - Only the fight between the visitor and Smith (no Architect, Oracle, Morpheus); the Deus ex Machina only if it fits.
 - Keep how Smith's clones are destroyed now (the burn, `burn.js`).
 - Never "Neo" (or "Mr. Anderson"): the hero is the visitor, addressed by the name they gave.
+- It should be possible to lose; then you try again.
 - The siege: much bigger Sentinels that physically latch onto the ship and shake it; third person by default; it opens
   with the ship on the ground, the ceiling shaking, dust and debris, then the swarm pouring in.
 - No all-caps, letter-spaced "AI coded" UI (tracked labels, keycap pills) in the siege and the fight.
@@ -157,9 +158,12 @@ combinations, blocks your strikes more as the fight goes on, counters your misse
 the air dashes and dives. Hits have weight: hit-stop, the view knocked, water bursting off the suit, a ring through the
 rain, the glass cracking when he lands on you.
 
-**No losing.** Beaten down, you get up (that's the point of chapter 8). Each chapter has its goal (knock him down, land
-the finisher, break free) and ends with its set piece. Escape still abandons the fight (it waits for you next time).
-**Reduced motion:** no shake, no flips of the view, no slow zooms; every chapter still plays through. **Without WebGL:**
+**You can lose.** Your health runs out in a chapter where you're fighting him for real, and you go down for good: the
+street (or the building, or the sky) goes still, a plain line says so, and one button tries again from the start of
+that chapter (each chapter is a checkpoint; what came before isn't replayed). The knockdowns the script asks for
+(the hammer throw, the comet, the crater, the throat) are scripted, not losses, and you get up from those as the
+story says. Each chapter has its goal (knock him down, land the finisher, break free) and ends with its set piece.
+Escape still abandons the fight (it waits for you next time). **Reduced motion:** no shake, no flips of the view, no slow zooms; every chapter still plays through. **Without WebGL:**
 his words, the button and the burn of the page, as now.
 
 **The Deus ex Machina** (if time allows, last): a short prologue, its face of swarming machines asking what you want,
@@ -195,7 +199,7 @@ rewritten for the new fight.
 - C: no black streak rows on the road over 60 frames of a shaken camera; puddles reflect (bright pixels mirrored under a
   lamp); a bolt and its thunder happen; code rain is drawn.
 - D: block, parry, dodge, perfect dodge, combos, throws, flight and bullet time each change the fight's state as
-  described (driven by synthetic input); every chapter is reached and its goal can be met; the fight ends in the burn;
+  described (driven by synthetic input); every chapter is reached and its goal can be met; losing a chapter offers to try again and restarts it; the fight ends in the burn;
   touch and reduced motion play through.
 - E: the opening reaches the swarm; a Sentinel touching the ship latches (attached, shaking) and the EMP frees it; the
   view starts in third person; the HUD has no uppercase transforms or wide letter spacing.

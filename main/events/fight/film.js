@@ -288,6 +288,8 @@ export async function start({name = 'stranger', from = 1} = {}){
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
       lostEl.classList.add('on'); setTimeout(() => lostBtn.focus(), 50);
       lostBtn.onclick = () => { lostEl.classList.remove('on'); controls.hold(false); U.uDark.value = 0; resolve(); };
+      abortFn = () => { lostEl.classList.remove('on'); resolve(); };   // (Escape twice gives up here too)
+      if (aborted) abortFn();
     });
   }
   async function play(n){

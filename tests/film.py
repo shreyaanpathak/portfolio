@@ -301,6 +301,17 @@ with sync_playwright() as p:
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(4)
         print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(GPU)} (crowd {pg.evaluate('() => window.__film.crowd.visible')})")
         pg.close(); b3.close()
+    if want('lostabort'):
+        # on the lost screen, Escape twice still gives up
+        pg, errs = film(b, '&chapter=2')
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000)
+        pg.evaluate("() => { window.__film.you.fighter.hp = .02; }")
+        pg.wait_for_function("() => document.querySelector('.fx-lost.on')", timeout=90000); time.sleep(.5)
+        pg.keyboard.press('Escape'); time.sleep(.3); pg.keyboard.press('Escape')
+        try: pg.wait_for_function("() => window.RESULT === 'aborted'", timeout=10000); ok = True
+        except Exception: ok = False
+        check(ok, f"on the lost screen, Escape twice still gives up (result {pg.evaluate('() => window.RESULT')})", fails)
+        pg.close()
     if want('ai'):
         pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))

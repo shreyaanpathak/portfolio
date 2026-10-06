@@ -19,3 +19,6 @@ tests/shots/
 tests/tmp-o3d/
 tools/.models-raw/
 tools/.anim-raw/
+
+# reference clips of the films (copyrighted: never committed or published)
+MatrixFightScenes/

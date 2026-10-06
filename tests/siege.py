@@ -38,17 +38,48 @@ with sync_playwright() as p:
         txt = pg.evaluate("() => document.querySelector('.sg-obj').textContent")
         check('DESTROY THE SENTINELS' in txt and f"{min(pg.evaluate('() => __siege.S.kills'), 14)} / 14" in txt, f'the one line of HUD counts them ({txt!r})', fails)
         pg.keyboard.press('v'); time.sleep(1.2); v1 = pg.evaluate("() => __siege.P.view"); shot(pg, 'siege_third'); pg.keyboard.press('v'); time.sleep(.6); v2 = pg.evaluate("() => __siege.P.view")
-        check(v1 == 'tp' and v2 == 'fp', f'V: behind the ship and back to the helm ({v1}, {v2})', fails)
+        check(v1 == 'fp' and v2 == 'tp', f'V: to the helm and back behind the ship ({v1}, {v2})', fails)
         fps = pg.evaluate("() => new Promise(r => { let n = 0; const t0 = performance.now(); (function f(){ n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else r(n / 2); })(); })")
         print('   fps', fps, 'level', pg.evaluate('() => __siege.budget.level'), 'gpu', pg.evaluate('() => __siege.gpu.name.slice(0, 30)'))
         check(not errs, f'fight: no errors {errs[:3]}', fails)
         pg.close()
+    if want('view'):
+        pg, errs = game(play=False)
+        check(pg.evaluate("() => __siege.P.view") == 'tp', 'it starts behind the ship (third person)', fails)
+        box = pg.evaluate("() => { const f = __siege.F.list[0], T = __siege.THREE; f.rig.visible = true; f.rig.updateMatrixWorld(true); const b = new T.Box3().setFromObject(f.body); f.rig.visible = false; return b.getSize(new T.Vector3()).toArray(); }")
+        check(max(box) >= 12, f'the hunters are huge (about 15 m: {[round(x, 1) for x in box]})', fails)
+        pg.close()
+    if want('latch'):
+        pg, errs = game(); time.sleep(4)
+        pg.evaluate("() => { __siege.S.hull = 99; }")
+        # one comes at the hull: it grabs on, shakes the ship, and stays outside it
+        r = pg.evaluate("""() => new Promise(res => { const s = __siege, T = s.THREE, f = s.F.list.find(x => x.alive() && x.state !== 'enter') || s.F.list[0]; f.rig.visible = true; f.eyeLevel = 1;
+          s.P.ship.updateMatrixWorld(); const at = new T.Vector3(4, 1, -2).applyMatrix4(s.P.ship.matrixWorld); f.state = 'lunge'; f.pos.copy(at); f.rig.position.copy(at); f.rig.updateMatrixWorld(true);
+          let closest = 99; const t0 = performance.now();
+          (function g(){ if (s.latch.list.length){ const d = f.head(new T.Vector3()).applyMatrix4(s.P.ship.matrixWorld.clone().invert()); closest = Math.min(closest, Math.hypot(d.x / 5, d.y / 3.6, d.z / 11.5)); }
+            if (performance.now() - t0 < 1500) requestAnimationFrame(g); else res({n:s.latch.list.length, shake:s.latch.shake, closest, state:f.state}); })(); })""")
+        shot(pg, 'siege_latched_tp')
+        check(r['n'] == 1 and r['shake'] > 0, f"a Sentinel at the hull grabs on and shakes the ship ({r})", fails)
+        check(r['closest'] >= .95, f"and it stays outside the hull ({r['closest']:.2f} of the hull's size)", fails)
+        pg.evaluate("() => { __siege.S.emp = 1; __siege.empFire(); }"); time.sleep(.3)
+        check(pg.evaluate("() => __siege.latch.list.length") == 0, 'the EMP frees it', fails)
+        # one on the right: a double tap of D flings it off
+        pg.evaluate("""() => { const s = __siege, T = s.THREE, f = s.F.list.find(x => x.state !== 'latched'); f.rig.visible = true; f.eyeLevel = 1; s.P.ship.updateMatrixWorld(); s.latch.try(f, new T.Vector3(5, 0, 0).applyMatrix4(s.P.ship.matrixWorld)); }""")
+        n1 = pg.evaluate("() => __siege.latch.list.length")
+        pg.keyboard.press('KeyD'); time.sleep(.1); pg.keyboard.press('KeyD'); time.sleep(.4)
+        check(n1 == 1 and pg.evaluate("() => __siege.latch.list.length") == 0, 'a hard roll (D twice) flings off the one on that side', fails)
+        # first person: the one that grabs you is on the windows
+        pg.keyboard.press('v'); time.sleep(.6)
+        pg.evaluate("""() => { const s = __siege, T = s.THREE, f = s.F.list.find(x => x.state !== 'latched'); f.rig.visible = true; f.eyeLevel = 1; s.P.ship.updateMatrixWorld(); s.latch.glass(true); s.latch.try(f, new T.Vector3(0, 2, -9).applyMatrix4(s.P.ship.matrixWorld)); }""")
+        time.sleep(.6); shot(pg, 'siege_latched_fp')
+        check(not errs, f'latch: no errors {errs[:3]}', fails)
+        pg.close()
     if want('front'):
         # in first person, every one that winds up to come at you is in front of you
-        pg, errs = game(); time.sleep(3)
+        pg, errs = game(); pg.evaluate("() => { __siege.P.setView('fp'); }"); time.sleep(6)   # (they take a few seconds to come in and settle)
         pg.evaluate("() => { __siege.S.hull = 99; }")
         bad, seen = 0, 0
-        for _ in range(40):
+        for _ in range(70):
             r = pg.evaluate("""() => { const s = __siege, T = s.THREE, c = s.P.camera.getWorldPosition(new T.Vector3()), f = s.P.forward(new T.Vector3()); let b = 0, n = 0;
               s.F.list.forEach(x => { if (x.state !== 'windup') return; n++; const d = x.head(new T.Vector3()).sub(c).normalize(); if (d.dot(f) < Math.cos(.8)) b++; }); s.P.look(18, 0); return [b, n]; }""")
             bad += r[0]; seen += r[1]; time.sleep(.2)

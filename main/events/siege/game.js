@@ -12,6 +12,7 @@
    gunships and dropships from Sketchfab (main/models/manifest.json, CC BY 4.0); textures ambientCG, Poly Haven (CC0). */
 import {HOLE} from './zion.js';
 import {gpu, budget, tip} from './budget.js';
+import {makeLatch} from './latch.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';
 const BASE = new URL('../../', import.meta.url).href;   // main/
@@ -93,10 +94,12 @@ async function start({name = 'stranger'} = {}){
   const fleet = await K.fleet.buildFleet(THREE, Z, K.use.model); scene.add(fleet.group);
   const swarm = K.swarm.buildSwarm(THREE, K.swarmG, {top:Z.top.y, R:Z.R, max:LEVELS[LEVELS.length - 1].swarm}); scene.add(swarm.group);
   const sparks = FX.makeSparks(1400, 0); scene.add(sparks.mesh);
+  // the ones that reach the ship grab hold of it (latch.js)
+  const latch = makeLatch(THREE, P.ship, {max:4, sparks});
   const bolts = FX.makeBolts(24, 0x9fd0ff); scene.add(bolts.mesh);
   // the machine decides how many: a guess from its graphics chip, then its frame rate
   const BUD = budget(LEVELS, G.dedicated ? 4 : G.integrated ? 1 : 2);
-  const F = makeFoes(K.gltf, K.sparks, scene, {reduce, count:LEVELS[LEVELS.length - 1].hunters, size:6, hands:false});
+  const F = makeFoes(K.gltf, K.sparks, scene, {reduce, count:LEVELS[LEVELS.length - 1].hunters, size:15, hands:false});   // (huge: two and a half times what they were)
   F.list.forEach(f => { f.max = 1; f.enterMs = 1600; });   // weaker here: one hit; through the opening and straight at you
   swarm.set(BUD.value('swarm'));
   const post = FX.makePost(renderer, scene, P.camera, W, H);
@@ -108,6 +111,7 @@ async function start({name = 'stranger'} = {}){
   // ---------- state ----------
   const S = {t:0, kills:0, mine:0, emp:0, hull:1, bump:0, open:false, over:null, spawned:0, nextSpawn:2.5, said:new Set(), hitFlash:0, flash:0, firing:false, fireT:0, paused:true, pausedAt:0, locked:false, keysT:0, ready:false};
   const input = {throttle:0, strafe:0, keys:new Set()};
+  const tap = {k:null, t:0};
   const camPos = new THREE.Vector3(), target = new THREE.Vector3(), aimProxy = {position:target};
   const want = new THREE.Vector3(), shipWas = new THREE.Vector3(), shipStep = new THREE.Vector3(), ray = new THREE.Raycaster(), center = new THREE.Vector2(0, 0), muz = [new THREE.Vector3(), new THREE.Vector3()], tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), toF = new THREE.Vector3();
   const breach = {at:Z.top.clone().add(new THREE.Vector3(0, 6, 0)), n:new THREE.Vector3(0, -1, 0)};
@@ -146,6 +150,8 @@ async function start({name = 'stranger'} = {}){
     if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)){ input.keys.add(k); setAxes(); e.preventDefault(); }
     if (k === ' ' || k === 'e'){ e.preventDefault(); if (!e.repeat) empFire(); }
     if (k === 'v' && !e.repeat){ P.toggleView(); root.classList.toggle('tp', P.view === 'tp'); }
+    // A or D twice, quickly: a hard roll that way, flinging off whatever's holding on that side
+    if ((k === 'a' || k === 'd') && !e.repeat){ const now = performance.now(), side = k === 'a' ? 'left' : 'right'; if (tap.k === k && now - tap.t < 300){ P.hardRoll(side); S.kills += latch.roll(side); objective(); tap.k = null; } else { tap.k = k; tap.t = now; } }
   };
   const ku = e => { input.keys.delete(e.key.toLowerCase()); setAxes(); };
   document.addEventListener('pointerlockchange', onLock);
@@ -153,9 +159,10 @@ async function start({name = 'stranger'} = {}){
   addEventListener('keydown', kd, true); addEventListener('keyup', ku, true);
   root.addEventListener('contextmenu', e => e.preventDefault());
   root.classList.add('paused');
+  P.setView('tp'); root.classList.add('tp');   // behind the ship to start with (V for the helm)
 
   // ---------- the Sentinels ----------
-  const targets = F.list.map(f => ({f, pos:new THREE.Vector3(), get alive(){ return f.alive(); }}));
+  const targets = F.list.map(f => ({f, pos:new THREE.Vector3(), get alive(){ return f.alive() && f.state !== 'latched'; }}));   // (Zion's guns don't fire at one on the ship)
   // where the i-th one hunts from: out in front of the ship, spread across the view, weaving
   const right = new THREE.Vector3(), upV = new THREE.Vector3(0, 1, 0);
   function ahead(i, out){
@@ -170,6 +177,7 @@ async function start({name = 'stranger'} = {}){
   }
   function kill(f, at){
     if (!f.alive()) return false;
+    if (f.state === 'latched'){ latch.free(f); S.kills++; S.emp = Math.min(1, S.emp + 1 / EMP_AT); objective(); if (!S.open && S.kills >= OPEN_AT) openUp(); return true; }   // shot off the hull: it falls
     if (f.struck(at) === 'dead'){
       S.kills++; S.emp = Math.min(1, S.emp + 1 / EMP_AT); objective();
       sparks.emit(f.head(tmp), new THREE.Vector3(0, 1, 0), 60, {speed:9, spread:1, life:1.2, kind:1});
@@ -183,6 +191,7 @@ async function start({name = 'stranger'} = {}){
   function empFire(){
     if (S.emp < 1 || S.over || S.paused) return;
     S.emp = 0; S.flash = 1;
+    S.kills += latch.list.length; latch.freeAll();   // everything on the hull lets go
     F.list.forEach(f => { if (f.alive() && f.head(tmp).distanceTo(P.ship.position) < 90){ f.blast(); S.kills++; } });
     objective();
     for (let k = 0; k < 10; k++) bolts.add(P.ship.position.clone().add(new THREE.Vector3(0, -2, -6)), P.ship.position.clone().add(new THREE.Vector3((Math.random() - .5) * 80, (Math.random() - .5) * 60, (Math.random() - .5) * 80)), {width:.2, life:.35, branches:3});
@@ -212,7 +221,7 @@ async function start({name = 'stranger'} = {}){
     if (hitF && kill(hitF, end)) S.mine++;
   }
 
-  window.__siege = {S, P, F, Z, input, empFire, kill, THREE, renderer, fleet, post, swarm, gpu:G, get budget(){ return BUD; }, play(){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }};   // for the tests
+  window.__siege = {S, P, F, Z, input, empFire, kill, latch, THREE, renderer, fleet, post, swarm, gpu:G, get budget(){ return BUD; }, play(){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }};   // for the tests
   // every shader compiled now, behind the pause screen (with the hidden things shown for it: the other view, the
   // Sentinels not in yet), so the first seconds of flight don't stall while they're built
   {
@@ -280,6 +289,10 @@ async function start({name = 'stranger'} = {}){
       fireCD -= dt;
       if (S.firing && fireCD <= 0){ fireCD = .11; shoot(); }
       F.update(dt, S.t, aimProxy);
+      // the ones that reach the hull grab it, and ride it: shaking the ship, cutting into it
+      F.list.forEach(f => { if ((f.state === 'lunge' || f.state === 'recover') && latch.near(f)) latch.try(f); });
+      latch.glass(P.view === 'fp'); latch.update(dt);
+      if (latch.list.length){ P.st.shake = Math.max(P.st.shake, latch.shake); S.hull = Math.max(0, S.hull - latch.drain * dt); if (S.hull < .35) say('low'); if (S.hull <= 0) S.over = 'lost'; }
       targets.forEach(x => { if (x.f.alive()) x.f.head(x.pos); });
       fleet.update(dt, S.t, targets, (x, at) => kill(x.f, at));
       swarm.update(dt, S.t);

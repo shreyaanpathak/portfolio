@@ -10,13 +10,13 @@ export function buildSwarm(THREE, gltf, {top, R, max = 600} = {}){
   const parts = []; gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); parts.push(g.index ? g.toNonIndexed() : g); });
   let geo = mergeGeometries(parts); parts.forEach(g => g.dispose());
-  geo.computeBoundingBox(); const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 4 / Math.max(bb.max.z - bb.min.z, 1e-3);
+  geo.computeBoundingBox(); const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 8 / Math.max(bb.max.z - bb.min.z, 1e-3);
   geo.translate(-c.x, -c.y, -c.z); geo.scale(s, s, s); geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({color:0x14100e, metalness:.85, roughness:.4, envMapIntensity:1.4});
   const mesh = new THREE.InstancedMesh(geo, mat, max); mesh.frustumCulled = false; mesh.count = 0; group.add(mesh);
   // their eyes: a red point of light at the front of each
   const eyePos = new Float32Array(max * 3), eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(eyePos, 3)); eg.setDrawRange(0, 0);
-  const eyes = new THREE.Points(eg, new THREE.PointsMaterial({color:new THREE.Color(3, .35, .25), size:.9, sizeAttenuation:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false}));
+  const eyes = new THREE.Points(eg, new THREE.PointsMaterial({color:new THREE.Color(3, .35, .25), size:1.8, sizeAttenuation:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false}));
   eyes.frustumCulled = false; group.add(eyes);
   // each one's place in the river: where along it, how far out, how high, how fast
   const B = Array.from({length:max}, (_, i) => ({u:Math.random(), r:.55 + Math.random() * .38, h:Math.random(), w:.018 + Math.random() * .03, ph:Math.random() * 6.28, lane:i % 3}));
@@ -41,7 +41,7 @@ export function buildSwarm(THREE, gltf, {top, R, max = 600} = {}){
         p.x += Math.sin(t * 1.3 + b.ph) * 1.2; p.y += Math.sin(t * 1.7 + b.ph * 2) * .9;
         q.setFromUnitVectors(Z, n.normalize());
         m4.compose(p, q, one); mesh.setMatrixAt(i, m4);
-        eyePos[i * 3] = p.x + n.x * 2; eyePos[i * 3 + 1] = p.y + n.y * 2; eyePos[i * 3 + 2] = p.z + n.z * 2;
+        eyePos[i * 3] = p.x + n.x * 4; eyePos[i * 3 + 1] = p.y + n.y * 4; eyePos[i * 3 + 2] = p.z + n.z * 4;
       }
       mesh.instanceMatrix.needsUpdate = true; eg.attributes.position.needsUpdate = true;
     },

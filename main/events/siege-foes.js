@@ -169,7 +169,7 @@ export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size =
       // rears back with its claws open, then comes at you
       windup(){ if (f.state !== 'hover') return false; f.state = 'windup'; f.t0 = NOW; f.furyTo = 1; f.grip.amp = 1.3; f.grip.speed = 6; return true; },
       head(out = new THREE.Vector3()){ out.copy(faceLocal); return body.localToWorld(out); },
-      alive(){ return ['enter', 'hover', 'windup', 'lunge', 'recover', 'stunned'].includes(f.state); },
+      alive(){ return ['enter', 'hover', 'windup', 'lunge', 'recover', 'stunned', 'latched'].includes(f.state); },
       // hit by a bolt: knocked back, spinning, stunned; the third hit kills it
       struck(from){
         if (!f.alive()) return null;
@@ -190,6 +190,7 @@ export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size =
         let k2 = f.k2, faceCam = true;
         switch (f.state){
           case 'off': return;
+          case 'latched': faceCam = false; break;   // holding on to the ship: latch.js places it
           case 'lurk': faceCam = false; lookAt.copy(f.breach.at); tgt.copy(f.breach.at).addScaledVector(f.breach.n, -1.6 + .2 * Math.sin(t * 2 + id)); k2 = 2; break;
           case 'enter':
             if (pos.distanceTo(tgt) < .5 && tgt.distanceTo(home) > .01){ tgt.copy(home); f.k2 = 3.2; }
@@ -222,7 +223,7 @@ export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size =
             rig.position.copy(pos); rig.rotateX(spin.x * dt); rig.rotateZ(spin.z * dt);
             break;
         }
-        if (f.state !== 'drop'){
+        if (f.state !== 'drop' && f.state !== 'latched'){
           const d = tgt.clone().sub(pos);
           vel.addScaledVector(d, k2 * dt).multiplyScalar(Math.exp(-2.2 * Math.sqrt(k2) * dt));
           pos.addScaledVector(vel, dt);

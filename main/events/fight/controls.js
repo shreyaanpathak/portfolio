@@ -27,6 +27,7 @@ const HINTS = {
   ball:'Hold both buttons to gather it, then let go.',
   getup:'Hold Space to get up.',
   mash:'Click as fast as you can to fight him off.',
+  meet:'Click as you meet him.',
 };
 const TOUCH_CSS = `.fx-touch{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;padding:0 18px 22px;pointer-events:none}
   .fx-touch button{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:1px solid rgba(207,251,224,.45);background:rgba(0,18,8,.45);color:#cfe;font:500 14px "IBM Plex Mono",monospace}`;
@@ -76,7 +77,7 @@ export function makeControls(root, {touch = false} = {}){
   }
   const menu = e => e.preventDefault();
   function lock(){ try { const p = root.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } catch (x) {} }
-  const onLock = () => { const now = !!document.pointerLockElement; if (lastLock && !now && !paused) pause('lock'); lastLock = now; };
+  const onLock = () => { const now = !!document.pointerLockElement; if (lastLock && !now && !paused && !holding) pause('lock'); lastLock = now; };   // (not while a shot or a screen holds it)
   // a cinematic shot: everything pressed is dropped (not kept for after), and a guard being held is let go
   function hold(on){
     if (on === holding) return; holding = on;

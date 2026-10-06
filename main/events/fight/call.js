@@ -21,7 +21,8 @@ export async function run(){
   while (document.hidden || document.querySelector('dialog[open]')) await wait(500);
   html.classList.add('no-hunt'); window.SMITH_STREET_PAUSE = true;
   let r = 'aborted';
-  try { await import('./fight.js'); r = await window.FIGHT.start({name:name()}); }
+  const film = new URLSearchParams(location.search).get('fight') === 'film';   // (the film fight, until it takes over)
+  try { await import(film ? './film.js' : './fight.js'); r = await window.FIGHT.start({name:name()}); }
   catch (e){ console.error('fight: failed to start', e); }
   if (r === 'won'){ await cure(); return r; }
   window.SMITH_STREET_PAUSE = false; html.classList.remove('no-hunt');

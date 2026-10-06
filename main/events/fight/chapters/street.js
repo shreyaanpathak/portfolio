@@ -1,0 +1,158 @@
+/* THE FIGHT, the film's first three chapters, in the street (film.js runs them; ctx is its world):
+     1 the walk     down the middle of the street between the rows of him; a bolt lights a group of them; he steps out
+                    into the road; face to face; his welcome, by your name; your coat opens and you're in your stance
+     2 the squall   the first exchange, lightning strobing, water off every blow: you're taught to punch, to guard, to
+                    throw a heavy blow; break his guard three times. Then the matched punch: both of you at once, time
+                    stops, both thrown back down the street; your back flip, and his landing buckles the road
+     3 the launch   he crouches and fires himself up through the rain; you jump to meet him; click as you meet: the
+                    collision clears the rain in a sphere and blows in the towers' glass
+   Each: {name, setup(ctx), play(ctx) -> Promise}. setup puts you both where the chapter starts (it's a checkpoint). */
+const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
+const flat = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+
+export const walk = {
+  name:'the walk',
+  setup(c){
+    const {you, him, V, Z0, combat} = c;
+    c.free = false; c.bars(false); c.ai.stop();
+    you.at(V(0, 0, Z0 + 15), Math.PI); you.pitch = 0;
+    him.at(V(-8.5, 0, Z0 - .4), Math.PI / 2);
+    combat.start(you.fighter, 'walk'); combat.start(him.fighter, 'idle');
+    c.ST.storm.level(.35);
+  },
+  async play(c){
+    const {you, him, V, Z0, combat} = c, yf = you.fighter, hf = him.fighter;
+    let walking = true, stepping = false;
+    // you walk to a few steps short of where he'll stand; he walks out into the middle of the road
+    c.tick(() => {
+      if (walking){ if (yf.pos.z > Z0 + 3.2) yf.vel.set(0, 0, -2.1); else { walking = false; yf.vel.set(0, 0, 0); combat.start(yf, 'stance'); } }
+      if (stepping){ const d = Math.hypot(hf.pos.x, hf.pos.z - Z0); if (d > .12){ hf.yaw = Math.atan2(-hf.pos.x, Z0 - hf.pos.z); hf.vel.set(Math.sin(hf.yaw) * 1.6, 0, Math.cos(hf.yaw) * 1.6); } else { stepping = false; hf.vel.set(0, 0, 0); combat.start(hf, 'idle'); } }
+      else if (!walking){ let k = turnTo(hf, yf.pos) - hf.yaw; k = Math.atan2(Math.sin(k), Math.cos(k)); hf.yaw += k * .08; }
+    });
+    c.mark('walk');
+    const behind = c.shot('walk', {you:yf, dur:4.5});
+    await c.wait(2.2);
+    c.bolt({at:V(-15.5, 0, Z0 + 3), power:1.3}); c.mark('bolt');   // it lights a group of them on the pavement
+    await behind;
+    combat.start(hf, 'walk'); stepping = true; c.mark('step');
+    await c.until(() => !walking && !stepping, {timeout:12});
+    hf.yaw = turnTo(hf, yf.pos);
+    const face = c.shot('face', {a:yf, b:hf, dur:3.6}); c.mark('face');
+    await c.wait(.5);
+    c.mark('welcome'); await c.say(`${c.name}. Welcome back. We missed you.`, {ms:1300});
+    await face;
+    // your coat opens, and you're in your stance
+    combat.start(yf, 'coat_open'); combat.start(hf, 'stance');
+    await c.shot('over', {him:hf, you:yf, dur:2.2});
+    combat.start(yf, 'stance'); c.mark('stance');
+    await c.wait(.3);
+  },
+};
+
+export const squall = {
+  name:'the squall',
+  setup(c){
+    const {you, him, V, Z0} = c;
+    you.at(V(0, 0, Z0 + 2.4), Math.PI); him.at(V(0, 0, Z0), 0);
+    c.free = true; c.bars(true); c.ai.profile('squall'); c.ai.go(); you.lock(him.fighter);
+    c.ST.storm.level(1);
+  },
+  async play(c){
+    const {you, him, V, combat, FX, rings} = c, yf = you.fighter, hf = him.fighter;
+    let breaks = 0, blocked = 0, next = 1;
+    c.goal('Break his guard: 0 of 3'); c.hint('punch');
+    c.on('hit', e => { if (e.to === yf.id) c.hint('guard'); });
+    c.on('block', e => { if (e.to === hf.id && ++blocked >= 2) c.hint('heavy'); });
+    c.on('guard_break', e => { if (e.from === yf.id){ breaks++; c.goal(`Break his guard: ${breaks} of 3`); } });
+    c.tick(dt => { next -= dt; if (next <= 0){ next = 1.1 + Math.random() * 1.5; c.bolt({power:.7}); } });   // the strobe
+    await c.until(() => breaks >= 3);
+    c.goal(null);
+
+    // the matched punch: squared up, both of you heavy at once
+    c.free = false; c.ai.stop();
+    if (yf.guard) combat.act(yf, 'guard_off');
+    await c.until(() => !yf.air && !hf.air && yf.down <= 0 && hf.down <= 0 && yf.thrown <= 0 && hf.thrown <= 0, {timeout:4});
+    combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;
+    const mid = V().addVectors(yf.pos, hf.pos).multiplyScalar(.5).setY(0), dir = V().subVectors(yf.pos, hf.pos).setY(0).normalize();
+    yf.pos.copy(mid).addScaledVector(dir, .98); hf.pos.copy(mid).addScaledVector(dir, -.98);
+    you.at(yf.pos, turnTo(yf, hf.pos)); hf.yaw = turnTo(hf, yf.pos); yf.vel.set(0, 0, 0); hf.vel.set(0, 0, 0);
+    combat.start(yf, 'heavy_wind'); combat.start(hf, 'heavy_wind');
+    const at = V(mid.x, 1.5, mid.z);
+    const replay = c.shot('replay', {at, from:Math.atan2(dir.z, -dir.x), dur:1.8});
+    await c.wait(.4);
+    combat.start(yf, 'heavy_hit'); combat.start(hf, 'heavy_hit');
+    await c.wait(.09);
+    combat.clock.stop = c.reduce ? .05 : .34;   // the fists meet: time stops
+    c.mark('matched'); c.flash(.8, 600); rings.ring(at, {size:3.4, life:.65}); FX.spray(at, V(0, 1, 0), c.small ? 140 : 280); c.push(at, {r:18, k:3}); c.shake(1);
+    await c.wait(.04);
+    // both thrown back down the street: you flip, he spins
+    yf.air = true; yf.vel.copy(dir).multiplyScalar(7.5); yf.vel.y = 6.8; combat.start(yf, 'back_flip');
+    hf.air = true; hf.vel.copy(dir).multiplyScalar(-9); hf.vel.y = 3.2; combat.start(hf, 'spin_away');
+    await replay;
+    await c.until(() => !hf.air, {timeout:3});
+    // his landing buckles the road
+    const p0 = hf.pos.clone(); hf.vel.copy(dir).multiplyScalar(-6); combat.start(hf, 'land');
+    FX.dust(V(p0.x, .1, p0.z)); FX.ring(V(p0.x, .04, p0.z), {flat:true, size:3}); FX.gouge(p0, p0.clone().addScaledVector(dir, -1.2)); FX.sparks(V(p0.x, .1, p0.z), V(-dir.x, .6, -dir.z), 40); c.shake(.7);
+    await c.until(() => !yf.air, {timeout:3});
+    await c.wait(1.1);
+  },
+};
+
+export const launch = {
+  name:'the launch',
+  setup(c){
+    const {you, him, V, Z0, combat} = c;
+    you.at(V(0, 0, Z0 + 6), Math.PI); him.at(V(0, 0, Z0 - 4), 0); you.pitch = 0;
+    c.free = false; c.bars(true); c.ai.stop(); combat.start(him.fighter, 'stance');
+    c.ST.storm.level(1);
+  },
+  async play(c){
+    const {you, him, V, combat, FX, rings} = c, yf = you.fighter, hf = him.fighter;
+    // he crouches, and fires himself up through the rain
+    combat.start(hf, 'crouch_launch');
+    const crane = c.shot('crane', {at:hf.pos.clone(), h0:1.2, h1:14, r:7, from:.9, dur:2.6});
+    c.mark('launch');
+    await c.wait(.42);
+    hf.air = true; hf.flying = true; hf.vel.set(0, 24, 0);
+    FX.spray(V(hf.pos.x, .1, hf.pos.z), V(0, 1, 0), c.small ? 120 : 240); rings.ring(V(hf.pos.x, .2, hf.pos.z), {size:2.6, life:.5});
+    // he hangs there; you look up at him
+    c.tick(() => {
+      if (hf.pos.y > 11) hf.vel.y *= .85;
+      hf.yaw = turnTo(hf, yf.pos); if (combat.free(hf) && hf.move.name !== 'fly_rise' && hf.flying) combat.start(hf, 'fly_rise');
+      const dx = hf.pos.x - yf.pos.x, dz = hf.pos.z - yf.pos.z, dy = hf.pos.y + 1.5 - (yf.pos.y + 1.6);
+      you.yaw = Math.atan2(dx, dz); you.pitch += (Math.atan2(dy, Math.max(.5, Math.hypot(dx, dz))) - you.pitch) * .1; yf.yaw = you.yaw;
+    });
+    await crane;
+    c.hint('jump', true);
+    await c.input(['jump'], {timeout:14});
+    // you leap to meet him
+    combat.start(yf, 'crouch_launch'); await c.wait(.25);
+    yf.air = true; yf.flying = true; combat.start(yf, 'fly'); c.mark('leap');
+    FX.spray(V(yf.pos.x, .1, yf.pos.z), V(0, 1, 0), c.small ? 80 : 160);
+    const steer = c.tick(() => { const d = V().subVectors(hf.pos, yf.pos), L = d.length(); d.normalize(); yf.vel.copy(d).multiplyScalar(L > 2 ? 17 : 4); hf.vel.lerp(d.multiplyScalar(-6), .1); });
+    await c.until(() => yf.pos.distanceTo(hf.pos) < 3.4, {timeout:6});
+    // the moment you meet: click
+    c.mark('contact'); c.slow(.12, 8); c.hint('meet', true);
+    const hit = await c.input(['punch', 'punch_hold', 'kick'], {timeout:c.reduce ? 3 : 2.4});
+    c.slow(1, 6); steer();
+    const at = V().addVectors(yf.pos, hf.pos).multiplyScalar(.5), away = V().subVectors(yf.pos, hf.pos).normalize();
+    combat.start(yf, 'cross'); combat.start(hf, 'cross');
+    combat.clock.stop = c.reduce ? .05 : .3;
+    c.flash(1, 900); c.U.uAb.value = 2; c.push(at, {r:36, k:4}); c.shake(1.2);
+    FX.ring(at, {size:16, life:1.2, opacity:.7, thin:true}); FX.ring(at, {size:9, life:.8, opacity:.5}); FX.spray(at, V(0, 0, 1), c.small ? 150 : 300); rings.ring(at, {size:5, life:.9});
+    c.towers.forEach(t => { if (Math.abs(t.position.z - at.z) < 24){ t.userData.base ??= t.material.emissiveIntensity; t.userData.flash = 1; const sx = Math.sign(t.position.x), face = t.position.x - sx * (t.geometry.parameters.width / 2);
+      FX.shards(V(face, 7 + Math.random() * 9, t.position.z + (Math.random() * 6 - 3)), c.small ? 60 : 140, V(-sx, .2, 0)); } });
+    c.mark('collision');
+    if (!hit){ yf.hp = Math.max(.2, yf.hp - .12); c.H.red(.9, 600); }
+    await c.wait(.05);
+    // thrown apart: you down to the street, him away up it
+    yf.flying = false; yf.vel.copy(away).multiplyScalar(6).y = 1.5; combat.start(yf, 'spin_away');
+    hf.flying = false; hf.vel.copy(away).multiplyScalar(-8).y = 3;
+    await c.until(() => !yf.air, {timeout:4});
+    combat.start(yf, 'land'); c.shake(.8); FX.dust(V(yf.pos.x, .1, yf.pos.z)); FX.spray(V(yf.pos.x, .2, yf.pos.z), V(0, 1, 0), 120);
+    await c.until(() => !hf.air, {timeout:3});
+    await c.wait(1);
+  },
+};
+
+export const CHAPTERS = [walk, squall, launch];

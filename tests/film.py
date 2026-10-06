@@ -8,7 +8,14 @@
     each kind of shot ends in its own time; while it runs your head is drawn, he still looks at your eyes, and your
     clicks and keys are ignored (and never fire after it); after it the first-person view is back where it was; the replay slows time
     with reduced motion a shot is a cut: the camera holds still through it
-    python tests/film.py [ai] [cine]"""
+  ch1 to ch3: the film (main/events/fight/play.html?fight=film), its first three chapters:
+    ch1: with no input at all, the walk, the bolt, him stepping out, face to face, his welcome: in your stance in 25 s
+    ch2: doing nothing while he attacks loses: one plain line and a "Try again" button, which starts the squall again
+         with both of you whole; a player who punches, guards and throws heavy blows breaks his guard three times, and
+         the matched punch plays
+    ch3: you jump to meet him (Space) and click at contact: the sphere clears the rain, and the film moves on
+    reduced motion: all three play through
+    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [reduce]"""
 import sys
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, BASE
@@ -72,8 +79,101 @@ CASES = {
     for (let k = 0; k < 90; k++){ A.step(); d = Math.min(d, A.him.pos.distanceTo(A.you.pos)); }
     return {d};""",
 }
+def film(b, q='', reduce=False):
+    import time
+    cx = b.new_context(viewport={'width': 1280, 'height': 800}, reduced_motion='reduce' if reduce else 'no-preference')
+    pg = cx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+    pg.goto(BASE + '/main/events/fight/play.html?fight=film' + q, wait_until='load')
+    pg.wait_for_function('() => window.__film && window.__film.ready', timeout=120000)
+    pg.mouse.move(640, 400); time.sleep(.2)
+    return pg, errs
+
+MARK = lambda name: f"() => window.__film.marks.some(m => m.name === '{name}')"
+# a player, in the page: walks in, punches, and throws heavy blows (held, let go), sometimes guarding his
+BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
+  (function bot(){ if (!F.bot) return; requestAnimationFrame(bot); const y = F.you.fighter, h = F.him.fighter, d = Math.hypot(h.pos.x - y.pos.x, h.pos.z - y.pos.z), now = performance.now();
+    if (F.cine.active) return;
+    F.controls.held.w = d > 1.2 && !hold;
+    if (guard && now > guard){ F.input('guard_off'); guard = 0; }
+    if (hold){ if (now - hold > 400){ F.input('punch_release'); hold = 0; } return; }
+    if (!F.combat.free(y) || guard) return;
+    if (h.tell && Math.random() < .3){ F.input('guard_on'); guard = now + 500; return; }
+    if (d < 1.5){ if (Math.random() < .6){ F.input('punch_hold'); hold = now; } else F.input('punch'); }
+  })(); }"""
+CH = "() => window.__film.chapter"
+
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=ARGS)
+    import time
+    if want('ch1'):
+        pg, errs = film(b)
+        t0 = time.time(); pg.wait_for_function(MARK('face'), timeout=30000); shot(pg, 'film_ch1_face')
+        ok = True
+        try: pg.wait_for_function("() => window.__film.chapter >= 2", timeout=max(1000, int((25 - (time.time() - t0)) * 1000)))
+        except Exception: ok = False
+        s = pg.evaluate("() => { const F = window.__film; return {t:F.marks.map(m => m.name + '@' + m.t.toFixed(1)).join(' '), move:F.you.fighter.move && F.you.fighter.move.name, mode:F.you.mode, ch:F.chapter}; }")
+        check(ok and s['mode'] == 'fp', f"ch1: with no input, the walk to face to face to your stance in under 25 s ({time.time() - t0:.1f} s; {s['t']}; then {s['move']}, {s['mode']})", fails)
+        for m in ('walk', 'bolt', 'face', 'welcome', 'stance'):
+            check(m in s['t'], f'ch1: {m} plays', fails)
+        shot(pg, 'film_ch1_stance')
+        check(not errs, f'ch1: no errors {errs[:2]}', fails); pg.close()
+    if want('ch2'):
+        pg, errs = film(b, '&chapter=2')
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=30000)
+        runs = pg.evaluate("() => window.__film.runs")
+        pg.evaluate("() => { window.__film.you.fighter.hp = .25; }")
+        lost = True
+        try: pg.wait_for_function("() => document.querySelector('.fx-lost.on')", timeout=90000)
+        except Exception: lost = False
+        L = pg.evaluate("() => { const e = document.querySelector('.fx-lost'); return e ? {line:e.querySelector('p').textContent, button:e.querySelector('button').textContent} : null; }")
+        if lost: shot(pg, 'film_ch2_lost')
+        check(lost and L and L['line'] and L['button'] == 'Try again', f"ch2: doing nothing while he attacks loses: one line and the button ({L})", fails)
+        if lost:
+            pg.click('.fx-lost button'); pg.wait_for_function(f"() => window.__film.runs > {runs} && window.__film.running", timeout=20000); time.sleep(.3)
+            r = pg.evaluate("() => ({you:window.__film.you.fighter.hp, him:window.__film.him.fighter.hp, ch:window.__film.chapter, gone:!document.querySelector('.fx-lost.on')})")
+            check(r['ch'] == 2 and r['you'] == 1 and r['him'] == 1 and r['gone'], f"ch2: Try again starts the squall again, both of you whole ({r})", fails)
+        pg.close()
+        pg, errs2 = film(b, '&chapter=2')
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=30000)
+        pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT)
+        won = True
+        try: pg.wait_for_function(MARK('matched'), timeout=120000)
+        except Exception: won = False
+        if won: time.sleep(.3); shot(pg, 'film_ch2_matched')
+        g = pg.evaluate("() => ({breaks:window.__film.events.filter(e => e.type === 'guard_break' && e.from === 'you').length, marks:window.__film.marks.map(m => m.name).join(' ')})")
+        check(won and g['breaks'] >= 3, f"ch2: punching, guarding and heavy blows break his guard three times, and the matched punch plays ({g})", fails)
+        try: pg.wait_for_function("() => window.__film.chapter >= 3", timeout=20000); ok = True
+        except Exception: ok = False
+        check(ok, 'ch2: and the film moves on to the launch', fails)
+        check(not errs and not errs2, f'ch2: no errors {(errs + errs2)[:2]}', fails); pg.close()
+    if want('ch3'):
+        pg, errs = film(b, '&chapter=3')
+        pg.evaluate("() => { const F = window.__film; F.push = 0; (function f(){ F.push = Math.max(F.push, F.ST.rain.uPushK.value); requestAnimationFrame(f); })(); }")
+        pg.wait_for_function(MARK('launch'), timeout=30000); pg.wait_for_function("() => !window.__film.cine.active", timeout=15000); time.sleep(.2)
+        pg.keyboard.press('Space')
+        ok = True
+        try: pg.wait_for_function(MARK('contact'), timeout=15000)
+        except Exception: ok = False
+        check(ok, 'ch3: Space takes you up to meet him', fails)
+        pg.mouse.click(640, 400); time.sleep(.4); shot(pg, 'film_ch3_sphere')
+        try: pg.wait_for_function("() => window.__film.chapter >= 4 || window.__film.result", timeout=20000); on = True
+        except Exception: on = False
+        r = pg.evaluate("() => ({push:window.__film.push, marks:window.__film.marks.map(m => m.name).join(' ')})")
+        check('collision' in r['marks'] and r['push'] > 1, f"ch3: a click at contact: the collision, and the sphere clears the rain (push {r['push']:.1f})", fails)
+        check(on, f"ch3: and the film moves on ({r['marks']})", fails)
+        check(not errs, f'ch3: no errors {errs[:2]}', fails); pg.close()
+    if want('reduce'):
+        pg, errs = film(b, reduce=True)
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=40000)
+        pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT)
+        pg.wait_for_function("() => window.__film.chapter === 3", timeout=150000); pg.evaluate("() => { window.__film.bot = false; }")
+        pg.wait_for_function(MARK('launch'), timeout=30000); pg.wait_for_function("() => !window.__film.cine.active", timeout=15000); time.sleep(.2)
+        pg.keyboard.press('Space'); pg.wait_for_function(MARK('contact'), timeout=15000); pg.mouse.click(640, 400)
+        try: pg.wait_for_function("() => window.__film.chapter >= 4 || window.__film.result", timeout=20000); ok = True
+        except Exception: ok = False
+        check(ok, f"reduced motion: chapters 1 to 3 play through ({pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')})", fails)
+        check(not errs, f'reduce: no errors {errs[:2]}', fails); pg.close()
     if want('ai'):
         pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))

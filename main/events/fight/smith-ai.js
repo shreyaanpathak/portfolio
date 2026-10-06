@@ -12,22 +12,22 @@
 import {RULES} from './combat.js';
 
 // tell: seconds he holds the tell before the move starts (the move's own wind-up comes on top); block: his chance to
-// guard a blow, at the start of the fight and at its end; combo: blows in a combination; gap: seconds between them;
+// guard a blow, at the start of the fight and at its end; heavy: to guard a heavy blow; interrupt: to cut your wind-up short; combo: blows in a combination; gap: seconds between them;
 // range: how close he gets before a punch (kicks reach a little further); walk, lunge, dash: m/s
 export const PROFILES = {
-  squall:{tell:.16, block:[.3, .4], parry:.08, counter:.75, mirror:.35, feint:0, combo:[2, 4], gap:[.45, 1], grabAfter:.7, grab:.6,
+  squall:{tell:.16, block:[.3, .4], heavy:.65, interrupt:.3, parry:.08, counter:.75, mirror:.35, feint:0, combo:[2, 4], gap:[.45, 1], grabAfter:.7, grab:.6,
     range:1.1, walk:2.4, lunge:7, dash:0, dive:false, rage:false,
     moves:{jab:3, cross:3, hook_l:2, hook_r:2, uppercut:1, elbow:1, kick_round:1, kick_front:1, knee:.6}},
-  air:{tell:.14, block:[.5, .6], parry:.12, counter:.8, mirror:.12, feint:.12, combo:[3, 5], gap:[.25, .6], grabAfter:.6, grab:.7,
+  air:{tell:.14, block:[.5, .6], heavy:.6, interrupt:.6, parry:.12, counter:.8, mirror:.12, feint:.12, combo:[3, 5], gap:[.25, .6], grabAfter:.6, grab:.7,
     range:1.15, walk:3, lunge:8, dash:13, dive:false, rage:false,
     moves:{jab:2, cross:3, hook_l:2, hook_r:2, uppercut:2, palm:1, kick_round:2, kick_jump_spin:1, knee:1}},
-  building:{tell:.18, block:[.4, .55], parry:.1, counter:.75, mirror:.08, feint:.15, combo:[3, 6], gap:[.35, .8], grabAfter:.5, grab:.8,
+  building:{tell:.18, block:[.4, .55], heavy:.55, interrupt:.6, parry:.1, counter:.75, mirror:.08, feint:.15, combo:[3, 6], gap:[.35, .8], grabAfter:.5, grab:.8,
     range:1.1, walk:2.6, lunge:8, dash:0, dive:false, rage:false,
     moves:{hook_l:3, hook_r:3, cross:2, elbow:2, knee:2, palm:2, heavy_hit:1, kick_body:2, kick_spin_heel:1}},
-  sky:{tell:.15, block:[.45, .6], parry:.14, counter:.8, mirror:0, feint:.2, combo:[2, 4], gap:[.3, .7], grabAfter:.6, grab:.6,
+  sky:{tell:.15, block:[.45, .6], heavy:.55, interrupt:.6, parry:.14, counter:.8, mirror:0, feint:.2, combo:[2, 4], gap:[.3, .7], grabAfter:.6, grab:.6,
     range:1.15, walk:3, lunge:8, dash:15, dive:true, rage:false,
     moves:{uppercut:3, palm:3, heavy_hit:2, hook_r:2, cross:2, kick_jump_spin:1, kick_round:1}},
-  crater:{tell:.06, block:[.2, .3], parry:.05, counter:.85, mirror:0, feint:.1, combo:[4, 7], gap:[.2, .5], grabAfter:.5, grab:.5,
+  crater:{tell:.06, block:[.2, .3], heavy:.3, interrupt:.7, parry:.05, counter:.85, mirror:0, feint:.1, combo:[4, 7], gap:[.2, .5], grabAfter:.5, grab:.5,
     range:1.1, walk:3.2, lunge:9, dash:0, dive:false, rage:true,
     moves:{jab:2, cross:3, hook_l:3, hook_r:3, uppercut:2, palm:2, elbow:2, knee:2, kick_round:1}},
 };
@@ -101,8 +101,10 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     if (guard){
       const gd = guard.d, h = first(gd);
       if (guard.parry && !him.guard && you.move === gd && you.t >= h.t0 - .1 * (gd.speed || 1)) combat.act(him, 'guard_on');
-      const over = you.move !== gd || you.t > gd.hits[gd.hits.length - 1].t1 + .05;
-      if (over || t - guard.since > 1.5) dropGuard();
+      // (braced for a heavy blow: through the wind-up and the blow itself)
+      const over = guard.wind ? !['heavy_wind', 'heavy_hit', 'cannon_wind', 'cannon_hit'].includes(you.move?.name) || (you.move === gd && you.t > gd.hits[gd.hits.length - 1].t1 + .05)
+                              : you.move !== gd || you.t > gd.hits[gd.hits.length - 1].t1 + .05;
+      if (over || t - guard.since > (guard.wind ? 2.5 : 1.5)) dropGuard();
     }
     // how long you've been hiding behind your guard
     if (you.guard){ guardFor += sdt; } else { guardFor = 0; grabAt = P.grabAfter; }
@@ -159,8 +161,10 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     if (off) return;
     if (type === 'start' && e.f === you.id){
       const d = def(e.move);
-      if (e.move === 'heavy_wind' || e.move === 'cannon_wind'){   // winding up: cut it short, or get out of the way
-        if (!plan && can() && rand() < .6){ dropGuard(); begin('counter', picks(1)); }
+      if (e.move === 'heavy_wind' || e.move === 'cannon_wind'){   // winding up: cut it short, or brace for it
+        if (plan && plan.phase === 'strike') return;
+        if (can() && rand() < P.interrupt){ dropGuard(); if (plan) end(0); begin('counter', picks(1)); }
+        else if (rand() < P.heavy){ if (plan) end(.4); guard = {d:def('heavy_hit'), wind:true, since:t}; combat.act(him, 'guard_on'); }
         else if (!plan){ toYou(); go(-3.5, 0); }
         return;
       }
@@ -169,7 +173,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
       if (plan || guard || him.stun > 0 || him.down > 0) return;
       const r = rand();
       if (r < P.parry) holdGuard(d, true);
-      else if (r < P.parry + blockChance()) holdGuard(d, false);
+      else if (r < P.parry + (e.move === 'heavy_hit' ? Math.max(P.heavy, blockChance()) : blockChance())) holdGuard(d, false);   // (a heavy blow coming: he'd rather guard it)
       else if (rand() < P.mirror && can()){ const same = first(def(e.move)) && P.moves[e.move] !== undefined ? e.move : pick(); begin('trade', [same, pick()]); }
       return;
     }

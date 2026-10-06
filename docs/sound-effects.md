@@ -96,6 +96,41 @@ Volume guide: **A** ambience (quiet, looping), **E** effect (one shot), **S** st
 | Burning like paper | E | Each Smith burning away | "paper burning crackle", "fire whoosh soft" |
 | Embers and ash | A | Rising through the last of the rain | "fire crackle embers", "sparkle shimmer" |
 
+## Later: the film fight and the siege's opening (added 2026-10-05, not wired yet)
+
+Asked for while the new fight was designed (docs/superpowers/specs/2026-10-05-film-fight-and-siege-design.md):
+thunder, and proper sound for everything the new fight and siege do. To find and wire in a later round.
+
+| Sound | Kind | Where / when | Search for |
+| --- | --- | --- | --- |
+| Thunder, near | S | A bolt close by: a crack, then the roll (the delay after the flash from its distance) | "thunder crack close", "thunderclap" |
+| Thunder, far | E | The storm's constant flicker; distant rolls | "distant thunder rumble", "thunder roll" |
+| Storm ambience | A | The whole fight: wind, downpour, the city hum | "thunderstorm ambience city", "heavy rain wind" |
+| Rain on a soaked coat | A | Close to you, first person | "rain on fabric", "rain on umbrella close" |
+| Kicks | E | Every kick: snap, whoosh, impact | "kick whoosh", "martial arts kick impact" |
+| Spinning kicks | E | The spinning heel and jump spinning kicks | "spin whoosh", "air swish double" |
+| Parry | E | A perfect parry: a sharp slap and a ring | "parry clang soft", "slap impact sharp" |
+| Throws and slams | E | Hip throw, sweep, body slam into the wet road | "body slam water", "body fall wet" |
+| Flight | A | Flying: wind rising with speed | "wind rush flying", "superhero flight whoosh" |
+| Midair collisions | S | The first and second collision (the second bigger) | "sonic boom", "shockwave explosion huge" |
+| Lamp posts ripped out | E | The second collision | "metal pole bend snap", "concrete crack metal" |
+| Walls breaking | E | Through concrete, brick and steel in the building | "concrete wall smash", "brick wall collapse", "steel beam bend" |
+| The kick barrage | S | Into bullet time, then the last kick blasting him out | "rapid hits", "impact slow motion boom" |
+| The comet dive | A | Falling past the towers, rising to the impact | "falling wind rush", "meteor falling" |
+| The crater | S | The street caving in, then only rain | "earthquake impact huge", "debris falling rubble" |
+| Broken pipes and cables | A | In the crater | "steam hiss pipe", "electric sparks crackle" |
+| The cannonball punch | S | Loaded in bullet time, shattering the rain | "charge up punch", "glass shatter slow motion" |
+| The energy ball | S | Gathered, then slammed | "energy charge hum", "energy blast impact" |
+| He bursts out of the crater | S | The wall exploding | "rock explosion", "earth burst" |
+| Matrix code | E | Code rings off big impacts; copies resolving | "digital glitch sweep", "data stream burst" |
+| The Neb on its pad | A | Idling engines before lift-off | "spaceship idle hum" |
+| The city shaking | A | The rumble rising before the digger | "earthquake rumble rising", "deep rumble loop" |
+| Dust and falling rock | E | From the dome | "rocks falling", "debris rain" |
+| The digger | S | Chewing through the wall, then falling and crashing | "giant drill grinding", "metal crash huge" |
+| A Sentinel latching | E | Claws gripping the hull | "metal claw grip", "metal scrape screech" |
+| Latched and cutting | A | Laser cutting while they ride the ship | "laser cutting metal", "plasma torch" |
+| Shaking one off | E | A hard roll throwing it off | "metal tear", "whoosh metal" |
+
 ## The 404 (Mobil Ave) and the intro
 
 | Sound | Kind | Where / when | Search for |

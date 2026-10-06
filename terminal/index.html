@@ -178,10 +178,10 @@
       print('are you sure? <span class="hi">y</span>/N', 'dim'); confirm = doReset;
     }},
     // the owner's own: not in help. Every world found, every door open (the crack, the rabbit, root), the pod, the siege
-    // and the mainframe behind you; where Agent Smith stands is left alone
+    // and the mainframe behind you, and Agent Smith beaten (as winning the fight leaves it: events/fight/call.js)
     keymaker:{hidden:true, d:'every world, every door', run(){
       const T = STATE.themes, v = T.load(); v.unlocked = [...T.ids]; T.save(v);
-      STATE.story.patch(s => { s.pod = true; s.siege = 'won'; s.mainframe = 'done'; });
+      STATE.story.patch(s => { s.pod = true; s.siege = 'won'; s.mainframe = 'done'; s.smith.act = 'done'; s.smith.worlds = {}; s.smith.taken = []; s.fight = 'won'; });
       ME.found = Object.assign(ME.found || {}, {fault:true, follower:true, root:true}); localStorage.setItem('architect.v1', JSON.stringify(ME));
       print('every world is open. every door too.', 'hi');
     }},

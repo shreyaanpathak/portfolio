@@ -240,6 +240,9 @@ export async function start({name = 'stranger'} = {}){
 
   /* ---------- the bullets ---------- */
   const bulletProto = bullet(THREE);
+  // the muzzle flashes' light: two lights kept in the scene and only turned up for a moment (a light added or taken
+  // away changes how many there are, and every material on the street would be rebuilt mid-fight)
+  const flashes = [0, 1].map(() => { const l = new THREE.PointLight(0xffc070, 0, 8, 2); scene.add(l); return l; }); let flashN = 0;
   function fire(e, target){
     if (!e.gun) return;
     const m = e.gun.localToWorld(e.gun.userData.muzzle.clone());
@@ -247,7 +250,7 @@ export async function start({name = 'stranger'} = {}){
     const b = bulletProto.clone(); b.scale.setScalar(3); b.position.copy(m); b.lookAt(m.clone().add(dir)); scene.add(b);
     B.bullets.push({o:b, v:dir.multiplyScalar(90), last:m.clone(), stopped:false, fall:false});
     FX.ring(m, {size:.5, life:.3, color:0xffd9a0}); FX.sparks(m, dir, 12);
-    const fl = new THREE.PointLight(0xffc070, 30, 8, 2); fl.position.copy(m); scene.add(fl); setTimeout(() => { scene.remove(fl); fl.dispose(); }, 60);
+    const fl = flashes[flashN++ % flashes.length]; fl.position.copy(m); fl.intensity = 30; setTimeout(() => { fl.intensity = 0; }, 60);
   }
   function bullets(dt){
     for (let i = B.bullets.length - 1; i >= 0; i--){
@@ -319,6 +322,17 @@ export async function start({name = 'stranger'} = {}){
     if (B.burnFrame) B.burnFrame(real);
     composer.render();
     requestAnimationFrame(frame);
+  }
+  // every shader built now, before it fades in (for the post-processing's buffer, everything shown and nothing culled,
+  // the props they'll pick up included), so the first beats don't stall while they're compiled
+  {
+    const props = [pistol(THREE), sign(THREE), bulletProto.clone()]; props.forEach((o, i) => { o.position.set(i * 2, -40, 0); scene.add(o); });
+    const hidden = [], culled = []; scene.traverse(o => { if (!o.visible && !o.isLight){ hidden.push(o); o.visible = true; } if ((o.isMesh || o.isPoints || o.isLine) && o.frustumCulled){ culled.push(o); o.frustumCulled = false; } });
+    renderer.setRenderTarget(composer.readBuffer);
+    try { await renderer.compileAsync(scene, camera); } catch (e) { try { renderer.compile(scene, camera); } catch (x) {} }
+    renderer.setRenderTarget(null);
+    composer.render();
+    hidden.forEach(o => { o.visible = false; }); culled.forEach(o => { o.frustumCulled = true; }); props.forEach(o => scene.remove(o));
   }
   requestAnimationFrame(frame);
   window.__fight = {B, ALL, me, T, ST, composer, camera, U, strike:i => strike(ALL[i]), main, clickNow:() => { if (B.want){ const w = B.want; B.want = null; w(); } }, fighters};

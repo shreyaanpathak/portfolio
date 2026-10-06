@@ -118,27 +118,47 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
     lamps.push({light, base:light.intensity});
   }
 
-  /* ---------- the rain ---------- */
-  const N = HQ ? 16000 : innerWidth < 700 ? 2600 : 6000, BOX = {x:26, y:20, z:46};
-  const pos = new Float32Array(N * 6), seed = new Float32Array(N * 2);
-  for (let i = 0; i < N; i++){
-    const x = (Math.random() - .5) * BOX.x, y = Math.random() * BOX.y, z = 10 - Math.random() * BOX.z, len = .35 + Math.random() * .5;
-    pos.set([x, y, z, x - .06, y + len, z], i * 6); seed[i * 2] = seed[i * 2 + 1] = Math.random();
+  /* ---------- the rain: soft streaks, blurred by their fall, bright where they pass through a lamp's light ---------- */
+  // (each drop is a thin quad turned to face you along its fall; far fewer than hard lines, and it's left out of the
+  // puddles' reflection, layer 1, which would draw it all again)
+  const lampAt = lamps.map((l, i) => { const s = i % 2 ? 1 : -1, z = 4 - i * 11; return new THREE.Vector3(s * (W + .6) - s * 2, 7.27, z); });
+  const rainU = {uT:{value:0}, uH:{value:20}, uFlash:{value:0}, uCam:{value:new THREE.Vector3()}, uPushC:{value:new THREE.Vector3()}, uPushR:{value:0}, uPushK:{value:0}, uGold:{value:0}, uAlpha:{value:1}, uLamps:{value:lampAt}};
+  const RAIN_V = `attribute vec3 aOff; attribute float aSeed; uniform float uT, uH, uPushR, uPushK, uWide; uniform vec3 uCam, uPushC; uniform vec3 uLamps[6];
+    varying float vA; varying vec2 vUv; varying float vLit;
+    void main(){
+      vec3 p = aOff; p.y = mod(p.y - uT * (15. + aSeed * 9.), uH); p.z += uCam.z - 9.; p.x += uCam.x;
+      vec3 d = p - uPushC; float L = length(d); p += d / max(L, .001) * uPushK * exp(-(L - uPushR) * (L - uPushR) * .12);   // a shockwave blows it back
+      vec3 axis = normalize(vec3(.05, 1., .02)), side = normalize(cross(axis, normalize(cameraPosition - p)));
+      float len = mix(.45, 1.05, aSeed) * uWide, w = mix(.009, .018, fract(aSeed * 7.31)) * uWide;
+      vec3 wp = p + side * position.x * w + axis * position.y * len;
+      float lit = 0.;
+      for (int i = 0; i < 6; i++){ vec3 q = uLamps[i] - p; lit += (1. - smoothstep(0., 4.2, length(q.xz))) * step(p.y, uLamps[i].y) * smoothstep(-.5, 2., p.y); }
+      vLit = min(1.5, lit); vUv = vec2(position.x + .5, position.y);
+      vA = (.16 + aSeed * .22) * smoothstep(0., 1., p.y);
+      gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.);
+    }`;
+  const RAIN_F = `uniform float uFlash, uGold, uAlpha; varying float vA; varying vec2 vUv; varying float vLit;
+    void main(){
+      float across = 1. - abs(vUv.x - .5) * 2.; across *= across;
+      float along = smoothstep(0., .12, vUv.y) * pow(1. - vUv.y, .7);   // brightest at the leading end, the tail fading up
+      vec3 c = mix(mix(vec3(.5, .66, .58), vec3(.92, 1., .9), clamp(vLit, 0., 1.)), vec3(1.), uFlash);
+      c = mix(c, vec3(1., .72, .28) * 1.6, uGold);
+      gl_FragColor = vec4(c, vA * across * along * (1. + vLit * 2.4 + uFlash * 2.5 + uGold) * uAlpha);
+    }`;
+  function rainLayer(n, box, wide){
+    const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, .5, 0);
+    const g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute('position', quad.attributes.position);
+    const off = new Float32Array(n * 3), sd = new Float32Array(n);
+    for (let i = 0; i < n; i++){ off[i * 3] = (Math.random() - .5) * box.x; off[i * 3 + 1] = Math.random() * 20; off[i * 3 + 2] = box.z0 - Math.random() * box.z; sd[i] = Math.random(); }
+    g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 3)); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(sd, 1)); g.instanceCount = n;
+    const m = new THREE.ShaderMaterial({uniforms:Object.assign({uWide:{value:wide}}, rainU), vertexShader:RAIN_V, fragmentShader:RAIN_F, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending});
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.layers.set(1); scene.add(mesh);
+    return mesh;
   }
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
-  const rainMat = new THREE.ShaderMaterial({
-    uniforms:{uT:{value:0}, uH:{value:BOX.y}, uFlash:{value:0}, uCam:{value:new THREE.Vector3()}, uPushC:{value:new THREE.Vector3()}, uPushR:{value:0}, uPushK:{value:0}, uGold:{value:0}, uAlpha:{value:1}},
-    vertexShader:`attribute float aSeed; uniform float uT, uH, uPushR, uPushK; uniform vec3 uCam, uPushC; varying float vA;
-      void main(){ vec3 p = position; float fall = uT * (16.0 + aSeed * 8.0);
-        p.y = mod(p.y - fall, uH); p.x += mod(p.y, 3.0) * 0.0; p.z += uCam.z - 9.0; p.x += uCam.x;
-        vA = (0.25 + aSeed * 0.5) * smoothstep(0.0, 1.2, p.y);
-        // a shockwave blows the rain back: a ring of it pushed outward as the wave passes
-        vec3 d = p - uPushC; float L = length(d); p += d / max(L, 0.001) * uPushK * exp(-(L - uPushR) * (L - uPushR) * 0.12);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-    fragmentShader:`uniform float uFlash, uGold, uAlpha; varying float vA; void main(){ vec3 c = mix(mix(vec3(0.62, 0.78, 0.68), vec3(1.0), uFlash), vec3(1.0, 0.72, 0.28) * 1.6, uGold); gl_FragColor = vec4(c, vA * (0.5 + uFlash + uGold) * uAlpha); }`,
-    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
-  });
-  const rain = new THREE.LineSegments(rg, rainMat); rain.frustumCulled = false; scene.add(rain);
+  const small = innerWidth < 700;
+  rainLayer(HQ ? 3200 : small ? 1100 : 2200, {x:28, z:44, z0:7.5}, 1);
+  rainLayer(HQ ? 90 : small ? 30 : 50, {x:6, z:3, z0:7.4}, 1.35);   // a few close by (not too close: a drop at your nose fills the screen), bigger, for depth
+  const rainMat = {uniforms:rainU};
   // splashes: rings opening on the road where drops land
   const SPL = HQ ? 500 : 180, splash = new THREE.InstancedMesh(new THREE.RingGeometry(.02, .05, 12), new THREE.MeshBasicMaterial({color:0xbfe8cc, transparent:true, opacity:.35, depthWrite:false, blending:THREE.AdditiveBlending}), SPL);
   splash.rotation.x = 0; const sp = Array.from({length:SPL}, () => ({x:0, z:0, t:Math.random()}));

@@ -1,0 +1,99 @@
+"""The fight's combat engine (main/events/fight/combat.js), on its own: two stand-in fighters a metre apart and a table of
+stand-in moves (their hands and feet reach out during each move's hit window), stepped by hand.
+    his jab into your held guard is a block, and costs you nothing
+    your guard raised 0.1 s before it lands is a parry: time slows, and he's left open 0.6 s
+    raised 0.3 s before, it's only a block
+    a dodge 0.15 s before it lands is a perfect dodge, and he misses
+    three punches each inside the last one's chain window: jab, cross, hook; one too late starts again with a jab
+    a held punch, let go, breaks his guard
+    a grab within reach throws him; out of reach, it misses
+    in bullet time his clock runs at a quarter, yours at a half
+    your health gone: you've lost (unless the chapter has you knocked down on purpose: then you're down)
+    what you press during a hit-stop waits for it to end, and only the last one plays (a punch: the combo goes on)
+    two fighters at the same spot are pushed apart, and nothing is NaN
+    python tests/combat.py"""
+import sys
+from playwright.sync_api import sync_playwright
+from pw import check, done, BASE
+
+fails = []
+SETUP = r"""
+  const THREE = window.THREE, {makeCombat} = await import('/main/events/fight/combat.js');
+  const H = (t0, t1, limb, o = {}) => ({t0, t1, limb, height:'high', force:1, ...o});
+  const defs = {
+    stance:{name:'stance', kind:'move', dur:1.6, loop:true, hits:[], speed:1},
+    jab:{name:'jab', kind:'punch', dur:.36, hits:[H(.07, .16, 'hL')], chain:[.16, .36], speed:1},
+    cross:{name:'cross', kind:'punch', dur:.42, hits:[H(.1, .2, 'hR', {force:1.4})], chain:[.2, .42], speed:1},
+    hook_l:{name:'hook_l', kind:'punch', dur:.5, hits:[H(.18, .27, 'hL', {force:1.8})], chain:[.27, .5], speed:1},
+    uppercut:{name:'uppercut', kind:'punch', dur:.52, hits:[H(.22, .32, 'hR', {force:2})], chain:[.32, .52], speed:1},
+    heavy_wind:{name:'heavy_wind', kind:'wind', dur:.5, hold:true, hits:[], speed:1},
+    heavy_hit:{name:'heavy_hit', kind:'punch', dur:.45, hits:[H(.08, .18, 'hR', {force:3, guardBreak:true})], chain:[.26, .45], speed:1},
+    block_high:{name:'block_high', kind:'block', dur:.3, hold:true, hits:[], speed:1},
+    parry_l:{name:'parry_l', kind:'parry', dur:.3, hits:[], speed:1},
+    hit_head_l:{name:'hit_head_l', kind:'react', dur:.55, hits:[], speed:1}, hit_head_r:{name:'hit_head_r', kind:'react', dur:.55, hits:[], speed:1},
+    hit_body:{name:'hit_body', kind:'react', dur:.6, hits:[], speed:1}, stagger:{name:'stagger', kind:'react', dur:.8, hits:[], speed:1},
+    knockdown:{name:'knockdown', kind:'react', dur:1, hits:[], speed:1}, down:{name:'down', kind:'react', dur:2, loop:true, hits:[], speed:1},
+    get_up:{name:'get_up', kind:'move', dur:1, hits:[], speed:1}, step_l:{name:'step_l', kind:'move', dur:.6, loop:true, hits:[], speed:1}, step_r:{name:'step_r', kind:'move', dur:.6, loop:true, hits:[], speed:1},
+    hip_throw:{name:'hip_throw', kind:'throw', dur:1.2, hits:[], speed:1}, hammer_thrown:{name:'hammer_thrown', kind:'react', dur:1, loop:true, hits:[], speed:1},
+    kick_front:{name:'kick_front', kind:'kick', dur:1, hits:[H(.4, .52, 'fR', {height:'mid', force:2.2})], chain:[.52, .85], speed:1},
+  };
+  const moves = {def:n => defs[n], defs};
+  // a stand-in body: during a move's hit window the striking hand or foot is out at its reach, in front, at head height
+  function stand(f){
+    return {
+      limb(name, out){ const d = f.move, fw = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
+        const h = d && d.hits.find(h => h.limb === name && f.t >= h.t0 && f.t <= h.t1);
+        return out.copy(f.pos).addScaledVector(fw, h ? .95 : .25).add(new THREE.Vector3(0, h && h.height === 'mid' ? 1.1 : 1.5, 0)); },
+      hurt(out = []){ out[0] = {p:f.pos.clone().add(new THREE.Vector3(0, 1.55, 0)), r:.13, part:'head'}; out[1] = {p:f.pos.clone().add(new THREE.Vector3(0, 1.15, 0)), r:.2, part:'body'}; return out; },
+    };
+  }
+  const ev = [], C = makeCombat({THREE, moves, on:(type, e) => ev.push({type, ...e, at:C.clock.t})});
+  const you = C.add({id:'you', side:'you', pos:new THREE.Vector3(0, 0, 0), yaw:0}), him = C.add({id:'smith', side:'smith', pos:new THREE.Vector3(0, 0, 1), yaw:Math.PI});
+  you.body = stand(you); him.body = stand(him);
+  const run = (s, dt = 1 / 120) => { for (let k = 0; k < Math.round(s / dt); k++){ C.update(dt); C.resolve(); } };
+  const kinds = () => ev.map(e => e.type);
+"""
+CASES = {
+ 'block': "run(.2); C.act(you, 'guard_on'); run(.3); const hp = you.hp; C.act(him, 'move:jab'); run(.3); return {ev:kinds(), hp0:hp, hp:you.hp};",
+ 'late': "run(.2); C.act(you, 'guard_on'); run(.3 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds()};",
+ 'chain': "run(.2); const seen = []; C.act(you, 'punch'); seen.push(you.move.name); run(.2); C.act(you, 'punch'); run(.05); seen.push(you.move.name); run(.25); C.act(you, 'punch'); run(.05); seen.push(you.move.name); run(1.2); C.act(you, 'punch'); run(.02); seen.push(you.move.name); return {seen};",
+ 'guardbreak': "run(.2); C.act(him, 'guard_on'); run(.3); C.act(you, 'punch_hold'); run(.45); C.act(you, 'punch_release'); run(.3); return {ev:kinds(), stun:him.stun, guard:him.guard, move:ev.find(e => e.type === 'block')};",
+ 'grab': "run(.2); C.act(you, 'grab'); run(.1); const near = kinds().includes('throw'); him.pos.set(0, 0, 3); ev.length = 0; run(1.5); C.act(you, 'grab'); run(.1); return {near, far:kinds()};",
+ 'bullet': "run(.2); you.focus = 1; C.act(you, 'focus'); C.act(you, 'move:stance'); C.act(him, 'move:stance'); const t0 = you.t, h0 = him.t; run(.4); return {you:(you.t - t0) / .4, him:(him.t - h0) / .4, on:C.clock.focus};",
+ 'lost': "run(.2); you.hp = .01; C.act(him, 'move:jab'); run(.3); const lost = kinds().includes('lost'); you.hp = .01; you.scripted = true; ev.length = 0; C.act(him, 'move:jab'); run(.3); return {lost, scripted:kinds(), move:you.move && you.move.name};",
+ 'buffer': "run(.2); ev.length = 0; C.act(you, 'punch'); run(.08); const stopped = C.clock.stop > 0; C.act(you, 'kick'); C.act(you, 'punch'); const during = you.move.name; run(.6); return {stopped, during, after:ev.filter(e => e.type === 'start' && e.f === 'you').map(e => e.move)};",
+ 'overlap': "him.pos.copy(you.pos); run(.2); const d = you.pos.distanceTo(him.pos); return {d, nan:[you.pos.x, you.pos.z, him.pos.x, him.pos.z].some(v => !Number.isFinite(v))};",
+}
+# the dodge case needs the dodge pressed 0.15 s before the jab lands: start the dodge first, then the jab 0.07 - 0.15 s later
+CASES['dodge'] = "run(.2); C.act(you, 'dodge_l'); run(.15 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds(), open:him.stun};"
+# and the parry: the guard 0.1 s before the jab's hit lands at 0.07 s into it
+CASES['parry'] = "run(.2); C.act(you, 'guard_on'); run(.1 - .07); C.act(him, 'move:jab'); run(.08); return {ev:kinds(), open:him.stun + (C.clock.t - ev.find(e => e.type === 'parry').at), slow:!!ev.find(e => e.type === 'parry')};"
+
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', headless=True)
+    pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    pg.goto(BASE + '/tests/blank.html', wait_until='load'); pg.wait_for_function('() => window.READY', timeout=30000)
+    R = {}
+    for k, body in CASES.items():
+        try: R[k] = pg.evaluate('async () => {' + SETUP + body + '}')
+        except Exception as e: R[k] = {'error': str(e)[:300]}
+    def ok(k, cond, msg):
+        r = R[k]
+        try: good = 'error' not in r and cond(r)
+        except Exception: good = False
+        check(good, f'{msg} ({r})', fails)
+    ok('block', lambda r: 'block' in r['ev'] and 'hit' not in r['ev'] and r['hp'] == r['hp0'], 'his jab into your held guard is a block, and costs you nothing')
+    ok('parry', lambda r: 'parry' in r['ev'] and r['open'] >= .55 and r['slow'], 'your guard raised 0.1 s before it lands is a parry: time slows, he is open 0.6 s')
+    ok('late', lambda r: 'block' in r['ev'] and 'parry' not in r['ev'], 'raised 0.3 s before, only a block')
+    ok('dodge', lambda r: 'perfect_dodge' in r['ev'] and 'whiff' in r['ev'] and 'hit' not in r['ev'], 'a dodge 0.15 s before is a perfect dodge, and he misses')
+    ok('chain', lambda r: r['seen'][:3] == ['jab', 'cross', 'hook_l'] and r['seen'][3] == 'jab', 'three punches in their chain windows: jab, cross, hook; one too late: a jab again')
+    ok('guardbreak', lambda r: 'guard_break' in r['ev'] and r['stun'] > 0 and not r['guard'], 'a held punch, let go, breaks his guard')
+    ok('grab', lambda r: r['near'] and 'whiff' in r['far'] and 'throw' not in r['far'], 'a grab within reach throws him; out of reach it misses')
+    ok('bullet', lambda r: r['on'] and abs(r['you'] - .5) < .03 and abs(r['him'] - .25) < .03, 'in bullet time his clock runs at a quarter, yours at a half')
+    ok('lost', lambda r: r['lost'] and 'lost' not in r['scripted'] and 'down' in r['scripted'], 'your health gone: you lose; knocked down on purpose: you are down')
+    ok('buffer', lambda r: r['stopped'] and r['during'] == 'jab' and r['after'] == ['jab', 'cross'], 'what you press during a hit-stop waits, and only the last of it plays (the punch, carrying the combo on)')
+    ok('overlap', lambda r: r['d'] >= .54 and not r['nan'], 'two fighters at one spot are pushed apart, no NaN')
+    check(not errs, f'no errors {errs[:2]}', fails)
+    b.close()
+done(fails, 'combat')

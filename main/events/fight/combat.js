@@ -1,0 +1,200 @@
+/* THE FIGHT, the combat: who does what to whom, and when. No drawing: the fighters' bodies are posed by the caller to
+   the move and moment this says (each body: limb(name, out) for a hand or foot, hurt(out) for where blows land), and
+   this reads them back to find what connects.
+     makeCombat({THREE, moves, on}) -> {add(f), remove(f), act(f, action), update(dt), resolve(), clock, fighters, other(f)}
+   update(dt) moves every fighter on (their moves, their travel, falling, flying, being thrown); then pose the bodies;
+   then resolve() finds the blows that land and what they do. on(type, e) hears about it all: start, hit, block, parry,
+   guard_break, perfect_dodge, whiff, throw, thrown, stagger, down, up, lost, launch, focus_on, focus_off.
+   A fighter: {id, side:'you'|'smith', pos, yaw, body} (add fills in the rest: hp, poise, focus, guard, move, t...).
+   Actions: punch, punch_hold, punch_release, kick, kick_W / kick_S / kick_A / kick_D, guard_on, guard_off, dodge_l,
+   dodge_r, grab, jump, fly_up, fly_down, burst, focus, special_barrage, special_cannon, special_ball, and 'move:<name>'
+   (any move by name: his side, and the chapters' set pieces).
+   The rules (the spec's): a guard raised within 0.15 s before a blow lands parries it (time slows, the attacker is
+   left open 0.6 s and the counter does double); a dodge within 0.2 s of it is a perfect dodge (he misses, and is
+   open); punches and kicks chain inside each move's chain window; a held punch, let go, breaks a guard; a grab
+   throws whoever is within reach; in bullet time his clock runs at a quarter and yours at a half; what's pressed
+   during a hit-stop waits for it (the last press only); bodies never overlap; your health gone loses the chapter
+   (unless it has you knocked down on purpose: f.scripted). */
+export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.14, grab:1.15, apart:.55, apartAir:.7,
+  stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
+  damage:{you:.045, smith:.022}, gravity:18, jump:6.8};
+const PUNCHES = ['jab', 'cross', 'hook_l', 'uppercut'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
+const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m', kick_D:'kick_side'};
+
+export function makeCombat({THREE, moves, on = () => {}}){
+  const fighters = [], clock = {t:0, stop:0, focus:false, focusBy:null, slow:1};
+  const V = () => new THREE.Vector3(), tmp = V(), tmp2 = V(), fw = V(), hurt = [];
+  const other = f => fighters.find(g => g !== f && g.alive !== false);
+  const def = n => moves.def(n);
+
+  function start(f, name, {at = 0} = {}){
+    const d = def(name); if (!d) return false;
+    f.move = d; f.t = at; f.struck = new Set(); f.lastTravel = travelAt(d, at); f.held = 0;
+    on('start', {f:f.id, move:name});
+    return true;
+  }
+  const idle = f => { if (!f.down && f.stun <= 0) start(f, f.air ? 'fly_rise' : 'stance'); };
+  const busy = f => f.move && !f.move.loop && !f.move.hold && f.move.kind !== 'move' && f.move.kind !== 'block' && f.t < f.move.dur;
+  const inChain = f => f.move && f.move.chain && f.t >= f.move.chain[0] && f.t <= f.move.chain[1];
+  const free = f => !f.down && f.stun <= 0 && f.thrown <= 0 && (!busy(f) || inChain(f) || f.move.kind === 'react' && f.t >= f.move.dur * .7);
+
+  // how far a move has carried its body, its own way (motion capture: its curve, scaled; the rest: a distance, eased)
+  function travelAt(d, t){
+    if (!d) return [0, 0];
+    if (d.root){ const r = d.root; let i = 0; while (i < r.length - 2 && r[i + 1][0] <= t) i++; const [t0, x0, z0] = r[i], [t1, x1, z1] = r[Math.min(i + 1, r.length - 1)], u = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 1;
+      return [(x0 + (x1 - x0) * u) * (d.travel || 0), (z0 + (z1 - z0) * u) * (d.travel || 0)]; }
+    if (!d.travel) return [0, 0];
+    const u = Math.min(1, t / d.dur); return [0, d.travel * u * u * (3 - 2 * u)];
+  }
+
+  function act(f, action){
+    if (clock.stop > 0){ f.queue = action; return; }   // a hit-stop: it waits (only the last press)
+    const now = clock.t;
+    if (action === 'guard_on'){ if (f.guard) return; f.guard = true; f.guardT = now; if (!busy(f) || inChain(f)) start(f, f.air ? 'air_guard' : 'block_high'); return; }
+    if (action === 'guard_off'){ f.guard = false; if (f.move && f.move.kind === 'block') idle(f); return; }
+    if (action === 'focus'){ if (clock.focus && clock.focusBy === f){ clock.focus = false; clock.focusBy = null; on('focus_off', {f:f.id}); } else if (f.focus >= .25){ clock.focus = true; clock.focusBy = f; on('focus_on', {f:f.id}); } return; }
+    if (action === 'jump'){ if (!f.air && free(f)){ f.air = true; f.vel.y = RULES.jump; start(f, def('crouch_launch') ? 'crouch_launch' : 'stance'); on('launch', {f:f.id}); } else if (f.air) f.flying = true; return; }
+    if (action === 'fly_up'){ if (f.air) f.flying = true; f.lift = 1; return; }
+    if (action === 'fly_down'){ f.lift = -1; return; }
+    if (action === 'burst'){ f.burst = .35; return; }
+    if (!free(f)){ f.queue = action; return; }
+    if (action === 'dodge_l' || action === 'dodge_r'){ const s = action === 'dodge_l' ? 1 : -1; f.dodgeT = now; f.iframes = .32; f.yawRight = s;
+      fw.set(Math.cos(f.yaw) * s, 0, -Math.sin(f.yaw) * s); f.vel.addScaledVector(fw, 5.2); start(f, s > 0 ? 'step_l' : 'step_r'); return; }
+    if (action === 'punch'){ const i = f.move && inChain(f) ? PUNCHES.indexOf(f.move.name) : -1; start(f, PUNCHES[(i + 1) % PUNCHES.length]); return; }
+    if (action === 'punch_hold'){ start(f, 'heavy_wind'); f.held = 0; return; }
+    if (action === 'punch_release'){ const held = f.move && f.move.name === 'heavy_wind' ? f.held : 0; start(f, held >= RULES.hold ? 'heavy_hit' : 'jab'); return; }
+    if (action === 'kick'){ const i = f.move && inChain(f) ? KICKS.indexOf(f.move.name) : -1; start(f, KICKS[(i + 1) % KICKS.length]); return; }
+    if (DIRKICK[action]){ start(f, DIRKICK[action]); return; }
+    if (action === 'grab'){
+      const g = other(f), d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 99;
+      if (g && d <= RULES.grab && !g.air && !g.down && g.iframes <= 0){
+        start(f, 'hip_throw'); g.thrown = (def('hip_throw')?.dur || 1.2) / (def('hip_throw')?.speed || 1); g.thrownBy = f; g.guard = false; start(g, def('hammer_thrown') ? 'hammer_thrown' : 'stagger');
+        on('throw', {from:f.id, to:g.id, move:'hip_throw'}); on('thrown', {f:g.id});
+      } else { start(f, def('palm') ? 'palm' : 'jab'); on('whiff', {f:f.id, move:'grab'}); }
+      return;
+    }
+    if (action === 'special_cannon'){ start(f, 'cannon_wind'); f.special = 'cannon'; return; }
+    if (action === 'special_ball'){ start(f, 'ball_gather'); f.special = 'ball'; return; }
+    if (action === 'special_barrage'){ f.barrage = ['kick_round', 'kick_spin_heel', 'kick_round_m', 'kick_jump_spin']; start(f, f.barrage.shift()); return; }
+    if (action === 'special_release'){ if (f.special === 'cannon') start(f, 'cannon_hit'); else if (f.special === 'ball') start(f, 'ball_slam'); f.special = null; return; }
+    if (action.startsWith('move:')){ start(f, action.slice(5)); return; }
+  }
+
+  function knock(f, name, stun){ start(f, name); f.stun = Math.max(f.stun, stun); }
+  function down(f){ f.down = 2.2; f.guard = false; start(f, 'knockdown'); on('down', {f:f.id}); }
+
+  function update(dt){
+    if (clock.stop > 0){ clock.stop -= dt; if (clock.stop <= 0){ clock.stop = 0; fighters.forEach(f => { if (f.queue){ const a = f.queue; f.queue = null; act(f, a); } }); } return; }
+    clock.t += dt;
+    // bullet time: whoever's in it runs at a half, everyone else at a quarter; it costs focus
+    if (clock.focus){ const by = clock.focusBy; by.focus -= RULES.focusSpend * dt; if (by.focus <= 0){ by.focus = 0; clock.focus = false; clock.focusBy = null; on('focus_off', {f:by.id}); } }
+    for (const f of fighters){
+      const k = clock.focus ? (f === clock.focusBy ? RULES.bullet.you : RULES.bullet.smith) : 1, fdt = dt * k * (f.scale ?? 1);
+      f.stun = Math.max(0, f.stun - fdt); f.iframes = Math.max(0, f.iframes - fdt); f.counter = Math.max(0, f.counter - fdt); f.burst = Math.max(0, (f.burst || 0) - fdt);
+      if (f.thrown > 0){ f.thrown -= fdt; if (f.thrown <= 0){ f.thrown = 0; const by = f.thrownBy; tmp.set(f.pos.x - by.pos.x, 0, f.pos.z - by.pos.z).normalize(); f.vel.addScaledVector(tmp, 6).y = 3; f.air = true; down(f); } }
+      if (f.down > 0){ f.down -= fdt; if (f.down <= 0){ f.down = 0; start(f, 'get_up'); f.stun = .9; f.poise = 1; on('up', {f:f.id}); } }
+      // the move
+      if (f.move){
+        const d = f.move; f.t += fdt * (d.speed || 1);
+        if (d.name === 'heavy_wind' || d.name === 'cannon_wind') f.held += fdt;
+        if (d.loop && f.t > d.dur) f.t %= d.dur;
+        if (d.hold && f.t > d.dur) f.t = d.dur;
+        const now = travelAt(d, Math.min(f.t, d.dur)), dx = now[0] - f.lastTravel[0], dz = now[1] - f.lastTravel[1]; f.lastTravel = now;
+        const c = Math.cos(f.yaw), s = Math.sin(f.yaw); f.pos.x += dx * c + dz * s; f.pos.z += -dx * s + dz * c;
+        if (f.queue && inChain(f)){ const a = f.queue; f.queue = null; act(f, a); }
+        else if (!d.loop && !d.hold && f.t >= d.dur){
+          if (f.barrage && f.barrage.length) start(f, f.barrage.shift());
+          else if (f.queue){ const a = f.queue; f.queue = null; f.move = null; act(f, a); }
+          else if (f.down <= 0 && f.thrown <= 0){ f.barrage = null; if (f.guard) start(f, f.air ? 'air_guard' : 'block_high'); else idle(f); }
+        }
+      } else idle(f);
+      // moving, falling, flying
+      if (f.air){
+        if (f.flying){ f.vel.y += (f.lift || 0) * 14 * fdt; f.vel.multiplyScalar(Math.exp(-(f.burst > 0 ? .5 : 2.2) * fdt)); }
+        else f.vel.y -= RULES.gravity * fdt;
+        const floor = f.floor ? f.floor(f.pos) : 0;
+        f.pos.addScaledVector(f.vel, fdt);
+        if (!f.flying && f.pos.y <= floor){ f.pos.y = floor; f.vel.y = 0; f.air = false; if (f.move && (f.move.air || f.move.name === 'crouch_launch')) start(f, def('land') ? 'land' : 'stance'); }
+      } else {
+        f.pos.addScaledVector(f.vel, fdt); f.vel.multiplyScalar(Math.exp(-8 * fdt)); f.vel.y = 0;
+      }
+      f.lift = 0;
+    }
+    // bodies never overlap
+    for (let i = 0; i < fighters.length; i++) for (let j = i + 1; j < fighters.length; j++){
+      const a = fighters[i], b = fighters[j], m = a.air || b.air ? RULES.apartAir : RULES.apart;
+      tmp.subVectors(b.pos, a.pos); if (!a.air && !b.air) tmp.y = 0; let d = tmp.length();
+      if (d >= m) continue;
+      if (d < 1e-4){ tmp.set(Math.sin(a.yaw + Math.PI / 2), 0, Math.cos(a.yaw + Math.PI / 2)); d = 0; } else tmp.divideScalar(d);
+      const push = (m - d) / 2; a.pos.addScaledVector(tmp, -push); b.pos.addScaledVector(tmp, push);
+    }
+  }
+
+  // the blows: during each hit window, the striking hand or foot against the other's hurt spheres
+  function resolve(){
+    if (clock.stop > 0) return;
+    for (const f of fighters){
+      const d = f.move; if (!d || !d.hits || !d.hits.length || !f.body) continue;
+      for (let hi = 0; hi < d.hits.length; hi++){
+        const h = d.hits[hi], key = 'w' + hi;
+        if (f.t >= h.t0 && !f.struck.has(key)){ f.struck.add(key); f.winAt = clock.t; }
+        // the window shut and nothing was struck: a miss (a perfect dodge, if the one it was meant for dodged just before)
+        if (f.t > h.t1 && !f.struck.has(key + 'x')){ f.struck.add(key + 'x');
+          if (![...f.struck].some(x => x.startsWith(hi + ':'))){ const g = other(f);
+            if (g && g.dodgeT >= (f.winAt ?? clock.t) - RULES.perfectDodge && g.dodgeT <= clock.t){ f.stun = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.dodge); on('perfect_dodge', {f:g.id, from:f.id}); }
+            on('whiff', {f:f.id, move:d.name}); } }
+        if (f.t < h.t0 || f.t > h.t1) continue;
+        for (const g of fighters){
+          if (g === f || f.struck.has(hi + ':' + g.id) || !g.body) continue;
+          f.body.limb(h.limb, tmp);
+          const spheres = g.body.hurt(hurt); let part = null;
+          for (const s of spheres) if (s && tmp.distanceTo(s.p) < s.r + RULES.reach){ part = s.part; break; }
+          if (!part) continue;
+          f.struck.add(hi + ':' + g.id);
+          strike(f, g, h, part, tmp.clone());
+        }
+      }
+    }
+  }
+
+  function strike(f, g, h, part, point){
+    const now = clock.t, dir = tmp2.set(g.pos.x - f.pos.x, 0, g.pos.z - f.pos.z).normalize().clone();
+    // dodged
+    if (g.iframes > 0){
+      if (now - g.dodgeT <= RULES.perfectDodge){ f.stun = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.dodge); on('perfect_dodge', {f:g.id, from:f.id}); }
+      on('whiff', {f:f.id, move:f.move.name}); f.struck.add(f.move.hits.indexOf(h) + ':' + g.id); return;
+    }
+    // guarded
+    if (g.guard && !h.unblockable){
+      if (h.guardBreak){ g.guard = false; knock(g, 'stagger', .5); g.vel.addScaledVector(dir, 2.5); stop(h); on('guard_break', {from:f.id, to:g.id, move:f.move.name, point}); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
+      if (now - g.guardT <= RULES.parry){ f.stun = RULES.open; g.counter = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.parry); start(g, h.limb === 'hL' || h.limb === 'fL' ? 'parry_r' : 'parry_l');
+        if (def(f.move.name)) start(f, 'stagger'); f.stun = RULES.open; on('parry', {f:g.id, from:f.id, point, slow:true}); return; }
+      g.poise -= (h.force || 1) * .04; g.vel.addScaledVector(dir, .8 + (h.force || 1) * .3); stop({force:.5});
+      on('block', {from:f.id, to:g.id, move:f.move.name, point}); return;
+    }
+    // it lands
+    const dmg = (h.force || 1) * RULES.damage[g.side === 'you' ? 'you' : 'smith'] * (f.counter > 0 ? RULES.counter : 1) * (clock.focusBy === f ? 1.2 : 1);
+    g.hp -= dmg; g.poise -= (h.force || 1) * .11; g.guard = false;
+    f.focus = Math.min(1, f.focus + RULES.focusGain.hit);
+    g.vel.addScaledVector(dir, (h.force || 1) * .7);
+    if (h.launch){ g.vel.y += h.launch * 4; g.air = true; on('launch', {f:g.id}); }
+    stop(h);
+    on('hit', {from:f.id, to:g.id, move:f.move.name, part, point, dir, force:h.force || 1, counter:f.counter > 0, damage:dmg});
+    if (g.hp <= 0){
+      g.hp = 0;
+      if (g.side === 'you' && !g.scripted){ down(g); on('lost', {f:g.id}); return; }
+      down(g); if (g.side !== 'you') g.hp = g.maxHp ?? 1; return;
+    }
+    if (g.poise <= 0){ g.poise = 1; knock(g, 'stagger', .9); on('stagger', {f:g.id}); return; }
+    knock(g, part === 'head' ? (h.limb.endsWith('L') ? 'hit_head_r' : 'hit_head_l') : 'hit_body', .28);
+  }
+  function stop(h){ const k = (h.force || 1) >= 5 ? 'finisher' : (h.force || 1) >= 2 ? 'heavy' : 'light'; clock.stop = Math.max(clock.stop, RULES.stop[k]); }
+
+  return {
+    clock, fighters, other, rules:RULES, travelAt,
+    add(f){ Object.assign(f, {vel:f.vel || V(), hp:f.hp ?? 1, maxHp:f.hp ?? 1, poise:1, focus:f.focus ?? 0, guard:false, guardT:-9, dodgeT:-9, move:null, t:0, stun:0, down:0, iframes:0, thrown:0, counter:0, queue:null, air:false, flying:false, scale:1, struck:new Set(), lastTravel:[0, 0], held:0});
+      fighters.push(f); start(f, 'stance'); return f; },
+    remove(f){ const i = fighters.indexOf(f); if (i >= 0) fighters.splice(i, 1); },
+    act, update, resolve, start:(f, n, o) => start(f, n, o), down,
+  };
+}

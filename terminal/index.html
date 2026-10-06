@@ -129,7 +129,7 @@
   }
 
   const CMDS = {
-    help:{d:'list the commands', run(){ Object.entries(CMDS).forEach(([k, c]) => print(`  <span class="${c.danger ? 'danger' : 'hi'}">${k.padEnd(10)}</span>${c.d}${c.danger ? '  <span class="danger">[DANGER]</span>' : ''}`)); }},
+    help:{d:'list the commands', run(){ Object.entries(CMDS).filter(([, c]) => !c.hidden).forEach(([k, c]) => print(`  <span class="${c.danger ? 'danger' : 'hi'}">${k.padEnd(10)}</span>${c.d}${c.danger ? '  <span class="danger">[DANGER]</span>' : ''}`)); }},
     whoami:{d:'who the system thinks you are', run(){
       const got = ['fault', 'follower', 'root'].filter(k => ME.found[k]);
       print(`${esc(ME.name)}, anomaly ${tag(ME)}. visits: ${ME.visits}. deepest chip: ${esc(ME.deepest)}.`);
@@ -176,6 +176,14 @@
       print('WARNING: reset erases everything the system knows about you: your name, your visits,', 'danger');
       print('the crack, the rabbit, the terminal. you start again as a stranger.', 'danger');
       print('are you sure? <span class="hi">y</span>/N', 'dim'); confirm = doReset;
+    }},
+    // the owner's own: not in help. Every world found, every door open (the crack, the rabbit, root), the pod, the siege
+    // and the mainframe behind you; where Agent Smith stands is left alone
+    keymaker:{hidden:true, d:'every world, every door', run(){
+      const T = STATE.themes, v = T.load(); v.unlocked = [...T.ids]; T.save(v);
+      STATE.story.patch(s => { s.pod = true; s.siege = 'won'; s.mainframe = 'done'; });
+      ME.found = Object.assign(ME.found || {}, {fault:true, follower:true, root:true}); localStorage.setItem('architect.v1', JSON.stringify(ME));
+      print('every world is open. every door too.', 'hi');
     }},
     root:{d:'take control of the system', danger:true, run(){
       print('WARNING: root hands this system to whoever asks for it.', 'danger');

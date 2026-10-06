@@ -37,6 +37,22 @@ against `localhost:5173`; offline tools run in Chrome via Playwright and gltf-tr
   every material, so lights are kept in the scene and turned up or down.
 - Push to `origin main` after each task (Shreyaan's standing preference), with the commit attribution line.
 
+## Libraries (Shreyaan, mid-plan: use existing libraries where they make it more polished)
+
+Loaded from jsDelivr through each page's import map (no build step), each pinned, each credited in the README:
+- `postprocessing` 6.39.5 (pmndrs, zlib; three 0.168 to 0.186): the fight's post chain (SMAA, mipmap bloom, chromatic
+  aberration kept to the edges, vignette, noise, and the fight's own effect for bullet time, the flash and the gold).
+- `@pmndrs/vanilla` 1.25.0 (MIT), single files by path: `MeshReflectorMaterial` + `BlurPass` (the road's water,
+  Task 5), `Cloud` (the sky, Task 8), `Trail` with `meshline` (strike trails), `CameraShake`, `Outlines` (the code
+  vision). Its `three/examples/jsm/` imports get their own import map entry.
+- `@dimforge/rapier3d-compat` 0.21.0 (Apache-2.0, WASM inlined): physics for what breaks and flies (walls, rubble,
+  lamp posts, the crater, bodies thrown into walls) and the siege's Sentinels against the hull. Loaded only by the
+  fight and the siege.
+- three.js r150's `LightningStrike` and `LightningStorm` (MIT, removed from later releases), vendored in
+  `main/vendor/lightning/` with their licence: the storm (Task 6).
+- GSAP (already used by the intro): the cinematic shots' timing (Task 12).
+- three's own `SkeletonUtils.retargetClip`, `BVHLoader`, `GLTFExporter` (Task 3).
+
 ## Review focus
 
 1. Input that arrives during a cinematic shot or a hit-stop (clicks queued, keys held): expected to be ignored or
@@ -181,7 +197,8 @@ Each has its test added to the task that owns the code (Tasks 9, 10, 5, 9, 7).
 
 **Interfaces:**
 - `road.js`: `makeRoad(THREE, renderer, scene, camera, {HQ, W, L, z0}) -> {mesh, mirror:{target, camera}, update(t,
-  rain), resize(w, h), hole(center, r), dispose()}`. One MeshStandardMaterial with `onBeforeCompile`: wet asphalt
+  rain), resize(w, h), hole(center, r), dispose()}`. `@pmndrs/vanilla`'s MeshReflectorMaterial (blurred, depth-aware
+  planar reflection) extended with `onBeforeCompile`: wet asphalt
   (albedo x0.4, roughness x0.35, normals flattened by wetness), a puddle map (canvas noise, 1024 px, repeating 2x7),
   water in the puddles (F0 0.02, Schlick Fresnel, roughness 0.02, flat normal plus ripples), the planar reflection (its
   own mirror camera, half the screen's size, every frame, layer 0 only, sampled with the ripple normal bending the
@@ -207,7 +224,7 @@ Each has its test added to the task that owns the code (Tasks 9, 10, 5, 9, 7).
 
 **Interfaces:**
 - `storm.js`: `makeStorm(THREE, scene, {HQ, sky, hemi, env}) -> {update(t, dt, camera), strike({at, near, twin}),
-  level(k), onThunder(fn), flash}`: branching bolts (midpoint displacement, 2 to 5 branches, a few frames each), sheet
+  level(k), onThunder(fn), flash}`: branching bolts (the vendored `LightningStrike`, rays with sub-rays), sheet
   flashes in the clouds, the scene lights and the environment's intensity raised with each flash (so it shows in his
   glasses and the puddles), thunder `onThunder({strength})` after `distance / 340` seconds (a rumble through the view;
   no sound yet, listed in `docs/sound-effects.md`). `level(k)` 0..1 sets how often (k = 1: the script's constant
@@ -248,12 +265,14 @@ Each has its test added to the task that owns the code (Tasks 9, 10, 5, 9, 7).
 ### Task 8: The sets: the building, the sky, the crater
 
 **Files:**
-- Create: `main/events/fight/sets/building.js`, `main/events/fight/sets/sky.js`, `main/events/fight/sets/crater.js`
+- Create: `main/events/fight/physics.js`, `main/events/fight/sets/building.js`, `main/events/fight/sets/sky.js`, `main/events/fight/sets/crater.js`
 - Modify: `main/themes/smith/street.js` (lamps as props that can be torn out: `lamps[i].rip(dir, force)`)
 - Test: `tests/film.py` parts `building`, `sky`, `crater`
 
 **Interfaces:**
-- `building.js`: `makeBuilding(THREE, scene, {at, HQ}) -> {group, floor, hole, walls, smash(point, dir, force),
+- `physics.js`: `makePhysics(THREE) -> Promise<{world, body(mesh, opts), step(dt), sync()}>`: Rapier, loaded once, fixed
+  60 Hz steps, meshes synced from bodies.
+- `building.js`: `makeBuilding(THREE, scene, physics, {at, HQ}) -> {group, floor, hole, walls, smash(point, dir, force),
   collide(pos, r) -> push, update(dt)}`: an office floor at 12 m inside the tower on the street's left, concrete
   pillars, brick and plaster walls pre-split into blocks (instanced) that fly, tumble and settle when smashed, steel
   beams, the hole in the facade you were thrown through.
@@ -471,7 +490,7 @@ trenching down the street; 11, he freezes; the flashes; "Everything that has a b
 - Test: `tests/siege.py` parts `latch`, `view`
 
 **Interfaces:**
-- `latch.js`: `makeLatch(THREE, ship, {max:4}) -> {try(f, at) -> bool, list, update(dt), shake, free(f), freeAll(),
+- `latch.js` (Rapier for the hits against the hull): `makeLatch(THREE, ship, {max:4}) -> {try(f, at) -> bool, list, update(dt), shake, free(f), freeAll(),
   roll(side)}`: a Sentinel within the ship's hull radius hits it (bounced if four are on), grips at the contact point
   in the ship's own space, its tentacles wrapped (their tips pinned to the hull), shaking the ship (camera and hull,
   0.35 per Sentinel, capped at 1), cutting sparks, draining 0.03 hull a second each. Shooting one frees it (it falls);

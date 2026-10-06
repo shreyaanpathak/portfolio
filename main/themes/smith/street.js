@@ -101,7 +101,7 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
     if (HQ && k < 2){ light.castShadow = true; light.shadow.mapSize.set(1024, 1024); }
     g.add(light, light.target);
     const c = new THREE.Mesh(new THREE.ConeGeometry(3.4, 7.1, 48, 1, true), cone); c.position.set(-s * 2.4, 3.65, 0); c.layers.set(1); g.add(c);   // (a cone of haze has no reflection: overlapping and added up in the water, it blows out)
-    lamps.push({light, base:light.intensity, bulb});
+    lamps.push({light, base:light.intensity, bulb, group:g, torn:null, rip(dir, force = 10){ this.torn = {v:dir.clone().setLength(force).add(new THREE.Vector3(0, force * .5, 0)), w:new THREE.Vector3((Math.random() - .5) * 6, (Math.random() - .5) * 3, (Math.random() - .5) * 6), rest:false}; } });
   }
 
   /* ---------- the rain: soft streaks, blurred by their fall, bright where they pass through a lamp's light ---------- */
@@ -193,7 +193,13 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
 
   function update(t, dt, draw = true){
     storm.update(t, dt); flash = storm.flash;
-    lamps.forEach((l, i) => { l.light.intensity = l.base * (Math.sin(t * 37 + i * 3) > .985 ? .4 : 1); });   // a lamp buzzes now and then
+    lamps.forEach((l, i) => {
+      // torn out of the concrete (the second collision): it tumbles, lands, lies there, its light gone
+      if (l.torn && !l.torn.rest){ const g = l.group, T = l.torn; g.position.addScaledVector(T.v, dt); T.v.y -= 9.8 * dt; g.rotation.x += T.w.x * dt; g.rotation.y += T.w.y * dt; g.rotation.z += T.w.z * dt; l.light.intensity = 0;
+        if (g.position.y < .2 && T.v.y < 0){ g.position.y = .2; T.v.multiplyScalar(.25); T.v.y = -T.v.y * .3; T.w.multiplyScalar(.4); if (T.v.length() < .4){ T.rest = true; g.rotation.x = Math.round(g.rotation.x / (Math.PI / 2)) * Math.PI / 2 || Math.PI / 2; } } return; }
+      if (l.torn) return;
+      l.light.intensity = l.base * (Math.sin(t * 37 + i * 3) > .985 ? .4 : 1);   // a lamp buzzes now and then
+    });
     rainMat.uniforms.uT.value = t; rainMat.uniforms.uFlash.value = flash; rainMat.uniforms.uCam.value.copy(camera.position);
     splashU.uT.value = t; splashU.uCam.value.copy(camera.position); splashU.uA.value = .5 * (1 - .5 * flash) * rainMat.uniforms.uAlpha.value;
     road.update(t, rainMat.uniforms.uAlpha.value);
@@ -202,5 +208,5 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
   }
   function setCamera(x, y, z, tx, ty, tz){ camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); }
   function dispose(){ renderer.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ [].concat(o.material).forEach(m => { Object.values(m).forEach(v => v && v.isTexture && v.dispose()); m.dispose(); }); } }); }
-  return {renderer, scene, camera, update, strike, resize, dispose, agents:people, setCamera, ready, flash:() => flash, rain:rainMat.uniforms, towers, lamps, splash, road, reflector:road.reflector, bolt, storm, code};
+  return {renderer, scene, camera, update, strike, resize, dispose, agents:people, setCamera, ready, flash:() => flash, rain:rainMat.uniforms, towers, lamps, splash, road, reflector:road.reflector, bolt, storm, code, far};
 }

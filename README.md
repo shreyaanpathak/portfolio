@@ -84,4 +84,5 @@ rewrites that base for the host.
 - Textures for the siege's dock: ambientCG (Rock030, MetalPlates013, MetalPlates006, Concrete046), CC0.
 - Particle sprites: Kenney, CC0. Photo textures: Poly Haven, CC0 (each world's own sources are credited in its files).
 - three.js (MIT; its r150 LightningStrike and LightningStorm vendored in main/vendor/lightning/ for the storm), @pmndrs/vanilla
-  (MIT; BlurPass for the wet road's reflection), GSAP (intro), Phosphor Icons (MIT), IBM Plex and other fonts from Google Fonts (OFL).
+  (MIT; BlurPass for the wet road's reflection, Clouds for the sky fight), Rapier (@dimforge/rapier3d-compat, Apache-2.0; what
+  breaks and flies in the fight), GSAP (intro), Phosphor Icons (MIT), IBM Plex and other fonts from Google Fonts (OFL).

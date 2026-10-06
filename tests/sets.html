@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><title>sets</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+// the fight's sets on the street: the building (sets/building.js), the sky (sets/sky.js), the crater (sets/crater.js),
+// with Rapier (physics.js) and the fight's effects (fx.js); window.SETS, window.VIEW(position, target) for screenshots
+import * as THREE from 'three';
+import {createStreet} from '/main/themes/smith/street.js';
+import {makePhysics} from '/main/events/fight/physics.js';
+import {makeBuilding} from '/main/events/fight/sets/building.js';
+import {makeSky} from '/main/events/fight/sets/sky.js';
+import {makeCrater} from '/main/events/fight/sets/crater.js';
+import {makeFX} from '/main/events/fight/fx.js';
+const ST = createStreet({canvas:document.getElementById('c'), quality:'high', agents:0});
+await Promise.race([ST.ready, new Promise(r => setTimeout(r, 4000))]);
+const Z0 = -26, cam = ST.camera; cam.fov = 58; cam.far = 600; cam.updateProjectionMatrix();
+const physics = await makePhysics(THREE); physics.ground(0);
+const FX = makeFX(THREE, ST.scene, {});
+const tower = ST.towers.children.filter(t => t.position.x < 0 && t.geometry.parameters.depth > 12).sort((a, b) => Math.abs(a.position.z - (Z0 - 8)) - Math.abs(b.position.z - (Z0 - 8)))[0];
+const building = makeBuilding(THREE, ST.scene, physics, {tower, HQ:true});
+const sky = makeSky(THREE, ST.scene, {HQ:true, around:new THREE.Vector3(0, 0, Z0)});
+const crater = makeCrater(THREE, ST.scene, ST.road, physics, {at:new THREE.Vector3(0, 0, Z0), r:7, fx:FX});
+const at = new THREE.Vector3(0, 1.72, Z0 + 12), look = new THREE.Vector3(0, 1.4, Z0);
+window.VIEW = (p, l) => { at.set(...p); look.set(...l); };
+let t = 0, last = performance.now(), n = 0;
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; n++;
+  cam.position.copy(at); cam.lookAt(look);
+  physics.step(dt); building.update(dt, t); sky.update(t, dt, cam); crater.update(dt, t); FX.update(dt, cam);
+  ST.update(t + 1000, dt, true); window.FRAMES = n; requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.SETS = {ST, physics, building, sky, crater, FX, tower, Z0}; window.THREE = THREE; window.READY = true;
+</script></body></html>

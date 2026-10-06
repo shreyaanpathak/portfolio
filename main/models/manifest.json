@@ -70,5 +70,14 @@
     "license": "CC BY",
     "url": "https://www.thingiverse.com/thing:3291500",
     "bytes": 1834968
+  },
+  "smith": {
+    "file": "smith.glb",
+    "title": "Matrix Agent Smith",
+    "author": "not stated",
+    "license": "not stated",
+    "url": "https://open3dmodel.com/3d-models/matrix-agent-smith_11821.html",
+    "use": "Smith in the fight (rigged onto the shared skeleton)",
+    "bytes": 2015768
   }
 }

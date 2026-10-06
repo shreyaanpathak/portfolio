@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><title>figure</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+// one of the fight's figures on the shared skeleton, posed by hand, under a key and a rim light:
+// ?m=smith|you  &p=rest|arms|kick|twist|crouch (comma list: side by side)  &cam=x,y,z;tx,ty,tz
+import * as THREE from 'three';
+import {model} from '/main/models/use.js';
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+const q = new URLSearchParams(location.search), key = q.get('m') || 'smith', poses = (q.get('p') || 'rest').split(',');
+const r = new THREE.WebGLRenderer({canvas:document.getElementById('c'), antialias:true}); r.setSize(innerWidth, innerHeight, false);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2b3133);
+scene.add(new THREE.HemisphereLight(0xdfe8e4, 0x30302c, 1.3));
+const k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(2, 4, 5); scene.add(k);
+const rim = new THREE.DirectionalLight(0x9fd4ae, 1.4); rim.position.set(-3, 3, -4); scene.add(rim);
+const g = await model(key);
+const turn = (bones, n, axis, deg) => { const b = bones[n]; if (!b) return; const pw = b.parent.getWorldQuaternion(new THREE.Quaternion()), qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis), deg * Math.PI / 180);
+  b.quaternion.premultiply(pw.clone().invert().multiply(qq).multiply(pw)); b.updateMatrixWorld(true); };
+const POSE = {
+  rest:[],
+  arms:[['upperarm_l', [0, 0, 1], 80], ['upperarm_r', [0, 0, 1], -80], ['lowerarm_l', [0, 1, 0], 70], ['lowerarm_r', [0, 1, 0], -70]],
+  kick:[['thigh_r', [1, 0, 0], -95], ['calf_r', [1, 0, 0], 20], ['upperarm_l', [0, 0, 1], 40], ['upperarm_r', [1, 0, 0], -60], ['spine_02', [1, 0, 0], -12]],
+  twist:[['spine_02', [0, 1, 0], 40], ['spine_03', [0, 1, 0], 15], ['upperarm_r', [1, 0, 0], -80], ['lowerarm_r', [1, 0, 0], -40]],
+  crouch:[['thigh_l', [1, 0, 0], -100], ['calf_l', [1, 0, 0], 110], ['thigh_r', [1, 0, 0], -100], ['calf_r', [1, 0, 0], 110], ['spine_01', [1, 0, 0], 25]],
+};
+poses.forEach((name, i) => {
+  const o = clone(g.scene); o.position.x = (i - (poses.length - 1) / 2) * 1.3; scene.add(o); o.updateMatrixWorld(true);
+  const bones = {}; o.traverse(x => { if (x.isBone) bones[x.name] = x; if (x.isMesh) x.frustumCulled = false; });
+  (POSE[name] || []).forEach(([n, a, d]) => turn(bones, n, a, d));
+});
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, .05, 100);
+cam.position.set(0, 1.1, 2.4 + poses.length * 1.6); cam.lookAt(0, .95, 0);
+if (q.get('cam')){ const [p, t] = q.get('cam').split(';').map(s => s.split(',').map(Number)); cam.position.set(...p); cam.lookAt(...t); }
+r.render(scene, cam); window.READY = true;
+</script></body></html>

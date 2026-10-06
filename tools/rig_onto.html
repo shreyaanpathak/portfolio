@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>rig onto</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head><body>
+<!-- tools/rig_onto.py drives this page: window.BUILD(target) returns the rigged body as base64 glTF and a report -->
+<script type="module">
+import {build} from './rig_onto.js';
+window.BUILD = build; window.READY = true;
+</script></body></html>

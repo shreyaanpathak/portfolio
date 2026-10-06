@@ -13,6 +13,7 @@
 import {HOLE} from './zion.js';
 import {gpu, budget, tip} from './budget.js';
 import {makeLatch} from './latch.js';
+import {makeDigger} from './digger.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';
 const BASE = new URL('../../', import.meta.url).href;   // main/
@@ -20,7 +21,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // the operator, in as few words as will do
 const LINES = {
-  start:'{n}, take the helm. Clear the swarm, then get us out through the top.',
+  start:'{n}, take the helm. We sit tight on the pad until we know what’s out there.',
+  quake:'Something’s digging through the wall. Hold on.',
+  go:'They’re through. {n}, lift off: W, or click. Clear them, then out through the top.',
   emp:'EMP charged. Space.',
   open:'The opening is clear. Go. Up and out.',
   low:'Hull is failing.',
@@ -96,12 +99,15 @@ async function start({name = 'stranger'} = {}){
   const sparks = FX.makeSparks(1400, 0); scene.add(sparks.mesh);
   // the ones that reach the ship grab hold of it (latch.js)
   const latch = makeLatch(THREE, P.ship, {max:4, sparks});
+  // the opening: on the pad, until the digger's through the wall (digger.js)
+  const dock = Z.docks[0], dig = makeDigger(THREE, scene, Z, {reduce, sparks, angle:dock.a + .45, y:35});
+  P.ship.position.copy(dock.pos).add(new THREE.Vector3(0, 4.5, 0)); P.face(dig.hole.at);
   const bolts = FX.makeBolts(24, 0x9fd0ff); scene.add(bolts.mesh);
   // the machine decides how many: a guess from its graphics chip, then its frame rate
   const BUD = budget(LEVELS, G.dedicated ? 4 : G.integrated ? 1 : 2);
   const F = makeFoes(K.gltf, K.sparks, scene, {reduce, count:LEVELS[LEVELS.length - 1].hunters, size:15, hands:false});   // (huge: two and a half times what they were)
   F.list.forEach(f => { f.max = 1; f.enterMs = 1600; });   // weaker here: one hit; through the opening and straight at you
-  swarm.set(BUD.value('swarm'));
+  swarm.set(0);   // (the river of them comes once the wall's open)
   const post = FX.makePost(renderer, scene, P.camera, W, H);
   post.bloom.strength = .85;
   // a beacon at the opening, lit once it's clear
@@ -109,12 +115,12 @@ async function start({name = 'stranger'} = {}){
   beacon.position.copy(Z.top).add(new THREE.Vector3(0, 10, 0)); scene.add(beacon);
 
   // ---------- state ----------
-  const S = {t:0, kills:0, mine:0, emp:0, hull:1, bump:0, open:false, over:null, spawned:0, nextSpawn:2.5, said:new Set(), hitFlash:0, flash:0, firing:false, fireT:0, paused:true, pausedAt:0, locked:false, keysT:0, ready:false};
+  const S = {phase:'docked', opening:false, t:0, kills:0, mine:0, emp:0, hull:1, bump:0, open:false, over:null, spawned:0, nextSpawn:2.5, said:new Set(), hitFlash:0, flash:0, firing:false, fireT:0, paused:true, pausedAt:0, locked:false, keysT:0, ready:false};
   const input = {throttle:0, strafe:0, keys:new Set()};
-  const tap = {k:null, t:0};
+  const tap = {k:null, t:0}, openCam = new THREE.Vector3(), openRt = new THREE.Vector3(), openLift = new THREE.Vector3(), openLook = new THREE.Vector3();
   const camPos = new THREE.Vector3(), target = new THREE.Vector3(), aimProxy = {position:target};
   const want = new THREE.Vector3(), shipWas = new THREE.Vector3(), shipStep = new THREE.Vector3(), ray = new THREE.Raycaster(), center = new THREE.Vector2(0, 0), muz = [new THREE.Vector3(), new THREE.Vector3()], tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), toF = new THREE.Vector3();
-  const breach = {at:Z.top.clone().add(new THREE.Vector3(0, 6, 0)), n:new THREE.Vector3(0, -1, 0)};
+  const breach = dig.hole;   // they come out of the hole the digger made
   let sayN = 0;
   const say = (key, again) => {
     if (S.said.has(key) && !again) return; S.said.add(key);
@@ -134,11 +140,13 @@ async function start({name = 'stranger'} = {}){
     if (S.locked){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }
     else if (!S.over){ S.paused = true; S.pausedAt = performance.now(); S.firing = false; input.keys.clear(); setAxes(); root.classList.add('paused'); }
   };
-  const onMove = e => { if (!S.paused) P.look(e.movementX || 0, e.movementY || 0); };
+  const onMove = e => { if (!S.paused && S.phase === 'flight') P.look(e.movementX || 0, e.movementY || 0); };
+  const liftOff = () => { if (S.phase !== 'ready') return false; S.phase = 'flight'; return true; };
   const onDown = e => {
     if (S.paused && !S.ready){ e.preventDefault(); return; }
     if (S.paused){ lock(); if (!('pointerLockElement' in document)) { S.paused = false; root.classList.remove('paused'); } e.preventDefault(); return; }
-    if (e.button === 0){ S.firing = true; e.preventDefault(); }
+    if (e.button === 0 && liftOff()){ e.preventDefault(); return; }
+    if (e.button === 0 && S.phase === 'flight'){ S.firing = true; e.preventDefault(); }
     if (e.button === 2){ empFire(); e.preventDefault(); }
   };
   const onUp = e => { if (e.button === 0) S.firing = false; };
@@ -147,6 +155,7 @@ async function start({name = 'stranger'} = {}){
     const k = e.key.toLowerCase();
     if (k === 'escape'){ e.preventDefault(); if (S.paused && performance.now() - S.pausedAt > 300) S.over = S.over || 'aborted'; return; }   // (Esc first frees the mouse and pauses; again, leaves)
     if (S.paused) return;
+    if (k === 'w' || k === 'arrowup') liftOff();
     if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)){ input.keys.add(k); setAxes(); e.preventDefault(); }
     if (k === ' ' || k === 'e'){ e.preventDefault(); if (!e.repeat) empFire(); }
     if (k === 'v' && !e.repeat){ P.toggleView(); root.classList.toggle('tp', P.view === 'tp'); }
@@ -221,7 +230,7 @@ async function start({name = 'stranger'} = {}){
     if (hitF && kill(hitF, end)) S.mine++;
   }
 
-  window.__siege = {S, P, F, Z, input, empFire, kill, latch, THREE, renderer, fleet, post, swarm, gpu:G, get budget(){ return BUD; }, play(){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }};   // for the tests
+  window.__siege = {S, P, F, Z, input, empFire, kill, latch, dig, skip(){ dig.skip(); S.phase = 'flight'; S.opening = true; swarm.set(BUD.value('swarm')); }, THREE, renderer, fleet, post, swarm, gpu:G, get budget(){ return BUD; }, play(){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }};   // for the tests
   // every shader compiled now, behind the pause screen (with the hidden things shown for it: the other view, the
   // Sentinels not in yet), so the first seconds of flight don't stall while they're built
   {
@@ -248,13 +257,22 @@ async function start({name = 'stranger'} = {}){
       if (S.paused){ post.draw(S.t); requestAnimationFrame(frame); return; }
       const dt = real; S.t += dt;
       // the load follows the frame rate: fewer hunters and a smaller swarm when it's struggling, then fewer pixels
-      if (BUD.pace(dt)) swarm.set(BUD.value('swarm'));
+      if (BUD.pace(dt) && dig.through) swarm.set(BUD.value('swarm'));
       RES.avg += (dt - RES.avg) * .05; RES.slow = RES.avg > 1 / 36 && BUD.level === 0 ? RES.slow + dt : 0;
       if (RES.slow > 1.5 && RES.scale > .6){ resize(Math.max(.6, RES.scale - .15)); RES.slow = 0; RES.avg = 1 / 45; }
       // the key card fades once you've had a few seconds with it
       if (S.keysT && now - S.keysT > 9000) root.classList.add('keys-off');
+      // the opening: on the pad while the digger comes through the wall; then the operator's go
+      if (S.phase === 'docked' && !S.opening){ S.opening = true; say('quake'); dig.play().then(() => { S.phase = 'ready'; say('go', true); swarm.set(BUD.value('swarm')); }); }
+      dig.update(dt); P.st.shake = Math.max(P.st.shake, dig.shake);
       shipWas.copy(P.ship.position);
-      P.update(dt, input);
+      P.update(dt, S.phase === 'flight' ? input : {still:true});
+      // (on the pad, behind the ship: a wide shot past it at the wall, until you lift off)
+      if (S.phase !== 'flight' && P.view === 'tp'){
+        const fw = tmp.subVectors(dig.hole.at, P.ship.position).setY(0).normalize(), rt = openRt.set(-fw.z, 0, fw.x), sh = reduce ? 0 : P.st.shake;
+        openCam.copy(P.ship.position).addScaledVector(fw, -22).addScaledVector(rt, 15).add(openLift.set((Math.random() - .5) * sh * .5, 11 + (Math.random() - .5) * sh * .5, 0));
+        P.camera.position.copy(openCam); P.camera.lookAt(openLook.lerpVectors(dig.hole.at, P.ship.position, .3).add(openLift.set(0, -6, 0)));
+      }
       shipStep.subVectors(P.ship.position, shipWas);
       // the dome holds you in; the opening is full of them until it's cleared
       S.bump = Math.max(0, S.bump - dt);
@@ -269,7 +287,7 @@ async function start({name = 'stranger'} = {}){
       // waves: they keep coming through the top, as many as the machine takes
       S.nextSpawn -= dt;
       const alive = F.list.filter(f => f.alive()).length, cap = BUD.value('hunters');
-      if (S.nextSpawn <= 0 && alive < cap){ spawn(); S.nextSpawn = S.open ? 3.5 : .9 + Math.random() * 1.2; }
+      if (S.nextSpawn <= 0 && alive < cap && dig.through){ spawn(); S.nextSpawn = S.open ? 3.5 : .9 + Math.random() * 1.2; }
       // each one hunts in front of you, and now and then winds up and comes at you
       let striking = F.list.filter(f => f.state === 'windup' || f.state === 'lunge').length;
       P.forward(fwd);

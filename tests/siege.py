@@ -17,13 +17,13 @@ with sync_playwright() as p:
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
         pg.goto(BASE + '/main/events/siege/play.html', wait_until='load'); pg.wait_for_function('() => window.__siege && __siege.S.ready', timeout=120000)
         pg.mouse.move(720, 450); time.sleep(.5)
-        if play: pg.evaluate('() => __siege.play()')
+        if play: pg.evaluate('() => { __siege.play(); __siege.skip(); }')   # (past the opening: the 'opening' part plays it)
         return pg, errs
     ST = "() => ({t: __siege.S.t, kills: __siege.S.kills, hull: __siege.S.hull, open: __siege.S.open, alive: __siege.F.list.filter(f => f.alive()).length, view: __siege.P.view})"
     if want('fight'):
         pg, errs = game(play=False)
         check(pg.evaluate("() => document.querySelector('.sg').classList.contains('paused') && __siege.S.paused"), 'it waits, paused, until you take the helm', fails)
-        pg.evaluate('() => __siege.play()'); time.sleep(6); s0 = pg.evaluate(ST)
+        pg.evaluate('() => { __siege.play(); __siege.skip(); }'); time.sleep(6); s0 = pg.evaluate(ST)
         check(s0['alive'] >= 1, f'Sentinels pour in through the opening ({s0})', fails)
         shot(pg, 'siege_fight')
         # face one and hold the trigger: the crosshair is the middle of the view, the ship follows your eyes
@@ -73,6 +73,29 @@ with sync_playwright() as p:
         pg.evaluate("""() => { const s = __siege, T = s.THREE, f = s.F.list.find(x => x.state !== 'latched'); f.rig.visible = true; f.eyeLevel = 1; s.P.ship.updateMatrixWorld(); s.latch.glass(true); s.latch.try(f, new T.Vector3(0, 2, -9).applyMatrix4(s.P.ship.matrixWorld)); }""")
         time.sleep(.6); shot(pg, 'siege_latched_fp')
         check(not errs, f'latch: no errors {errs[:3]}', fails)
+        pg.close()
+    if want('opening'):
+        pg, errs = game(play=False)
+        SH = "() => { const p = __siege.P.ship.position; return [p.x, p.y, p.z, __siege.S.phase]; }"
+        s0 = pg.evaluate(SH); pg.evaluate('() => __siege.play()'); time.sleep(1.5)
+        pg.keyboard.press('KeyW'); time.sleep(1); s1 = pg.evaluate(SH)
+        moved = sum((a - b) ** 2 for a, b in zip(s0[:3], s1[:3])) ** .5
+        check(s0[3] == 'docked' and moved < .05, f'it starts on the pad, still, and W does nothing yet (moved {moved:.2f} m, {s1[3]})', fails)
+        time.sleep(5); shot(pg, 'siege_open_dust')
+        fps = pg.evaluate("() => new Promise(r => { let n = 0; const t0 = performance.now(); (function f(){ n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else r(n / 2); })(); })")
+        print(f'   fps during the dust {fps:.0f}')
+        time.sleep(2.5); shot(pg, 'siege_open_teeth')
+        ok = True
+        try: pg.wait_for_function("() => __siege.S.phase === 'ready'", timeout=20000)
+        except Exception: ok = False
+        check(ok, f"the digger breaks through and it's done within 20 s ({pg.evaluate('() => __siege.dig.t').__round__(1)} s)", fails)
+        shot(pg, 'siege_open_hole')
+        try: pg.wait_for_function("() => __siege.F.list.some(f => f.alive() && f.pos.distanceTo(__siege.dig.hole.at) < 60)", timeout=12000); out = True
+        except Exception: out = False
+        check(out, 'then the Sentinels come out of the hole', fails)
+        pg.keyboard.press('KeyW'); time.sleep(1); s2 = pg.evaluate(SH)
+        check(s2[3] == 'flight' and sum((a - b) ** 2 for a, b in zip(s1[:3], s2[:3])) ** .5 > 3, f'after the go, W lifts off ({s2[3]})', fails)
+        check(not errs, f'opening: no errors {errs[:3]}', fails)
         pg.close()
     if want('front'):
         # in first person, every one that winds up to come at you is in front of you

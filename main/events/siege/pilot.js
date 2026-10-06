@@ -3,7 +3,7 @@
    V switches between the helm (first person, cockpit.js) and a camera chasing the ship (third person, neb.js).
      buildPilot(THREE, {tex, neb, reduce}) -> {ship, camera, view, setView(v), toggleView(), hardRoll(side), look(dx, dy), update(dt, input),
                                               guns(out[2]), forward(out), st:{speed, shake, yawRate, pitchRate}, cockpit, radius}
-   input: {throttle (-1 slow .. 1 fast), strafe (-1 left .. 1 right)}. The ship looks down its -z. */
+   input: {throttle (-1 slow .. 1 fast), strafe (-1 left .. 1 right), still (on the pad: it doesn't move)}. The ship looks down its -z. */
 import {buildCockpit} from './cockpit.js';
 
 export const LENGTH = 22;   // the Neb, nose to tail, as it flies here
@@ -49,10 +49,10 @@ export function buildPilot(THREE, {tex, neb = null, reduce = false} = {}){
     spinT = Math.max(0, spinT - dt);
     apply();
     // thrust and the slide sideways
-    const want = 16 + (input.throttle > 0 ? 14 * input.throttle : input.throttle < 0 ? 11 * input.throttle : 0);
-    st.speed += (want - st.speed) * Math.min(1, dt * 1.8);
+    const want = input.still ? 0 : 16 + (input.throttle > 0 ? 14 * input.throttle : input.throttle < 0 ? 11 * input.throttle : 0);
+    st.speed = input.still ? 0 : st.speed + (want - st.speed) * Math.min(1, dt * 1.8);   // (still: on the pad)
     ship.getWorldDirection(fwd).negate(); right.set(1, 0, 0).applyQuaternion(ship.quaternion); up.set(0, 1, 0);
-    ship.position.addScaledVector(fwd, st.speed * dt).addScaledVector(right, (input.strafe || 0) * 11 * dt);
+    if (!input.still) ship.position.addScaledVector(fwd, st.speed * dt).addScaledVector(right, (input.strafe || 0) * 11 * dt);
     st.shake = Math.max(0, st.shake - dt * 2.2);
     const sh = reduce ? 0 : st.shake;
     if (view === 'fp'){

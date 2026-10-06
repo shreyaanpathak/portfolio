@@ -8,6 +8,7 @@
    near: the full figure; otherwise the small hidden parts (teeth, tongue, tear lines, nails) are left out, for the
    copies in the crowd. Units: metres; he stands 1.86 m tall with his feet at y = 0. */
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
+import {fitKit, slickHair} from './likeness.js';
 
 const HEIGHT = 1.86;
 const BONE = {pelvis:'pelvis_03', s1:'spine_01_05', s2:'spine_02_06', s3:'spine_03_07', neck:'neck_01_08', head:'head_010',
@@ -46,7 +47,8 @@ const NOISE = `
     return mix(mix(mix(bH(i), bH(i + vec3(1, 0, 0)), f.x), mix(bH(i + vec3(0, 1, 0)), bH(i + vec3(1, 1, 0)), f.x), f.y),
                mix(mix(bH(i + vec3(0, 0, 1)), bH(i + vec3(1, 0, 1)), f.x), mix(bH(i + vec3(0, 1, 1)), bH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
   float bF(vec3 p){ return .5 * bN(p) + .25 * bN(p * 2.03) + .125 * bN(p * 4.01) + .0625 * bN(p * 8.07); }`;
-function burnable(m, U){
+// look: {desat 0..1, tint [r, g, b]}: the colour taken out of a texture and a new one put in (his hair, his skin)
+function burnable(m, U, look = null){
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = `varying vec3 vBurnP;
@@ -55,6 +57,8 @@ function burnable(m, U){
     sh.fragmentShader = `uniform float uBurn, uGlow, uSeed; uniform vec3 uCore; varying vec3 vBurnP;
 ${NOISE}
 ` + sh.fragmentShader
+      .replace('#include <map_fragment>', look ? `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(${look.tint.map(v => v.toFixed(3)).join(', ')}), ${look.desat.toFixed(2)});` : '#include <map_fragment>')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         float bv = bF(vBurnP * 4.2 + uSeed) * .55 + distance(vBurnP, uCore) * .55, bth = uBurn * 1.35 - .12;
         if (uBurn > 0. && bv < bth) discard;`)
@@ -64,7 +68,7 @@ ${NOISE}
         if (uBurn > 0.){ float d = bv - bth; gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1., .5, .1) * 9., 1. - smoothstep(0., .07, d)); gl_FragColor.rgb += vec3(1., .62, .22) * 3. * (1. - smoothstep(0., .3, d)); }
         #include <tonemapping_fragment>`);
   };
-  m.customProgramCacheKey = () => 'smith-burn';
+  m.customProgramCacheKey = () => 'smith-burn' + (look ? JSON.stringify(look) : '');
 }
 
 export function makeSmith(THREE, gltf, {near = true} = {}){
@@ -81,13 +85,18 @@ export function makeSmith(THREE, gltf, {near = true} = {}){
     const m = o.material = o.material.clone();
     const cut = /Hair|Scalp|Eyelash/.test(m.name), glassy = /Lenses|Tearline|Occlusion/.test(m.name);
     if (!glassy){ m.transparent = false; m.depthWrite = true; if (cut) m.alphaTest = .45; }
-    // soaked through: the suit and shoes wet and dark, the lenses black mirrors
-    if (/Suit|pant/.test(m.name)){ m.roughness = .42; m.color.setRGB(.06, .065, .062); m.envMapIntensity = 1.4; }
+    // Hugo Weaving's Smith: a matte black suit (soaked, but cloth, not satin), white shirt, dark tie; near-black hair
+    // slicked down with a sheen; pale skin; the lenses black mirrors
+    let look = null;
+    if (/Suit|pant/.test(m.name)){ m.roughness = .66; m.color.setRGB(.032, .034, .036); m.envMapIntensity = .7; }
     if (/shoes/.test(m.name)){ m.roughness = .16; m.envMapIntensity = 2; }
-    if (/Skin|Hair|Scalp/.test(m.name)){ m.roughness = Math.min(m.roughness, .58); m.envMapIntensity = .9; }
+    if (/Hair|Scalp/.test(m.name)){ m.roughness = .38; m.envMapIntensity = 1.2; look = {desat:.92, tint:[.17, .14, .12]}; }
+    if (/Eyelash/.test(m.name)) look = {desat:.9, tint:[.2, .17, .15]};
+    if (/Skin/.test(m.name)){ m.roughness = Math.min(m.roughness, .55); m.envMapIntensity = .85; look = {desat:.32, tint:[1.04, .95, .9]}; }
     if (/Lenses/.test(m.name)){ m.color.set(0x020202); m.roughness = .03; m.metalness = .9; m.opacity = .96; m.envMapIntensity = 3; }
     if (/Shirt/.test(m.name)){ m.roughness = .6; }
-    burnable(m, BU);
+    if (/Necktie/.test(m.name)){ m.color.multiplyScalar(.55); m.roughness = .45; }
+    burnable(m, BU, look);
   });
   // stand him up at his real height, feet on the ground
   model.updateMatrixWorld(true);
@@ -98,6 +107,9 @@ export function makeSmith(THREE, gltf, {near = true} = {}){
   const rest = new Map(); Object.values(bones).forEach(x => rest.set(x, x.quaternion.clone()));
   const pelvisRestPos = b.pelvis.position.clone();
   const pelvisModel = root.worldToLocal(b.pelvis.getWorldPosition(new THREE.Vector3()));
+  slickHair(THREE, root);
+  // the earpiece and its cord, the tie bar (the full figure only: in the crowd they'd be a pixel)
+  if (near) fitKit(THREE, root).forEach(m => burnable(m.material, BU));
   // which way his face points, in the head bone's own space (measured at rest, where he faces +z)
   const headFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(b.head.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
   // the fingers, to make a fist: each joint curls about the line of the knuckles
@@ -228,6 +240,6 @@ export function makeSmith(THREE, gltf, {near = true} = {}){
     face(out = V()){ wpos(b.head, out); return out.add(tmp.set(0, .08, .1).applyQuaternion(root.getWorldQuaternion(wq))); },
     meshes(){ const m = []; model.traverse(o => { if (o.isMesh && o.visible) m.push(o); }); return m; },
     burn:BU,   // {uBurn 0..1: burnt away; uGlow 0..1: the gold showing through him first}
-    dispose(){ model.traverse(o => { if (o.isMesh) o.material.dispose(); }); },
+    dispose(){ root.traverse(o => { if (o.isMesh) o.material.dispose(); }); },
   };
 }

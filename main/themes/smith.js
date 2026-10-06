@@ -11,7 +11,7 @@
   // a few lines in his voice; the rest of the page is left as it is, read in his light
   SKIN.copy = {
     '#experience h2':'Experience. <em>Inevitable.</em>',
-    '#faq h2':'Why, <em>Mr. Anderson?</em>',
+    '#faq h2':'Why do you <em>persist?</em>',
   };
   SKIN.mount = function mount(){
     if (window.top !== window) return;

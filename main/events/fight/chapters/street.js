@@ -139,7 +139,7 @@ export const launch = {
     combat.start(yf, 'cross'); combat.start(hf, 'cross');
     combat.clock.stop = c.reduce ? .05 : .3;
     c.flash(1, 900); c.U.uAb.value = 2; c.push(at, {r:36, k:4}); c.shake(1.2);
-    FX.ring(at, {size:16, life:1.2, opacity:.7, thin:true}); FX.ring(at, {size:9, life:.8, opacity:.5}); FX.spray(at, V(0, 0, 1), c.small ? 150 : 300); rings.ring(at, {size:5, life:.9});
+    FX.ring(at, {size:16, life:1.2, opacity:.7, thin:true}); FX.ring(at, {size:9, life:.8, opacity:.5}); FX.spray(at, V(0, 0, 1), c.small ? 150 : 300); rings.ring(at, {size:2.6, life:.6});
     c.towers.forEach(t => { if (Math.abs(t.position.z - at.z) < 24){ t.userData.base ??= t.material.emissiveIntensity; t.userData.flash = 1; const sx = Math.sign(t.position.x), face = t.position.x - sx * (t.geometry.parameters.width / 2);
       FX.shards(V(face, 7 + Math.random() * 9, t.position.z + (Math.random() * 6 - 3)), c.small ? 60 : 140, V(-sx, .2, 0)); } });
     c.mark('collision');

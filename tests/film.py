@@ -174,6 +174,42 @@ with sync_playwright() as p:
         except Exception: ok = False
         check(ok, f"reduced motion: chapters 1 to 3 play through ({pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')})", fails)
         check(not errs, f'reduce: no errors {errs[:2]}', fails); pg.close()
+    if want('ch4'):
+        pg, errs = film(b, '&chapter=4')
+        pg.wait_for_function("() => window.__film.chapter === 4 && window.__film.running", timeout=60000)
+        pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch4_air')
+        try: pg.wait_for_function(MARK('hole'), timeout=150000); pg.evaluate("() => { window.__film.bot = false; }"); time.sleep(.6); shot(pg, 'film_ch4_hole'); pg.wait_for_function("() => window.__film.chapter >= 5", timeout=20000); ok = True
+        except Exception: ok = False
+        check(ok, f"ch4: in the air, eight blows land, then the hammer throw into the building ({pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')})", fails)
+        check(not errs, f'ch4: no errors {errs[:2]}', fails); pg.close()
+    if want('ch5'):
+        pg, errs = film(b, '&chapter=5')
+        pg.wait_for_function("() => window.__film.chapter === 5 && window.__film.running", timeout=60000)
+        ok = True
+        try:
+            pg.wait_for_function(MARK('walls'), timeout=20000); time.sleep(.3); shot(pg, 'film_ch5_walls')
+            pg.wait_for_function("() => { window.__film.input('beckon'); return window.__film.marks.some(m => m.name === 'beckon'); }", timeout=30000, polling=300)
+            pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(5); shot(pg, 'film_ch5_fury')
+            pg.evaluate("() => { window.__film.bot = false; window.__film.you.fighter.focus = 1; }")
+            pg.wait_for_function("() => { const F = window.__film; if (!F.combat.clock.focus) F.input('focus'); else F.input('kick_hold'); return F.marks.some(m => m.name === 'barrage'); }", timeout=30000, polling=400)
+            pg.wait_for_function(MARK('blast'), timeout=20000); time.sleep(.4); shot(pg, 'film_ch5_blast')
+            pg.wait_for_function("() => window.__film.chapter >= 6", timeout=20000)
+        except Exception as e: ok = False; print('   ', str(e)[:200])
+        loose = pg.evaluate("() => window.__film.building ? window.__film.building.blocks.filter(x => x.free).length : 0")
+        check(ok, f"ch5: through the walls, the beckon, the fury, the barrage, and the kick that blasts him out ({pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')})", fails)
+        check(loose >= 3, f'ch5: wall blocks knocked loose ({loose})', fails)
+        check(not errs, f'ch5: no errors {errs[:2]}', fails); pg.close()
+    if want('ch6'):
+        pg, errs = film(b, '&chapter=6')
+        ok = True
+        try:
+            pg.wait_for_function(MARK('contact'), timeout=40000); pg.mouse.click(640, 400)
+            pg.wait_for_function(MARK('collision'), timeout=10000); time.sleep(.5); shot(pg, 'film_ch6_collision')
+            pg.wait_for_function("() => window.__film.chapter >= 7 || window.__film.result", timeout=20000)
+        except Exception as e: ok = False; print('   ', str(e)[:200])
+        torn = pg.evaluate("() => window.__film.ctx.torn || 0")
+        check(ok and torn >= 4, f"ch6: the second collision tears out the lamp posts ({torn}) and the film moves on", fails)
+        check(not errs, f'ch6: no errors {errs[:2]}', fails); pg.close()
     if want('ai'):
         pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))

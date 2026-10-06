@@ -23,9 +23,11 @@ import {makeControls} from './controls.js';
 import {makeCine} from './cine.js';
 import {makeCrowd} from './crowd.js';
 import {CHAPTERS as STREET} from './chapters/street.js';
+import {CHAPTERS as AIR} from './chapters/air.js';
+import {CHAPTERS as BUILDING} from './chapters/building.js';
 
-// 1 the walk, 2 the squall, 3 the launch (then: the air, the building, the sky, the crater, the end)
-const CHAPTERS = [...STREET];
+// 1 the walk, 2 the squall, 3 the launch, 4 the air, 5 the building, 6 the second collision (then: the sky, the crater, the end)
+const CHAPTERS = [...STREET, ...AIR, ...BUILDING];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
 const STOP = Symbol('stop');
@@ -72,7 +74,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   let ai = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
   const combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (ai) ai.hear(type, e); react(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
   const controls = makeControls(root, {touch:small});
-  const STREETB = f => { f.pos.x = Math.max(-12.5, Math.min(12.5, f.pos.x)); f.pos.z = Math.max(Z0 - 40, Math.min(Z0 + 32, f.pos.z)); };
+  const STREETB = f => { f.pos.x = Math.max(-12.5, Math.min(12.5, f.pos.x)); f.pos.z = Math.max(Z0 - 40, Math.min(Z0 + 32, f.pos.z)); if (f.flying) f.pos.y = Math.max(1, Math.min(40, f.pos.y)); };
   const you = makeYou(THREE, scene, youG, moves, combat, {camera, controls, reduce, bounds:f => ctx.bounds && ctx.bounds(f)});
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
   ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); }});
@@ -145,12 +147,24 @@ export async function start({name = 'stranger', from = 1} = {}){
   function push(at, {r = 36, k = 4} = {}){ pushC.copy(at); pushT = 0; push.r = r; push.k = k; }
   function bolt(o = {}){ const b = ST.storm.strike(o); ai.bolt(); return b; }
 
+  /* ---------- the sets, made when a chapter first needs them: Rapier, the building ---------- */
+  let physics = null, building = null;
+  const getPhysics = async () => { if (!physics){ const {makePhysics} = await import('./physics.js'); physics = await makePhysics(THREE); physics.ground(0); } return physics; };
+  async function getBuilding(){
+    if (building) return building;
+    const {makeBuilding} = await import('./sets/building.js'), ph = await getPhysics();
+    const tower = ST.towers.children.filter(t => t.position.x < 0 && t.geometry.parameters.depth > 12).sort((a, b) => Math.abs(a.position.z - (Z0 - 8)) - Math.abs(b.position.z - (Z0 - 8)))[0];
+    building = makeBuilding(THREE, scene, ph, {tower, HQ:!small});
+    try { await renderer.compileAsync(scene, camera); } catch (e) {}
+    return building;
+  }
+
   /* ---------- the chapters' world ---------- */
   const bars = {el:$('.fx-bars'), you:$('.fx-bar.you b i'), focus:$('.fx-focus i'), him:$('.fx-bar.him b i')};
   const ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
     combat, moves, you, him, ai, cine, controls, H, FX, rings, crowd, U, towers,
-    free:true, bounds:STREETB,
+    free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding,
     wait, until, input,
     real:s => wait(s, {real:true}),
     on(type, fn){ const t = token, x = {type, fn:e => { if (!t.dead) fn(e); }}; ear.push(x); t.ears.push(x); },
@@ -201,6 +215,8 @@ export async function start({name = 'stranger', from = 1} = {}){
       // the shockwave pushing the rain back
       if (pushT >= 0){ pushT += real; const u = pushT / 1.2; ST.rain.uPushC.value.copy(pushC); ST.rain.uPushR.value = u * push.r; ST.rain.uPushK.value = push.k * (1 - u); if (u >= 1){ pushT = -1; ST.rain.uPushK.value = 0; } }
       towers.forEach(t => { if (t.userData.flash){ t.userData.flash = Math.max(0, t.userData.flash - real * 1.5); t.material.emissiveIntensity = t.userData.base * (1 + t.userData.flash * 5); } });
+      if (physics) physics.step(dt); if (building) building.update(dt, rt);
+      { const inside = building && building.inside(camera.position) ? 0 : 1; ST.rain.uAlpha.value += (inside - ST.rain.uAlpha.value) * Math.min(1, real * 8); }   // no rain indoors
       FX.update(dt || real * .02, camera); rings.update(real); crowd.update(real, camera.position);
       // the bars
       if (bars.el.classList.contains('on')){ bars.you.style.width = Math.max(0, you.fighter.hp) * 100 + '%'; bars.him.style.width = Math.max(0, him.fighter.hp / (him.fighter.maxHp || 1)) * 100 + '%'; bars.focus.style.width = you.fighter.focus * 100 + '%'; }
@@ -209,12 +225,22 @@ export async function start({name = 'stranger', from = 1} = {}){
     post.render();
     requestAnimationFrame(frame);
   }
-  // every shader built before it fades in
-  {
+  // every shader built before the fight starts: compiled, then drawn for real through the post chain from a few places
+  // (the puddles' mirror and the shadows need their own versions of every material, which only a real frame makes)
+  async function warm(){
+    const p0 = camera.position.clone(), q0 = camera.quaternion.clone();
     camera.layers.enable(2); renderer.setRenderTarget(null);
     try { await renderer.compileAsync(scene, camera); } catch (e) { try { renderer.compile(scene, camera); } catch (x) {} }
-    camera.layers.disable(2);
+    you.at(V(0, 0, Z0 + 3), Math.PI); him.at(V(0, 0, Z0), 0); you.pose(0); him.pose(0);
+    FX.spray(V(0, 1.5, Z0 + 1), up, 4); rings.ring(V(0, 1.5, Z0 + 1), {size:.3, life:.05});
+    for (const [p, l] of [[V(0, 1.7, Z0 + 3.2), V(0, 1.5, Z0)], [V(3.5, 1.2, Z0 + 1.5), V(0, 1.3, Z0 + 1.5)], [V(0, 13, Z0 + 9), V(0, 9, Z0 - 8)]]){
+      camera.position.copy(p); camera.lookAt(l); camera.updateMatrixWorld();
+      FX.update(1 / 60, camera); rings.update(1 / 60); crowd.update(1 / 60, camera.position); ST.update(performance.now() / 1000, 1 / 60, false); post.render();
+      await new Promise(r => setTimeout(r, 0));
+    }
+    camera.layers.disable(2); camera.position.copy(p0); camera.quaternion.copy(q0);
   }
+  await warm();
   requestAnimationFrame(frame);
 
   /* ---------- the chapters, one after another ---------- */
@@ -258,7 +284,7 @@ export async function start({name = 'stranger', from = 1} = {}){
     return 'aborted';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    events, marks, ctx, you, him, ai, combat, cine, controls, ST, U, crowd, input:press, ready:true};
+    get building(){ return building; }, events, marks, ctx, you, him, ai, combat, cine, controls, ST, U, crowd, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won';

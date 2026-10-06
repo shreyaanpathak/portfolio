@@ -8,7 +8,8 @@
    tilt (radians), the fists (0 open .. 1 shut; fistL / fistR for one hand, -1 to follow fist), the elbows (1 down, 0 straight), and the whole body's lift (metres)
    and pitch / yaw / roll about the hips (for flips, spins, flight). The limbs are solved to their points (two-bone IK,
    knees and elbows bending toward poles), then the body is turned as one from the hips.
-   The burn (Act 7's end, burn.js) is compiled into every material from the start: burn.uBurn, uGlow, uSeed, uCore. */
+   The burn (Act 7's end, burn.js) is compiled into every material from the start: burn.uBurn, uGlow, uSeed, uCore; and a
+   ripple through the surface (burn.uRipple: a point and how strong, uRippleT its clock), for a face knocked loose. */
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 
 export const KEYS = ['hL', 'hR', 'fL', 'fR', 'drop', 'lean', 'turn', 'tilt', 'fist', 'fistL', 'fistR', 'elbow', 'lift', 'pitch', 'yaw', 'roll'];
@@ -28,9 +29,10 @@ export function burnable(m, U, look = null, {instanced = false} = {}){
   // instanced (the crowd): each copy's burn and glow come from its own attribute, and its chest from its own matrix
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = (instanced ? 'attribute vec2 aBurn; varying vec2 vBurnI; varying vec3 vCoreI;' + String.fromCharCode(10) : '') + `varying vec3 vBurnP;
+    sh.vertexShader = (instanced ? 'attribute vec2 aBurn; varying vec2 vBurnI; varying vec3 vCoreI;' + String.fromCharCode(10) : 'uniform vec4 uRipple; uniform float uRippleT;' + String.fromCharCode(10)) + `varying vec3 vBurnP;
 ` + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
-  vBurnP = (modelMatrix * ${instanced ? 'instanceMatrix * ' : ''}vec4(transformed, 1.0)).xyz;${instanced ? `
+  vBurnP = (modelMatrix * ${instanced ? 'instanceMatrix * ' : ''}vec4(transformed, 1.0)).xyz;${instanced ? '' : `
+  { float rd = distance(vBurnP, uRipple.xyz); transformed += objectNormal * uRipple.w * exp(-rd * rd * 14.) * sin(rd * 46. - uRippleT * 34.) * .045; }`}${instanced ? `
   vBurnI = aBurn; vCoreI = (modelMatrix * instanceMatrix * vec4(0., 1.3, 0., 1.)).xyz;` : ''}`);
     sh.fragmentShader = `uniform float uBurn, uGlow, uSeed; uniform vec3 uCore; varying vec3 vBurnP;${instanced ? ' varying vec2 vBurnI; varying vec3 vCoreI;' : ''}
 ${NOISE}
@@ -74,7 +76,7 @@ const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/,
 export {DRESS};
 export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   const model = cloneSkinned(gltf.scene), root = new THREE.Group(); root.add(model);
-  const bones = {}, BU = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:Math.random() * 20}, uCore:{value:new THREE.Vector3()}};
+  const bones = {}, BU = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:Math.random() * 20}, uCore:{value:new THREE.Vector3()}, uRipple:{value:new THREE.Vector4()}, uRippleT:{value:0}};
   model.traverse(o => {
     if (o.isBone) bones[o.name] = o;
     if (!o.isMesh) return;

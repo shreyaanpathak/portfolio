@@ -76,6 +76,7 @@ export async function burn(ctx){
       if (b > 0 && b < 1 && Math.random() < .9){ FX.embers(e.pos, 7, [1.7, .95, .35], .32); if (Math.random() < .5) FX.ash(e.pos, 3); }
       if (b >= 1){ e.gone = true; e.s.root.visible = false; FX.embers(e.pos, 40, [1.8, 1.1, .45], .4); }
     }
+    if (ctx.crowd) ctx.crowd.burnFrame(bt, ctx.me.pos, FX);   // the crowd too (the film fight's)
     // the rain: gold sparks, slowing, then none
     ST.rain.uAlpha.value = Math.max(0, 1 - Math.max(0, bt - 2.6) / 2.2);
   };

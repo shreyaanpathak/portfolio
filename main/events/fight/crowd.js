@@ -2,7 +2,7 @@
    a city of dark-suited shadows): rows of copies along both pavements, each turning to watch you, and figures in lit
    windows up the facades that face the street.
      makeCrowd(THREE, scene, smithGltf, {count, towers, W, z0, z1, rows, windows}) -> {update(dt, target), thin(k),
-        stepOut(n, near) -> [{pos, yaw}], burnFrame(t, from, fx), count, visible, dispose()}
+        stepOut(n, near) -> [{pos, yaw}], gather(points, at) -> n, burnFrame(t, from, fx), count, visible, dispose()}
    One standing Smith, posed once and baked to plain meshes, drawn as instances: one draw call for each of his parts
    (about eighteen), however many there are, all sharing one set of instance matrices. Each copy has its own burn
    (the same burn as the near ones, body.js), so when it's over the burn takes the crowd too, nearest first.
@@ -99,6 +99,12 @@ export function makeCrowd(THREE, scene, smithGltf, {count = 200, towers = null, 
       const out = [], idx = [...Array(shown).keys()].filter(i => !spots[i].gone).sort((a, b) => Math.hypot(spots[a].x - near.x, spots[a].z - near.z) - Math.hypot(spots[b].x - near.x, spots[b].z - near.z));
       idx.slice(0, n).forEach(i => { const s = spots[i]; s.gone = true; write(i); out.push({pos:new THREE.Vector3(s.x, 0, s.z), yaw:s.yaw}); });
       im.needsUpdate = true; return out;
+    },
+    // the nearest of them walk to stand at these points, facing `at` (the crater's rim); how many came
+    gather(points, at){
+      const idx = [...Array(shown).keys()].filter(i => !spots[i].gone).sort((a, b) => Math.hypot(spots[a].x - at.x, spots[a].z - at.z) - Math.hypot(spots[b].x - at.x, spots[b].z - at.z));
+      let n = 0; points.forEach((p, k) => { const i = idx[k]; if (i === undefined) return; const s = spots[i]; s.x = p.x; s.y = p.y; s.z = p.z; s.yaw = Math.atan2(at.x - p.x, at.z - p.z); write(i); n++; });
+      im.needsUpdate = true; return n;
     },
     // the burn (burn.js's clock): the nearest catch first; embers off a few of those burning
     burnFrame(t, from, fx = null){

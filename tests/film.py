@@ -210,6 +210,48 @@ with sync_playwright() as p:
         torn = pg.evaluate("() => window.__film.ctx.torn || 0")
         check(ok and torn >= 4, f"ch6: the second collision tears out the lamp posts ({torn}) and the film moves on", fails)
         check(not errs, f'ch6: no errors {errs[:2]}', fails); pg.close()
+    def chapter(n, steps, wait_for, shots=()):
+        pg, errs = film(b, f'&chapter={n}')
+        pg.wait_for_function(f"() => window.__film.chapter === {n} && window.__film.running", timeout=90000)
+        ok = True
+        try:
+            steps(pg)
+            for m in shots: pg.wait_for_function(MARK(m), timeout=60000); time.sleep(.4); shot(pg, f'film_ch{n}_{m}')
+            pg.wait_for_function(wait_for, timeout=120000)
+        except Exception as e: ok = False; print('   ', str(e)[:200])
+        marks = pg.evaluate("() => window.__film.marks.map(m => m.name).join(' ')")
+        return pg, errs, ok, marks
+    if want('ch7'):
+        def go(pg): pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch7_sky')
+        pg, errs, ok, marks = chapter(7, go, "() => window.__film.chapter >= 8", ('bolts', 'comet'))
+        check(ok, f'ch7: the sky, five blows, his blows, the twin bolts, the dive and the comet ({marks})', fails)
+        check(not errs, f'ch7: no errors {errs[:2]}', fails); pg.close()
+    if want('ch8'):
+        def go(pg): pg.wait_for_function("() => { const F = window.__film; if (F.marks.some(m => m.name === 'why')) F.input('jump'); return F.marks.some(m => m.name === 'up'); }", timeout=60000, polling=500)
+        pg, errs, ok, marks = chapter(8, go, "() => window.__film.chapter >= 9", ('choose',))
+        rim = pg.evaluate("() => window.__film.ctx.rim || 0")
+        check(ok and rim >= 12, f'ch8: the crater, {rim} Smiths on its rim, his question, three tries to get up, your answer ({marks})', fails)
+        check(not errs, f'ch8: no errors {errs[:2]}', fails); pg.close()
+    if want('ch9'):
+        def go(pg):
+            pg.wait_for_function(MARK('rush'), timeout=20000); pg.evaluate(BOT)
+            pg.wait_for_function(MARK('counter'), timeout=20000); pg.evaluate("() => { window.__film.bot = false; }")
+            pg.wait_for_function("""() => { const F = window.__film, y = F.you.fighter, M = n => F.marks.some(m => m.name === n);
+              if (!M('cannon')){ if (!F.combat.clock.focus) F.input('focus'); else if (y.special !== 'cannon') F.input('punch_hold'); else F.input('punch_release'); }
+              else if (!M('ball')){ if (!F.combat.clock.focus) F.input('focus'); else if (y.special !== 'ball') F.input('both_hold'); else if (!F.held) F.held = performance.now(); else if (performance.now() - F.held > 900) F.input('both_release'); }
+              return M('buried'); }""", timeout=60000, polling=300)
+        pg, errs, ok, marks = chapter(9, go, "() => window.__film.chapter >= 10")
+        check(ok and 'ripple' in marks, f'ch9: his rush, your counter, the cannonball (his face ripples), the ball buries him ({marks})', fails)
+        check(not errs, f'ch9: no errors {errs[:2]}', fails); pg.close()
+    if want('ch10'):
+        pg, errs, ok, marks = chapter(10, lambda pg: None, "() => window.__film.chapter >= 11", ('burst', 'throat'))
+        check(ok and 'trench' in marks, f'ch10: the wall bursts, his rage, the battering, the throat, the trench ({marks})', fails)
+        check(not errs, f'ch10: no errors {errs[:2]}', fails); pg.close()
+    if want('ch11'):
+        def go(pg): pg.wait_for_function("() => document.querySelector('.ff-let.on')", timeout=40000); time.sleep(.3); shot(pg, 'film_ch11_dram'); pg.click('.ff-let')
+        pg, errs, ok, marks = chapter(11, go, "() => window.RESULT === 'won'")
+        check(ok and 'burned' in marks, f"ch11: the words, the DRAM, Let him in, the burn, and it's won ({marks})", fails)
+        check(not errs, f'ch11: no errors {errs[:2]}', fails); pg.close()
     if want('ai'):
         pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))

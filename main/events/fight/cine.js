@@ -14,7 +14,7 @@
      hole {at, out}        from outside the building, looking in at the hole (2.5 s)
      crane {at, h0, h1}    rising up the towers, or dropping into the crater (3 s)
      over {him, you}       over his shoulder, onto you (2.5 s)
-   opts.dur: a length of your own. Reduced motion: a shot is a cut: the camera holds still through it, no zooms. */
+   opts.dur: a length of your own; opts.input: what you press still counts (a shot you fight through). Reduced motion: a shot is a cut: the camera holds still through it, no zooms. */
 const DUR = {walk:4, face:3, orbit:3, replay:1.2, follow:2.5, hole:2.5, crane:3, over:2.5};
 const FOV = {face:38, replay:42, over:45};
 
@@ -57,7 +57,7 @@ export function makeCine(THREE, camera, {reduce = false, you = null, controls = 
     if (!cur) return; const c = cur; cur = null;
     camera.fov = save.fov; camera.updateProjectionMatrix(); camera.position.copy(save.p); camera.quaternion.copy(save.q);
     if (you) you.view('fp'); else camera.layers.disable(2);
-    if (controls) controls.hold(false);
+    if (controls && !c.opts.input) controls.hold(false);
     c.resolve();
   }
   return {
@@ -67,7 +67,7 @@ export function makeCine(THREE, camera, {reduce = false, you = null, controls = 
       return new Promise(resolve => {
         cur = {kind, opts, t:0, dur:opts.dur ?? DUR[kind], resolve, fixed:null};
         if (you) you.view('tp'); else camera.layers.enable(2);
-        if (controls) controls.hold(true);
+        if (controls && !opts.input) controls.hold(true);
         if (FOV[kind] && !reduce){ camera.fov = FOV[kind]; camera.updateProjectionMatrix(); }
         place(0);
       });

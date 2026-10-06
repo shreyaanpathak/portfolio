@@ -25,9 +25,13 @@ import {makeCrowd} from './crowd.js';
 import {CHAPTERS as STREET} from './chapters/street.js';
 import {CHAPTERS as AIR} from './chapters/air.js';
 import {CHAPTERS as BUILDING} from './chapters/building.js';
+import {CHAPTERS as SKY} from './chapters/sky.js';
+import {CHAPTERS as CRATER} from './chapters/crater.js';
+import {CHAPTERS as END} from './chapters/end.js';
 
-// 1 the walk, 2 the squall, 3 the launch, 4 the air, 5 the building, 6 the second collision (then: the sky, the crater, the end)
-const CHAPTERS = [...STREET, ...AIR, ...BUILDING];
+// 1 the walk, 2 the squall, 3 the launch, 4 the air, 5 the building, 6 the second collision, 7 the sky,
+// 8 the crater, 9 the counterattack, 10 his rage, 11 the end
+const CHAPTERS = [...STREET, ...AIR, ...BUILDING, ...SKY, ...CRATER, ...END];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
 const STOP = Symbol('stop');
@@ -148,7 +152,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   function bolt(o = {}){ const b = ST.storm.strike(o); ai.bolt(); return b; }
 
   /* ---------- the sets, made when a chapter first needs them: Rapier, the building ---------- */
-  let physics = null, building = null;
+  let physics = null, building = null, sky = null, crater = null;
   const getPhysics = async () => { if (!physics){ const {makePhysics} = await import('./physics.js'); physics = await makePhysics(THREE); physics.ground(0); } return physics; };
   async function getBuilding(){
     if (building) return building;
@@ -159,12 +163,30 @@ export async function start({name = 'stranger', from = 1} = {}){
     return building;
   }
 
+  async function getSky(){
+    if (sky) return sky;
+    const {makeSky} = await import('./sets/sky.js'); sky = makeSky(THREE, scene, {HQ:!small, around:V(0, 0, Z0)});
+    try { await renderer.compileAsync(scene, camera); } catch (e) {}
+    return sky;
+  }
+  async function getCrater(){
+    if (crater) return crater;
+    const {makeCrater} = await import('./sets/crater.js'), ph = await getPhysics();
+    crater = makeCrater(THREE, scene, ST.road, ph, {at:V(0, 0, Z0), r:7, fx:FX});
+    try { await renderer.compileAsync(scene, camera); } catch (e) {}
+    return crater;
+  }
+  // where the cursor is (the burn starts there)
+  const pointer = {x:innerWidth / 2, y:innerHeight / 2};
+  root.addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; });
+
   /* ---------- the chapters' world ---------- */
   const bars = {el:$('.fx-bars'), you:$('.fx-bar.you b i'), focus:$('.fx-focus i'), him:$('.fx-bar.him b i')};
   const ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
     combat, moves, you, him, ai, cine, controls, H, FX, rings, crowd, U, towers,
-    free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding,
+    free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,
+    sets:{get building(){ return building; }, get sky(){ return sky; }, get crater(){ return crater; }},
     wait, until, input,
     real:s => wait(s, {real:true}),
     on(type, fn){ const t = token, x = {type, fn:e => { if (!t.dead) fn(e); }}; ear.push(x); t.ears.push(x); },
@@ -180,7 +202,7 @@ export async function start({name = 'stranger', from = 1} = {}){
     // both of you whole again, standing, nothing in hand
     reset(){
       for (const f of [you.fighter, him.fighter]){
-        Object.assign(f, {hp:f.maxHp ?? 1, poise:1, down:0, stun:0, thrown:0, iframes:0, counter:0, guard:false, queue:null, air:false, flying:false, rage:false, tell:null, special:null, barrage:null, scripted:false, lift:0, burst:0, floor:null});
+        Object.assign(f, {hp:f.maxHp ?? 1, poise:1, down:0, stun:0, thrown:0, iframes:0, counter:0, guard:false, queue:null, air:false, flying:false, rage:false, tell:null, special:null, barrage:null, scripted:false, lift:0, burst:0, floor:null, scale:1});
         f.vel.set(0, 0, 0); combat.start(f, 'stance');
       }
       combat.clock.focus = false; combat.clock.focusBy = null; combat.clock.stop = 0; you.fighter.focus = 0;
@@ -215,7 +237,8 @@ export async function start({name = 'stranger', from = 1} = {}){
       // the shockwave pushing the rain back
       if (pushT >= 0){ pushT += real; const u = pushT / 1.2; ST.rain.uPushC.value.copy(pushC); ST.rain.uPushR.value = u * push.r; ST.rain.uPushK.value = push.k * (1 - u); if (u >= 1){ pushT = -1; ST.rain.uPushK.value = 0; } }
       towers.forEach(t => { if (t.userData.flash){ t.userData.flash = Math.max(0, t.userData.flash - real * 1.5); t.material.emissiveIntensity = t.userData.base * (1 + t.userData.flash * 5); } });
-      if (physics) physics.step(dt); if (building) building.update(dt, rt);
+      if (physics) physics.step(dt); if (building) building.update(dt, rt); if (sky) sky.update(rt, real, camera); if (crater) crater.update(dt, rt);
+      if (ctx.burnB && ctx.burnB.burnFrame) ctx.burnB.burnFrame(real);
       { const inside = building && building.inside(camera.position) ? 0 : 1; ST.rain.uAlpha.value += (inside - ST.rain.uAlpha.value) * Math.min(1, real * 8); }   // no rain indoors
       FX.update(dt || real * .02, camera); rings.update(real); crowd.update(real, camera.position);
       // the bars
@@ -279,9 +302,8 @@ export async function start({name = 'stranger', from = 1} = {}){
         if (aborted) return 'aborted';
       }
     }
-    // (the chapters after the launch come next; until they're here the film stops after it)
-    chapter = CHAPTERS.length + 1; result = 'unfinished';
-    return 'aborted';
+    chapter = CHAPTERS.length + 1; result = 'won';
+    return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
     get building(){ return building; }, events, marks, ctx, you, him, ai, combat, cine, controls, ST, U, crowd, input:press, ready:true};

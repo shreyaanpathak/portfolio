@@ -48,9 +48,11 @@ export function makeHUD(root, {reduce = false} = {}){
   const dv = $('.ff-dram');
   function dram(text){
     const W = 880, H = 150, d = Math.min(devicePixelRatio || 1, 2); dv.width = W * d; dv.height = H * d; const x = dv.getContext('2d'); x.scale(d, d);
-    const off = document.createElement('canvas'), COLS = 176, ROWS = 26; off.width = COLS; off.height = ROWS; const o = off.getContext('2d');
+    // (fine enough dots for sentence case: lowercase needs the rows)
+    const off = document.createElement('canvas'), COLS = 352, ROWS = 56; off.width = COLS; off.height = ROWS; const o = off.getContext('2d');
     o.fillStyle = '#000'; o.fillRect(0, 0, COLS, ROWS); o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
-    let fs = 20; o.font = `700 ${fs}px "IBM Plex Mono", monospace`; while (o.measureText(text).width > COLS - 6 && fs > 8){ fs--; o.font = `700 ${fs}px "IBM Plex Mono", monospace`; }
+    const F = n => `500 ${n}px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif`;
+    let fs = 40; o.font = F(fs); while (o.measureText(text).width > COLS - 16 && fs > 10){ fs--; o.font = F(fs); }
     o.fillText(text, COLS / 2, ROWS / 2 + 1);
     const px = o.getImageData(0, 0, COLS, ROWS).data, cw = W / COLS, ch = H / ROWS;
     dv.classList.add('on');

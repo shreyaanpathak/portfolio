@@ -1,7 +1,9 @@
 /* THE FIGHT, a body in motion: plays the moves (moves.js) on one body (body.js), one at a time, crossfading, and lays
    over them what a fighter does whatever the move: the head and neck tracking the other one, a flinch when hit.
-     makeAnimator(THREE, body, moves) -> {play(name, {fade, speed, at}), current, def, t, progress, done, update(dt) -> travel,
-                                          look(at), flinch(part, side), scale}
+     makeAnimator(THREE, body, moves) -> {play(name, {fade, speed, at}), sync(name, t, {fade, as}), current, def, t, progress,
+                                          done, update(dt) -> travel, look(at), flinch(part, side), scale}
+   sync(name, t): the body posed to a move at a moment someone else keeps (combat.js's clock): crossfading in when the move
+   changes, then held to that moment each frame (as: a clip to draw in its place, e.g. a step while the move is the stance).
    update(dt) advances the move by dt * its speed * scale (scale: bullet time) and returns how far the move carried
    the body since the last update, in its own space ([dx, dz]: forward is +z), for whoever moves the body to apply. */
 const LOOKS = {react:.25, special:.6};
@@ -34,6 +36,12 @@ export function makeAnimator(THREE, body, moves){
       if (cur && cur !== a){ if (fade > 0) cur.crossFadeTo(a, fade, false); else cur.stop(); }
       cur = a; curDef = d; lastTravel = travel(d, at);
       return a;
+    },
+    sync(name, t, {fade = .08, as = null} = {}){
+      const shown = as || name;
+      if (!curDef || curDef.name !== shown) api.play(shown, {fade, at:as ? 0 : t});
+      if (cur && !as){ cur.time = curDef.loop ? t % curDef.dur : Math.min(t, curDef.dur); cur.timeScale = 0; }   // held to the given moment
+      else if (cur) cur.timeScale = curDef.speed || 1;   // a stand-in runs on its own
     },
     get current(){ return curDef ? curDef.name : null; },
     get def(){ return curDef; },

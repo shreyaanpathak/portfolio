@@ -15,7 +15,7 @@
    throws whoever is within reach; in bullet time his clock runs at a quarter and yours at a half; what's pressed
    during a hit-stop waits for it (the last press only); bodies never overlap; your health gone loses the chapter
    (unless it has you knocked down on purpose: f.scripted). */
-export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.14, grab:1.15, apart:.55, apartAir:.7,
+export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
   damage:{you:.045, smith:.022}, gravity:18, jump:6.8};
 const PUNCHES = ['jab', 'cross', 'hook_l', 'uppercut'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
@@ -44,7 +44,9 @@ export function makeCombat({THREE, moves, on = () => {}}){
     if (d.root){ const r = d.root; let i = 0; while (i < r.length - 2 && r[i + 1][0] <= t) i++; const [t0, x0, z0] = r[i], [t1, x1, z1] = r[Math.min(i + 1, r.length - 1)], u = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 1;
       return [(x0 + (x1 - x0) * u) * (d.travel || 0), (z0 + (z1 - z0) * u) * (d.travel || 0)]; }
     if (!d.travel) return [0, 0];
-    const u = Math.min(1, t / d.dur); return [0, d.travel * u * u * (3 - 2 * u)];
+    // a strike steps in before it lands (most of the step at the start); anything else eases in and out
+    const u = Math.min(1, t / d.dur), e = d.kind === 'punch' || d.kind === 'special' ? 1 - Math.pow(1 - Math.min(1, u * 2.2), 2) : u * u * (3 - 2 * u);
+    return [0, d.travel * e];
   }
 
   function act(f, action){

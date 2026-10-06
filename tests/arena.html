@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><title>arena</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="/main/events/fight/fight.css">
+<style>html,body{margin:0;background:#000;overflow:hidden}#root{position:fixed;inset:0}canvas{display:block;width:100vw;height:100vh}</style></head><body><div id="root"><canvas id="c"></canvas></div>
+<script type="module">
+// you and Smith on the street, the controls live: you.js, controls.js, combat.js, body.js and the moves, nothing else
+// (no chapters, no AI: he stands, and does what the test tells him). ?reduce=1: reduced motion. window.ARENA
+import * as THREE from 'three';
+import {createStreet} from '/main/themes/smith/street.js';
+import {model} from '/main/models/use.js';
+import {loadMoves} from '/main/events/fight/moves.js';
+import {makeCombat} from '/main/events/fight/combat.js';
+import {makeBody} from '/main/events/fight/body.js';
+import {makeAnimator} from '/main/events/fight/animator.js';
+import {makeYou} from '/main/events/fight/you.js';
+import {makeControls} from '/main/events/fight/controls.js';
+const q = new URLSearchParams(location.search), reduce = !!q.get('reduce');
+const ST = createStreet({canvas:document.getElementById('c'), quality:'high', agents:0});
+await Promise.race([ST.ready, new Promise(r => setTimeout(r, 4000))]);
+const Z0 = -26, cam = ST.camera; cam.fov = 70; cam.updateProjectionMatrix();
+const [smithG, youG] = await Promise.all([model('smith'), model('you')]);
+const moves = await loadMoves(THREE, {smith:smithG, you:youG});
+const events = [], combat = makeCombat({THREE, moves, on:(type, e) => events.push({type, ...e})});
+const root = document.getElementById('root'), controls = makeControls(root, {touch:false});
+controls.on((a, d) => { events.push({type:'input', a}); if (['punch', 'punch_hold', 'punch_release', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus'].includes(a)) combat.act(you.fighter, a); });
+const you = makeYou(THREE, ST.scene, youG, moves, combat, {camera:cam, controls, reduce});
+you.at(new THREE.Vector3(0, 0, Z0 + 3), Math.PI);
+// him: a body, its animator, a fighter; he stands
+const sb = makeBody(THREE, smithG, {kind:'smith', near:true}); ST.scene.add(sb.root);
+const sa = makeAnimator(THREE, sb, moves), LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
+const him = combat.add({id:'smith', side:'smith', pos:new THREE.Vector3(0, 0, Z0), yaw:0, body:{limb:(n, out) => sb.bones[LIMB[n]].getWorldPosition(out), hurt:out => sb.hurt(out), headPos:out => sb.headPos(out)}});
+you.lock(him);
+let last = performance.now(), n = 0;
+function frame(now){
+  const real = Math.min(.05, (now - last) / 1000); last = now; n++;
+  if (!controls.paused){
+    you.update(real, real); combat.update(real);
+    him.yaw = Math.atan2(you.fighter.pos.x - him.pos.x, you.fighter.pos.z - him.pos.z);
+    you.pose(real);
+    sb.root.position.copy(him.pos); sb.root.rotation.set(0, him.yaw, 0); if (him.move) sa.sync(him.move.name, him.t); sa.look(you.eye()); sa.update(real);
+    combat.resolve();
+  }
+  ST.update(performance.now() / 1000, real, true);
+  window.FRAMES = n; requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.ARENA = {ST, you, him, combat, controls, events, cam, THREE, Z0}; window.READY = true;
+</script></body></html>

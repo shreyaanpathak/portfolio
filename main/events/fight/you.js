@@ -1,0 +1,94 @@
+/* THE FIGHT, you: your own body (main/models/you.glb, in its long black coat), seen from your own eyes. Its head is hidden
+   from your camera (layer 2), so you see your fists come up when you guard, your forearms when you block, your foot when
+   you kick high, your coat when you spin. The view rides your head as it moves (a flip carries it round, softened);
+   with reduced motion it stays level.
+     makeYou(THREE, scene, gltf, moves, combat, {camera, controls, reduce, floor, bounds}) -> {fighter, body, update(dt, real),
+        pose(), view(mode), lock(target), at(pos, yaw), yaw, pitch, eye(out)}
+   update(dt): reads the controls (look, move, flight) into your fighter (combat.js), before combat.update.
+   pose(): poses your body to your fighter's move and moment (after combat.update), swings the coat, places the camera.
+   lock(target): a fighter to stay softly turned toward (Tab frees the view); view('fp' | 'tp') whose eyes. */
+import {makeBody} from './body.js';
+import {makeAnimator} from './animator.js';
+import {makeCoat} from './coat.js';
+
+const EYE = {up:.07, fwd:.1}, SENS = .0022, WALK = 3.4, FLY = 10, BURST = 22;
+
+export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, reduce = false, floor = null, bounds = null} = {}){
+  const body = makeBody(THREE, gltf, {kind:'you', near:true}); scene.add(body.root);
+  body.headMeshes().forEach(m => m.layers.set(2));   // your own head: not drawn for your own eyes
+  const anim = makeAnimator(THREE, body, moves), coat = makeCoat(THREE, body.root);
+  const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
+  const fighter = combat.add({id:'you', side:'you', pos:new THREE.Vector3(), yaw:0, floor,
+    body:{limb:(n, out) => body.bones[LIMB[n]].getWorldPosition(out), hurt:out => body.hurt(out)}});
+  let yaw = 0, pitch = 0, target = null, free = false, lastLook = -9, mode = 'fp', t = 0;
+  const eyeP = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  camera.near = .05; camera.updateProjectionMatrix(); camera.layers.disable(2);
+  // the head's own frame at rest, in the body's space: what it turns from
+  body.rest(); const headRest = body.bones.head.getWorldQuaternion(new THREE.Quaternion()), turnQ = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+  if (controls) controls.on(a => { if (a === 'tab') free = !free; });
+
+  function update(dt, real = dt){
+    t += real;
+    // looking
+    if (controls){ const l = controls.look; if (l.dx || l.dy){ yaw -= l.dx * SENS; pitch = Math.max(-1.25, Math.min(1.25, pitch - l.dy * SENS)); lastLook = t; } }
+    // softly kept on him, unless you've looked away in the last moment or freed the view
+    if (target && !free && t - lastLook > .6){ const d = Math.atan2(target.pos.x - fighter.pos.x, target.pos.z - fighter.pos.z); let k = d - yaw; k = Math.atan2(Math.sin(k), Math.cos(k)); yaw += k * Math.min(1, real * 5);
+      const hy = target.pos.y + 1.5 - (fighter.pos.y + 1.6), hd = Math.hypot(target.pos.x - fighter.pos.x, target.pos.z - fighter.pos.z); pitch += (Math.atan2(hy, Math.max(.5, hd)) * .9 - pitch) * Math.min(1, real * 3); }
+    fighter.yaw = yaw;
+    // moving: circling him on the ground, or flying where you look
+    const h = controls ? controls.held : {}, mx = (h.d ? 1 : 0) - (h.a ? 1 : 0), mz = (h.w ? 1 : 0) - (h.s ? 1 : 0);
+    fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); right.set(-Math.cos(yaw), 0, Math.sin(yaw));   // facing +z, your right is -x
+    const free_ = !fighter.down && fighter.stun <= 0 && fighter.thrown <= 0;
+    if (fighter.flying){
+      fwd.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      const sp = h.shift ? BURST : FLY;
+      if (mz || mx){ tmp.copy(fwd).multiplyScalar(mz).addScaledVector(right, mx).normalize().multiplyScalar(sp); fighter.vel.lerp(tmp, Math.min(1, dt * 3)); }
+      if (h.space) combat.act(fighter, 'fly_up'); if (h.c) combat.act(fighter, 'fly_down');
+    } else if (free_ && !fighter.air && (mx || mz) && (!fighter.move || ['move', 'block'].includes(fighter.move.kind))){
+      tmp.copy(fwd).multiplyScalar(mz).addScaledVector(right, mx).normalize().multiplyScalar(WALK * (fighter.guard ? .6 : 1));
+      fighter.vel.x = tmp.x; fighter.vel.z = tmp.z;
+    }
+    if (fighter.air && h.space && !fighter.flying && fighter.vel.y < 1) combat.act(fighter, 'jump');   // held at the top of a jump: you fly
+  }
+
+  // which clip shows while the move is just standing: a step the way you're going, or flight
+  function shown(){
+    const m = fighter.move; if (!m) return null;
+    if (fighter.flying) return m.kind === 'move' || m.name === 'stance' || m.name === 'fly_rise' ? (fighter.vel.length() > 4 ? 'fly' : 'fly_rise') : null;
+    if (m.name !== 'stance') return null;
+    const v = fighter.vel, f = v.x * Math.sin(yaw) + v.z * Math.cos(yaw), r = -v.x * Math.cos(yaw) + v.z * Math.sin(yaw);
+    if (Math.hypot(f, r) < .6) return null;
+    return Math.abs(f) > Math.abs(r) ? (f > 0 ? 'step_f' : 'step_b') : (r > 0 ? 'step_r' : 'step_l');
+  }
+  function pose(dt = 1 / 60){
+    if (bounds) bounds(fighter);
+    body.root.position.copy(fighter.pos); body.root.rotation.set(0, fighter.yaw, 0);
+    if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:shown()});
+    anim.look(target && target.body.headPos ? target.body.headPos(tmp) : null);
+    anim.update(dt);
+    coat.update(dt);
+    // the camera at your eyes, riding your head (softened, or level with reduced motion)
+    body.bones.head.getWorldPosition(eyeP); body.bones.head.getWorldQuaternion(headQ);
+    e.set(pitch, yaw + Math.PI, 0); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
+    if (mode === 'fp'){
+      tmp.set(0, EYE.up, -EYE.fwd).applyQuaternion(camQ); camera.position.copy(eyeP).add(tmp);
+      if (!reduce){
+        // a flip or a spin: how far the head has turned from where it rests on the body, in the world; past a little,
+        // half of that turn carries the view with it
+        yawQ.setFromAxisAngle(UP, fighter.yaw); turnQ.copy(yawQ).multiply(headRest).invert().premultiply(headQ);
+        const ang = 2 * Math.acos(Math.min(1, Math.abs(turnQ.w)));
+        if (ang > .6){ yawQ.identity().slerp(turnQ, .5 * Math.min(1, (ang - .6) * 1.2)); camQ.premultiply(yawQ); } }
+      camera.quaternion.copy(camQ);
+    }
+  }
+  return {
+    fighter, body, anim, coat, update, pose,
+    view(m){ mode = m; if (m === 'fp') camera.layers.disable(2); else camera.layers.enable(2); },
+    get mode(){ return mode; },
+    lock(f){ target = f; }, get free(){ return free; },
+    at(p, y = yaw){ fighter.pos.copy(p); yaw = y; fighter.yaw = y; },
+    get yaw(){ return yaw; }, set yaw(v){ yaw = v; }, get pitch(){ return pitch; }, set pitch(v){ pitch = v; },
+    eye(out = new THREE.Vector3()){ return out.copy(camera.position); },
+    dispose(){ scene.remove(body.root); body.dispose(); },
+  };
+}

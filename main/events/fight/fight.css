@@ -26,3 +26,11 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .ff-red{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(180,10,10,.6))}
 .ff-msg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));text-align:center;color:#DCFFE6;font-size:15px;line-height:1.6}
 @media (prefers-reduced-motion:reduce){ .ff,.ff-say,.ff-help,.ff-dram,.ff-let{transition-duration:.01s} }
+
+/* the film fight's hint line and pause (controls.js): plain words, sentence case, nothing tracked out */
+.fx-hint{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);max-width:min(620px,86vw);padding:8px 14px;font:400 15px/1.45 "IBM Plex Sans","IBM Plex Mono",system-ui,sans-serif;color:#e4f2e8;text-align:center;
+  background:rgba(4,10,6,.55);border-radius:6px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:5}
+.fx-hint.on{opacity:1}
+.fx-pause{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:6px;background:rgba(0,4,2,.5);color:#e4f2e8;font:400 17px/1.4 "IBM Plex Sans",system-ui,sans-serif;z-index:6;cursor:pointer}
+.fx-pause small{font-size:13px;color:rgba(228,242,232,.7)}
+.fx-paused .fx-pause{display:grid}

@@ -5,7 +5,7 @@ flicker spells; the Deus Ex Machina asks what you want, and the only answer is "
 "go back" takes you to the Agent Smith world with the story at the fight."""
 import sys, time, json
 from playwright.sync_api import sync_playwright
-from pw import check, done, shot, BASE
+from pw import check, done, shot, chrome, tab, GPU, NOGL, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
@@ -14,11 +14,7 @@ ID = 0x3FA2 << 16   # STATE.tag -> 0x3FA2
 
 
 def visit(b, story, w=1440, mobile=False, reduce=False, args=None):
-    ctx = b.new_context(viewport={'width': w, 'height': 900 if w > 500 else 812}, has_touch=mobile, is_mobile=mobile, reduced_motion='reduce' if reduce else 'no-preference')
-    pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
-    errs = []
-    pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-    pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+    pg, errs = tab(b, 'Failed to load resource', w=w, h=900 if w > 500 else 812, has_touch=mobile, is_mobile=mobile, reduced_motion='reduce' if reduce else 'no-preference'); ctx = pg.context
     pg.goto(BASE + '/resume/', wait_until='load')
     pg.evaluate("""([story, id]) => { localStorage.clear(); localStorage.setItem('architect.v1', JSON.stringify({id, name:'Neo', visits:3, deepest:'hero', found:[]}));
       localStorage.setItem('themes.v1', JSON.stringify({unlocked:['depth', 'lastcity', 'city', 'smith'], current:'city', pending:[]}));
@@ -42,7 +38,7 @@ TAKEN = {'smith': {'act': 3, 'worlds': {'depth': ['hero']}, 'clock': 0, 'next': 
 WON = dict(TAKEN, siege='won')
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    b = chrome(p, GPU)
     if want('plain'):
         pg, errs, ctx = visit(b, None)
         name(pg)
@@ -118,7 +114,7 @@ with sync_playwright() as p:
         ctx.close()
     if want('hint'):
         def main(story, world):
-            ctx = b.new_context(viewport={'width': 1440, 'height': 900}); pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+            pg, _ = tab(b, w=1440); ctx = pg.context
             pg.goto(BASE + '/main/', wait_until='load')
             pg.evaluate("([story, world]) => { localStorage.clear(); localStorage.setItem('themes.v1', JSON.stringify({unlocked:['depth', 'lastcity', 'city', 'smith'], current:world, pending:[]})); localStorage.setItem('story.v1', JSON.stringify(story)); }", [story, world])
             pg.goto(BASE + '/main/', wait_until='load'); time.sleep(7)
@@ -131,7 +127,7 @@ with sync_playwright() as p:
         r, pg, ctx = main(dict(WON, mainframe='done'), 'city'); check(not r['call'] and not r['hint'], f'and not once connected ({r})', fails); ctx.close()
     b.close()
     if want('nogl'):
-        b2 = p.chromium.launch(channel='chrome', headless=True, args=['--disable-3d-apis', '--disable-webgl'])
+        b2 = chrome(p, NOGL)
         pg, errs, ctx = visit(b2, WON)
         name(pg); hold(pg, 4.4)
         pg.locator('.mf-tag input').fill('0x3FA2'); pg.keyboard.press('Enter')

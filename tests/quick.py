@@ -2,7 +2,7 @@
 other, the nav's Résumé link and location icon."""
 import re, sys, time
 from playwright.sync_api import sync_playwright
-from pw import page, check, done, BASE
+from pw import page, check, done, chrome, tab, BASE
 
 OLD = re.compile(r'Shrey(?!aan)')
 fails = []
@@ -11,9 +11,9 @@ want = lambda k: not ONLY or k in ONLY
 with sync_playwright() as p:
   if want('names'):
     # 1.1 the name everywhere, no footer on the main page
-    b = p.chromium.launch(channel='chrome', headless=True)
+    b = chrome(p)
     for path in ['/', '/intro/', '/main/', '/terminal/', '/resume/', '/simulation/', '/nowhere/at/all']:
-        pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+        pg, _ = tab(b)
         pg.goto(BASE + path, wait_until='load'); time.sleep(1.2)
         txt = pg.evaluate("() => document.title + ' ' + (document.querySelector('meta[name=description]') || {content:''}).content + ' ' + document.documentElement.innerHTML")
         m = OLD.findall(txt)
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.context.browser.close()
   if want('intro'):
     # 1.2 the intro's hidden copy of the main page is always the default world, whatever world is current
-    b = p.chromium.launch(channel='chrome', headless=True); pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+    b = chrome(p); pg, _ = tab(b)
     pg.add_init_script("""localStorage.setItem('themes.v1', JSON.stringify({unlocked:['depth','fields','city'], current:'fields', pending:[]}));
       if (window.top !== window) document.addEventListener('DOMContentLoaded', () => { try { top._worlds = (top._worlds || []).concat(document.documentElement.dataset.theme); } catch (e) {} });""")
     pg.goto(BASE + '/intro/', wait_until='load'); time.sleep(2.5)

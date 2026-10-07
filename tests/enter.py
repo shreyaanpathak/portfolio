@@ -2,15 +2,14 @@
 leaving is a short fade."""
 import sys, time
 from playwright.sync_api import sync_playwright
-from pw import shot, check, done, BASE
+from pw import shot, check, done, chrome, tab, GPU, BASE
 
 WORLDS = sys.argv[1:] or ['depth', 'fields', 'lastcity', 'room303', 'white', 'mobil', 'city', 'smith', 'source']
 fails = []
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    b = chrome(p, GPU)
     for world in WORLDS:
-        pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        pg, errs = tab(b, 'Failed to load resource', w=1440)
         pg.add_init_script("try { localStorage.setItem('story.v1', JSON.stringify({pod: false})); } catch (e) {} document.addEventListener('readystatechange', () => { if (document.readyState === 'interactive') window._cov = document.documentElement.classList.contains('redpill'); });")
         t0 = time.time()
         pg.goto(BASE + f'/main/?theme={world}', wait_until='domcontentloaded')
@@ -27,7 +26,7 @@ with sync_playwright() as p:
         check(not errs, f'{world}: no errors {errs[:2]}', fails)
         pg.close()
     # leaving: a short fade, then the next world's entrance
-    pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
+    pg, _ = tab(b, w=1440)
     pg.goto(BASE + '/main/?theme=depth', wait_until='load'); pg.wait_for_function("() => document.documentElement.dataset.enter === 'done'", timeout=9000)
     pg.evaluate("() => { STATE.themes.unlock('mobil'); history.replaceState(null, '', location.pathname); THEMES.go('mobil'); }"); time.sleep(.25)
     fade = pg.evaluate("() => !!document.querySelector('.th-fade')")

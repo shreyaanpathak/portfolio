@@ -11,13 +11,12 @@ dips, done the way games do it (Lagarde's wet surfaces), and nothing glitches on
     python tests/street.py [road] [storm] [code] [crowd]"""
 import sys, time, io, json
 from playwright.sync_api import sync_playwright
-from pw import check, done, shot, BASE
+from pw import check, done, shot, chrome, tab, GPU, BASE
 from PIL import Image
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 fails = []
-ARGS = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
 
 
 def streaks(png):
@@ -51,10 +50,9 @@ def lum(im, x, y, r):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=ARGS)
+    b = chrome(p, GPU)
     if want('road'):
-        pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+        pg, errs = tab(b, 'Failed to load', w=1440)
         for mode in ('?post=1', ''):
             pg.goto(BASE + '/tests/street.html' + mode, wait_until='load'); pg.wait_for_function('() => window.READY', timeout=90000)
             pg.wait_for_function('() => window.FRAMES > 30', timeout=60000)
@@ -79,8 +77,7 @@ with sync_playwright() as p:
         check(not errs, f'no errors {errs[:2]}', fails)
         pg.close()
     if want('storm'):
-        pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        pg, errs = tab(b, w=1440)
         pg.goto(BASE + '/tests/street.html?shake=0', wait_until='load'); pg.wait_for_function('() => window.READY && window.FRAMES > 20', timeout=90000)
         pg.evaluate("() => window.ST.storm.level(0)")
         pg.wait_for_function("() => window.ST.storm.flash === 0 && window.ST.storm.bolts.length === 0", timeout=20000); time.sleep(.2)
@@ -98,8 +95,7 @@ with sync_playwright() as p:
         check(not errs, f'storm: no errors {errs[:2]}', fails)
         pg.close()
     if want('code'):
-        pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        pg, errs = tab(b, w=1440)
         pg.goto(BASE + '/tests/street.html?shake=0', wait_until='load'); pg.wait_for_function('() => window.READY && window.FRAMES > 20', timeout=90000)
         pg.evaluate("() => window.ST.storm.level(0)")
         def green():
@@ -125,8 +121,7 @@ with sync_playwright() as p:
         check(not errs, f'code: no errors {errs[:2]}', fails)
         pg.close()
     if want('crowd'):
-        pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+        pg, errs = tab(b, 'Failed to load', w=1440)
         pg.goto(BASE + '/tests/street.html?crowd=1&shake=0', wait_until='load'); pg.wait_for_function('() => window.READY && window.CROWD && window.FRAMES > 30', timeout=120000)
         time.sleep(1.5); shot(pg, 'street_crowd')
         r = pg.evaluate("() => ({count:CROWD.count, dedicated:GPU.dedicated, name:GPU.name.slice(0, 28), figures:CROWD.figures ? CROWD.figures.count : 0})")

@@ -8,7 +8,7 @@ when you spin
     python tests/models.py [smith] [you]"""
 import sys, json
 from playwright.sync_api import sync_playwright
-from pw import check, done, BASE
+from pw import check, done, chrome, tab, GPU, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
@@ -66,11 +66,10 @@ COAT = r"""async () => {
   return {absent, out, mean:out.reduce((a, b) => a + b, 0) / out.length, nan:C.tips().some(p => !Number.isFinite(p.x))}; }"""
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    b = chrome(p, GPU)
     for key in ('smith', 'you'):
         if not want(key): continue
-        pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        pg, errs = tab(b)
         pg.goto(BASE + '/tests/blank.html', wait_until='load'); pg.wait_for_function('() => window.READY', timeout=30000)
         r = pg.evaluate(JS, [key, BONES])
         if r['missing']:

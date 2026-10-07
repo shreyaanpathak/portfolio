@@ -14,7 +14,7 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
-from pw import check, done, BASE
+from pw import check, done, chrome, tab, BASE
 
 fails = []
 SETUP = r"""
@@ -70,9 +70,8 @@ CASES['dodge'] = "run(.2); C.act(you, 'dodge_l'); run(.15 - .07); C.act(him, 'mo
 CASES['parry'] = "run(.2); C.act(you, 'guard_on'); run(.1 - .07); C.act(him, 'move:jab'); run(.08); return {ev:kinds(), open:him.stun + (C.clock.t - ev.find(e => e.type === 'parry').at), slow:!!ev.find(e => e.type === 'parry')};"
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True)
-    pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    b = chrome(p)
+    pg, errs = tab(b)
     pg.goto(BASE + '/tests/blank.html', wait_until='load'); pg.wait_for_function('() => window.READY', timeout=30000)
     R = {}
     for k, body in CASES.items():

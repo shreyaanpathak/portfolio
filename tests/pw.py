@@ -25,6 +25,26 @@ def page(p, theme='mobil', w=1440, query='', path='/main/', hold=True, h=None):
     return pg, errs
 
 
+GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']   # the machine's own graphics chip
+NOGL = ['--disable-3d-apis', '--disable-webgl']                           # a machine without WebGL
+
+
+def chrome(p, args=()):
+    """Chrome, headless (with GPU for the 3D pages)."""
+    return p.chromium.launch(channel='chrome', headless=True, args=list(args))
+
+
+def tab(b, console=None, w=None, h=900, **opts):
+    """A page in b (a browser: it gets its own context; opts are the context's, has_touch, reduced_motion...) with the
+    reload ping blocked. Returns (pg, errs): errs collects page errors, and console errors too when `console` is given
+    (the text of the messages to let through, e.g. 'Failed to load resource')."""
+    if w: opts['viewport'] = {'width': w, 'height': h}
+    pg = b.new_page(**opts); pg.route('**/__mtime', lambda r: r.abort())
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    if console: pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and console not in m.text else None)
+    return pg, errs
+
+
 def shot(pg, name):
     pg.screenshot(path=os.path.join(SHOTS, name + '.png'))
 

@@ -1,14 +1,13 @@
 """Group 2, Task 2.4: the 404 is Mobil Ave's tiled platform (the same scene and trolley), and it unlocks Mobil Ave."""
 import time, sys
 from playwright.sync_api import sync_playwright
-from pw import check, done, BASE, SHOTS
+from pw import check, done, BASE, SHOTS, chrome, tab
 
 fails = []
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True)
+    b = chrome(p)
     for w, h in ((1440, 900), (375, 812)):
-        pg = b.new_page(viewport={'width': w, 'height': h}); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        pg, errs = tab(b, 'Failed to load resource', w=w, h=h)
         r = pg.goto(BASE + '/no/such/page', wait_until='load'); time.sleep(2)
         st = pg.evaluate("""() => ({tiled: document.documentElement.classList.contains('mb-tiled'), scene: !!document.querySelector('.mb-scene .mb-scene-art'),
           tubes: document.querySelectorAll('.mb-scene .mb-tube').length, plaque: !!document.querySelector('.mb-plaque'), cork: !!document.querySelector('.mb-cork-board'),

@@ -18,12 +18,11 @@
     python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [reduce]"""
 import sys
 from playwright.sync_api import sync_playwright
-from pw import check, done, shot, BASE
+from pw import check, done, shot, chrome, tab, GPU, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 fails = []
-ARGS = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
 
 AI_SETUP = r"""
   const THREE = window.THREE, {model} = await import('/main/models/use.js'), {loadMoves} = await import('/main/events/fight/moves.js');
@@ -81,9 +80,7 @@ CASES = {
 }
 def film(b, q='', reduce=False):
     import time
-    cx = b.new_context(viewport={'width': 1280, 'height': 800}, reduced_motion='reduce' if reduce else 'no-preference')
-    pg = cx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+    pg, errs = tab(b, 'Failed to load', w=1280, h=800, reduced_motion='reduce' if reduce else 'no-preference')
     pg.goto(BASE + '/main/events/fight/play.html?fight=film' + q, wait_until='load')
     pg.wait_for_function('() => window.__film && window.__film.ready', timeout=120000)
     pg.mouse.move(640, 400); time.sleep(.2)
@@ -104,7 +101,7 @@ BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
 CH = "() => window.__film.chapter"
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=ARGS)
+    b = chrome(p, GPU)
     import time
     if want('ch1'):
         pg, errs = film(b)
@@ -275,8 +272,7 @@ with sync_playwright() as p:
         check(abs(r['w'] - r['cw'] * r['px']) <= 2 and abs(r['h'] - r['ch'] * r['px']) <= 2 and r['cw'] == 900, f'resized mid-fight: the picture follows the window ({r})', fails)
         check(not errs, f'resize: no errors {errs[:2]}', fails); pg.close()
     if want('phone'):
-        cx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
-        pg = cx.new_page(); pg.route('**/__mtime', lambda r: r.abort()); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        pg, errs = tab(b, w=390, h=844, has_touch=True, is_mobile=True); cx = pg.context
         pg.goto(BASE + '/main/events/fight/play.html', wait_until='load')
         try: pg.wait_for_function("() => window.__film && window.__film.running && window.__film.chapter === 1", timeout=150000); ok = True
         except Exception: ok = False
@@ -296,7 +292,7 @@ with sync_playwright() as p:
             check(ok, f"reduced motion: chapter {n} plays through ({pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')})", fails)
             check(not errs, f'reduce {n}: no errors {errs[:2]}', fails); pg.close()
     if want('rtx'):
-        b3 = p.chromium.launch(channel='chrome', headless=True, args=ARGS + ['--force_high_performance_gpu'])
+        b3 = chrome(p, GPU + ['--force_high_performance_gpu'])
         pg, errs = film(b3, '&chapter=2')
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(4)
         print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(GPU)} (crowd {pg.evaluate('() => window.__film.crowd.visible')})")
@@ -313,8 +309,7 @@ with sync_playwright() as p:
         check(ok, f"on the lost screen, Escape twice still gives up (result {pg.evaluate('() => window.RESULT')})", fails)
         pg.close()
     if want('ai'):
-        pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        pg, errs = tab(b)
         pg.goto(BASE + '/tests/blank.html', wait_until='load'); pg.wait_for_function('() => window.READY')
         R = {k: pg.evaluate('async () => {' + AI_SETUP + v + '}') for k, v in CASES.items()}
         g, w, c, a = R['guard'], R['whiff'], R['crater'], R['air']
@@ -331,8 +326,7 @@ with sync_playwright() as p:
         import time
         DUR = {'walk': 4, 'face': 3, 'orbit': 3, 'replay': 1.2, 'follow': 2.5, 'hole': 2.5, 'crane': 3, 'over': 2.5}
         for q in ('', '?reduce=1'):
-            pg = b.new_page(viewport={'width': 1280, 'height': 800}); pg.route('**/__mtime', lambda r: r.abort())
-            errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+            pg, errs = tab(b, w=1280, h=800)
             pg.goto(BASE + '/tests/arena.html' + q, wait_until='load'); pg.wait_for_function('() => window.READY && window.FRAMES > 20', timeout=120000)
             pg.mouse.move(640, 400); time.sleep(.5)
             for kind in (DUR if not q else ['orbit', 'replay']):

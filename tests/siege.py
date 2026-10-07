@@ -5,16 +5,15 @@ when the frame rate does; the opening clears and flying out wins; losing the hul
 WebGL skip it."""
 import sys, time, json
 from playwright.sync_api import sync_playwright
-from pw import shot, check, done, BASE
+from pw import shot, check, done, chrome, tab, GPU, NOGL, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 fails = []
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    b = chrome(p, GPU)
     def game(play=True):
-        pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        pg, errs = tab(b, 'Failed to load resource', w=1440)
         pg.goto(BASE + '/main/events/siege/play.html', wait_until='load'); pg.wait_for_function('() => window.__siege && __siege.S.ready', timeout=120000)
         pg.mouse.move(720, 450); time.sleep(.5)
         if play: pg.evaluate('() => { __siege.play(); __siege.skip(); }')   # (past the opening: the 'opening' part plays it)
@@ -113,7 +112,7 @@ with sync_playwright() as p:
         check(not errs, f'ui: no errors {errs[:3]}', fails)
         pg.close()
     if want('reduce'):
-        cx = b.new_context(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce'); pg = cx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+        pg, _ = tab(b, w=1440, reduced_motion='reduce'); cx = pg.context
         pg.goto(BASE + '/main/events/siege/play.html', wait_until='load'); pg.wait_for_function('() => window.__siege && __siege.S.ready', timeout=120000)
         pg.evaluate('() => __siege.play()'); t0 = time.time()
         try: pg.wait_for_function("() => __siege.S.phase === 'ready'", timeout=15000); ok = True
@@ -163,14 +162,14 @@ with sync_playwright() as p:
         check(pg.evaluate('() => window.RESULT') == 'lost' and pg.evaluate("() => !document.querySelector('.sg')"), 'losing the hull loses, and the overlay is gone', fails)
         pg.close()
     if want('phone'):
-        pg = b.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); pg.route('**/__mtime', lambda r: r.abort())
+        pg, _ = tab(b, w=390, h=844, has_touch=True, is_mobile=True)
         pg.goto(BASE + '/main/events/siege/play.html', wait_until='load'); pg.wait_for_function('() => window.RESULT', timeout=30000)
         check(pg.evaluate('() => window.RESULT') == 'skipped', 'phones get the message and skip it', fails)
         pg.close()
     b.close()
     if want('nogl'):
-        b2 = p.chromium.launch(channel='chrome', headless=True, args=['--disable-3d-apis', '--disable-webgl'])
-        pg = b2.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
+        b2 = chrome(p, NOGL)
+        pg, _ = tab(b2, w=1440)
         pg.goto(BASE + '/main/events/siege/play.html', wait_until='load')
         try:
             pg.wait_for_function('() => window.RESULT', timeout=40000); r = pg.evaluate('() => window.RESULT')

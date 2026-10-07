@@ -9,17 +9,15 @@ driven by real key presses and clicks:
     python tests/arena.py [move] [strikes] [fly] [guard] [flip] [pause]"""
 import sys, time
 from playwright.sync_api import sync_playwright
-from pw import check, done, shot, BASE
+from pw import check, done, shot, chrome, tab, GPU, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 fails = []
-ARGS = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
 
 
 def arena(b, q=''):
-    pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+    pg, errs = tab(b, 'Failed to load', w=1440)
     pg.goto(BASE + '/tests/arena.html' + q, wait_until='load'); pg.wait_for_function('() => window.READY && window.FRAMES > 20', timeout=120000)
     pg.mouse.move(720, 450); time.sleep(.3)
     return pg, errs
@@ -27,7 +25,7 @@ def arena(b, q=''):
 
 ST = "() => { const A = window.ARENA, f = A.you.fighter; return {x:f.pos.x, y:f.pos.y, z:f.pos.z, move:f.move && f.move.name, flying:f.flying, cy:A.cam.position.y, d:Math.hypot(f.pos.x - A.him.pos.x, f.pos.z - A.him.pos.z)}; }"
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=ARGS)
+    b = chrome(p, GPU)
     if want('move'):
         pg, errs = arena(b)
         s0 = pg.evaluate(ST); pg.keyboard.down('KeyW'); time.sleep(.5); pg.keyboard.up('KeyW'); s1 = pg.evaluate(ST)

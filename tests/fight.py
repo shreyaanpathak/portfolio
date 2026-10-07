@@ -9,20 +9,17 @@
     python tests/fight.py [quiet] [fight] [end] [abort] [after] [look] [nogl]"""
 import sys, time
 from playwright.sync_api import sync_playwright
-from pw import check, done, shot, BASE
+from pw import check, done, shot, chrome, tab, GPU, NOGL, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 fails = []
-ARGS = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
 WORLDS = {'depth': ['hero', 'now'], 'fields': ['hero'], 'room303': ['hero']}
 READY = {'smith': {'act': 6, 'worlds': WORLDS, 'clock': 0, 'next': 0}, 'siege': 'won', 'mainframe': 'done'}
 
 
 def visit(b, story, world='smith', chapter=None):
-    ctx = b.new_context(viewport={'width': 1440, 'height': 900})
-    pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    pg, errs = tab(b, w=1440); ctx = pg.context
     pg.goto(BASE + '/main/', wait_until='load')
     pg.evaluate("""([story, world, ch]) => { localStorage.clear(); localStorage.setItem('architect.v1', JSON.stringify({id:0x3FA2 << 16, name:'Shreyaan', visits:4, deepest:'hero', found:[]}));
       localStorage.setItem('themes.v1', JSON.stringify({unlocked:['depth', 'fields', 'room303', 'lastcity', 'city', 'smith'], current:world, pending:[]}));
@@ -43,7 +40,7 @@ def source(pg):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=ARGS)
+    b = chrome(p, GPU)
     if want('quiet'):
         pg, errs, ctx = visit(b, {'smith': {'act': 4, 'worlds': WORLDS}, 'siege': 'won'})
         time.sleep(14); check(not pg.evaluate("() => !!document.querySelector('.ff')"), 'before the mainframe, no fight in his world', fails)
@@ -98,7 +95,7 @@ with sync_playwright() as p:
         ctx.close()
     b.close()
     if want('nogl'):
-        b2 = p.chromium.launch(channel='chrome', headless=True, args=['--disable-3d-apis', '--disable-webgl'])
+        b2 = chrome(p, NOGL)
         pg, errs, ctx = visit(b2, READY)
         try:
             pg.wait_for_selector('.ff-let.on', timeout=60000); pg.locator('.ff-let').click(); ok = source(pg)

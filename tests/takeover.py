@@ -2,17 +2,16 @@
 infected but Mobil Ave, the Last City and 01; the chart shows which; cured when he's beaten."""
 import sys, time
 from playwright.sync_api import sync_playwright
-from pw import shot, check, done, BASE
+from pw import shot, check, done, chrome, tab, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 SEED = "localStorage.setItem('architect.v1', JSON.stringify({id: 123456789, name: 'Neo', visits: 2, first: Date.now(), found: {fault: true}, deepest: 'DRAM'})); localStorage.setItem('themes.v1', JSON.stringify({unlocked: ['depth','fields','room303','white','mobil','lastcity'], current: 'depth', pending: []}));"
 fails = []
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True)
+    b = chrome(p)
     def fresh(w=1440, h=900, seed=SEED):
-        ctx = b.new_context(viewport={'width': w, 'height': h}); pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        pg, errs = tab(b, w=w, h=h); ctx = pg.context
         pg.goto(BASE + '/terminal/', wait_until='load'); pg.evaluate(f"() => {{ localStorage.clear(); {seed} }}")
         return ctx, pg, errs
     if want('root'):

@@ -3,7 +3,7 @@ seconds in and the siege starts. Winning (or a phone skipping it) marks it won, 
 there; losing leaves you in the Last City, and the alarm sounds again next time. Before root, nothing happens."""
 import sys, time, json
 from playwright.sync_api import sync_playwright
-from pw import check, done, BASE
+from pw import check, done, chrome, tab, GPU, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
@@ -13,10 +13,7 @@ STATE = "() => ({theme: STATE.themes.current(), unlocked: STATE.themes.load().un
 
 
 def visit(b, act, w=1440, mobile=False):
-    pg = b.new_page(viewport={'width': w, 'height': 900 if w > 500 else 844}, has_touch=mobile, is_mobile=mobile)
-    pg.route('**/__mtime', lambda r: r.abort())
-    errs = []
-    pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    pg, errs = tab(b, w=w, h=900 if w > 500 else 844, has_touch=mobile, is_mobile=mobile)
     pg.goto(BASE + '/main/', wait_until='load')
     pg.evaluate("""act => { STATE.forget(); localStorage.setItem('themes.v1', JSON.stringify({unlocked:['depth', 'lastcity'], current:'lastcity', pending:[]}));
       localStorage.setItem('story.v1', JSON.stringify({smith:{act, worlds:{}, clock:0, next:0}})); }""", act)
@@ -40,7 +37,7 @@ def appears(pg, sel, s):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    b = chrome(p, GPU)
     if want('quiet'):
         pg, errs = visit(b, 0)
         check(not appears(pg, '.lc-siege, .sg', 14), 'before root the Last City is quiet: no alarm, no siege', fails)

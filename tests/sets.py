@@ -9,7 +9,7 @@
     python tests/sets.py [building] [sky] [crater] [lamps]"""
 import sys, time
 from playwright.sync_api import sync_playwright
-from pw import check, done, shot, BASE
+from pw import check, done, shot, chrome, tab, GPU, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
@@ -30,9 +30,8 @@ RIM = r"""() => { const C = window.SETS.crater, S = window.SETS, T = window.THRE
   return {n:pts.length, worst:Math.max(...off), shown:C.group.visible, hole:S.ST.road.mesh.material && true}; }"""
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
-    pg = b.new_page(viewport={'width': 1440, 'height': 900}); pg.route('**/__mtime', lambda r: r.abort())
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+    b = chrome(p, GPU)
+    pg, errs = tab(b, 'Failed to load', w=1440)
     pg.goto(BASE + '/tests/sets.html', wait_until='load'); pg.wait_for_function('() => window.READY && window.FRAMES > 20', timeout=120000)
     if want('building'):
         pg.evaluate("() => { const B = window.SETS.building, R = B.room; B.light(true); window.VIEW([R.inX + R.s * 1.2, B.floorY + 1.7, B.hole.at.z + 6], [R.inX + R.s * 7, B.floorY + 1.1, B.hole.at.z - 3]); }")

@@ -5,7 +5,7 @@ as it plays, and the hips' travel across the ground taken out of the clip (it's 
     python tests/moves.py [baked] [library]"""
 import sys, json
 from playwright.sync_api import sync_playwright
-from pw import check, done, BASE
+from pw import check, done, chrome, tab, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
@@ -74,9 +74,8 @@ LIBRARY = r"""async () => {
   return out; }"""
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True)
-    pg = b.new_page(); pg.route('**/__mtime', lambda r: r.abort())
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    b = chrome(p)
+    pg, errs = tab(b)
     pg.goto(BASE + '/tests/blank.html', wait_until='load'); pg.wait_for_function('() => window.READY', timeout=30000)
     if want('baked'):
         r = pg.evaluate(BAKED, MOCAP)

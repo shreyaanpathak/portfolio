@@ -1,7 +1,7 @@
 """Group 3: the DRAM picture and its painted cells, the Sentinel hints."""
 import sys, time
 from playwright.sync_api import sync_playwright
-from pw import page, shot, check, done, BASE
+from pw import page, shot, check, done, chrome, tab, BASE
 
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
@@ -29,8 +29,7 @@ with sync_playwright() as p:
   if want('photo'):
     # 3.1 with a photo: the bank shows it (a white disc stands in for the face)
     import os
-    b = p.chromium.launch(channel='chrome', headless=True); pg = b.new_page(viewport={'width': 1440, 'height': 900})
-    pg.route('**/__mtime', lambda r: r.abort())
+    b = chrome(p); pg, _ = tab(b, w=1440)
     pg.route('**/face-test.png', lambda r: r.fulfill(path=os.path.join(os.path.dirname(__file__), 'face-test.png'), content_type='image/png'))
     pg.add_init_script("Object.defineProperty(window, 'PORTFOLIO', {configurable: true, get(){ return this._pf; }, set(v){ v.photo = '/face-test.png'; this._pf = v; }})")
     pg.goto(BASE + '/main/?theme=depth', wait_until='load'); time.sleep(3)

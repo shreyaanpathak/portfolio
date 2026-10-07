@@ -109,7 +109,6 @@ async function start({name = 'stranger'} = {}){
   F.list.forEach(f => { f.max = 1; f.enterMs = 1600; });   // weaker here: one hit; through the opening and straight at you
   swarm.set(0);   // (the river of them comes once the wall's open)
   const post = FX.makePost(renderer, scene, P.camera, W, H);
-  post.bloom.strength = .85;
   // a beacon at the opening, lit once it's clear
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(HOLE * .55, HOLE * .7, 70, 48, 1, true), new THREE.MeshBasicMaterial({color:new THREE.Color(.4, 2, 1), transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false}));
   beacon.position.copy(Z.top).add(new THREE.Vector3(0, 10, 0)); scene.add(beacon);
@@ -237,7 +236,7 @@ async function start({name = 'stranger'} = {}){
     // (for the buffer the post-processing draws into, not the screen: they're different builds of each shader; and
     // one frame drawn with nothing left out for being off screen)
     const hidden = [], culled = []; scene.traverse(o => { if (!o.visible && !o.isLight){ hidden.push(o); o.visible = true; } if (o.isMesh || o.isPoints || o.isLine){ if (o.frustumCulled){ culled.push(o); o.frustumCulled = false; } } });
-    renderer.setRenderTarget(post.composer.readBuffer);
+    renderer.setRenderTarget(post.composer.inputBuffer);
     try { await renderer.compileAsync(scene, P.camera); } catch (e) { try { renderer.compile(scene, P.camera); } catch (x) {} }
     renderer.setRenderTarget(null);
     post.draw(0);

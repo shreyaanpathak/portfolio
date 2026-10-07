@@ -2,11 +2,8 @@
    post-processing chain (bloom, grain, vignette, flashes) and the green code rain that ends a lost fight.
    Everything here is pooled: made once when the event starts, reused every frame, disposed at the end. */
 import * as THREE from 'three';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {EffectComposer, RenderPass, EffectPass, Effect, EffectAttribute, BlendFunction, BloomEffect, ToneMappingEffect, ToneMappingMode, FXAAEffect}
+  from 'https://cdn.jsdelivr.net/npm/postprocessing@6.39.5/build/index.js';
 
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -310,57 +307,46 @@ export function screenMaterial(atlas){
   return m;
 }
 
-/* ---------- post-processing: bloom on the emissives, then grain, vignette and the flashes ---------- */
+/* ---------- post-processing (pmndrs postprocessing): bloom on the emissives, the filmic tone mapping, FXAA (MSAA
+   halves the frame rate on an Intel laptop), then the vignette, the flashes and grain ---------- */
+// (the grade works in display colours, as it always has: into them, the grade, and back out for the output)
+const GRADE = `
+  uniform float uTime, uFlash, uRed, uDark, uAb, uGrain, uVig; uniform vec3 uFlashCol;
+  vec3 toS(vec3 c){ c = max(c, 0.); return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+  vec3 toL(vec3 c){ c = max(c, 0.); return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+  float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
+    vec2 d = uv - .5;
+    vec3 c;
+    if (uAb > .02){ vec2 o = d * uAb * .02; c = toS(vec3(texture2D(inputBuffer, uv + o).r, inputColor.g, texture2D(inputBuffer, uv - o).b)); }
+    else c = toS(inputColor.rgb);
+    float r = dot(d * vec2(1.0, .8), d * vec2(1.0, .8));
+    c *= 1.0 - uVig * smoothstep(.06, .5, r);
+    c += uRed * vec3(.5, .02, .0) * smoothstep(.05, .45, r);
+    c = mix(c, uFlashCol, clamp(uFlash, 0.0, 1.0));
+    c *= 1.0 - uDark;
+    float g = h(uv * resolution + fract(uTime * 7.31) * 100.0) - .5;
+    c += g * uGrain * (.35 + .65 * (1.0 - dot(c, vec3(.33))));
+    outputColor = vec4(toL(clamp(c, 0., 1.)), 1.0);
+  }`;
 export function makePost(renderer, scene, camera, w, h){
-  const rt = new THREE.WebGLRenderTarget(w, h, {type:THREE.HalfFloatType, samples:0});   // no MSAA: on an Intel laptop it halves the frame rate; FXAA below instead
-  const composer = new EffectComposer(renderer, rt);
+  const composer = new EffectComposer(renderer, {frameBufferType:THREE.HalfFloatType});
+  const U = {uTime:new THREE.Uniform(0), uFlash:new THREE.Uniform(0), uFlashCol:new THREE.Uniform(new THREE.Color(.8, .9, 1)), uRed:new THREE.Uniform(0), uDark:new THREE.Uniform(0),
+    uAb:new THREE.Uniform(0), uGrain:new THREE.Uniform(.06), uVig:new THREE.Uniform(.55)};
+  // (matched to the glow the dock had before)
+  const bloom = new BloomEffect({mipmapBlur:true, levels:7, intensity:2, radius:.85, luminanceThreshold:.92, luminanceSmoothing:.01});
   const render = new RenderPass(scene, camera);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), .75, .55, .92);
-  const out = new OutputPass();
-  const final = new ShaderPass({
-    uniforms:{tDiffuse:{value:null}, uTime:{value:0}, uFlash:{value:0}, uFlashCol:{value:new THREE.Color(.8, .9, 1)}, uRed:{value:0}, uDark:{value:0}, uAb:{value:0}, uGrain:{value:.06}, uVig:{value:.55}, uRes:{value:new THREE.Vector2(w, h)}},
-    vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader:`uniform sampler2D tDiffuse; uniform float uTime, uFlash, uRed, uDark, uAb, uGrain, uVig; uniform vec3 uFlashCol; uniform vec2 uRes; varying vec2 vUv;
-      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-      // FXAA (the classic simplified form), on the tone-mapped image
-      vec3 fxaa(vec2 uv){
-        vec2 px = 1.0 / uRes; vec3 L = vec3(.299, .587, .114);
-        vec3 nw = texture2D(tDiffuse, uv + vec2(-1.0, -1.0) * px).rgb, ne = texture2D(tDiffuse, uv + vec2(1.0, -1.0) * px).rgb;
-        vec3 sw = texture2D(tDiffuse, uv + vec2(-1.0, 1.0) * px).rgb, se = texture2D(tDiffuse, uv + vec2(1.0, 1.0) * px).rgb, m = texture2D(tDiffuse, uv).rgb;
-        float lnw = dot(nw, L), lne = dot(ne, L), lsw = dot(sw, L), lse = dot(se, L), lm = dot(m, L);
-        float lo = min(lm, min(min(lnw, lne), min(lsw, lse))), hi = max(lm, max(max(lnw, lne), max(lsw, lse)));
-        if (hi - lo < max(.0312, hi * .125)) return m;
-        vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
-        float red = max((lnw + lne + lsw + lse) * .03125, 1.0 / 128.0), rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
-        dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * px;
-        vec3 a = .5 * (texture2D(tDiffuse, uv + dir * (1.0 / 3.0 - .5)).rgb + texture2D(tDiffuse, uv + dir * (2.0 / 3.0 - .5)).rgb);
-        vec3 b = a * .5 + .25 * (texture2D(tDiffuse, uv - dir * .5).rgb + texture2D(tDiffuse, uv + dir * .5).rgb);
-        float lb = dot(b, L);
-        return (lb < lo || lb > hi) ? a : b;
-      }
-      void main(){
-        vec2 d = vUv - .5;
-        vec3 c;
-        if (uAb > .02){ vec2 o = d * uAb * .02; c = vec3(texture2D(tDiffuse, vUv + o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - o).b); }
-        else c = fxaa(vUv);
-        float r = dot(d * vec2(1.0, .8), d * vec2(1.0, .8));
-        c *= 1.0 - uVig * smoothstep(.06, .5, r);
-        c += uRed * vec3(.5, .02, .0) * smoothstep(.05, .45, r);
-        c = mix(c, uFlashCol, clamp(uFlash, 0.0, 1.0));
-        c *= 1.0 - uDark;
-        float g = h(vUv * uRes + fract(uTime * 7.31) * 100.0) - .5;
-        c += g * uGrain * (.35 + .65 * (1.0 - dot(c, vec3(.33))));
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
-  composer.addPass(render); composer.addPass(bloom); composer.addPass(out); composer.addPass(final);
+  composer.addPass(render);
+  composer.addPass(new EffectPass(camera, bloom, new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC})));
+  composer.addPass(new EffectPass(camera, new FXAAEffect()));
+  composer.addPass(new EffectPass(camera, new Effect('Grade', GRADE, {blendFunction:BlendFunction.SRC, attributes:EffectAttribute.CONVOLUTION, uniforms:new Map(Object.entries(U))})));
+  composer.setSize(w, h, false);
   return {
-    composer, render, bloom, final, U:final.uniforms,
-    setScene(s, c){ render.scene = s; render.camera = c; },
-    setRT(type, samples){ const r = new THREE.WebGLRenderTarget(w, h, {type, samples}); composer.reset(r); },
-    setSize(w, h){ composer.setSize(w, h); final.uniforms.uRes.value.set(w, h); },
-    draw(t){ final.uniforms.uTime.value = t; composer.render(); },
-    dispose(){ composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); bloom.dispose(); out.dispose?.(); final.material.dispose(); final.fsQuad?.dispose?.(); rt.dispose(); },
+    composer, render, bloom, U,
+    setScene(s, c){ render.mainScene = s; render.mainCamera = c; },
+    setSize(w, h){ composer.setSize(w, h, false); },
+    draw(t){ U.uTime.value = t; composer.render(); },
+    dispose(){ composer.dispose(); },
   };
 }
 

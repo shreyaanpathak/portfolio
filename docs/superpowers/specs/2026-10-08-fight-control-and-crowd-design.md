@@ -83,8 +83,20 @@ fight replays exactly. The pluck, draped arm, hook block and tai chi roll someti
 
 **Seeing it coming.** His long attacks each have a wind-up that shows what's coming (rearing back onto his back foot;
 dropping low, front knee bent; crouching with a hand below the hip; a spin starting), lasting 0.35 s on normal (0.5
-easy, 0.2 hard), with time easing to 40% during it (heaviest on easy), a glint on the limb that's coming, a bigger rain
-ring, and a short sound from its direction. Ordinary blows keep today's short tell (the auto-block covers them).
+easy, 0.2 hard), with time easing to 40% during it (heaviest on easy), and a short sound from its direction. Ordinary
+blows keep today's short tell (the auto-block covers them).
+
+**The code trace** (`trace.js`, agreed with Shreyaan from `tests/trace.html`): through the wind-up, the path his hand or
+foot is about to take is written in his world's code. The path is sampled from the move itself (its main blow, from
+about half a second before it lands), so his limb then sweeps through it. It's a streak, not a tube: a column of
+upright, mirrored glyphs in his darker green, flowing toward where the blow lands over only a little glow, so the code
+is what you see; its head runs out of his limb and is white-hot and round; its tail fades away behind it, the glyphs
+dropping out one by one while the glow fades smoothly; while he holds the wind-up the fading goes on from the limb's
+end, so where the blow lands stays brightest; as the blow comes through, the rest fades just ahead of his limb; a few
+glyphs drift off it and fall. Polished, never jagged: a smoothed curve, always facing the camera, soft edges, glyphs
+padded in their sheet and sampled across their seams so no square or line ever shows. Behind you in first person,
+it enters from that edge of the screen. On easy the whole path shows early; on hard, only its last part, late. With
+reduced motion the glyphs hold still; the trace still shows.
 
 **Being hit.** The view is kicked straight from the blow, apart from the flip rule in `you.js`: away from where it came
 from, 6° for a jab up to 15° for a heavy blow, a little roll, springing back in about a quarter second; a body blow
@@ -204,6 +216,7 @@ it may be unavailable). On a replay, story beats, travel and fights already won 
   ground) and their windows; the automatic block, the Open, pressure and the clears, grabs, the knockdown that counts.
 - `director.js` (new): the crowd's attack turns, the ring.
 - `blocks.js` (new): the weighted, sticky block picker.
+- `trace.js` (new, built): the code trace; `moves.js` samples each long attack's path (`pathOf`).
 - `smith-ai.js`: per-exchange film scripts; long attacks and their wind-ups; the symmetric loop on you.
 - `you.js`: the view kick; third person in the crowd; aiming by look.
 - `cine.js`: the crowd's camera; the overhead cut; the glide back into your eyes.

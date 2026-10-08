@@ -250,11 +250,11 @@ with sync_playwright() as p:
         check(ok and 'burned' in marks, f"ch11: the words, the DRAM, Let him in, the burn, and it's won ({marks})", fails)
         check(not errs, f'ch11: no errors {errs[:2]}', fails); pg.close()
     FPS = "() => new Promise(r => { let n = 0; const t0 = performance.now(); (function f(){ n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(n / 3); })(); })"
-    GPU = "() => { const gl = window.__film.ST.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL).slice(0, 40) : '?'; }"
+    RENDERER = "() => { const gl = window.__film.ST.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL).slice(0, 40) : '?'; }"
     if want('load'):
         pg, errs = film(b, '&chapter=2')
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(4)
-        print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(GPU)} (crowd {pg.evaluate('() => window.__film.crowd.visible')}, px {pg.evaluate('() => window.__film.ST.renderer.getPixelRatio()'):.2f})")
+        print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(RENDERER)} (crowd {pg.evaluate('() => window.__film.crowd.visible')}, px {pg.evaluate('() => window.__film.ST.renderer.getPixelRatio()'):.2f})")
         for _ in range(6): pg.evaluate("() => { const L = window.__film.load; L.avg = .06; L.slow = 2; }"); time.sleep(.3)
         r = pg.evaluate("() => ({shown:window.__film.crowd.visible, all:window.__film.crowd.count, px:window.__film.ST.renderer.getPixelRatio(), px0:window.__film.load.px0})")
         check(r['shown'] <= r['all'] * .5 + 1 and abs(r['px'] - r['px0'] * .75) < 1e-3, f"a slow machine: the crowd thins to half, then the pixels drop to three quarters, no lower ({r})", fails)
@@ -295,7 +295,7 @@ with sync_playwright() as p:
         b3 = chrome(p, GPU + ['--force_high_performance_gpu'])
         pg, errs = film(b3, '&chapter=2')
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(4)
-        print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(GPU)} (crowd {pg.evaluate('() => window.__film.crowd.visible')})")
+        print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(RENDERER)} (crowd {pg.evaluate('() => window.__film.crowd.visible')})")
         pg.close(); b3.close()
     if want('lostabort'):
         # on the lost screen, Escape twice still gives up

@@ -11,8 +11,8 @@
   ch1 to ch3: the film (main/events/fight/play.html?fight=film), its first three chapters:
     ch1: with no input at all, the walk, the bolt, him stepping out, face to face, his welcome: in your stance in 25 s
     ch2: doing nothing while he attacks loses: one plain line and a "Try again" button, which starts the squall again
-         with both of you whole; a player who punches, guards and throws heavy blows breaks his guard three times, and
-         the matched punch plays
+         with both of you whole; a player who punches in rhythm sees no goal on the screen, his scripted attacks come in
+         the film's order (the squall's script), and when his part is done the matched punch plays
     ch3: you jump to meet him (Space) and click at contact: the sphere clears the rain, and the film moves on
     reduced motion: all three play through
   long: his long attack is written in code (the trace) at least 0.3 s before it lands, time at 40% through his wind-up
@@ -90,6 +90,14 @@ CASES = {
     const wh = A.ev.filter(e => e.type === 'whiff' && e.f === 'you'), atk = A.ev.filter(e => e.type === 'start' && e.f === 'smith' && moves.def(e.move)?.hits?.length);
     const countered = wh.filter(w => atk.some(a => a.at > w.at - 1e-6 && a.at <= w.at + .5)).length;
     return {whiffs:wh.length, countered, tells:tells(A)};""",
+  # you punch whenever you can, a metre from him, walking in after him: he covers up after a few land, parries, and
+  # gets his own blows in (no stun-lock)
+  'press': """const A = arena('squall', {gap:1});
+    for (let k = 0; k < 20 * 60; k++){ const dx = A.him.pos.x - A.you.pos.x, dz = A.him.pos.z - A.you.pos.z, d = Math.hypot(dx, dz); A.you.yaw = Math.atan2(dx, dz);
+      if (d > 1.05){ A.you.pos.x += dx / d * 3 / 60; A.you.pos.z += dz / d * 3 / 60; }
+      if (A.C.free(A.you) && d < 1.4) A.C.act(A.you, 'punch'); A.step(); }
+    const his = A.ev.filter(e => e.type === 'start' && e.f === 'smith' && moves.def(e.move)?.hits?.length && !/^tell_/.test(e.move)).length;
+    return {his, blocked:A.ev.filter(e => (e.type === 'block' || e.type === 'parry') && (e.to === 'smith' || e.f === 'smith')).length, landed:A.ev.filter(e => e.type === 'hit' && e.to === 'smith').length, hp:+A.him.hp.toFixed(2), out:!!A.him.out};""",
   'crater': """const A = arena('crater'); for (let k = 0; k < 20 * 60; k++){ if (k % 180 === 90) A.ai.bolt(); if (!A.you.guard && A.you.thrown <= 0 && A.you.down <= 0 && k % 120 < 60) A.C.act(A.you, 'guard_on'); if (k % 120 === 60) A.C.act(A.you, 'guard_off'); A.step(); }
     return {tells:tells(A), rage:A.ev.filter(e => e.type === 'hit' && e.from === 'smith').length};""",
   'air': """const A = arena('air', {gap:6, air:true}); let d = 6, t = 0;
@@ -151,13 +159,16 @@ with sync_playwright() as p:
         pg.close()
         pg, errs2 = film(b, '&chapter=2')
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=30000)
-        pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT)
+        pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; window.__goals = []; setInterval(() => { const g = document.querySelector('.fx-goal'); if (g.classList.contains('on')) window.__goals.push(g.textContent); }, 100); }"); pg.evaluate(BOT)
         won = True
         try: pg.wait_for_function(MARK('matched'), timeout=120000)
         except Exception: won = False
         if won: time.sleep(.3); shot(pg, 'film_ch2_matched')
-        g = pg.evaluate("() => ({opens:window.__film.events.filter(e => e.type === 'open' && e.from === 'you').length, marks:window.__film.marks.map(m => m.name).join(' ')})")
-        check(won and g['opens'] >= 3, f"ch2: punching in rhythm and guarding open his guard three times, and the matched punch plays ({g})", fails)
+        g = pg.evaluate("""() => { const F = window.__film; return {goal:[...new Set(window.__goals)].join(' / '), seq:F.events.filter(e => e.type === 'scripted').map(e => e.move.replace(/_m$/, '')),
+          finished:F.events.some(e => e.type === 'finished' && e.f === 'smith'), marks:F.marks.map(m => m.name).join(' ')}; }""")
+        order = ['cross', 'jab', 'cross', 'hook_r', 'palm', 'cross', 'heavy_hit', 'hook_l', 'jab', 'cross', 'cross', 'kick_round_low']
+        check(won and not g['goal'], f"ch2: punching in rhythm, no goal on the screen, and the matched punch plays ({g['marks']}; goals {g['goal'] or 'none'})", fails)
+        check(g['seq'] == order or (g['finished'] and g['seq'] == order[:len(g['seq'])]), f"ch2: his attacks come in the film's order (or as far as they got before you finished him) ({g['seq']}, finished {g['finished']})", fails)
         try: pg.wait_for_function("() => window.__film.chapter >= 3", timeout=20000); ok = True
         except Exception: ok = False
         check(ok, 'ch2: and the film moves on to the launch', fails)
@@ -216,6 +227,7 @@ with sync_playwright() as p:
             pg.wait_for_function("() => { window.__film.input('beckon'); return window.__film.marks.some(m => m.name === 'beckon'); }", timeout=30000, polling=300)
             pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(5); shot(pg, 'film_ch5_fury')
             pg.evaluate("() => { window.__film.bot = false; window.__film.you.fighter.focus = 1; }")
+            pg.wait_for_function("() => !document.querySelector('.fx-goal').classList.contains('on')", timeout=5000)   # (the chapter has seen it full)
             pg.wait_for_function("() => { const F = window.__film; if (!F.combat.clock.focus) F.input('focus'); else F.input('kick_hold'); return F.marks.some(m => m.name === 'barrage'); }", timeout=30000, polling=400)
             pg.wait_for_function(MARK('blast'), timeout=20000); time.sleep(.4); shot(pg, 'film_ch5_blast')
             pg.wait_for_function("() => window.__film.chapter >= 6", timeout=20000)
@@ -348,6 +360,7 @@ with sync_playwright() as p:
         check(len(sq) >= 20 and not bad, f"every attack he starts in the squall is told 0.2 s or more before it lands ({len(sq)} attacks, {len(bad)} short: {bad[:3]})", fails)
         bad = [x for x in c['tells'] if x['told'] is None or x['told'] < .12 - 1e-3]
         check(len(c['tells']) >= 15 and not bad, f"in the crater every attack is told 0.12 s or more before it lands ({len(c['tells'])} attacks, {len(bad)} short: {bad[:3]})", fails)
+        pr = R['press']; check(pr['his'] >= 5 and pr['blocked'] >= 3 and not pr['out'], f"you punching nonstop for 20 s: he covers up, gets his own blows in, and isn't finished ({pr})", fails)
         check(a['d'] <= 1.5, f"in the air he closes 6 m within 1.5 s (down to {a['d']:.2f} m)", fails)
         check(not errs, f'ai: no errors {errs[:2]}', fails); pg.close()
     if want('cine'):

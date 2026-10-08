@@ -31,7 +31,7 @@ name, short lines only.
 | # | Section | What happens | |
 |---|---|---|---|
 | 1 | The walk | Down the street between the rows of him; the bolt; he steps out; face to face; his welcome; your coat opens | F |
-| 2 | The squall | A short one-on-one in the strobing rain: Snap, the blocks, the automatic Open, a first Drive, Turn, Lift. Goal: open him three times | Y |
+| 2 | The squall | A short one-on-one in the strobing rain: Snap, the blocks, the automatic Open, a first Drive, Turn, Lift. No goal on screen: his attacks come in the film's order, with the moments he only guards while you press; finishing him ends it early | Y |
 | 3 | The crowd | The pavements empty into the road. The copy attempt opens it (one drives his hand into your chest; you strain and pull it out). Then the brawl, in third person: picking them off, the automatic clears, grabs; thrown into a wall, you tear a lamp post out of the road and fight with it; the pile-up and the burst. The beaten ones stay down | Y, with F beats |
 | 4 | The real one | He walks out through the bodies lying in the rain; the camera glides back into your eyes; the matched punch; your flip, his landing buckles the road | F |
 | 5 | The launch | He fires himself up; you leap; the collision clears the rain in a sphere | F, the click as now |
@@ -108,9 +108,14 @@ drops the view. With reduced motion, 30% of that. Today it turns 0.4° to 7.6° 
 repeated, they chain, the game picking each next blow and stepping you into range. No heavy blow (the hold-to-charge
 punch goes).
 
-**The Open, automatically**: after two combos (a combo: three or more Snaps in one chain, landed or blocked), your next
-Snap comes out as an Open strike (elbow, knee, palm) that breaks his guard: he staggers open for 1.2 s, time easing to
-50% for its first 0.3 s.
+**The Open, automatically**: after a few Snaps (a random number from 4 to 8, picked again after each Open, so it never
+comes like clockwork), your next Snap comes out as an Open strike (elbow, knee, palm) that breaks his guard: he staggers
+open for 1.2 s, time easing to 50% for its first 0.3 s.
+
+**He covers up**: two or three of your blows landing running, and he guards while you keep pressing; after 0.7 to 1.2 s
+he parries your next blow and comes back at you (stop pressing and he drops it and attacks). You can't bury him in
+punches; the Open breaks the cover. A Snap does half damage to him: it's the setting up, and the Open and your choices
+are what hurt him.
 
 **Then your choice** (right click, with a direction), each move leaving him in a state that sets up some next moves
 better than others:

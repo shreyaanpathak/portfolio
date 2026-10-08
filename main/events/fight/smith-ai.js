@@ -2,7 +2,9 @@
    short loading pose, and a 'tell' the film draws as the rain pushing back from that hand), then chains his blows into
    combinations. He reads you: a miss of yours is punished, a guard held too long is grabbed, a heavy blow being wound
    up is cut short, and distance is closed with a walk, a lunge or (in the air) a dash. He blocks more as the fight goes
-   on, parries now and then, mirrors you in the first squall, and later feints.
+   on, parries now and then, mirrors you in the first squall, and later feints. Two or three of your blows landing
+   running and he covers up: he guards while you keep pressing, then parries one and comes back at you (you can't
+   simply bury him in punches; the Open breaks the cover).
      makeSmithAI({combat, him, you, moves, on, rand}) -> {update(dt), hear(type, e), profile(name), bolt(), stop(), go(),
                                                           busy, plan, name}
    update(dt): each frame, before combat.update. hear(type, e): every combat event (whoever owns combat's `on` passes
@@ -11,9 +13,15 @@
    then hands him back. on(type, e) hears 'tell' {f, move, limb, height, dur, feint, long}; him.tell is the tell showing
    now. A long attack (moves.js's `long`: spinning and jumping kicks, sweeps, takedowns, throws, the heavy blows) is
    wound up for RULES.wind, told as long (the film writes its path in code and slows time), then thrown from where its
-   path starts. attack(names): he throws these next, in order (a chapter's script, or a test). */
+   path starts. attack(names): he throws these next, in order (a chapter's script, or a test).
+   script(steps): his part of a scene, in the film's order. {attack:[moves], gap}: a combination (cut short, the rest
+   of it once he's ready again); {defend:seconds}: he guards while you press, and the seconds only run while you do
+   (left alone, he comes at you with his own combinations until you press). on('scripted', {f, move}) as each of the
+   script's blows is thrown, on('script_done') at the end. While a script runs he counters, trades and grabs nothing. */
 import {RULES} from './combat.js';
 import {mainHit} from './moves.js';
+
+const COVER = [2, 3], COVER_FOR = [.7, 1.2];   // blows landing running before he covers up; how long before he parries out of it
 
 // tell: seconds he holds the tell before the move starts (the move's own wind-up comes on top); block: his chance to
 // guard a blow, at the start of the fight and at its end; heavy: to guard a heavy blow; interrupt: to cut your wind-up short; combo: blows in a combination; gap: seconds between them;
@@ -41,7 +49,8 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
   const def = n => moves.def(n), first = d => d && d.hits && d.hits[0];
   const between = ([a, b]) => a + (b - a) * rand(), count = ([a, b]) => a + Math.floor(rand() * (b - a + 1));
   let P = PROFILES.squall, name = 'squall', t = 0, age = 0, plan = null, gap = .6, guardFor = 0, grabAt = 0, guard = null, off = false;
-  let circle = 1, circleT = 0, lungeCD = 0, last = null;
+  let circle = 1, circleT = 0, lungeCD = 0, last = null, script = null, pressAt = -1e9;
+  let streak = 0, lastHitAt = -9, coverAt = COVER[0], coverDue = false;
   const dir = {x:0, y:0, z:0};
 
   // where you are from him: the distance (in the air, through the air) and the way
@@ -84,19 +93,22 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     else if (d && d.long && combat.free(him)) combat.start(him, n, {at:mainHit(d).from});   // from where its path (the trace) starts
     else combat.act(him, 'move:' + n);
     plan.phase = 'strike'; plan.move = him.move; him.tell = null;
+    if (plan.script) on('scripted', {f:him.id, move:n});
   }
   function holdGuard(d, parry){
     guard = {d, parry, since:t};
     if (!parry) combat.act(him, 'guard_on');
   }
-  function dropGuard(){ if (!guard) return; guard = null; if (him.guard) combat.act(him, 'guard_off'); }
+  function dropGuard(){ if (!guard) return; if (guard.cover) gap = Math.min(gap, .25); guard = null; if (him.guard) combat.act(him, 'guard_off'); }   // (out of a cover-up he comes at you)
+  function cover(){ coverDue = false; if (plan) end(0); dropGuard(); him.stun = 0; combat.act(him, 'guard_on'); combat.start(him, him.air ? 'air_guard' : 'block_high'); guard = {cover:true, since:t, for:between(COVER_FOR)}; }
 
   function update(dt){
     if (combat.clock.stop > 0) return;
     const k = (combat.clock.focus ? (combat.clock.focusBy === him ? RULES.bullet.you : RULES.bullet.smith) : 1) * (him.scale ?? 1), sdt = dt * k;
     t += sdt; age += sdt; lungeCD -= sdt;
     if (off) return;
-    if (him.down > 0 || him.thrown > 0){ if (plan) end(.4); dropGuard(); return; }
+    if (him.down > 0 || him.thrown > 0){ if (plan) end(.4); dropGuard(); coverDue = false; return; }
+    if (coverDue && !him.state) cover();   // (not while he's open, or in a state your choices put him in)
     if (him.stun > 0){ if (plan) end(.3); return; }
     const d = toYou();
     face((plan && plan.phase === 'strike' ? 4 : 10) * sdt);
@@ -105,7 +117,12 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     if (him.flying && !you.air && !P.dive) him.flying = false;
 
     // his guard: held while your blow lasts (a parry: raised just before it lands)
-    if (guard){
+    // covering up: held while you press; a while of it and he parries your next blow (stop, and he lets it down)
+    if (guard && guard.cover){
+      const m = you.move, h = first(m);
+      if (t - pressAt > .45 || t - guard.since > 3) dropGuard();
+      else if (t - guard.since > guard.for && h && you.t < h.t0 - .1 * (m.speed || 1)){ guard = null; if (him.guard) combat.act(him, 'guard_off'); holdGuard(m, true); }
+    } else if (guard){
       const gd = guard.d, h = first(gd);
       if (guard.parry && !him.guard && you.move === gd && you.t >= h.t0 - .1 * (gd.speed || 1)) combat.act(him, 'guard_on');
       // (braced for a heavy blow: through the wind-up and the blow itself)
@@ -150,9 +167,10 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
 
     // between combinations: keep your distance, circle, read you
     if (you.down > 0 || you.thrown > 0){ if (!him.air && combat.free(him) && d > 2) go(P.walk * .5, sdt); return; }
-    if (you.guard && guardFor >= grabAt && can()){ grabAt = guardFor + 1.2; if (rand() < P.grab){ begin('grab', ['grab'], {tell:Math.max(.2, P.tell)}); return; } }
+    if (script && runScript(sdt)) return;
+    if (!script && you.guard && guardFor >= grabAt && can()){ grabAt = guardFor + 1.2; if (rand() < P.grab){ begin('grab', ['grab'], {tell:Math.max(.2, P.tell)}); return; } }
     gap -= sdt;
-    if (gap <= 0 && can()){
+    if (!script && gap <= 0 && can()){
       if (P.dive && him.flying && him.pos.y > you.pos.y + 2.5) begin('dive', picks(1), {tell:P.tell});
       else begin('combo', picks(count(P.combo)), {tell:P.tell, feint:rand() < P.feint});
       return;
@@ -162,6 +180,27 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     if (d > 2.2) go(P.walk, sdt);
     else if (d < .9) go(-1.6, sdt);
     else if (!him.air){ him.vel.x = dir.z * .9 * circle; him.vel.z = -dir.x * .9 * circle; }
+  }
+
+  // the scene's script, between his combinations: true when he's begun one
+  function runScript(sdt){
+    const st = script.steps[script.i];
+    if (!st){ script = null; on('script_done', {f:him.id}); return false; }
+    if (st.attack){
+      if (st.plan){   // (the combination's over: all of it thrown, or the rest of it next)
+        const p = st.plan, n = p.i + (p.phase === 'strike' ? 1 : 0); st.plan = null; st.attack = st.attack.slice(n);
+        if (!st.attack.length){ script.i++; gap = st.gap ?? .35; } else gap = .4;
+        return false;
+      }
+      if ((gap -= sdt) > 0 || !can()) return false;
+      begin('combo', st.attack.slice()); plan.script = true; st.plan = plan; return true;
+    }
+    // defending: the seconds run while you press; left alone a while, he comes at you
+    const pressing = t - pressAt < .8;
+    st.left = (st.left ?? st.defend) - (pressing ? sdt : 0); st.idle = pressing ? 0 : (st.idle || 0) + sdt;
+    if (st.left <= 0){ script.i++; gap = .3; return false; }
+    if (st.idle > 1.6 && can()){ st.idle = 0; begin('combo', picks(count(P.combo)), {tell:P.tell}); return true; }
+    return false;
   }
 
   function hear(type, e){
@@ -176,21 +215,28 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
         return;
       }
       if (!first(d)) return;
+      pressAt = t;
       if (plan && plan.phase === 'tell' && !plan.chained && rand() < blockChance() * .5){ end(.2); }
       if (plan || guard || him.stun > 0 || him.down > 0) return;
-      const r = rand();
+      const r = rand(), defending = script && script.steps[script.i] && script.steps[script.i].defend, block = defending ? .85 : blockChance();
       if (r < P.parry) holdGuard(d, true);
-      else if (r < P.parry + (e.move === 'heavy_hit' ? Math.max(P.heavy, blockChance()) : blockChance())) holdGuard(d, false);   // (a heavy blow coming: he'd rather guard it)
-      else if (rand() < P.mirror && can()){ const same = first(def(e.move)) && P.moves[e.move] !== undefined ? e.move : pick(); begin('trade', [same, pick()]); }
+      else if (r < P.parry + (e.move === 'heavy_hit' ? Math.max(P.heavy, block) : block)) holdGuard(d, false);   // (a heavy blow coming: he'd rather guard it)
+      else if (!script && rand() < P.mirror && can()){ const same = first(def(e.move)) && P.moves[e.move] !== undefined ? e.move : pick(); begin('trade', [same, pick()]); }
       return;
     }
     if (type === 'whiff' && e.f === you.id){
-      if (him.stun > 0 || him.down > 0 || (plan && plan.phase === 'strike')) return;
+      if (script || him.stun > 0 || him.down > 0 || (plan && plan.phase === 'strike')) return;
       if (rand() < P.counter){ dropGuard(); if (plan) end(0); begin('counter', picks(rand() < .5 ? 1 : 2)); }
       return;
     }
-    if (type === 'parry' && e.f === him.id){ dropGuard(); if (plan) end(0); begin('counter', picks(2), {tell:Math.min(P.tell, .14)}); return; }
-    if ((type === 'hit' || type === 'guard_break' || type === 'open') && e.to === him.id){ if (plan) end(.35); dropGuard(); return; }
+    if (type === 'parry' && e.f === him.id){ dropGuard(); if (plan) end(0); if (script) gap = 0; else begin('counter', picks(2), {tell:Math.min(P.tell, .14)}); return; }
+    if ((type === 'hit' || type === 'guard_break' || type === 'open') && e.to === him.id){
+      if (plan) end(.35); dropGuard();
+      if (type !== 'hit'){ streak = 0; coverDue = false; return; }
+      streak = t - lastHitAt < 1.2 ? streak + 1 : 1; lastHitAt = t;
+      if (streak >= coverAt){ streak = 0; coverAt = count(COVER); coverDue = true; }
+      return;
+    }
     if ((type === 'perfect_dodge' && e.f === you.id) || ((type === 'thrown' || type === 'down') && e.f === him.id)){ if (plan) end(.5); dropGuard(); }
   }
 
@@ -198,8 +244,10 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     update, hear,
     profile(n){ if (!PROFILES[n]) return; P = PROFILES[n]; name = n; if (plan) end(.4); dropGuard(); },
     attack(names){ if (off || !names.length) return; if (plan) end(0); dropGuard(); begin('combo', names.slice()); },
+    script(steps){ script = {steps:steps.map(s => ({...s, attack:s.attack && s.attack.slice()})), i:0}; if (plan) end(.4); dropGuard(); gap = .4; },
+    get scripted(){ return !!script; },
     bolt(){ if (!P.rage || !can()) return; if (plan) end(0); dropGuard(); begin('flurry', picks(count([4, 6])), {tell:P.tell}); him.rage = true; },
-    stop(){ off = true; if (plan) end(); dropGuard(); him.tell = null; },
+    stop(){ off = true; script = null; if (plan) end(); dropGuard(); him.tell = null; },
     go(){ off = false; gap = .5; },
     get busy(){ return !!plan || !!guard; },
     get plan(){ return plan; },

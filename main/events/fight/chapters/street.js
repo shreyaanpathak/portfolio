@@ -1,14 +1,19 @@
 /* THE FIGHT, the film's first three chapters, in the street (film.js runs them; ctx is its world):
      1 the walk     down the middle of the street between the rows of him; a bolt lights a group of them; he steps out
                     into the road; face to face; his welcome, by your name; your coat opens and you're in your stance
-     2 the squall   the first exchange, lightning strobing, water off every blow: you're taught to punch, to guard, to
-                    throw a heavy blow; break his guard three times. Then the matched punch: both of you at once, time
+     2 the squall   the first exchange, lightning strobing, water off every blow, as the film has it: his attacks in its
+                    order (SQUALL), the moments he only guards while you press; when his part's done (or you've finished
+                    him), the matched punch: both of you at once, time
                     stops, both thrown back down the street; your back flip, and his landing buckles the road
      3 the launch   he crouches and fires himself up through the rain; you jump to meet him; click as you meet: the
                     collision clears the rain in a sphere and blows in the towers' glass
    Each: {name, setup(ctx), play(ctx) -> Promise}. setup puts you both where the chapter starts (it's a checkpoint). */
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
 const flat = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+// his part of the squall (docs/fight-choreography.md, 2): a right each as you meet; a fast trade; a swing, a thrust,
+// his right that lands; his long right; two more; a lunge and a high right; you press; his low counter; you press
+const SQUALL = [{attack:['cross']}, {attack:['jab', 'cross']}, {attack:['hook_r', 'palm', 'cross']}, {attack:['heavy_hit']}, {attack:['hook_l', 'jab']},
+  {attack:['cross', 'cross']}, {defend:3}, {attack:['kick_round_low']}, {defend:2}];
 
 export const walk = {
   name:'the walk',
@@ -60,13 +65,15 @@ export const squall = {
   },
   async play(c){
     const {you, him, V, combat, FX, rings} = c, yf = you.fighter, hf = him.fighter;
-    let breaks = 0, blocked = 0, next = 1;
-    c.goal('Break his guard: 0 of 3'); c.hint('punch');
+    let done = false, next = 1;
+    c.hint('punch');
     c.on('hit', e => { if (e.to === yf.id) c.hint('guard'); });
-    c.on('open', e => { if (e.from === yf.id){ breaks++; c.goal(`Break his guard: ${breaks} of 3`); } });   // (until the squall follows the film's script)
+    c.on('script_done', () => { done = true; });
+    c.on('finished', e => { if (e.f === hf.id) done = true; });   // (finishing him ends it early)
     c.tick(dt => { next -= dt; if (next <= 0){ next = 1.1 + Math.random() * 1.5; c.bolt({power:.7}); } });   // the strobe
-    await c.until(() => breaks >= 3);
-    c.goal(null);
+    c.finishes = true; c.ai.script(SQUALL);
+    await c.until(() => done);
+    c.finishes = false; if (hf.out) combat.revive(hf);
 
     // the matched punch: squared up, both of you heavy at once
     c.free = false; c.ai.stop();

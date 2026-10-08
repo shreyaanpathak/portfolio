@@ -58,7 +58,7 @@ export const inside = {
     c.tick(() => { for (const f of [yf, hf]){ const m = f.move && f.move.name; if ((f.thrown > 0 || REACT.has(m)) && f.vel.length() > 1.5){ const n = b.smash(tmp.copy(f.pos).add(V(0, 1.1, 0)), f.vel.clone().setY(0).normalize(), 8); if (n){ broken += n; c.shake(.5); } } } });
     await c.until(() => yf.focus >= .999);
     c.goal(null); c.hint('focus', true);
-    if (!(await c.input(['focus'], {timeout:15}))) combat.act(yf, 'focus');
+    if (!combat.clock.focus) await c.input(['focus'], {timeout:15});   // (already on: no waiting; and never toggled off)
     if (!combat.clock.focus) combat.act(yf, 'focus');
     c.hint('barrage', true);
     if (!(await c.input(['kick_hold'], {timeout:12}))) combat.act(yf, 'special_barrage');

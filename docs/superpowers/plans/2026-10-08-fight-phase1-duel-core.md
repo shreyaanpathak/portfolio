@@ -157,10 +157,17 @@ you duck, a thrust, his right that lands (hook_r, palm, cross); his long right (
 jab); a lunge and a high straight right (cross, cross); you press (defend 3 s); his low counter (kick_round_low, long);
 you drive into his body (defend 2 s). Then the matched punch, as now.
 
+**Ruling (during the build):** a defend window's seconds only run while you press, and left alone 1.6 s he attacks with
+his own combinations (so doing nothing still loses, and the script can't be waited out). A combination cut short is
+resumed (the rest of it) once he's ready, so every scripted blow is thrown in order. While a script runs he counters,
+trades and grabs nothing. The bot run showed a player punching nonstop stun-locks him (no blow of his ever thrown,
+finished in 16 s), so he now covers up (spec, Part B) and a Snap does half damage to him; `film.py ai` checks it (20 s
+of nonstop punching: he covers, gets his blows in, isn't finished).
+
 **Files:** `smith-ai.js`, `chapters/street.js`, `tests/film.py` (ch2).
 
-- [ ] Test (`film.py ch2`): no goal line shows; his attacks come in the script's order; when it's done the matched
+- [x] Test (`film.py ch2`): no goal line shows; his attacks come in the script's order; when it's done the matched
   punch plays; doing nothing at a quarter of your health still loses.
-- [ ] Implement; run the core suite: `moves.py`, `models.py`, `combat.py`, `arena.py`, `film.py`, `fight.py`.
+- [x] Implement; run the core suite: `moves.py`, `models.py`, `combat.py`, `arena.py`, `film.py`, `fight.py`.
 - [ ] Screenshots: an auto-block, a long attack's trace from your eyes, an Open, each state's hint.
 - [ ] Commit and push.

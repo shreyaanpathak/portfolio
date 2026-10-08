@@ -92,7 +92,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   you.fighter.stepIn = true;   // and your blows step you in to him (freeflow)
   you.fighter.cats = true;     // and a right click is your choice: drive, turn, lift, take him down
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
-  ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); }});
+  ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
   const trace = makeTrace(THREE, scene, {reduce});
   ai.stop();
   you.lock(him.fighter);
@@ -250,7 +250,7 @@ export async function start({name = 'stranger', from = 1} = {}){
       }
       combat.clock.focus = false; combat.clock.focusBy = null; combat.clock.stop = 0; you.fighter.focus = 0;
       U.uSlow.value = 0; U.uRed.value = 0; U.uDark.value = 0; U.uAb.value = 0; slowK = slowGoal = 1; shakeK = 0; trace.clear(); long = null;
-      ctx.free = true; ctx.bounds = STREETB; ctx.goal(null);
+      ctx.free = true; ctx.finishes = false; ctx.bounds = STREETB; ctx.goal(null);
     },
   };
 

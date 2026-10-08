@@ -34,7 +34,7 @@
    revive(f) stands him up again (a chapter's). */
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
-  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2, stateFor:1.2, rising:.35,
+  damage:{you:.045, smith:.022}, snapDamage:.5, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2, stateFor:1.2, rising:.35,
   wind:.35, windSlow:.4};   // his long attacks: the wind-up (seconds), and how slow time runs through it
 import {travelAt} from './moves.js';   // how far a move has carried its body
 const PUNCHES = ['jab', 'cross', 'hook_l', 'hook_r'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
@@ -253,7 +253,8 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     }
     // it lands
     if (A) A.hit();
-    const dmg = (h.force || 1) * RULES.damage[g.side === 'you' ? 'you' : 'smith'] * (f.counter > 0 ? RULES.counter : 1) * (clock.focusBy === f ? 1.2 : 1);
+    const dmg = (h.force || 1) * RULES.damage[g.side === 'you' ? 'you' : 'smith'] * (f.counter > 0 ? RULES.counter : 1) * (clock.focusBy === f ? 1.2 : 1)
+      * (g.side !== 'you' && f.move.does === 'snap' ? RULES.snapDamage : 1);   // (your snaps are the setting up: the Open and your choices hurt him)
     g.hp -= dmg; g.poise -= (h.force || 1) * .11; g.guard = false;
     f.focus = Math.min(1, f.focus + RULES.focusGain.hit);
     g.vel.addScaledVector(dir, (h.force || 1) * .7);

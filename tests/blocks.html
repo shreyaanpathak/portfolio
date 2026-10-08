@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><title>blocks</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#0d1110;color:#bfe8cf;font:12px system-ui,sans-serif}#grid{display:grid;grid-template-columns:repeat(4, 360px);gap:6px;padding:6px}
+.cell{position:relative;background:#18201c}.cell canvas{display:block}.cell span{position:absolute;left:6px;top:4px}.cell i{position:absolute;left:6px;bottom:4px;font-style:normal;opacity:.7}</style></head><body><div id="grid"></div>
+<script type="module">
+// a contact sheet of your automatic blocks (moves.js's blk_*): each on you at its held moment, seen from where Smith
+// stands (left) and from your left side (right), with its style and what it answers. ?names=a,b: just these; ?t=0.2:
+// that moment instead of each block's held one; ?model=smith: on him. window.SHEET = {done, names}
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {model} from '/main/models/use.js';
+import {loadMoves} from '/main/events/fight/moves.js';
+import {makeBody} from '/main/events/fight/body.js';
+const q = new URLSearchParams(location.search), W = 180, H = 300;
+const [smithG, youG] = await Promise.all([model('smith'), model('you')]);
+const moves = await loadMoves(THREE, {smith:smithG, you:youG});
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); renderer.setSize(W, H); renderer.setPixelRatio(1);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x18201c);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x203024, .8)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.4, 48), new THREE.MeshStandardMaterial({color:0x2a3530, roughness:1})); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const body = makeBody(THREE, q.get('model') === 'smith' ? smithG : youG, {kind:q.get('model') === 'smith' ? 'smith' : 'you', near:true}); scene.add(body.root);
+// the views: from where he stands (in front, a little to your left), and from your left side
+const cams = [[new THREE.Vector3(.55, 1.45, 2.6), new THREE.Vector3(0, 1.15, .1)], [new THREE.Vector3(2.7, 1.4, .45), new THREE.Vector3(0, 1.15, .15)]].map(([p, at]) => { const c = new THREE.PerspectiveCamera(34, W / H, .05, 20); c.position.copy(p); c.lookAt(at); return c; });
+const names = q.get('names') ? q.get('names').split(',') : moves.names.filter(n => /^blk_/.test(n) && !/_m$/.test(n));
+const grid = document.getElementById('grid');
+for (const n of names){
+  const d = moves.def(n); if (!d){ continue; }
+  // its held moment: the last key before it lets go
+  const t = q.get('t') !== null ? +q.get('t') : d.held ?? d.dur * .5;
+  const mx = new THREE.AnimationMixer(body.root), a = mx.clipAction(moves.clip(n, body)); a.play(); mx.setTime(t); body.root.updateMatrixWorld(true);
+  const cell = document.createElement('div'); cell.className = 'cell';
+  const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H; const g = cv.getContext('2d');
+  cams.forEach((c, i) => { renderer.render(scene, c); g.drawImage(renderer.domElement, i * W, 0); });
+  cell.append(cv); cell.insertAdjacentHTML('beforeend', `<span>${n} (${d.style || ''})</span><i>${(d.answers || []).join(', ')}${d.opens ? '; opens ' + d.opens : ''}; t ${t}</i>`);
+  grid.append(cell); a.stop(); mx.uncacheRoot(body.root); body.rest();
+}
+window.SHEET = {done:true, names};
+</script></body></html>

@@ -1,6 +1,7 @@
 /* THE FIGHT, your automatic blocks: most of his ordinary blows are blocked for you (combat.js decides that; his long
    attacks never are: you get out of their way). This picks which kung fu block answers each one.
-     blowOf(def, hit) -> 'straight' | 'hook' | 'body' | 'low' | 'kick'   (the kind of blow a move's hit is)
+     blowOf(def, hit) -> 'straight' | 'hook' | 'body' | 'low' | 'kick' | 'close'   (the kind of blow a move's hit is;
+       close: the knee and the elbow)
      makeBlocks({moves, rand}) -> {pick(blow, state) -> name, style}
        blow: {kind, side: 'L' | 'R' (his hand or foot that's coming)}; state: {hp (0..1), crowd (how many close), clean
        (blocks in a row without being hit)}
@@ -12,12 +13,14 @@
    wildcard from any style that fits; never the same block twice running. A block is made for one arm: a blow at your
    other side gets its mirror (_m). Seeded (`rand`), so a fight replays the same. */
 // which side of you each block covers, as made (its mirror covers the other)
-const COVERS = {blk_slap:'R', blk_low:'R', blk_claw:'R', blk_turn:'L', blk_wing:'L', blk_hook:'L', blk_casual:'L', blk_crane:'L', blk_sway:'L', blk_duck:'both'};
+const COVERS = {blk_slap:'R', blk_low:'R', blk_claw:'R', blk_turn:'L', blk_wing:'L', blk_hook:'L', blk_casual:'L', blk_crane:'L', blk_sway:'L', blk_duck:'both',
+  blk_snake:'L', blk_dragon:'L', blk_eagle:'L', blk_cup:'L', blk_drape:'L', blk_pluck:'L', blk_lean:'both', blk_slaps:'both', blk_cover:'both'};
 const WEIGHT = {wingchun:3, crane:2, tiger:2, mantis:2, snake:2, dragon:2, eagle:1, monkey:.5, drunken:.4, taichi:0, reloaded:0};
 
 export function blowOf(d, h){
   const n = (d.name || '').replace(/_m$/, '');
-  if (/hook|elbow/.test(n)) return 'hook';
+  if (/^(knee|elbow)/.test(n)) return 'close';
+  if (/hook/.test(n)) return 'hook';
   if (d.kind === 'kick') return h.height === 'low' ? 'low' : h.height === 'mid' ? 'body' : 'kick';
   return h.height === 'mid' ? 'body' : h.height === 'low' ? 'low' : 'straight';
 }

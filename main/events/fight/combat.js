@@ -11,7 +11,8 @@
    dodge_r, grab, jump, fly_up, fly_down, burst, focus, special_barrage, special_cannon, special_ball, and 'move:<name>'
    (any move by name: his side, and the chapters' set pieces).
    The rules (the spec's): a guard raised within 0.15 s before a blow lands parries it (time slows, the attacker is
-   left open 0.6 s and the counter does double); a dodge within 0.2 s of it is a perfect dodge (he misses, and is
+   left open 0.6 s and the counter does double); a dodge within 0.2 s of it is a perfect dodge (of his long attack:
+   the tai chi roll, blk_taichi, and he stumbles on past you, open; otherwise he misses, and is
    open); punches and kicks chain inside each move's chain window; a held punch, let go, breaks a guard; a grab
    throws whoever is within reach; in bullet time his clock runs at a quarter and yours at a half; what's pressed
    during a hit-stop waits for it (the last press only); bodies never overlap; your health gone loses the chapter
@@ -144,7 +145,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     const k = (d - at) * 8 / d; f.vel.x += dx * k; f.vel.z += dz * k;   // (the ground's friction takes 8/s: it covers d - at)
   }
   // his guard broken, and him open: staggered, and anything goes for a moment
-  function open(g, by){ g.guard = false; knock(g, 'stagger', RULES.openFor); g.state = {name:'open', until:clock.t + RULES.openFor}; on('open', {from:by.id, to:g.id}); on('state', {f:g.id, name:'open', from:by.id}); }
+  function open(g, by, how = 'stagger'){ g.guard = false; knock(g, def(how) ? how : 'stagger', RULES.openFor); g.state = {name:'open', until:clock.t + RULES.openFor}; on('open', {from:by.id, to:g.id}); on('state', {f:g.id, name:'open', from:by.id}); }
   function down(f){ f.down = 2.2; f.guard = false; start(f, 'knockdown'); on('down', {f:f.id}); }
 
   function update(dt){
@@ -206,7 +207,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
         // the window shut and nothing was struck: a miss (a perfect dodge, if the one it was meant for dodged just before)
         if (f.t > h.t1 && !f.struck.has(key + 'x')){ f.struck.add(key + 'x');
           if (![...f.struck].some(x => x.startsWith(hi + ':'))){ const g = other(f);
-            if (g && g.dodgeT >= (f.winAt ?? clock.t) - RULES.perfectDodge && g.dodgeT <= clock.t){ f.stun = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.dodge); on('perfect_dodge', {f:g.id, from:f.id}); }
+            if (g && g.dodgeT >= (f.winAt ?? clock.t) - RULES.perfectDodge && g.dodgeT <= clock.t) perfect(f, g);
             on('whiff', {f:f.id, move:d.name}); } }
         if (f.t < h.t0 || f.t > h.t1) continue;
         for (const g of fighters){
@@ -222,12 +223,23 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     }
   }
 
+  // a perfect dodge: he's left open; of his long attack, it's the tai chi roll (you follow it on past you, the way you
+  // dodged, and he stumbles on, open)
+  function perfect(f, g){
+    g.focus = Math.min(1, g.focus + RULES.focusGain.dodge); on('perfect_dodge', {f:g.id, from:f.id});
+    if (f.move && f.move.long && g.side === 'you' && def('blk_taichi')){
+      start(g, (g.yawRight ?? 1) > 0 ? 'blk_taichi' : 'blk_taichi_m'); g.iframes = Math.max(g.iframes, .3);
+      f.vel.x += Math.sin(f.yaw) * 3; f.vel.z += Math.cos(f.yaw) * 3; open(f, g, 'stumble'); return;
+    }
+    f.stun = RULES.open;
+  }
   function strike(f, g, h, part, point){
     const now = clock.t, dir = tmp2.set(g.pos.x - f.pos.x, 0, g.pos.z - f.pos.z).normalize().clone();
     // dodged
     if (g.iframes > 0){
-      if (now - g.dodgeT <= RULES.perfectDodge){ f.stun = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.dodge); on('perfect_dodge', {f:g.id, from:f.id}); }
-      on('whiff', {f:f.id, move:f.move.name}); f.struck.add(f.move.hits.indexOf(h) + ':' + g.id); return;
+      const name = f.move.name; f.struck.add(f.move.hits.indexOf(h) + ':' + g.id);
+      if (now - g.dodgeT <= RULES.perfectDodge) perfect(f, g);
+      on('whiff', {f:f.id, move:name}); return;
     }
     // blocked for him: an ordinary blow, most of the time, when he isn't mid-blow himself
     const A = g.autoBlock;

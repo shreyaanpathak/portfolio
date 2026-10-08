@@ -96,6 +96,47 @@ const HAND = {
     [.12, P('stance', {lean:-.5, tilt:.22, hL:[.32, 1.32, .06], hR:[-.26, 1.22, .02], fistL:.5, fistR:.4, fL:[.15, 0, .32], fR:[-.2, 0, -.36], drop:.06}), 'out'], [.3, P('stance', {lean:-.42, tilt:.18, hL:[.3, 1.34, .08], hR:[-.26, 1.24, .04], fistL:.5, fistR:.4, drop:.06})], [.5, P('stance'), 'in']]},
   blk_casual:{kind:'block', does:'block', style:'reloaded', answers:['straight', 'hook', 'body'], dur:.45, keys:[[0, P('stance')],
     [.1, P('stance', {hL:[.06, 1.56, .34], fistL:.2, palmL:[-.9, 0, .3], hR:[-.12, 1.02, -.2], fistR:.6, lean:0, turn:.18, drop:.04}), 'out'], [.3, P('stance', {hL:[.07, 1.55, .33], fistL:.2, palmL:[-.9, 0, .3], hR:[-.12, 1.02, -.2], fistR:.6, lean:0, turn:.18, drop:.04})], [.45, P('stance')]]},
+  // snake: the arm coils along his and slides in, fingers together, to his throat
+  blk_snake:{kind:'block', does:'block', style:'snake', answers:['straight'], dur:.45, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[.14, 1.5, .4], fistL:0, palmL:[-.4, -.9, 0], elbow:.7, turn:-.1, lean:.1}), 'out'], [.28, P('stance', {hL:[-.02, 1.5, .62], fistL:0, palmL:[-.15, -.95, .2], elbow:.5, turn:-.25, lean:.22, fL:[.15, 0, .34]})], [.45, P('stance')]]},
+  // dragon: a big circle of the arm, from across you down and out, that turns him
+  blk_dragon:{kind:'block', does:'block', style:'dragon', answers:['body'], dur:.55, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[-.18, 1.58, .36], fistL:.2, palmL:[-.6, .2, .7], turn:-.3, lean:.04})],
+    [.24, P('stance', {hL:[.3, 1.08, .46], fistL:0, palmL:[.7, -.7, 0], turn:.35, drop:.22, lean:.14, fL:[.18, 0, .3]}), 'out'],
+    [.36, P('stance', {hL:[.5, 1.18, .16], fistL:0, palmL:[.9, -.3, -.2], turn:.5, drop:.2, lean:.1, fL:[.18, 0, .3]})], [.55, P('stance')]]},
+  // eagle claw: the hand catches his wrist, claw-shaped, and twists it down to your hip
+  blk_eagle:{kind:'block', does:'block', style:'eagle', answers:['straight'], dur:.5, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[.06, 1.52, .5], fistL:.55, palmL:[0, -1, 0], lean:.14, turn:-.05}), 'out'],
+    [.3, P('stance', {hL:[.24, 1.2, .26], fistL:.7, palmL:[.3, .9, 0], turn:.35, drop:.12, lean:.04})], [.5, P('stance')]]},
+  // drunken: the cup raised to drink, the forearm lifting his punch over you
+  blk_cup:{kind:'block', does:'block', style:'drunken', answers:['straight'], dur:.5, keys:[[0, P('stance')],
+    [.12, P('stance', {hL:[.07, 1.52, .24], fistL:.45, palmL:[-.2, 0, -1], elbow:1.4, hR:[-.2, 1.12, .2], fistR:.45, lean:-.12, tilt:.16, drop:.06}), 'out'],
+    [.32, P('stance', {hL:[.07, 1.53, .22], fistL:.45, palmL:[-.2, 0, -1], elbow:1.4, hR:[-.2, 1.1, .18], fistR:.45, lean:-.16, tilt:.2, drop:.06})], [.5, P('stance'), 'in']]},
+  // drunken: leaning in, shoulder first, smothering it before it's thrown
+  blk_lean:{kind:'block', does:'block', style:'drunken', answers:['close', 'body'], dur:.5, keys:[[0, P('stance')],
+    [.12, P('stance', {lean:.42, turn:-.42, tilt:-.18, drop:.14, hL:[.22, 1.2, .3], hR:[-.14, 1.3, .36], fistL:.45, fistR:.45, fL:[.15, 0, .36]}), 'out'],
+    [.32, P('stance', {lean:.46, turn:-.46, tilt:-.2, drop:.16, hL:[.22, 1.18, .28], hR:[-.12, 1.28, .34], fistL:.45, fistR:.45, fL:[.15, 0, .36]})], [.5, P('stance'), 'in']]},
+  // drunken: the arm draped over his like a friend's, and him pulled after it
+  blk_drape:{kind:'block', does:'block', style:'drunken', answers:['straight', 'hook'], opens:.3, dur:.5, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[.02, 1.7, .42], fistL:.3, palmL:[0, -1, .1], elbow:1.3, tilt:.12, lean:.08})],
+    [.28, P('stance', {hL:[-.06, 1.4, .56], fistL:.4, palmL:[0, -1, .1], elbow:1.1, lean:.3, tilt:.16, drop:.1, turn:-.2}), 'out'], [.5, P('stance'), 'in']]},
+  // monkey: quick slaps, one hand then the other, hunched
+  blk_slaps:{kind:'block', does:'block', style:'monkey', answers:['straight', 'hook'], dur:.42, keys:[[0, P('stance')],
+    [.08, P('stance', {hL:[.1, 1.2, .5], fistL:0, palmL:[-.3, 0, .95], drop:.28, lean:.34, tilt:.08}), 'out'],
+    [.17, P('stance', {hL:[.16, 1.1, .3], hR:[-.08, 1.18, .5], fistL:.2, fistR:0, palmR:[.3, 0, .95], drop:.3, lean:.36, tilt:-.08}), 'out'],
+    [.26, P('stance', {hL:[.08, 1.2, .52], hR:[-.14, 1.08, .3], fistL:0, fistR:.2, palmL:[-.3, 0, .95], drop:.3, lean:.36, tilt:.08}), 'out'], [.42, P('stance')]]},
+  // monkey: the fingertips pluck his wrist and snatch it down
+  blk_pluck:{kind:'block', does:'block', style:'monkey', answers:['straight'], opens:.35, dur:.45, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[.07, 1.36, .52], fistL:.55, palmL:[0, -1, 0], hR:[-.12, 1.22, .3], drop:.2, lean:.3}), 'out'],
+    [.26, P('stance', {hL:[.26, .92, .16], fistL:.6, palmL:[0, -1, 0], hR:[-.1, 1.16, .32], drop:.32, lean:.14, turn:.38, tilt:.06})], [.45, P('stance')]]},
+  // monkey: crouched small behind both forearms
+  blk_cover:{kind:'block', does:'block', style:'monkey', answers:['straight', 'hook', 'body', 'close'], dur:.5, keys:[[0, P('stance')],
+    [.1, P('stance', {drop:.4, lean:.48, tilt:.08, hL:[.07, 1.17, .3], hR:[-.07, 1.14, .32], fist:.6, elbow:1.4}), 'out'],
+    [.32, P('stance', {drop:.42, lean:.5, tilt:-.06, hL:[.07, 1.15, .29], hR:[-.07, 1.13, .31], fist:.6, elbow:1.4})], [.5, P('stance')]]},
+  // tai chi: rolling back, both hands following his arm on past you, the waist turning (a perfect dodge's; not picked)
+  blk_taichi:{kind:'block', does:'block', style:'taichi', answers:[], dur:.6, keys:[[0, P('stance')],
+    [.14, P('stance', {hL:[.12, 1.46, .46], hR:[-.04, 1.3, .32], fistL:0, fistR:0, palmL:[-.7, 0, .7], palmR:[0, 1, 0], lean:.06}), 'out'],
+    [.36, P('stance', {hL:[-.16, 1.24, .2], hR:[-.34, 1.06, .04], fistL:0, fistR:0, palmL:[-.7, -.3, .6], palmR:[0, .9, .3], turn:-.65, drop:.2, lean:-.04, fR:[-.2, 0, -.34]})], [.6, P('stance'), 'in']]},
   block_high:{kind:'block', dur:.3, hold:true, keys:[[0, P('stance')], [.12, P('stance', B.blockHigh), 'out'], [.3, P('stance', B.blockHigh)]]},
   block_low:{kind:'block', dur:.3, hold:true, keys:[[0, P('stance')], [.12, P('stance', B.blockLow), 'out'], [.3, P('stance', B.blockLow)]]},
   parry_l:{kind:'parry', dur:.3, keys:[[0, P('stance', B.blockHigh)], [.08, P('stance', {...B.blockHigh, hL:[-.16, 1.52, .44], turn:-.3, fistL:.4, fistR:1}), 'out'], [.3, P('stance', {fistL:1, fistR:1})]]},
@@ -105,6 +146,9 @@ const HAND = {
   hit_head_r:{kind:'react', dur:.55, travel:-.12, keys:[[0, P('stance')], [.08, P('stance', {hL:[.4, 1.25, -.12], hR:[-.38, 1.3, -.1], lean:-.4, turn:.75, tilt:-.2, fist:.4, fR:[-.18, 0, -.34]}), 'out'], [.25, P('stance', {lean:-.3, turn:.65, tilt:-.15, fist:.5})], [.55, P('stance')]]},
   hit_head_back:{kind:'react', dur:.6, travel:-.2, keys:[[0, P('stance')], [.08, P('stance', {lean:-.55, pitch:-.12, hL:[.35, 1.2, -.1], hR:[-.35, 1.2, -.1], fist:.4}), 'out'], [.3, P('stance', {lean:-.35, pitch:-.06})], [.6, P('stance')]]},
   hit_body:{kind:'react', dur:.6, travel:-.15, keys:[[0, P('stance')], [.1, P('stance', {hL:[.12, 1.08, .28], hR:[-.14, 1.06, .26], drop:.18, lean:.65, turn:.1, tilt:-.06, fist:.6}), 'out'], [.35, P('stance', {hL:[.12, 1.12, .28], hR:[-.14, 1.1, .26], drop:.15, lean:.5, fist:.6})], [.6, P('stance')]]},
+  // lurching on forward, past where you were (the tai chi roll's)
+  stumble:{kind:'react', dur:.9, travel:.9, keys:[[0, P('stance')], [.25, P('stance', {lean:.45, drop:.15, hL:[.42, 1.2, .3], hR:[-.4, 1.26, .2], fist:.3, fL:[.13, .05, .45]}), 'out'],
+    [.55, P('stance', {lean:.3, drop:.1, hL:[.36, 1.25, .25], hR:[-.36, 1.28, .18], fist:.3, fR:[-.17, .06, .3], fL:[.13, 0, .1]})], [.9, P('stance'), 'in']]},
   spin_away:{kind:'react', dur:.8, travel:-.6, keys:[[0, P('stance')], [.4, P('stance', {yaw:3.14, lift:.25, hL:[.6, 1.3, 0], hR:[-.6, 1.3, 0], fist:.3}), 'lin'], [.8, P('stance', {yaw:6.283}), 'out']]},
   stagger:{kind:'react', dur:.8, travel:-.45, keys:[[0, P('stance')], [.2, P('stance', {lean:-.25, fL:[.13, .1, .05], fR:[-.17, 0, -.4], hL:[.35, 1.2, 0], hR:[-.35, 1.2, 0], fist:.3})], [.45, P('stance', {lean:-.1, fL:[.13, 0, -.1], fR:[-.17, 0, -.3]})], [.8, P('stance')]]},
   knockdown:{kind:'react', dur:1, travel:-.6, keys:[[0, P('stance')], [.25, P('stance', {lean:-.4, hL:[.4, 1.3, 0], hR:[-.4, 1.3, 0], fL:[.14, .2, .3]})], [.6, P({...B.lying, pitch:-1.2, lift:-.55, fL:[.14, .3, .5], fR:[-.14, .2, .4], hL:[.5, 1.0, -.2], hR:[-.5, 1.0, -.2]}), 'in'], [1, P('lying'), 'out']]},
@@ -132,7 +176,8 @@ const HAND = {
   crouch_launch:{kind:'move', dur:.55, keys:[[0, P('stance')], [.3, P('stance', {drop:.45, lean:.45, hL:[.2, .9, .3], hR:[-.2, .9, .3], fist:1})], [.45, P('rise', {lift:.25, lean:-.05}), 'out'], [.55, P('rise', {lift:.5})]]},
   land:{kind:'move', dur:.5, keys:[[0, P('stance', {lift:.2, fL:[.13, .1, .2], fR:[-.17, .1, -.2]})], [.12, P('stance', {drop:.4, lean:.35, hL:[.25, .8, .3], hR:[-.25, .85, .3]}), 'out'], [.5, P('stance')]]},
 };
-for (const n of ['blk_slap', 'blk_turn', 'blk_low', 'blk_wing', 'blk_crane', 'blk_claw', 'blk_hook', 'blk_sway', 'blk_casual']) HAND[n + '_m'] = {...HAND[n], keys:HAND[n].keys.map(([t, p, e]) => [t, mirror(p), e])};
+for (const n of ['blk_slap', 'blk_turn', 'blk_low', 'blk_wing', 'blk_crane', 'blk_claw', 'blk_hook', 'blk_sway', 'blk_casual',
+  'blk_snake', 'blk_dragon', 'blk_eagle', 'blk_cup', 'blk_drape', 'blk_pluck', 'blk_taichi']) HAND[n + '_m'] = {...HAND[n], keys:HAND[n].keys.map(([t, p, e]) => [t, mirror(p), e])};
 // what each move does to the other's body (the spec's categories), and which of his are long: never blocked for you,
 // you get out of their way (a move's mirror, _m, does the same)
 const DOES = {jab:'snap', cross:'snap', hook_l:'snap', hook_r:'snap', kick_body:'snap', knee:'snap', elbow:'open', palm:'open',
@@ -223,7 +268,7 @@ export async function loadMoves(THREE, {smith, you}){
   const [glb, info] = await Promise.all([model('moves'), fetch(new URL('../../models/moves.json', import.meta.url)).then(r => r.json())]);
   const scratch = makeBody(THREE, you, {kind:'you', near:false}), bakeRest = scratch.pelvisRest.clone();
   const defs = {}, clips = {};
-  for (const name in HAND){ const d = HAND[name]; clips[name] = bake(THREE, scratch, name, d); defs[name] = {name, speed:1, loop:false, hold:false, hits:[], travel:0, chain:null, tell:null, air:false, ...d, keys:undefined}; }
+  for (const name in HAND){ const d = HAND[name]; clips[name] = bake(THREE, scratch, name, d); defs[name] = {name, speed:1, loop:false, hold:false, hits:[], travel:0, chain:null, tell:null, air:false, ...d, keys:undefined, held:d.keys.length > 2 ? d.keys[d.keys.length - 2][0] : null}; }   // (held: its last key before it lets go)
   for (const clip of glb.animations){
     const base = clip.name.replace(/_m$/, ''), m = MOCAP[base]; if (!m) continue;
     const [kind, speed, travel, air, o = {}] = m, hits = kind === 'move' || kind === 'throw' ? [] : strikes(THREE, scratch, clip);

@@ -19,6 +19,7 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     Lift from nothing changes nothing; a plain right click does the strong next one
     on the ground: a right click before he rises finishes him (down for good, his health stays empty); Lift as he
     rises launches him; the beckon lets him up and fills your focus; his health gone finishes him too
+    a perfect dodge of his long attack is the tai chi roll: you roll him on past you (the way you dodged), open
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -46,6 +47,8 @@ SETUP = r"""
     kick_front:{name:'kick_front', kind:'kick', dur:1, hits:[H(.4, .52, 'fR', {height:'mid', force:2.2})], chain:[.52, .85], speed:1},
     kick_spin_heel:{name:'kick_spin_heel', kind:'kick', long:true, dur:1, hits:[H(.4, .52, 'fR', {force:2.2})], chain:[.52, .85], speed:1},
     blk:{name:'blk', kind:'block', does:'block', dur:.45, hits:[], speed:1},
+    stumble:{name:'stumble', kind:'react', dur:.9, travel:.9, hits:[], speed:1},
+    blk_taichi:{name:'blk_taichi', kind:'block', does:'block', dur:.6, hits:[], speed:1}, blk_taichi_m:{name:'blk_taichi_m', kind:'block', does:'block', dur:.6, hits:[], speed:1},
     hook_r:{name:'hook_r', kind:'punch', does:'snap', dur:.5, hits:[H(.18, .27, 'hR', {force:1.8})], chain:[.27, .5], speed:1},
     elbow:{name:'elbow', kind:'punch', does:'open', dur:.45, hits:[H(.1, .2, 'hR', {force:2})], chain:[.25, .45], speed:1},
     teep:{name:'teep', kind:'kick', does:'drive', dur:1, hits:[H(.3, .42, 'fR', {height:'mid', force:2})], chain:[.5, 1], speed:1},
@@ -131,6 +134,10 @@ CASES['hp0'] = "run(.2); him.hp = .01; C.act(you, 'punch'); run(.4); const fin =
 CASES['automid'] = """run(.2); you.autoBlock = auto(1, seeded(3)); C.act(him, 'move:jab'); run(.02); C.act(you, 'punch'); run(.3); return {ev:kinds()};"""
 # the dodge case needs the dodge pressed 0.15 s before the jab lands: start the dodge first, then the jab 0.07 - 0.15 s later
 CASES['dodge'] = "run(.2); C.act(you, 'dodge_l'); run(.15 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds(), open:him.stun};"
+# his spinning heel kick (long), and you dodge 0.15 s before it lands, one way or the other
+TAICHI = "run(.2); C.act(him, 'move:kick_spin_heel'); run(.4 - .15); C.act(you, '%s'); run(.35); const roll = you.move && you.move.name, st = him.state && him.state.name; run(.6); return {ev:kinds(), roll, state:st, z:+him.pos.z.toFixed(2)};"
+CASES['taichi'] = TAICHI % 'dodge_l'
+CASES['taichi_r'] = TAICHI % 'dodge_r'
 # and the parry: the guard 0.1 s before the jab's hit lands at 0.07 s into it
 CASES['parry'] = "run(.2); C.act(you, 'guard_on'); run(.1 - .07); C.act(him, 'move:jab'); run(.08); return {ev:kinds(), open:him.stun + (C.clock.t - ev.find(e => e.type === 'parry').at), slow:!!ev.find(e => e.type === 'parry')};"
 
@@ -150,6 +157,8 @@ with sync_playwright() as p:
     ok('block', lambda r: 'block' in r['ev'] and 'hit' not in r['ev'] and r['hp'] == r['hp0'], 'his jab into your held guard is a block, and costs you nothing')
     ok('parry', lambda r: 'parry' in r['ev'] and r['open'] >= .55 and r['slow'], 'your guard raised 0.1 s before it lands is a parry: time slows, he is open 0.6 s')
     ok('late', lambda r: 'block' in r['ev'] and 'parry' not in r['ev'], 'raised 0.3 s before, only a block')
+    ok('taichi', lambda r: 'perfect_dodge' in r['ev'] and 'open' in r['ev'] and r['roll'] == 'blk_taichi' and r['state'] == 'open' and r['z'] < .2 and 'hit' not in r['ev'], 'a perfect dodge of his long kick: the tai chi roll, and he goes on past you, open')
+    ok('taichi_r', lambda r: r['roll'] == 'blk_taichi_m' and r['state'] == 'open', 'dodging the other way, the roll the other way')
     ok('dodge', lambda r: 'perfect_dodge' in r['ev'] and 'whiff' in r['ev'] and 'hit' not in r['ev'], 'a dodge 0.15 s before is a perfect dodge, and he misses')
     ok('chain', lambda r: r['seen'][:3] == ['jab', 'cross', 'hook_l'] and r['seen'][3] == 'jab', 'three punches in their chain windows: jab, cross, hook; one too late: a jab again')
     ok('guardbreak', lambda r: 'guard_break' in r['ev'] and r['stun'] > 0 and not r['guard'], 'a held punch, let go, breaks his guard')

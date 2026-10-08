@@ -5,6 +5,7 @@
 <p id="r">loading…</p>
 <script type="module">
 import {start, preload} from './game.js';
+import {store} from '../../matrix/visitor.js';
 await preload(); document.getElementById('r').textContent = 'ready';
-window.RESULT = null; start({name:'Shreyaan'}).then(r => { window.RESULT = r; document.getElementById('r').textContent = 'result: ' + r; });
+window.RESULT = null; start({name:(store.load() || {}).name || 'stranger'}).then(r => { window.RESULT = r; document.getElementById('r').textContent = 'result: ' + r; });
 </script></body></html>

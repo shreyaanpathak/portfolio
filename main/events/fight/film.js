@@ -18,6 +18,7 @@ import {loadMoves} from './moves.js';
 import {makeCombat, RULES} from './combat.js';
 import {makeAutoBlock} from './blocks.js';
 import {makeTrace} from './trace.js';
+import {store} from '../../matrix/visitor.js';
 import {mainHit} from './moves.js';
 import {makeYou} from './you.js';
 import {makeHim} from './him.js';
@@ -58,7 +59,8 @@ export async function start({name = 'stranger', from = 1} = {}){
   document.body.appendChild(root); document.documentElement.classList.add('ff-on');
   requestAnimationFrame(() => root.classList.add('on'));
   const H = makeHUD(root, {reduce});
-  const NAME = name === 'stranger' ? 'Shreyaan' : name;
+  // you: the visitor, by the name the site gave them (passed in; or as this browser keeps it; or a stranger)
+  const NAME = name !== 'stranger' ? name : ((store.load() || {}).name || 'stranger');
   root.querySelector('.fx-bar.you span').textContent = NAME;
   const $ = s => root.querySelector(s);
   let smithG = null, youG = null;

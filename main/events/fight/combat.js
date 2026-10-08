@@ -22,7 +22,8 @@
    the attacker staggered and open. */
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
-  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8};
+  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8,
+  wind:.35, windSlow:.4};   // his long attacks: the wind-up (seconds), and how slow time runs through it
 import {travelAt} from './moves.js';   // how far a move has carried its body
 const PUNCHES = ['jab', 'cross', 'hook_l', 'uppercut'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
 const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m', kick_D:'kick_side'};

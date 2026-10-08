@@ -35,17 +35,17 @@ function atlas(THREE){
 
 const VERT = `
   attribute vec3 aTan; attribute float aS, aSide; uniform float uWidth, uLen, uCell, uHead, uTail;
-  varying vec2 vUV; varying float vS, vRun, vProf, vW;
+  varying vec2 vUV; varying float vS, vRun, vProf, vW, vNear;
   void main(){
     vec3 p = (modelMatrix * vec4(position, 1.)).xyz, t = normalize(mat3(modelMatrix) * aTan);
     vec3 side = cross(t, normalize(cameraPosition - p)); float sl = length(side); side = sl > 1e-4 ? side / sl : vec3(0., 1., 0.);
     float prof = pow(sin(1.5708 * clamp(aS / .18, 0., 1.)), .55);   // fine where it leaves the limb, then full to the end
     p += side * uWidth * prof * aSide;
-    vUV = vec2(aS * uLen / uCell, aSide); vS = aS; vRun = clamp((aS - uTail) / max(uHead - uTail, .001), 0., 1.); vProf = prof; vW = uWidth * prof;
+    vUV = vec2(aS * uLen / uCell, aSide); vS = aS; vRun = clamp((aS - uTail) / max(uHead - uTail, .001), 0., 1.); vProf = prof; vW = uWidth * prof; vNear = distance(p, cameraPosition);
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const FRAG = `
-  uniform sampler2D uAtlas; uniform float uHead, uTail, uAlpha, uTime, uFlow, uSeed, uLen; uniform vec3 uInk, uHeadInk, uGlow;
-  varying vec2 vUV; varying float vS, vRun, vProf, vW;
+  uniform sampler2D uAtlas; uniform float uHead, uTail, uAlpha, uTime, uFlow, uSeed, uLen, uGhost; uniform vec3 uInk, uHeadInk, uGlow;
+  varying vec2 vUV; varying float vS, vRun, vProf, vW, vNear;
   float h1(float n){ return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453); }
   void main(){
     if (vS > uHead || vS < uTail) discard;
@@ -73,12 +73,13 @@ const FRAG = `
     // the head is round: within a half-width of it, only what's inside the circle there shows
     float da = (uHead - vS) * uLen, R = max(vW, 1e-4), cap = 1.;
     if (da < R) cap = 1. - smoothstep(.78, 1., length(vec2(R - da, across * vW)) / R);
-    float a = uAlpha * (1. - smoothstep(.8, 1., across)) * cap;
+    // gone before it reaches your eyes: a blow that ends on you would otherwise end in a glare across the view
+    float a = uAlpha * uGhost * (1. - smoothstep(.8, 1., across)) * cap * smoothstep(.35, .95, vNear);
     gl_FragColor = vec4(col * a, a); }`;
 
 // the glyphs that fall off it
 const MVERT = `attribute float aG, aA; uniform float uPx; varying float vG, vA;
-  void main(){ vG = aG; vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = min(uPx * .06 / max(.3, -mv.z), 56.); }`;
+  void main(){ vG = aG; vec4 mv = modelViewMatrix * vec4(position, 1.); vA = aA * smoothstep(.35, .95, -mv.z); gl_Position = projectionMatrix * mv; gl_PointSize = min(uPx * .06 / max(.3, -mv.z), 56.); }`;
 const MFRAG = `uniform sampler2D uAtlas; uniform vec3 uInk; varying float vG, vA;
   void main(){ vec2 g = vec2(mod(vG, 8.), 7. - floor(vG / 8.)); float a = texture2D(uAtlas, (g + .1 + vec2(gl_PointCoord.x, 1. - gl_PointCoord.y) * .8) / 8.).a * vA; if (a < .01) discard; gl_FragColor = vec4(uInk * a, a); }`;
 
@@ -112,8 +113,11 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
     geo.setAttribute('aS', new THREE.BufferAttribute(s, 1)); geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); geo.setIndex(idx);
     const U = {uAtlas:{value:tex}, uWidth:{value:.08}, uLen:{value:len}, uCell:{value:.11}, uHead:{value:0}, uTail:{value:0}, uAlpha:{value:1}, uTime:{value:0},
       uFlow:{value:reduce ? 0 : 1.6}, uSeed:{value:Math.random()}, uInk:{value:new THREE.Color(...INK.body)}, uHeadInk:{value:new THREE.Color(...INK.head)}, uGlow:{value:new THREE.Color(...INK.glow)}};
-    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({uniforms:U, vertexShader:VERT, fragmentShader:FRAG, transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending}));
-    mesh.frustumCulled = false; mesh.renderOrder = 5; scene.add(mesh);
+    const mat = o => new THREE.ShaderMaterial({uniforms:{...U, uGhost:{value:o.ghost}}, vertexShader:VERT, fragmentShader:FRAG, transparent:true, depthWrite:false, depthTest:o.depth, side:THREE.DoubleSide, blending:THREE.AdditiveBlending});
+    const mesh = new THREE.Mesh(geo, mat({ghost:1, depth:true}));
+    // and again, faint, through whatever's in front of it (his own body, when the path runs behind him): you see the code
+    mesh.add(new THREE.Mesh(geo, mat({ghost:.32, depth:false})));
+    mesh.children[0].frustumCulled = false; mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.children[0].renderOrder = 4; scene.add(mesh);
     const tr = {mesh, U, P, t:0, grow, life, cut:null, fadeOut:null, done:false, shed:0,
       consume(dur = .25){ if (!tr.cut) tr.cut = {t:0, dur:Math.max(.05, dur)}; },
       fade(dur = .25){ if (!tr.fadeOut) tr.fadeOut = {t:0, dur:Math.max(.05, dur)}; }};
@@ -136,7 +140,7 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
       if (tr.t > tr.life && !tr.cut && !tr.fadeOut) tr.fade(.3);
       // glyphs falling off what's showing (none while it's being consumed past them)
       if (!reduce && !tr.done){ tr.shed += dt * 26; while (tr.shed >= 1){ tr.shed--; const s = U.uTail.value + Math.random() * (U.uHead.value - U.uTail.value); mote(tr.P[Math.min(N - 1, Math.round(s * (N - 1)))]); } }
-      if (tr.done){ scene.remove(tr.mesh); tr.mesh.geometry.dispose(); tr.mesh.material.dispose(); live.splice(i, 1); }
+      if (tr.done){ scene.remove(tr.mesh); tr.mesh.geometry.dispose(); tr.mesh.material.dispose(); tr.mesh.children[0].material.dispose(); live.splice(i, 1); }
     }
     if (mLive){
       let any = false;

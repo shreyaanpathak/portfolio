@@ -151,6 +151,14 @@ export function travelAt(d, t){
   return [0, d.travel * e];
 }
 
+// a move's main blow (the hit that reaches furthest), when it lands (its window's middle), and where its long attack's
+// path (and his limb, when he throws it after a wind-up) starts: about half a second before
+export function mainHit(d){
+  if (!d || !d.hits || !d.hits.length) return null;
+  const h = d.hits.reduce((a, x) => (x.reach ?? 0) > (a.reach ?? 0) ? x : a, d.hits[0]), land = h.t0 + (h.t1 - h.t0) * .5;
+  return {h, land, from:Math.max(0, land - .55)};
+}
+
 // the motion capture: [clip name, kind, speed, travel scale, air]
 // name: [kind, speed, travel scale, in the air, {release: when a throw lets go, end: where the move ends (clip seconds)}]
 const MOCAP = {
@@ -243,8 +251,8 @@ export async function loadMoves(THREE, {smith, you}){
   const paths = new Map();
   function path(name, body){
     const key = body.kind + ':' + name; if (paths.has(key)) return paths.get(key);
-    const d = defs[name]; if (!d || !d.hits.length) return null;
-    const h = d.hits.reduce((a, x) => (x.reach ?? 0) > (a.reach ?? 0) ? x : a, d.hits[0]), land = h.t0 + (h.t1 - h.t0) * .5, from = Math.max(0, land - .55);
+    const d = defs[name], m = mainHit(d); if (!m) return null;
+    const {h, land, from} = m;
     const t0 = travelAt(d, from), points = pathOf(THREE, body, clip(name, body), h.limb, land, {from, steps:24, travel:t => { const a = travelAt(d, t); return [a[0] - t0[0], a[1] - t0[1]]; }});
     const out = {points, from, land, limb:h.limb};
     paths.set(key, out); return out;

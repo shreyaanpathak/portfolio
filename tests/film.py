@@ -15,7 +15,8 @@
          the matched punch plays
     ch3: you jump to meet him (Space) and click at contact: the sphere clears the rain, and the film moves on
     reduced motion: all three play through
-    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [reduce]"""
+  long: his long attack is written in code (the trace) at least 0.3 s before it lands, time at 40% through his wind-up
+    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [reduce] [long]"""
 import sys
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -23,6 +24,23 @@ from pw import check, done, shot, chrome, tab, GPU, BASE
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 fails = []
+
+# the squall: he throws a spinning heel kick; its tell, the trace, the clock against real time through the wind-up and
+# after, when its blow comes (fight time from the tell), and whether any trace is left a second later
+LONG = r"""async () => {
+  const F = window.__film, C = F.combat, hm = F.him.fighter, M = F.ctx.moves, d = M.def('kick_spin_heel'), h = d.hits.reduce((a, x) => (x.reach ?? 0) > (a.reach ?? 0) ? x : a, d.hits[0]);
+  const frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
+  F.you.fighter.hp = 1e3; F.ai.attack(['kick_spin_heel']);
+  const t0 = performance.now(); let tell = null;
+  while (!tell && performance.now() - t0 < 8000){ await frame(); tell = F.events.find(e => e.type === 'tell' && e.long && e.move === 'kick_spin_heel'); }
+  if (!tell) return {tell:false, plan:F.ai.plan && F.ai.plan.steps};
+  const at = C.clock.t, trace = F.trace.count;
+  await wait(100); const c0 = C.clock.t, r0 = performance.now(); await wait(150); const rate = (C.clock.t - c0) / ((performance.now() - r0) / 1000);
+  let open = null; while (open === null && performance.now() - r0 < 6000){ await frame(); if (hm.move && hm.move.name === 'kick_spin_heel' && hm.t >= h.t0) open = C.clock.t; }
+  F.ai.stop(); await wait(1000); const c1 = C.clock.t, r1 = performance.now(); await wait(500); const after = (C.clock.t - c1) / ((performance.now() - r1) / 1000);
+  await wait(600);
+  return {tell:true, trace, lead:open === null ? null : +(open - at).toFixed(3), rate:+rate.toFixed(3), after:+after.toFixed(3), left:F.trace.count};
+}"""
 
 AI_SETUP = r"""
   const THREE = window.THREE, {model} = await import('/main/models/use.js'), {loadMoves} = await import('/main/events/fight/moves.js');
@@ -144,6 +162,16 @@ with sync_playwright() as p:
         except Exception: ok = False
         check(ok, 'ch2: and the film moves on to the launch', fails)
         check(not errs and not errs2, f'ch2: no errors {(errs + errs2)[:2]}', fails); pg.close()
+    if want('long'):
+        # his long attack: a spinning heel kick, thrown on purpose in the squall
+        pg, errs = film(b, '&chapter=2')
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && window.__film.ctx.free", timeout=60000)
+        r = pg.evaluate(LONG)
+        check(r.get('tell') and r.get('trace', 0) > 0 and r.get('lead', 0) >= .3, f"long: his spinning heel kick is written in code at least 0.3 s (fight time) before it lands ({r})", fails)
+        check(r.get('tell') and abs(r.get('rate', 0) - .4) <= .06 and abs(r.get('after', 0) - 1) <= .08, f"long: time runs at 40% through his wind-up, and at its own pace after ({r})", fails)
+        check(r.get('left') == 0, f"long: no trace is left a second after ({r})", fails)
+        if r.get('tell'): shot(pg, 'film_long')
+        check(not errs, f'long: no errors {errs[:2]}', fails); pg.close()
     if want('ch3'):
         pg, errs = film(b, '&chapter=3')
         pg.evaluate("() => { const F = window.__film; F.push = 0; (function f(){ F.push = Math.max(F.push, F.ST.rain.uPushK.value); requestAnimationFrame(f); })(); }")

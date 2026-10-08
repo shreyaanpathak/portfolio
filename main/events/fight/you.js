@@ -6,7 +6,10 @@
         pose(), view(mode), lock(target), at(pos, yaw), yaw, pitch, eye(out)}
    update(dt): reads the controls (look, move, flight) into your fighter (combat.js), before combat.update.
    pose(): poses your body to your fighter's move and moment (after combat.update), swings the coat, places the camera.
-   lock(target): a fighter to stay softly turned toward (Tab frees the view); view('fp' | 'tp') whose eyes. */
+   lock(target): a fighter to stay softly turned toward (Tab frees the view); view('fp' | 'tp') whose eyes.
+   perceive(k, at): a moment of perception (his long attack winding up, time slowed): your eyes go to the threat (the
+   view turns toward `at`, the middle of the path he's about to take, up to about 26 degrees down) and widen, so the
+   whole of it is in sight (k 1); easing back after (k 0). With reduced motion, only the widening is left out. */
 import {makeBody} from './body.js';
 import {makeAnimator} from './animator.js';
 import {makeCoat} from './coat.js';
@@ -22,6 +25,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     body:{limb:(n, out) => body.bones[LIMB[n]].getWorldPosition(out), hurt:out => body.hurt(out)}});
   let yaw = 0, pitch = 0, target = null, free = false, lastLook = -9, mode = 'fp', t = 0, speed = 0;   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
+  let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 70, look = {yaw:0, pitch:0};
   const eyeP = new THREE.Vector3(), eyeW = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   camera.near = .05; camera.updateProjectionMatrix(); camera.layers.disable(2);
   // the head's own frame at rest, in the body's space: what it turns from
@@ -72,10 +76,15 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     coat.update(dt);
     // the camera at your eyes, riding your head (softened, or level with reduced motion)
     body.bones.head.getWorldPosition(eyeP); body.bones.head.getWorldQuaternion(headQ);
-    e.set(pitch, yaw + Math.PI, 0); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
+    seeing += (seeingGoal - seeing) * Math.min(1, dt * 25);
+    // (the threat: how far to turn your eyes to it, from where they are)
+    if (seeAt && seeingGoal > 0){ body.bones.head.getWorldPosition(tmp); const dx = seeAt.x - tmp.x, dy = seeAt.y - tmp.y - EYE.up, dz = seeAt.z - tmp.z;
+      let dy2 = Math.atan2(dx, dz) - yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); look.yaw = Math.max(-.5, Math.min(.5, dy2)); look.pitch = Math.max(-.45, Math.min(.1, Math.atan2(dy, Math.hypot(dx, dz)) - pitch)); }
+    e.set(pitch + look.pitch * seeing, yaw + look.yaw * seeing + Math.PI, 0); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
     tmp.set(0, EYE.up, -EYE.fwd).applyQuaternion(camQ); eyeW.copy(eyeP).add(tmp);   // your eyes, whoever's camera is looking
     if (mode === 'fp'){
       camera.position.copy(eyeW);
+      if (!reduce && (seeing > 1e-3 || fovSet)){ camera.fov = FOV + 14 * seeing; camera.updateProjectionMatrix(); fovSet = seeing > 1e-3; }
       if (!reduce){
         // a flip or a spin: how far the head has turned from where it rests on the body, in the world; past a little,
         // half of that turn carries the view with it
@@ -90,6 +99,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     view(m){ mode = m; if (m === 'fp') camera.layers.disable(2); else camera.layers.enable(2); },
     get mode(){ return mode; },
     lock(f){ target = f; }, get free(){ return free; },
+    perceive(k, at = null){ seeingGoal = k; if (at) seeAt = (seeAt || new THREE.Vector3()).copy(at); },
     at(p, y = yaw){ fighter.pos.copy(p); yaw = y; fighter.yaw = y; },
     get yaw(){ return yaw; }, set yaw(v){ yaw = v; }, get pitch(){ return pitch; }, set pitch(v){ pitch = v; },
     eye(out = new THREE.Vector3()){ return out.copy(eyeW); },

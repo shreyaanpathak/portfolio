@@ -8,8 +8,12 @@
    update(dt): each frame, before combat.update. hear(type, e): every combat event (whoever owns combat's `on` passes
    them on). profile(name): how he fights in each part of the film (PROFILES). bolt(): lightning has struck; in the
    crater it sets off a raging flurry that goes through a guard. stop() / go(): a chapter takes him over for a set piece,
-   then hands him back. on(type, e) hears 'tell' {f, move, limb, height, dur, feint}; him.tell is the tell showing now. */
+   then hands him back. on(type, e) hears 'tell' {f, move, limb, height, dur, feint, long}; him.tell is the tell showing
+   now. A long attack (moves.js's `long`: spinning and jumping kicks, sweeps, takedowns, throws, the heavy blows) is
+   wound up for RULES.wind, told as long (the film writes its path in code and slows time), then thrown from where its
+   path starts. attack(names): he throws these next, in order (a chapter's script, or a test). */
 import {RULES} from './combat.js';
+import {mainHit} from './moves.js';
 
 // tell: seconds he holds the tell before the move starts (the move's own wind-up comes on top); block: his chance to
 // guard a blow, at the start of the fight and at its end; heavy: to guard a heavy blow; interrupt: to cut your wind-up short; combo: blows in a combination; gap: seconds between them;
@@ -17,7 +21,7 @@ import {RULES} from './combat.js';
 export const PROFILES = {
   squall:{tell:.16, block:[.3, .4], heavy:.65, interrupt:.3, parry:.08, counter:.75, mirror:.35, feint:0, combo:[2, 4], gap:[.45, 1], grabAfter:.7, grab:.6,
     range:1.1, walk:2.4, lunge:7, dash:0, dive:false, rage:false,
-    moves:{jab:3, cross:3, hook_l:2, hook_r:2, uppercut:1, elbow:1, kick_round:1, kick_front:1, knee:.6}},
+    moves:{jab:3, cross:3, hook_l:2, hook_r:2, uppercut:1, elbow:1, kick_round:1, kick_front:1, knee:.6, kick_spin_heel:.5, sweep:.3}},
   air:{tell:.14, block:[.5, .6], heavy:.6, interrupt:.6, parry:.12, counter:.8, mirror:.12, feint:.12, combo:[3, 5], gap:[.25, .6], grabAfter:.6, grab:.7,
     range:1.15, walk:3, lunge:8, dash:13, dive:false, rage:false,
     moves:{jab:2, cross:3, hook_l:2, hook_r:2, uppercut:2, palm:1, kick_round:2, kick_jump_spin:1, knee:1}},
@@ -26,10 +30,10 @@ export const PROFILES = {
     moves:{hook_l:3, hook_r:3, cross:2, elbow:2, knee:2, palm:2, heavy_hit:1, kick_body:2, kick_spin_heel:1}},
   sky:{tell:.15, block:[.45, .6], heavy:.55, interrupt:.6, parry:.14, counter:.8, mirror:0, feint:.2, combo:[2, 4], gap:[.3, .7], grabAfter:.6, grab:.6,
     range:1.15, walk:3, lunge:8, dash:15, dive:true, rage:false,
-    moves:{uppercut:3, palm:3, heavy_hit:2, hook_r:2, cross:2, kick_jump_spin:1, kick_round:1}},
+    moves:{uppercut:3, palm:3, heavy_hit:2, hook_r:2, cross:2, kick_jump_spin:1, kick_round:1, kick_axe:.5}},
   crater:{tell:.06, block:[.2, .3], heavy:.3, interrupt:.7, parry:.05, counter:.85, mirror:0, feint:.1, combo:[4, 7], gap:[.2, .5], grabAfter:.5, grab:.5,
     range:1.1, walk:3.2, lunge:9, dash:0, dive:false, rage:true,
-    moves:{jab:2, cross:3, hook_l:3, hook_r:3, uppercut:2, palm:2, elbow:2, knee:2, kick_round:1}},
+    moves:{jab:2, cross:3, hook_l:3, hook_r:3, uppercut:2, palm:2, elbow:2, knee:2, kick_round:1, kick_spin_heel:.6}},
 };
 const OPP = {hL:'hR', hR:'hL', fL:'fR', fR:'fL'};
 
@@ -65,17 +69,20 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
   }
   function end(next = between(P.gap)){ plan = null; him.tell = null; gap = next; if (him.rage){ him.rage = false; } }
   function tell(limbOverride = null){
-    const n = plan.steps[plan.i], d = def(n), h = first(d), limb = limbOverride || (n === 'grab' ? 'hR' : h.limb), height = n === 'grab' ? 'mid' : h.height;
+    const n = plan.steps[plan.i], d = def(n), m = mainHit(d), h = m ? m.h : first(d), long = !limbOverride && (n === 'grab' || !!(d && d.long));
+    const limb = limbOverride || (n === 'grab' ? 'hR' : h.limb), height = n === 'grab' ? 'mid' : h.height;
     plan.phase = 'tell'; plan.at = t;
-    plan.dur = limbOverride ? P.tell + .1 : Math.max(.001, plan.kind === 'flurry' ? P.tell : plan.dur);
-    him.tell = {move:limbOverride ? null : n, limb:n === 'grab' && !limbOverride ? 'both' : limb, height, at:t, dur:plan.dur, feint:!!limbOverride};
-    on('tell', {f:him.id, move:him.tell.move, limb:him.tell.limb, height, dur:plan.dur, feint:!!limbOverride});
+    plan.dur = long ? RULES.wind : limbOverride ? P.tell + .1 : Math.max(.001, plan.kind === 'flurry' ? P.tell : plan.dur);
+    him.tell = {move:limbOverride ? null : n, limb:n === 'grab' && !limbOverride ? 'both' : limb, height, at:t, dur:plan.dur, feint:!!limbOverride, long};
+    on('tell', {f:him.id, move:him.tell.move, limb:him.tell.limb, height, dur:plan.dur, feint:!!limbOverride, long});
     // the first of a combination is read off his whole body: the shoulders turning, the weight going back
     if ((plan.i === 0 || limbOverride) && combat.free(him) && def('tell_' + limb) && !him.flying) combat.start(him, 'tell_' + limb);
   }
   function strike(){
-    const n = plan.steps[plan.i];
-    if (n === 'grab') combat.act(him, 'grab'); else combat.act(him, 'move:' + n);
+    const n = plan.steps[plan.i], d = def(n);
+    if (n === 'grab') combat.act(him, 'grab');
+    else if (d && d.long && combat.free(him)) combat.start(him, n, {at:mainHit(d).from});   // from where its path (the trace) starts
+    else combat.act(him, 'move:' + n);
     plan.phase = 'strike'; plan.move = him.move; him.tell = null;
   }
   function holdGuard(d, parry){
@@ -190,6 +197,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
   return {
     update, hear,
     profile(n){ if (!PROFILES[n]) return; P = PROFILES[n]; name = n; if (plan) end(.4); dropGuard(); },
+    attack(names){ if (off || !names.length) return; if (plan) end(0); dropGuard(); begin('combo', names.slice()); },
     bolt(){ if (!P.rage || !can()) return; if (plan) end(0); dropGuard(); begin('flurry', picks(count([4, 6])), {tell:P.tell}); him.rage = true; },
     stop(){ off = true; if (plan) end(); dropGuard(); him.tell = null; },
     go(){ off = false; gap = .5; },

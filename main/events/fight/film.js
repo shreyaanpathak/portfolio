@@ -17,6 +17,8 @@ import {makeFX} from './fx.js';
 import {loadMoves} from './moves.js';
 import {makeCombat, RULES} from './combat.js';
 import {makeAutoBlock} from './blocks.js';
+import {makeTrace} from './trace.js';
+import {mainHit} from './moves.js';
 import {makeYou} from './you.js';
 import {makeHim} from './him.js';
 import {makeSmithAI} from './smith-ai.js';
@@ -87,6 +89,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   you.fighter.autoBlock = makeAutoBlock({moves, chance:RULES.autoBlock});   // most of his ordinary blows, blocked for you (kung fu)
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
   ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); }});
+  const trace = makeTrace(THREE, scene, {reduce});
   ai.stop();
   you.lock(him.fighter);
   const cine = makeCine(THREE, camera, {reduce, you, controls});
@@ -150,8 +153,30 @@ export async function start({name = 'stranger', from = 1} = {}){
   }
   // his tell: the rain pushed back from the hand or foot about to come at you
   function tellFX(e){
+    if (e.long) longTell(e);
     const b = him.body.bones[{hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r', both:'hand_r'}[e.limb] || 'hand_r'];
     if (b) rings.ring(b.getWorldPosition(V()), {size:.45, life:Math.max(.15, e.dur)});
+  }
+  // his long attack being wound up: the path his hand or foot will take, written in code (trace.js), and time slowed
+  // for you to read it; the trace is used up as the blow comes through it, or fades if he's stopped
+  const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r', both:'hand_r'};
+  let long = null;
+  function longTell(e){
+    if (long) endLong(.15);
+    const p = e.move && moves.path(e.move, him.body), b = him.body.bones[LIMB[e.limb]];
+    let tr = null;
+    if (p){ him.body.root.updateMatrixWorld(true); const pts = p.points.map(q => q.clone().applyMatrix4(him.body.root.matrixWorld)); if (b) pts.unshift(b.getWorldPosition(V())); tr = trace.show(pts, {grow:e.dur * .85, life:e.dur + 3}); }
+    long = {tr, move:e.move, struck:false}; slow(RULES.windSlow, 16);   // (a quick dip: about 60 ms to settle)
+    // your eyes go to it: between the middle of its path and his chest, so he stays in sight too
+    you.perceive(1, p ? p.points[Math.floor(p.points.length * .55)].clone().applyMatrix4(him.body.root.matrixWorld).lerp(him.body.chest(V()), .35) : him.body.chest(V()));
+  }
+  function endLong(fade = .25){ if (!long) return; if (long.tr) long.tr.fade(fade); long = null; slow(1, 6); you.perceive(0); }
+  function stepLong(){
+    if (!long) return;
+    const hm = him.fighter.move;
+    if (!long.struck && hm && hm.name === long.move){ long.struck = true; slow(1, 6); you.perceive(0); const d = moves.def(long.move), m = mainHit(d); if (long.tr && m) long.tr.consume(Math.max(.1, (m.land - m.from) / (d.speed || 1) * .8)); }
+    else if (!long.struck && !him.fighter.tell) endLong(.25);   // cut short (hit, thrown, or a grab that's now a throw)
+    else if (long.struck && (!hm || hm.name !== long.move)) long = null;
   }
   function slow(k, rate = 4){ slowGoal = k; slowRate = rate; }
   function shake(k){ if (!reduce) shakeK = Math.min(1.6, Math.max(shakeK, k)); }
@@ -216,7 +241,7 @@ export async function start({name = 'stranger', from = 1} = {}){
         f.vel.set(0, 0, 0); combat.start(f, 'stance');
       }
       combat.clock.focus = false; combat.clock.focusBy = null; combat.clock.stop = 0; you.fighter.focus = 0;
-      U.uSlow.value = 0; U.uRed.value = 0; U.uDark.value = 0; U.uAb.value = 0; slowK = slowGoal = 1; shakeK = 0;
+      U.uSlow.value = 0; U.uRed.value = 0; U.uDark.value = 0; U.uAb.value = 0; slowK = slowGoal = 1; shakeK = 0; trace.clear(); long = null;
       ctx.free = true; ctx.bounds = STREETB; ctx.goal(null);
     },
   };
@@ -247,7 +272,7 @@ export async function start({name = 'stranger', from = 1} = {}){
         if (ctx.free) you.update(dt, real);
         combat.update(dt);
         if (ctx.bounds) ctx.bounds(him.fighter);
-        him.pose(dt); you.pose(dt);
+        him.pose(dt); you.pose(dt); stepLong();
         combat.resolve();
       }
       tickers.slice().forEach(x => { if (x.t.dead) tickers.splice(tickers.indexOf(x), 1); else x.fn(dt, real); });
@@ -261,7 +286,7 @@ export async function start({name = 'stranger', from = 1} = {}){
       if (physics) physics.step(dt); if (building) building.update(dt, rt); if (sky) sky.update(rt, real, camera); if (crater) crater.update(dt, rt);
       if (ctx.burnB && ctx.burnB.burnFrame) ctx.burnB.burnFrame(real);
       { const inside = building && building.inside(camera.position) ? 0 : 1; ST.rain.uAlpha.value += (inside - ST.rain.uAlpha.value) * Math.min(1, real * 8); }   // no rain indoors
-      FX.update(dt || real * .02, camera); rings.update(real); crowd.update(real, camera.position);
+      FX.update(dt || real * .02, camera); rings.update(real); crowd.update(real, camera.position); trace.update(dt);
       // the bars
       if (bars.el.classList.contains('on')){ bars.you.style.width = Math.max(0, you.fighter.hp) * 100 + '%'; bars.him.style.width = Math.max(0, him.fighter.hp / (him.fighter.maxHp || 1)) * 100 + '%'; bars.focus.style.width = you.fighter.focus * 100 + '%'; }
     }
@@ -329,7 +354,7 @@ export async function start({name = 'stranger', from = 1} = {}){
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, load:LOAD, events, marks, ctx, you, him, ai, combat, cine, controls, ST, U, crowd, input:press, ready:true};
+    get building(){ return building; }, load:LOAD, events, marks, ctx, you, him, ai, combat, cine, controls, ST, U, crowd, trace, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won';

@@ -13,6 +13,8 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     two fighters at the same spot are pushed apart, and nothing is NaN
     an ordinary blow of his is blocked for you about 80% of the time (over 200, seeded), standing; a long one never is;
     one that lands while you're mid-blow isn't
+    after a few quick blows (a random number from 4 to 8, picked again each time), your next is an Open: it breaks his
+    guard (held or not) and leaves him open for 1.2 s
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -40,9 +42,12 @@ SETUP = r"""
     kick_front:{name:'kick_front', kind:'kick', dur:1, hits:[H(.4, .52, 'fR', {height:'mid', force:2.2})], chain:[.52, .85], speed:1},
     kick_spin_heel:{name:'kick_spin_heel', kind:'kick', long:true, dur:1, hits:[H(.4, .52, 'fR', {force:2.2})], chain:[.52, .85], speed:1},
     blk:{name:'blk', kind:'block', does:'block', dur:.45, hits:[], speed:1},
+    hook_r:{name:'hook_r', kind:'punch', does:'snap', dur:.5, hits:[H(.18, .27, 'hR', {force:1.8})], chain:[.27, .5], speed:1},
+    elbow:{name:'elbow', kind:'punch', does:'open', dur:.45, hits:[H(.1, .2, 'hR', {force:2})], chain:[.25, .45], speed:1},
+    palm:{name:'palm', kind:'punch', does:'open', dur:.5, hits:[H(.22, .3, 'hR', {force:2.4, height:'mid'})], chain:[.3, .5], speed:1},
   };
   // a seeded random (mulberry32), and the automatic block as combat.js reads it off a fighter
-  const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const seeded2 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const auto = (chance, rand) => ({chance, rand, roll(){ return rand() < this.chance; }, pick:() => 'blk', blocked(){}, hit(){}});
   const moves = {def:n => defs[n], defs};
   // a stand-in body: during a move's hit window the striking hand or foot is out at its reach, in front, at head height
@@ -54,7 +59,8 @@ SETUP = r"""
       hurt(out = []){ out[0] = {p:f.pos.clone().add(new THREE.Vector3(0, 1.55, 0)), r:.13, part:'head'}; out[1] = {p:f.pos.clone().add(new THREE.Vector3(0, 1.15, 0)), r:.2, part:'body'}; return out; },
     };
   }
-  const ev = [], C = makeCombat({THREE, moves, on:(type, e) => ev.push({type, ...e, at:C.clock.t})});
+  const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const ev = [], C = makeCombat({THREE, moves, rand:seeded(21), on:(type, e) => ev.push({type, ...e, at:C.clock.t})});
   const you = C.add({id:'you', side:'you', pos:new THREE.Vector3(0, 0, 0), yaw:0}), him = C.add({id:'smith', side:'smith', pos:new THREE.Vector3(0, 0, 1), yaw:Math.PI});
   you.body = stand(you); him.body = stand(him);
   const run = (s, dt = 1 / 120) => { for (let k = 0; k < Math.round(s / dt); k++){ C.update(dt); C.resolve(); } };
@@ -78,6 +84,19 @@ AUTO = """run(.2); you.autoBlock = auto(.8, seeded(7)); let blocked = 0, hit = 0
   return {blocked, hit};"""
 CASES['auto'] = AUTO % ('jab', '.3')
 CASES['autolong'] = AUTO.replace('i < 200', 'i < 30') % ('kick_spin_heel', '.6')
+# two combinations of three (each blow pressed inside the last one's chain window), then one more: the Open; and again
+# with his guard held
+# blow after blow, each from a metre (him whole again, guarding or not), until four Opens: how many blows came before
+# each, and what the last one did
+OPEN = """run(.2); const counts = []; let n = 0, last = null;
+  for (let k = 0; k < 60 && counts.length < 4; k++){
+    you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); him.stun = 0; him.state = null; C.start(him, 'stance'); %s
+    ev.length = 0; C.act(you, 'punch'); const name = you.move.name; run(.5);
+    if (name === 'palm' || name === 'elbow'){ counts.push(n); n = 0; last = {name, ev:kinds(), state:him.state && him.state.name, stun:+him.stun.toFixed(2), guard:him.guard}; } else n++;
+    run(.3); if (him.guard) C.act(him, 'guard_off'); }
+  return {counts, ...last};"""
+CASES['open'] = OPEN % ''
+CASES['openguard'] = OPEN % "C.act(him, 'guard_on'); run(.2);"
 CASES['automid'] = """run(.2); you.autoBlock = auto(1, seeded(3)); C.act(him, 'move:jab'); run(.02); C.act(you, 'punch'); run(.3); return {ev:kinds()};"""
 # the dodge case needs the dodge pressed 0.15 s before the jab lands: start the dodge first, then the jab 0.07 - 0.15 s later
 CASES['dodge'] = "run(.2); C.act(you, 'dodge_l'); run(.15 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds(), open:him.stun};"
@@ -110,6 +129,9 @@ with sync_playwright() as p:
     ok('overlap', lambda r: r['d'] >= .54 and not r['nan'], 'two fighters at one spot are pushed apart, no NaN')
     ok('auto', lambda r: 140 <= r['blocked'] <= 180 and r['blocked'] + r['hit'] == 200, 'an ordinary blow is blocked for you about 80% of the time (70% to 90% of 200)')
     ok('autolong', lambda r: r['blocked'] == 0, 'a long attack is never blocked for you')
+    ok('open', lambda r: len(r['counts']) == 4 and all(4 <= c <= 8 for c in r['counts']) and len(set(r['counts'])) > 1 and 'open' in r['ev'] and r['state'] == 'open' and r['stun'] >= .6,
+       'after a random 4 to 8 quick blows (not the same each time), the next is an Open, and he is open')
+    ok('openguard', lambda r: r.get('name') in ('elbow', 'palm') and 'open' in r['ev'] and not r['guard'], 'the Open breaks a guard he is holding')
     ok('automid', lambda r: 'hit' in r['ev'] and not any(e == 'block' for e in r['ev']), 'his blow lands while you are mid-blow (no automatic block then)')
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()

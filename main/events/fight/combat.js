@@ -19,16 +19,19 @@
    The automatic block: a fighter with f.autoBlock (blocks.js's makeAutoBlock) has his ordinary blows blocked for him
    that often (RULES.autoBlock), unless he's in the middle of a blow of his own; a long attack (moves.js's `long`) never
    is. The block is picked for the blow (kung fu, blocks.js), and one that opens (the mantis hook, now and then) leaves
-   the attacker staggered and open. */
+   the attacker open.
+   Snap and the Open: the punches chain (jab, cross, hooks); after a few of them (a random number in RULES.openSnaps,
+   picked again after each Open, so it never comes like clockwork), the next punch is an Open strike (an elbow close, a palm further), which breaks the other's guard whether he holds it or
+   not and leaves him open: f.state = {name:'open', until} for RULES.openFor seconds, on('open', {from, to}). */
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
-  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8,
+  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2,
   wind:.35, windSlow:.4};   // his long attacks: the wind-up (seconds), and how slow time runs through it
 import {travelAt} from './moves.js';   // how far a move has carried its body
-const PUNCHES = ['jab', 'cross', 'hook_l', 'uppercut'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
+const PUNCHES = ['jab', 'cross', 'hook_l', 'hook_r'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
 const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m', kick_D:'kick_side'};
 
-export function makeCombat({THREE, moves, on = () => {}}){
+export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   const fighters = [], clock = {t:0, stop:0, focus:false, focusBy:null, slow:1};
   const V = () => new THREE.Vector3(), tmp = V(), tmp2 = V(), fw = V(), hurt = [];
   const other = f => fighters.find(g => g !== f && g.alive !== false);
@@ -36,6 +39,7 @@ export function makeCombat({THREE, moves, on = () => {}}){
 
   function start(f, name, {at = 0} = {}){
     const d = def(name); if (!d) return false;
+    if (f.opening && f.opening !== name) f.opening = null;   // an Open strike that's over without landing is spent
     f.move = d; f.t = at; f.struck = new Set(); f.lastTravel = travelAt(d, at); f.held = 0;
     on('start', {f:f.id, move:name});
     return true;
@@ -60,7 +64,17 @@ export function makeCombat({THREE, moves, on = () => {}}){
     if (!free(f)){ f.queue = action; return; }
     if (action === 'dodge_l' || action === 'dodge_r'){ const s = action === 'dodge_l' ? 1 : -1; f.dodgeT = now; f.iframes = .32; f.yawRight = s;
       fw.set(Math.cos(f.yaw) * s, 0, -Math.sin(f.yaw) * s); f.vel.addScaledVector(fw, 5.2); start(f, s > 0 ? 'step_l' : 'step_r'); return; }
-    if (action === 'punch'){ const i = f.move && inChain(f) ? PUNCHES.indexOf(f.move.name) : -1; start(f, PUNCHES[(i + 1) % PUNCHES.length]); return; }
+    if (action === 'punch'){
+      stepIn(f, .9);
+      // after enough combinations, this one's the Open: an elbow close in, a palm further out
+      // (only a strike that has a hit: the captured elbow keeps its hand in close, so it has none)
+      const [lo, hi] = RULES.openSnaps; f.openAt ??= lo + Math.floor(rand() * (hi - lo + 1));
+      if ((f.snaps || 0) >= f.openAt){ const g = other(f), d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 9, name = ['elbow', 'palm'].find(n => def(n) && def(n).hits.length && (n !== 'elbow' || d < 1.05)) || null;
+        if (name){ f.snaps = 0; f.openAt = lo + Math.floor(rand() * (hi - lo + 1)); start(f, name); f.opening = name; return; } }
+      const chained = !!f.move && inChain(f) && PUNCHES.includes(f.move.name), i = chained ? PUNCHES.indexOf(f.move.name) : -1;
+      f.snaps = (f.snaps || 0) + 1;
+      start(f, PUNCHES[(i + 1) % PUNCHES.length]); return;
+    }
     if (action === 'punch_hold'){ start(f, 'heavy_wind'); f.held = 0; return; }
     if (action === 'punch_release'){ const held = f.move && f.move.name === 'heavy_wind' ? f.held : 0; start(f, held >= RULES.hold ? 'heavy_hit' : 'jab'); return; }
     if (action === 'kick'){ const i = f.move && inChain(f) ? KICKS.indexOf(f.move.name) : -1; start(f, KICKS[(i + 1) % KICKS.length]); return; }
@@ -81,6 +95,15 @@ export function makeCombat({THREE, moves, on = () => {}}){
   }
 
   function knock(f, name, stun){ start(f, name); f.stun = Math.max(f.stun, stun); }
+  // freeflow: your blow steps you in to where it reaches him (a fighter with f.stepIn; within 2.4 m), a quick lunge
+  function stepIn(f, at){
+    const g = other(f); if (!f.stepIn || !g || f.air || g.air) return;
+    const dx = g.pos.x - f.pos.x, dz = g.pos.z - f.pos.z, d = Math.hypot(dx, dz);
+    if (d <= at + .05 || d > 2.4) return;
+    const k = (d - at) * 8 / d; f.vel.x += dx * k; f.vel.z += dz * k;   // (the ground's friction takes 8/s: it covers d - at)
+  }
+  // his guard broken, and him open: staggered, and anything goes for a moment
+  function open(g, by){ g.guard = false; knock(g, 'stagger', RULES.openFor); g.state = {name:'open', until:clock.t + RULES.openFor}; on('open', {from:by.id, to:g.id}); }
   function down(f){ f.down = 2.2; f.guard = false; start(f, 'knockdown'); on('down', {f:f.id}); }
 
   function update(dt){
@@ -90,6 +113,7 @@ export function makeCombat({THREE, moves, on = () => {}}){
     if (clock.focus){ const by = clock.focusBy; by.focus -= RULES.focusSpend * dt; if (by.focus <= 0){ by.focus = 0; clock.focus = false; clock.focusBy = null; on('focus_off', {f:by.id}); } }
     for (const f of fighters){
       const k = clock.focus ? (f === clock.focusBy ? RULES.bullet.you : RULES.bullet.smith) : 1, fdt = dt * k * (f.scale ?? 1);
+      if (f.state && clock.t > f.state.until) f.state = null;
       f.stun = Math.max(0, f.stun - fdt); f.iframes = Math.max(0, f.iframes - fdt); f.counter = Math.max(0, f.counter - fdt); f.burst = Math.max(0, (f.burst || 0) - fdt);
       if (f.thrown > 0){ f.thrown -= fdt; if (f.thrown <= 0){ f.thrown = 0; const by = f.thrownBy; tmp.set(f.pos.x - by.pos.x, 0, f.pos.z - by.pos.z).normalize(); f.vel.addScaledVector(tmp, 6).y = 3; f.air = true; down(f); } }
       if (f.down > 0){ f.down -= fdt; if (f.down <= 0){ f.down = 0; start(f, 'get_up'); f.stun = .9; f.poise = 1; on('up', {f:f.id}); } }
@@ -171,10 +195,13 @@ export function makeCombat({THREE, moves, on = () => {}}){
       if (name && def(name)){
         start(g, name); g.stun = 0; g.poise -= (h.force || 1) * .02; g.vel.addScaledVector(dir, .5 + (h.force || 1) * .2); stop({force:.5}); A.blocked();
         const opens = !!def(name).opens && A.rand() < def(name).opens;
-        if (opens){ start(f, 'stagger'); f.stun = RULES.open; }
+        if (opens) open(f, g);
         on('block', {from:f.id, to:g.id, move:f.move.name, point, auto:true, name, opens}); return;
       }
     }
+    // an Open: through a guard or not, he's open (and it lands, if he wasn't guarding)
+    const opening = f.opening && f.opening === f.move.name; if (opening) f.opening = null;
+    if (opening && g.guard){ stop(h); open(g, f); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
     // guarded
     if (g.guard && !h.unblockable && !f.rage){   // (f.rage: his flurries in the crater go through a guard)
       if (h.guardBreak){ g.guard = false; knock(g, 'stagger', .5); g.vel.addScaledVector(dir, 2.5); stop(h); on('guard_break', {from:f.id, to:g.id, move:f.move.name, point}); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
@@ -197,6 +224,7 @@ export function makeCombat({THREE, moves, on = () => {}}){
       if (g.side === 'you' && !g.scripted){ down(g); on('lost', {f:g.id}); return; }
       down(g); if (g.side !== 'you') g.hp = g.maxHp ?? 1; return;
     }
+    if (opening){ open(g, f); return; }
     if (g.poise <= 0){ g.poise = 1; knock(g, 'stagger', .9); on('stagger', {f:g.id}); return; }
     knock(g, part === 'head' ? (h.limb.endsWith('L') ? 'hit_head_r' : 'hit_head_l') : 'hit_body', .28);
   }

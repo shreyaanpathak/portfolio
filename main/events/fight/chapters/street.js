@@ -63,8 +63,7 @@ export const squall = {
     let breaks = 0, blocked = 0, next = 1;
     c.goal('Break his guard: 0 of 3'); c.hint('punch');
     c.on('hit', e => { if (e.to === yf.id) c.hint('guard'); });
-    c.on('block', e => { if (e.to === hf.id && ++blocked >= 2) c.hint('heavy'); });
-    c.on('guard_break', e => { if (e.from === yf.id){ breaks++; c.goal(`Break his guard: ${breaks} of 3`); } });
+    c.on('open', e => { if (e.from === yf.id){ breaks++; c.goal(`Break his guard: ${breaks} of 3`); } });   // (until the squall follows the film's script)
     c.tick(dt => { next -= dt; if (next <= 0){ next = 1.1 + Math.random() * 1.5; c.bolt({power:.7}); } });   // the strobe
     await c.until(() => breaks >= 3);
     c.goal(null);

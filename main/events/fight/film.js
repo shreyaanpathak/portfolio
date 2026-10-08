@@ -43,7 +43,7 @@ const STOP = Symbol('stop');
 // wound-up attacks lands because you didn't get out of its way: never for an ordinary blow, you're too strong for that
 const THROWN = new Set(['knockdown', 'hammer_thrown']), LONG = new Set(['heavy_hit', 'kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_axe', 'cannon_hit', 'ball_slam']);
 // what you press that the combat hears (the rest the chapters or the director take)
-const ACTS = new Set(['punch', 'punch_hold', 'punch_release', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus']);
+const ACTS = new Set(['punch', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus']);
 function css(){ const href = new URL('./fight.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
 
 export async function start({name = 'stranger', from = 1} = {}){
@@ -89,6 +89,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   const STREETB = f => { f.pos.x = Math.max(-12.5, Math.min(12.5, f.pos.x)); f.pos.z = Math.max(Z0 - 40, Math.min(Z0 + 32, f.pos.z)); if (f.flying) f.pos.y = Math.max(1, Math.min(40, f.pos.y)); };
   const you = makeYou(THREE, scene, youG, moves, combat, {camera, controls, reduce, bounds:f => ctx.bounds && ctx.bounds(f)});
   you.fighter.autoBlock = makeAutoBlock({moves, chance:RULES.autoBlock});   // most of his ordinary blows, blocked for you (kung fu)
+  you.fighter.stepIn = true;   // and your blows step you in to him (freeflow)
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
   ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); }});
   const trace = makeTrace(THREE, scene, {reduce});
@@ -148,6 +149,7 @@ export async function start({name = 'stranger', from = 1} = {}){
       const p = e.point || him.body.chest(V()); FX.spray(p, up, small ? 25 : 50); rings.ring(p, {size:.7, life:.25});
     } else if (type === 'parry'){ slow(.35, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 520); if (e.point) rings.ring(e.point, {size:1.6, life:.45}); controls.hint('dodge');
     } else if (type === 'guard_break'){ H.flash(.25, 260); if (e.point) rings.ring(e.point, {size:2.2, life:.5}); shake(.3);
+    } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:2.2, life:.5}); H.flash(.18, 220); slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300);
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);
     } else if (type === 'down'){ const f = e.f === you.fighter.id ? you.fighter : him.fighter; FX.dust(V(f.pos.x, .1, f.pos.z)); FX.spray(V(f.pos.x, .2, f.pos.z), up, 90);
     } else if (type === 'focus_on'){ U.uSlow.value = 1; } else if (type === 'focus_off'){ U.uSlow.value = 0;

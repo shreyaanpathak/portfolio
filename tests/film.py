@@ -114,7 +114,7 @@ BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
     if (hold){ if (now - hold > 400){ F.input('punch_release'); hold = 0; } return; }
     if (!F.combat.free(y) || guard) return;
     if (h.tell && Math.random() < .3){ F.input('guard_on'); guard = now + 500; return; }
-    if (d < 1.5){ if (Math.random() < .6){ F.input('punch_hold'); hold = now; } else F.input('punch'); }
+    if (d < 1.5) F.input('punch');   // (in rhythm: the chain, combinations, then the Open)
   })(); }"""
 CH = "() => window.__film.chapter"
 
@@ -156,8 +156,8 @@ with sync_playwright() as p:
         try: pg.wait_for_function(MARK('matched'), timeout=120000)
         except Exception: won = False
         if won: time.sleep(.3); shot(pg, 'film_ch2_matched')
-        g = pg.evaluate("() => ({breaks:window.__film.events.filter(e => e.type === 'guard_break' && e.from === 'you').length, marks:window.__film.marks.map(m => m.name).join(' ')})")
-        check(won and g['breaks'] >= 3, f"ch2: punching, guarding and heavy blows break his guard three times, and the matched punch plays ({g})", fails)
+        g = pg.evaluate("() => ({opens:window.__film.events.filter(e => e.type === 'open' && e.from === 'you').length, marks:window.__film.marks.map(m => m.name).join(' ')})")
+        check(won and g['opens'] >= 3, f"ch2: punching in rhythm and guarding open his guard three times, and the matched punch plays ({g})", fails)
         try: pg.wait_for_function("() => window.__film.chapter >= 3", timeout=20000); ok = True
         except Exception: ok = False
         check(ok, 'ch2: and the film moves on to the launch', fails)

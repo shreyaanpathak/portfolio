@@ -190,7 +190,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
       return;
     }
     if (type === 'parry' && e.f === him.id){ dropGuard(); if (plan) end(0); begin('counter', picks(2), {tell:Math.min(P.tell, .14)}); return; }
-    if ((type === 'hit' || type === 'guard_break') && e.to === him.id){ if (plan) end(.35); dropGuard(); return; }
+    if ((type === 'hit' || type === 'guard_break' || type === 'open') && e.to === him.id){ if (plan) end(.35); dropGuard(); return; }
     if ((type === 'perfect_dodge' && e.f === you.id) || ((type === 'thrown' || type === 'down') && e.f === him.id)){ if (plan) end(.5); dropGuard(); }
   }
 

@@ -129,7 +129,7 @@ export async function start({name = 'stranger', from = 1} = {}){
     if (focus && a === 'punch_hold'){ combat.act(f, 'special_cannon'); return; }
     if (focus && a === 'both_hold'){ combat.act(f, 'special_ball'); return; }
     if ((a === 'punch_release' || a === 'both_release') && f.special){ combat.act(f, 'special_release'); return; }
-    if (a === 'beckon'){ if (combat.free(f)) combat.start(f, 'beckon'); return; }
+    if (a === 'beckon'){ combat.beckon(f); return; }
     if (ACTS.has(a)) combat.act(f, a);
   }
   controls.on(a => press(a));
@@ -154,6 +154,7 @@ export async function start({name = 'stranger', from = 1} = {}){
     } else if (type === 'state' && e.f === him.fighter.id){ const n = 'st_' + e.name; shown[n] = (shown[n] || 0) + 1; if (shown[n] <= 3) controls.hint(n, true);   // the strong next, said three times at most
     } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:1.1, life:.45}); H.flash(.18, 220); slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300);
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);
+    } else if (type === 'finished' && e.f === him.fighter.id){ if (!ctx.finishes) setTimeout(() => { if (him.fighter.out && running) combat.revive(him.fighter); }, 3000);
     } else if (type === 'down'){ const f = e.f === you.fighter.id ? you.fighter : him.fighter; FX.dust(V(f.pos.x, .1, f.pos.z)); FX.spray(V(f.pos.x, .2, f.pos.z), up, 90);
     } else if (type === 'focus_on'){ U.uSlow.value = 1; } else if (type === 'focus_off'){ U.uSlow.value = 0;
     } else if (type === 'start' && e.f === 'you' && THROWN.has(e.move)) crack();   // (by id: this hears your first moves before you exist)
@@ -244,7 +245,7 @@ export async function start({name = 'stranger', from = 1} = {}){
     // both of you whole again, standing, nothing in hand
     reset(){
       for (const f of [you.fighter, him.fighter]){
-        Object.assign(f, {hp:f.maxHp ?? 1, poise:1, down:0, stun:0, thrown:0, iframes:0, counter:0, guard:false, queue:null, air:false, flying:false, rage:false, tell:null, special:null, barrage:null, scripted:false, lift:0, burst:0, floor:null, scale:1});
+        Object.assign(f, {hp:f.maxHp ?? 1, poise:1, down:0, stun:0, thrown:0, iframes:0, counter:0, guard:false, queue:null, air:false, flying:false, rage:false, tell:null, special:null, barrage:null, scripted:false, lift:0, burst:0, floor:null, scale:1, out:false, state:null, snaps:0, openAt:null});
         f.vel.set(0, 0, 0); combat.start(f, 'stance');
       }
       combat.clock.focus = false; combat.clock.focusBy = null; combat.clock.stop = 0; you.fighter.focus = 0;

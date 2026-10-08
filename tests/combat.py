@@ -17,6 +17,8 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     guard (held or not) and leaves him open for 1.2 s
     from an Open, your choices land strong: Drive leaves him off balance, then Turn spins him, then Lift launches him;
     Lift from nothing changes nothing; a plain right click does the strong next one
+    on the ground: a right click before he rises finishes him (down for good, his health stays empty); Lift as he
+    rises launches him; the beckon lets him up and fills your focus; his health gone finishes him too
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -39,7 +41,7 @@ SETUP = r"""
     hit_head_l:{name:'hit_head_l', kind:'react', dur:.55, hits:[], speed:1}, hit_head_r:{name:'hit_head_r', kind:'react', dur:.55, hits:[], speed:1},
     hit_body:{name:'hit_body', kind:'react', dur:.6, hits:[], speed:1}, stagger:{name:'stagger', kind:'react', dur:.8, hits:[], speed:1},
     knockdown:{name:'knockdown', kind:'react', dur:1, hits:[], speed:1}, down:{name:'down', kind:'react', dur:2, loop:true, hits:[], speed:1},
-    get_up:{name:'get_up', kind:'move', dur:1, hits:[], speed:1}, step_l:{name:'step_l', kind:'move', dur:.6, loop:true, hits:[], speed:1}, step_r:{name:'step_r', kind:'move', dur:.6, loop:true, hits:[], speed:1},
+    get_up:{name:'get_up', kind:'move', dur:1, hits:[], speed:1}, beckon:{name:'beckon', kind:'move', dur:1.4, hits:[], speed:1}, step_l:{name:'step_l', kind:'move', dur:.6, loop:true, hits:[], speed:1}, step_r:{name:'step_r', kind:'move', dur:.6, loop:true, hits:[], speed:1},
     hip_throw:{name:'hip_throw', kind:'throw', dur:1.2, hits:[], speed:1}, hammer_thrown:{name:'hammer_thrown', kind:'react', dur:1, loop:true, hits:[], speed:1},
     kick_front:{name:'kick_front', kind:'kick', dur:1, hits:[H(.4, .52, 'fR', {height:'mid', force:2.2})], chain:[.52, .85], speed:1},
     kick_spin_heel:{name:'kick_spin_heel', kind:'kick', long:true, dur:1, hits:[H(.4, .52, 'fR', {force:2.2})], chain:[.52, .85], speed:1},
@@ -118,6 +120,14 @@ CATS = """run(.2); you.cats = true; const at = () => { you.pos.set(0, 0, 0); him
 CASES['cats'] = CATS % "him.state = {name:'open', until:C.clock.t + 1.2}; him.stun = 1.2; go('kick_W'); go('kick_D'); go('kick_C');"
 CASES['weak'] = CATS % "go('kick_C');"
 CASES['plain'] = CATS % "him.state = {name:'off', until:C.clock.t + 1.2}; him.stun = 1.2; go('kick');"
+# on the ground (Floor from off balance): a plain right click at once; Lift once he's getting up; the beckon; his health
+FLOOR = """run(.2); you.cats = true; const at = () => { you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); };
+  at(); him.state = {name:'off', until:C.clock.t + 1.2}; him.stun = 1.2; C.act(you, 'kick_S'); run(.6); const floored = him.state && him.state.name;
+  ev.length = 0; at(); %s"""
+CASES['finish'] = FLOOR % "C.act(you, 'kick'); run(.6); const fin = kinds().includes('finished'); run(3); return {floored, fin, out:!!him.out, down:him.down > 0, hp:him.hp};"
+CASES['rising'] = FLOOR % "let n = 0; while (him.down > 0 && n++ < 400) run(1 / 120); run(.05); ev.length = 0; at(); C.act(you, 'kick_C'); run(.6); const s = ev.find(e => e.type === 'state'); return {floored, state:s && s.name};"
+CASES['beckon'] = FLOOR % "you.focus = 0; C.beckon(you); run(.4); return {floored, focus:you.focus, down:him.down, state:him.state && him.state.name};"
+CASES['hp0'] = "run(.2); him.hp = .01; C.act(you, 'punch'); run(.4); const fin = kinds().includes('finished'); run(3); return {fin, out:!!him.out, hp:him.hp, down:him.down > 0};"
 CASES['automid'] = """run(.2); you.autoBlock = auto(1, seeded(3)); C.act(him, 'move:jab'); run(.02); C.act(you, 'punch'); run(.3); return {ev:kinds()};"""
 # the dodge case needs the dodge pressed 0.15 s before the jab lands: start the dodge first, then the jab 0.07 - 0.15 s later
 CASES['dodge'] = "run(.2); C.act(you, 'dodge_l'); run(.15 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds(), open:him.stun};"
@@ -156,6 +166,10 @@ with sync_playwright() as p:
     ok('cats', lambda r: r['states'] == ['off', 'spun', 'air'], 'from an Open: Drive leaves him off balance, Turn spins him, Lift launches him')
     ok('weak', lambda r: r['states'] == [None], 'Lift from nothing changes nothing')
     ok('plain', lambda r: r['moves'][0] in ('kick_round', 'kick_round_m') and r['states'] == ['spun'], 'a plain right click, him off balance: the strong next (Turn)')
+    ok('finish', lambda r: r['floored'] == 'ground' and r['fin'] and r['out'] and r['down'] and r['hp'] <= 0, 'on the ground, a right click finishes him: down for good, his health empty')
+    ok('rising', lambda r: r['floored'] == 'ground' and r['state'] == 'air', 'Lift as he gets up launches him')
+    ok('beckon', lambda r: r['floored'] == 'ground' and r['focus'] >= .29 and r['down'] <= 0 and r['state'] != 'ground', 'the beckon lets him up and fills your focus')
+    ok('hp0', lambda r: r['fin'] and r['out'] and r['hp'] <= 0 and r['down'], 'his health gone finishes him, and it stays empty')
     ok('automid', lambda r: 'hit' in r['ev'] and not any(e == 'block' for e in r['ev']), 'his blow lands while you are mid-blow (no automatic block then)')
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()

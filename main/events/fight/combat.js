@@ -27,17 +27,21 @@
    kick_C Lift, kick_S Floor; a plain kick is the strong next one for the state he's in (or Drive). The move in the
    category is picked by distance and side. Landed on him in a state it's strong for (STRONG), it puts him in the next
    state: Drive off balance (pushed back), Turn spun round, Lift in the air, Floor on the ground (down a short while),
-   each for RULES.stateFor seconds, on('state', {f, name}). Anywhere else it's only a blow (he may block it). */
+   each for RULES.stateFor seconds, on('state', {f, name}). Anywhere else it's only a blow (he may block it).
+   Finishing: on the ground (down 1.1 s), a right click is a strike down that finishes him; as he gets up he's `rising`
+   for RULES.rising s, and Lift then launches him; beckon(f) lets him up and fills your focus. A finish (in the air or
+   on the ground), or his health gone, puts him down for good: f.out, his health stays empty, on('finished', {f, by});
+   revive(f) stands him up again (a chapter's). */
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
-  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2, stateFor:1.2,
+  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2, stateFor:1.2, rising:.35,
   wind:.35, windSlow:.4};   // his long attacks: the wind-up (seconds), and how slow time runs through it
 import {travelAt} from './moves.js';   // how far a move has carried its body
 const PUNCHES = ['jab', 'cross', 'hook_l', 'hook_r'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
 const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m', kick_D:'kick_side'};
 // your choices: the category each kick action is, the strong next ones for each state he's in, the state each puts him in
 const CAT = {kick_W:'drive', kick_A:'turn', kick_D:'turn', kick_C:'lift', kick_S:'floor'};
-const STRONG = {open:['drive', 'floor'], off:['turn', 'floor'], spun:['lift', 'floor'], air:['finish'], ground:['finish', 'lift']};
+const STRONG = {open:['drive', 'floor'], off:['turn', 'floor'], spun:['lift', 'floor'], air:['finish'], ground:['finish'], rising:['lift']};
 const NEXT = {drive:'off', turn:'spun', lift:'air', floor:'ground'};
 
 export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
@@ -118,6 +122,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   }
   // a choice that lands strong: him into its next state
   function into(g, f, does, dir){
+    if (does === 'finish'){ finish(g, f); return true; }
     const name = NEXT[does]; if (!name) return false;
     if (name === 'off'){ knock(g, 'stagger', RULES.stateFor); g.vel.addScaledVector(dir, 3.5); }
     else if (name === 'spun'){ knock(g, def('spin_away') ? 'spin_away' : 'stagger', RULES.stateFor); }
@@ -126,6 +131,11 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     g.guard = false; g.state = {name, until:clock.t + RULES.stateFor}; on('state', {f:g.id, name, from:f.id});
     return true;
   }
+  // down for good: his health empty, he stays down (until a chapter stands him up)
+  function finish(g, by){ g.hp = 0; g.state = null; g.guard = false; down(g); g.down = 1e9; g.out = true; on('finished', {f:g.id, by:by ? by.id : null}); }
+  function revive(g){ g.out = false; g.down = 0; g.state = null; g.hp = Math.max(g.hp, .01); start(g, 'get_up'); g.stun = .9; }
+  // the beckon: he's let up at once, and you're the stronger for it
+  function beckon(f){ const g = other(f); if (g && g.state && g.state.name === 'ground'){ g.down = Math.min(g.down, .05); g.state = null; f.focus = Math.min(1, f.focus + .3); } if (free(f)) start(f, 'beckon'); }
   // freeflow: your blow steps you in to where it reaches him (a fighter with f.stepIn; within `max`), a quick lunge
   function stepIn(f, at, max = 2.4){
     const g = other(f); if (!f.stepIn || !g || f.air || g.air) return;
@@ -147,7 +157,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
       if (f.state && clock.t > f.state.until) f.state = null;
       f.stun = Math.max(0, f.stun - fdt); f.iframes = Math.max(0, f.iframes - fdt); f.counter = Math.max(0, f.counter - fdt); f.burst = Math.max(0, (f.burst || 0) - fdt);
       if (f.thrown > 0){ f.thrown -= fdt; if (f.thrown <= 0){ f.thrown = 0; const by = f.thrownBy; tmp.set(f.pos.x - by.pos.x, 0, f.pos.z - by.pos.z).normalize(); f.vel.addScaledVector(tmp, 6).y = 3; f.air = true; down(f); } }
-      if (f.down > 0){ f.down -= fdt; if (f.down <= 0){ f.down = 0; start(f, 'get_up'); f.stun = .9; f.poise = 1; on('up', {f:f.id}); } }
+      if (f.down > 0 && !f.out){ f.down -= fdt; if (f.down <= 0){ f.down = 0; start(f, 'get_up'); f.stun = .9; f.poise = 1; if (f.state && f.state.name === 'ground') f.state = {name:'rising', until:clock.t + RULES.rising}; on('up', {f:f.id}); } }
       // the move
       if (f.move){
         const d = f.move; f.t += fdt * (d.speed || 1);
@@ -253,7 +263,8 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (g.hp <= 0){
       g.hp = 0;
       if (g.side === 'you' && !g.scripted){ down(g); on('lost', {f:g.id}); return; }
-      down(g); if (g.side !== 'you') g.hp = g.maxHp ?? 1; return;
+      if (g.side !== 'you'){ finish(g, f); return; }   // (his health gone: the knockdown that counts)
+      down(g); return;
     }
     if (opening){ open(g, f); return; }
     if (f.cats && f.move.does && f.catFor && (STRONG[f.catFor] || []).includes(f.move.does) && into(g, f, f.move.does, dir)){ f.catFor = null; return; }
@@ -267,6 +278,6 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     add(f){ Object.assign(f, {vel:f.vel || V(), hp:f.hp ?? 1, maxHp:f.hp ?? 1, poise:1, focus:f.focus ?? 0, guard:false, guardT:-9, dodgeT:-9, move:null, t:0, stun:0, down:0, iframes:0, thrown:0, counter:0, queue:null, air:false, flying:false, scale:1, struck:new Set(), lastTravel:[0, 0], held:0});
       fighters.push(f); start(f, 'stance'); return f; },
     remove(f){ const i = fighters.indexOf(f); if (i >= 0) fighters.splice(i, 1); },
-    act, update, resolve, start:(f, n, o) => start(f, n, o), down, free, busy,
+    act, update, resolve, start:(f, n, o) => start(f, n, o), down, free, busy, finish, revive, beckon,
   };
 }

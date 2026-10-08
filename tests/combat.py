@@ -11,6 +11,8 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     your health gone: you've lost (unless the chapter has you knocked down on purpose: then you're down)
     what you press during a hit-stop waits for it to end, and only the last one plays (a punch: the combo goes on)
     two fighters at the same spot are pushed apart, and nothing is NaN
+    an ordinary blow of his is blocked for you about 80% of the time (over 200, seeded), standing; a long one never is;
+    one that lands while you're mid-blow isn't
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -36,7 +38,12 @@ SETUP = r"""
     get_up:{name:'get_up', kind:'move', dur:1, hits:[], speed:1}, step_l:{name:'step_l', kind:'move', dur:.6, loop:true, hits:[], speed:1}, step_r:{name:'step_r', kind:'move', dur:.6, loop:true, hits:[], speed:1},
     hip_throw:{name:'hip_throw', kind:'throw', dur:1.2, hits:[], speed:1}, hammer_thrown:{name:'hammer_thrown', kind:'react', dur:1, loop:true, hits:[], speed:1},
     kick_front:{name:'kick_front', kind:'kick', dur:1, hits:[H(.4, .52, 'fR', {height:'mid', force:2.2})], chain:[.52, .85], speed:1},
+    kick_spin_heel:{name:'kick_spin_heel', kind:'kick', long:true, dur:1, hits:[H(.4, .52, 'fR', {force:2.2})], chain:[.52, .85], speed:1},
+    blk:{name:'blk', kind:'block', does:'block', dur:.45, hits:[], speed:1},
   };
+  // a seeded random (mulberry32), and the automatic block as combat.js reads it off a fighter
+  const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const auto = (chance, rand) => ({chance, rand, roll(){ return rand() < this.chance; }, pick:() => 'blk', blocked(){}, hit(){}});
   const moves = {def:n => defs[n], defs};
   // a stand-in body: during a move's hit window the striking hand or foot is out at its reach, in front, at head height
   function stand(f){
@@ -64,6 +71,14 @@ CASES = {
  'buffer': "run(.2); ev.length = 0; C.act(you, 'punch'); run(.08); const stopped = C.clock.stop > 0; C.act(you, 'kick'); C.act(you, 'punch'); const during = you.move.name; run(.6); return {stopped, during, after:ev.filter(e => e.type === 'start' && e.f === 'you').map(e => e.move)};",
  'overlap': "him.pos.copy(you.pos); run(.2); const d = you.pos.distanceTo(him.pos); return {d, nan:[you.pos.x, you.pos.z, him.pos.x, him.pos.z].some(v => !Number.isFinite(v))};",
 }
+# the automatic block: his jabs at you standing (you whole again after each), counted
+AUTO = """run(.2); you.autoBlock = auto(.8, seeded(7)); let blocked = 0, hit = 0;
+  for (let i = 0; i < 200; i++){ ev.length = 0; you.hp = 1; you.stun = 0; you.down = 0; you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); C.start(you, 'stance'); C.start(him, 'stance'); him.stun = 0; run(.05);
+    C.act(him, 'move:%s'); run(%s); const k = kinds(); if (k.includes('hit')) hit++; else if (ev.some(e => e.type === 'block' && e.auto)) blocked++; run(.4); }
+  return {blocked, hit};"""
+CASES['auto'] = AUTO % ('jab', '.3')
+CASES['autolong'] = AUTO.replace('i < 200', 'i < 30') % ('kick_spin_heel', '.6')
+CASES['automid'] = """run(.2); you.autoBlock = auto(1, seeded(3)); C.act(him, 'move:jab'); run(.02); C.act(you, 'punch'); run(.3); return {ev:kinds()};"""
 # the dodge case needs the dodge pressed 0.15 s before the jab lands: start the dodge first, then the jab 0.07 - 0.15 s later
 CASES['dodge'] = "run(.2); C.act(you, 'dodge_l'); run(.15 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds(), open:him.stun};"
 # and the parry: the guard 0.1 s before the jab's hit lands at 0.07 s into it
@@ -93,6 +108,9 @@ with sync_playwright() as p:
     ok('lost', lambda r: r['lost'] and 'lost' not in r['scripted'] and 'down' in r['scripted'], 'your health gone: you lose; knocked down on purpose: you are down')
     ok('buffer', lambda r: r['stopped'] and r['during'] == 'jab' and r['after'] == ['jab', 'cross'], 'what you press during a hit-stop waits, and only the last of it plays (the punch, carrying the combo on)')
     ok('overlap', lambda r: r['d'] >= .54 and not r['nan'], 'two fighters at one spot are pushed apart, no NaN')
+    ok('auto', lambda r: 140 <= r['blocked'] <= 180 and r['blocked'] + r['hit'] == 200, 'an ordinary blow is blocked for you about 80% of the time (70% to 90% of 200)')
+    ok('autolong', lambda r: r['blocked'] == 0, 'a long attack is never blocked for you')
+    ok('automid', lambda r: 'hit' in r['ev'] and not any(e == 'block' for e in r['ev']), 'his blow lands while you are mid-blow (no automatic block then)')
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()
 done(fails, 'combat')

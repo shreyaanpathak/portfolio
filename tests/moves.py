@@ -3,7 +3,9 @@ tools/moves.py): every move there, every track bound to a bone on both Smith and
 as it plays, and the hips' travel across the ground taken out of the clip (it's in moves.json, for the game to apply).
     a throw lets go of you within 2 s, and is over within 2.5 s
     every move tagged with what it does, his long attacks with their paths, the blocks
-    python tests/moves.py [baked] [library] [tags]"""
+    the block picker: every pick answers the blow, never the same block twice running, the casual one-handed block after
+    five clean blocks, drunken when you're hurt, monkey in a crowd, the arm on the side the blow comes at
+    python tests/moves.py [baked] [library] [tags] [picker]"""
 import sys, json
 from playwright.sync_api import sync_playwright
 from pw import check, done, chrome, tab, BASE
@@ -108,6 +110,24 @@ TAGS = r"""async ([DOES, LONG, BLOCKS]) => {
   }
   return out; }"""
 
+PICKER = r"""async () => {
+  const THREE = window.THREE, {model} = await import('/main/models/use.js'), {loadMoves} = await import('/main/events/fight/moves.js'), {makeBlocks} = await import('/main/events/fight/blocks.js');
+  const M = await loadMoves(THREE, {smith:await model('smith'), you:await model('you')});
+  const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const KINDS = ['straight', 'hook', 'body', 'low', 'kick'], out = {wrong:[], twice:0};
+  // 300 picks at full health: each answers its blow, never twice running
+  let B = makeBlocks({moves:M, rand:seeded(11)}), prev = null;
+  for (let i = 0; i < 300; i++){ const kind = KINDS[i % 5], n = B.pick({kind, side:i % 2 ? 'L' : 'R'}, {hp:1, crowd:1, clean:0}); if (!n) continue;
+    const d = M.def(n); if (!d || !d.answers.includes(kind)) out.wrong.push([kind, n]); if (n === prev) out.twice++; prev = n; }
+  // the style that comes up most in a state
+  const most = (state, kinds) => { const B2 = makeBlocks({moves:M, rand:seeded(5)}), c = {}; for (let i = 0; i < 200; i++){ const n = B2.pick({kind:kinds[i % kinds.length], side:'R'}, state); if (n){ const s = M.def(n).style; c[s] = (c[s] || 0) + 1; } }
+    return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; };
+  out.hurt = most({hp:.25, crowd:1, clean:0}, ['straight', 'hook']); out.crowd = most({hp:1, crowd:3, clean:0}, ['hook', 'kick']); out.clean = most({hp:1, crowd:1, clean:6}, ['straight', 'hook', 'body']);
+  // his left hand's hook comes at your right: the wing block (made for your left arm) comes as its mirror
+  const B3 = makeBlocks({moves:M, rand:seeded(2)}), picks = []; for (let i = 0; i < 40; i++) picks.push(B3.pick({kind:'hook', side:'L'}, {hp:1, crowd:1, clean:0}));
+  const wings = picks.filter(n => /^blk_wing/.test(n)); out.sides = wings.length > 0 && wings.every(n => n === 'blk_wing_m'); out.sideDetail = wings.slice(0, 4);
+  return out; }"""
+
 with sync_playwright() as p:
     b = chrome(p)
     pg, errs = tab(b)
@@ -131,6 +151,11 @@ with sync_playwright() as p:
         check(r['jab'] > .3 and r['jabHigh'] > 1.35, f"the jab's left hand is out in front at head height when it hits ({r['jab']} m out, {r['jabHigh']} m up)", fails)
         check(all(x[1] <= 2 and x[2] <= 2.5 for x in r['throws']), f"a throw lets go within 2 s and is over within 2.5 s ({r['throws']})", fails)
         check(len(r['kick']) >= 1 and r['kick'][0][0][0] == 'f', f"the side kick's hit is found, on a foot ({r['kick']})", fails)
+    if want('picker'):
+        r = pg.evaluate(PICKER)
+        check(not r['wrong'] and not r['twice'], f"every pick answers its blow, never the same block twice running ({r['wrong'][:3]} {r['twice']})", fails)
+        check(r['hurt'] == 'drunken' and r['crowd'] == 'monkey' and r['clean'] == 'reloaded', f"hurt: drunken; in a crowd: monkey; five clean: the one-handed block ({r['hurt']}, {r['crowd']}, {r['clean']})", fails)
+        check(r['sides'], f"a hook from his left gets a block on your right ({r['sideDetail']})", fails)
     if want('tags'):
         r = pg.evaluate(TAGS, [DOES, LONG, BLOCKS])
         check(not r['wrong'], f"every move does what the spec says (snap, open, drive, turn, lift, floor, finish) ({r['wrong'][:4]})", fails)

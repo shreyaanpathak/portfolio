@@ -15,10 +15,14 @@
    open); punches and kicks chain inside each move's chain window; a held punch, let go, breaks a guard; a grab
    throws whoever is within reach; in bullet time his clock runs at a quarter and yours at a half; what's pressed
    during a hit-stop waits for it (the last press only); bodies never overlap; your health gone loses the chapter
-   (unless it has you knocked down on purpose: f.scripted). */
+   (unless it has you knocked down on purpose: f.scripted).
+   The automatic block: a fighter with f.autoBlock (blocks.js's makeAutoBlock) has his ordinary blows blocked for him
+   that often (RULES.autoBlock), unless he's in the middle of a blow of his own; a long attack (moves.js's `long`) never
+   is. The block is picked for the blow (kung fu, blocks.js), and one that opens (the mantis hook, now and then) leaves
+   the attacker staggered and open. */
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
-  damage:{you:.045, smith:.022}, gravity:18, jump:6.8};
+  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8};
 import {travelAt} from './moves.js';   // how far a move has carried its body
 const PUNCHES = ['jab', 'cross', 'hook_l', 'uppercut'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
 const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m', kick_D:'kick_side'};
@@ -39,6 +43,8 @@ export function makeCombat({THREE, moves, on = () => {}}){
   const busy = f => f.move && !f.move.loop && !f.move.hold && f.move.kind !== 'move' && f.move.kind !== 'block' && f.t < f.move.dur;
   const inChain = f => f.move && f.move.chain && f.t >= f.move.chain[0] && f.t <= f.move.chain[1];
   const free = f => !f.down && f.stun <= 0 && f.thrown <= 0 && (!busy(f) || inChain(f) || f.move.kind === 'react' && f.t >= f.move.dur * .7);
+  // in the middle of a blow of his own: an attack that hasn't thrown its last hit yet
+  const striking = f => { const d = f.move; return !!d && d.hits && d.hits.length > 0 && ['punch', 'kick', 'special', 'combo', 'throw'].includes(d.kind) && f.t <= d.hits[d.hits.length - 1].t1; };
 
   function act(f, action){
     if (clock.stop > 0){ f.queue = action; return; }   // a hit-stop: it waits (only the last press)
@@ -157,6 +163,17 @@ export function makeCombat({THREE, moves, on = () => {}}){
       if (now - g.dodgeT <= RULES.perfectDodge){ f.stun = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.dodge); on('perfect_dodge', {f:g.id, from:f.id}); }
       on('whiff', {f:f.id, move:f.move.name}); f.struck.add(f.move.hits.indexOf(h) + ':' + g.id); return;
     }
+    // blocked for him: an ordinary blow, most of the time, when he isn't mid-blow himself
+    const A = g.autoBlock;
+    if (A && !g.guard && !h.unblockable && !f.rage && !f.move.long && !striking(g) && g.down <= 0 && g.thrown <= 0 && A.roll()){
+      const name = A.pick(f.move, h, f, g);
+      if (name && def(name)){
+        start(g, name); g.stun = 0; g.poise -= (h.force || 1) * .02; g.vel.addScaledVector(dir, .5 + (h.force || 1) * .2); stop({force:.5}); A.blocked();
+        const opens = !!def(name).opens && A.rand() < def(name).opens;
+        if (opens){ start(f, 'stagger'); f.stun = RULES.open; }
+        on('block', {from:f.id, to:g.id, move:f.move.name, point, auto:true, name, opens}); return;
+      }
+    }
     // guarded
     if (g.guard && !h.unblockable && !f.rage){   // (f.rage: his flurries in the crater go through a guard)
       if (h.guardBreak){ g.guard = false; knock(g, 'stagger', .5); g.vel.addScaledVector(dir, 2.5); stop(h); on('guard_break', {from:f.id, to:g.id, move:f.move.name, point}); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
@@ -166,6 +183,7 @@ export function makeCombat({THREE, moves, on = () => {}}){
       on('block', {from:f.id, to:g.id, move:f.move.name, point}); return;
     }
     // it lands
+    if (A) A.hit();
     const dmg = (h.force || 1) * RULES.damage[g.side === 'you' ? 'you' : 'smith'] * (f.counter > 0 ? RULES.counter : 1) * (clock.focusBy === f ? 1.2 : 1);
     g.hp -= dmg; g.poise -= (h.force || 1) * .11; g.guard = false;
     f.focus = Math.min(1, f.focus + RULES.focusGain.hit);

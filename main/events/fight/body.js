@@ -75,7 +75,7 @@ const DRESS = {
     [/^neo_(face|ears|head|neck|hands)$/, {roughness:.55, envMapIntensity:.85}, null],
   ],
 };
-const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/, you:/^neo_(face|ears|head|hair|hair_back|glasses|lenses)$/};
+const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/, you:/^neo_(face|ears|head|hair|hair_back|glasses|lenses|neck)$/};
 
 export {DRESS};
 export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){

@@ -15,7 +15,8 @@ import {makePost} from './post.js';
 import {makeHUD} from './hud.js';
 import {makeFX} from './fx.js';
 import {loadMoves} from './moves.js';
-import {makeCombat} from './combat.js';
+import {makeCombat, RULES} from './combat.js';
+import {makeAutoBlock} from './blocks.js';
 import {makeYou} from './you.js';
 import {makeHim} from './him.js';
 import {makeSmithAI} from './smith-ai.js';
@@ -83,6 +84,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   const controls = makeControls(root, {touch:small});
   const STREETB = f => { f.pos.x = Math.max(-12.5, Math.min(12.5, f.pos.x)); f.pos.z = Math.max(Z0 - 40, Math.min(Z0 + 32, f.pos.z)); if (f.flying) f.pos.y = Math.max(1, Math.min(40, f.pos.y)); };
   const you = makeYou(THREE, scene, youG, moves, combat, {camera, controls, reduce, bounds:f => ctx.bounds && ctx.bounds(f)});
+  you.fighter.autoBlock = makeAutoBlock({moves, chance:RULES.autoBlock});   // most of his ordinary blows, blocked for you (kung fu)
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
   ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); }});
   ai.stop();
@@ -234,7 +236,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   }
   function frame(now){
     if (!live) return;
-    const real = Math.min(.05, (now - last) / 1000); last = now; frames++;
+    const real = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; frames++;   // (a frame's stamp can be earlier than the first `last`)
     if (!controls.paused){
       rt += real; pace(real);
       slowK += (slowGoal - slowK) * Math.min(1, real * slowRate * (reduce ? 3 : 1));

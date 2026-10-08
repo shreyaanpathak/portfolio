@@ -13,6 +13,7 @@ import {makeCombat} from '/main/events/fight/combat.js';
 import {makeBody} from '/main/events/fight/body.js';
 import {makeAnimator} from '/main/events/fight/animator.js';
 import {makeYou} from '/main/events/fight/you.js';
+import {makeAutoBlock} from '/main/events/fight/blocks.js';
 import {makeControls} from '/main/events/fight/controls.js';
 import {makeCine} from '/main/events/fight/cine.js';
 const q = new URLSearchParams(location.search), reduce = !!q.get('reduce');
@@ -25,6 +26,7 @@ const events = [], combat = makeCombat({THREE, moves, on:(type, e) => events.pus
 const root = document.getElementById('root'), controls = makeControls(root, {touch:false});
 controls.on((a, d) => { events.push({type:'input', a}); if (['punch', 'punch_hold', 'punch_release', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus'].includes(a)) combat.act(you.fighter, a); });
 const you = makeYou(THREE, ST.scene, youG, moves, combat, {camera:cam, controls, reduce});
+you.fighter.autoBlock = makeAutoBlock({moves, chance:q.get('autoblock') !== null ? +q.get('autoblock') : .8});
 you.at(new THREE.Vector3(0, 0, Z0 + 3), Math.PI);
 // him: a body, its animator, a fighter; he stands
 const sb = makeBody(THREE, smithG, {kind:'smith', near:true}); ST.scene.add(sb.root);
@@ -35,7 +37,7 @@ const cine = makeCine(THREE, cam, {reduce, you, controls});
 ST.renderer.compile(ST.scene, cam);   // every body's materials now (your head too), not on the first third-person frame
 let last = performance.now(), n = 0;
 function frame(now){
-  const real = Math.min(.05, (now - last) / 1000); last = now; n++;
+  const real = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; n++;
   if (!controls.paused){
     const k = cine.scale; you.update(real * k, real); combat.update(real * k);
     him.yaw = Math.atan2(you.fighter.pos.x - him.pos.x, you.fighter.pos.z - him.pos.z);
@@ -48,5 +50,5 @@ function frame(now){
   window.FRAMES = n; requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.ARENA = {ST, you, him, combat, controls, cine, events, cam, THREE, Z0}; window.READY = true;
+window.ARENA = {ST, you, him, combat, controls, cine, events, cam, THREE, Z0, moves}; window.READY = true;
 </script></body></html>

@@ -9,7 +9,10 @@
    lock(target): a fighter to stay softly turned toward (Tab frees the view); view('fp' | 'tp') whose eyes.
    perceive(k, at): a moment of perception (his long attack winding up, time slowed): your eyes go to the threat (the
    view turns toward `at`, the middle of the path he's about to take, up to about 26 degrees down) and widen, so the
-   whole of it is in sight (k 1); easing back after (k 0). With reduced motion, only the widening is left out. */
+   whole of it is in sight (k 1); easing back after (k 0). With reduced motion, only the widening is left out.
+   kick(point, force, part): a blow that's landed on you knocks your view: away from the side it hit (point: where), up
+   for the head and down for the body, a little roll; 6 degrees at force 1 to 15 at 3 and more, at once, settling in about
+   a third of a second; with reduced motion, 30% of that. */
 import {makeBody} from './body.js';
 import {makeAnimator} from './animator.js';
 import {makeCoat} from './coat.js';
@@ -26,6 +29,14 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   let yaw = 0, pitch = 0, target = null, free = false, lastLook = -9, mode = 'fp', t = 0, speed = 0;   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
   let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 70, look = {yaw:0, pitch:0};
+  // the blows knocking your view: each a direction and a size, rising at once and dying away
+  const knocks = [], knock = {yaw:0, pitch:0, roll:0};
+  function stepKnocks(dt){
+    knock.yaw = knock.pitch = knock.roll = 0;
+    for (let i = knocks.length - 1; i >= 0; i--){ const k = knocks[i]; k.t += dt;
+      const env = k.t < .05 ? k.t / .05 : Math.exp(-(k.t - .05) / .08); if (k.t > .6){ knocks.splice(i, 1); continue; }
+      knock.yaw += k.yaw * env; knock.pitch += k.pitch * env; knock.roll += k.roll * env; }
+  }
   const eyeP = new THREE.Vector3(), eyeW = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   camera.near = .05; camera.updateProjectionMatrix(); camera.layers.disable(2);
   // the head's own frame at rest, in the body's space: what it turns from
@@ -80,7 +91,8 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     // (the threat: how far to turn your eyes to it, from where they are)
     if (seeAt && seeingGoal > 0){ body.bones.head.getWorldPosition(tmp); const dx = seeAt.x - tmp.x, dy = seeAt.y - tmp.y - EYE.up, dz = seeAt.z - tmp.z;
       let dy2 = Math.atan2(dx, dz) - yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); look.yaw = Math.max(-.5, Math.min(.5, dy2)); look.pitch = Math.max(-.45, Math.min(.1, Math.atan2(dy, Math.hypot(dx, dz)) - pitch)); }
-    e.set(pitch + look.pitch * seeing, yaw + look.yaw * seeing + Math.PI, 0); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
+    stepKnocks(dt);
+    e.set(pitch + look.pitch * seeing + knock.pitch, yaw + look.yaw * seeing + knock.yaw + Math.PI, knock.roll); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
     tmp.set(0, EYE.up, -EYE.fwd).applyQuaternion(camQ); eyeW.copy(eyeP).add(tmp);   // your eyes, whoever's camera is looking
     if (mode === 'fp'){
       camera.position.copy(eyeW);
@@ -99,7 +111,17 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     view(m){ mode = m; if (m === 'fp') camera.layers.disable(2); else camera.layers.enable(2); },
     get mode(){ return mode; },
     lock(f){ target = f; }, get free(){ return free; },
+    get knocked(){ return Math.hypot(knock.yaw, knock.pitch) * 180 / Math.PI; },   // how far a blow has your view now (degrees)
     perceive(k, at = null){ seeingGoal = k; if (at) seeAt = (seeAt || new THREE.Vector3()).copy(at); },
+    kick(point, force = 1, part = 'head'){
+      const deg = (6 + (Math.min(3, Math.max(1, force)) - 1) * 4.5) * (reduce ? .3 : 1), a = deg * Math.PI / 180;
+      // which side it hit: along your right (facing +z, your right is -x)
+      const side = point ? Math.max(-1, Math.min(1, ((point.x - fighter.pos.x) * -Math.cos(yaw) + (point.z - fighter.pos.z) * Math.sin(yaw)) / .15)) : 0;
+      // the whole of it, split between sideways (away from the side it hit: turning right is the yaw going down, so a
+      // blow on your left, side < 0, turns you right) and up (the head) or down (the body)
+      const up = part === 'head' ? .55 : -.85, n = Math.hypot(side, up) || 1;
+      knocks.push({t:0, yaw:side / n * a, pitch:up / n * a, roll:side * a * .3});
+    },
     at(p, y = yaw){ fighter.pos.copy(p); yaw = y; fighter.yaw = y; },
     get yaw(){ return yaw; }, set yaw(v){ yaw = v; }, get pitch(){ return pitch; }, set pitch(v){ pitch = v; },
     eye(out = new THREE.Vector3()){ return out.copy(eyeW); },

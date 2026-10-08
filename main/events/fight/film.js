@@ -141,7 +141,7 @@ export async function start({name = 'stranger', from = 1} = {}){
       const p = e.point || him.body.chest(V()), k = Math.sqrt(e.force || 1);
       FX.spray(p, tmp.copy(e.dir || up).add(V(0, .45, 0)).normalize(), Math.round((small ? 60 : 120) * k));
       rings.ring(p, {size:.9 + k * .7, life:.35 + k * .08});
-      if (e.to === you.fighter.id){ H.red(Math.min(1, .45 + k * .25), 520); U.uAb.value = Math.max(U.uAb.value, .8 + k * .3); shake(.5 + k * .3);
+      if (e.to === you.fighter.id){ H.red(Math.min(1, .45 + k * .25), 520); U.uAb.value = Math.max(U.uAb.value, .8 + k * .3); shake(.5 + k * .3); you.kick(e.point, e.force, e.part);
         if (LONG.has(String(e.move).replace(/_m$/, ''))) crack(); }
       else { U.uAb.value = Math.max(U.uAb.value, .35 * k); shake(.15 * k); }
     } else if (type === 'block'){

@@ -16,6 +16,24 @@ want = lambda k: not ONLY or k in ONLY
 fails = []
 
 
+KICK = r"""async () => {
+  const A = window.ARENA, T = A.THREE, cam = A.cam, frame = () => new Promise(r => requestAnimationFrame(r));
+  A.him.pos.set(A.you.fighter.pos.x, 0, A.you.fighter.pos.z - .85);
+  for (let i = 0; i < 30; i++) await frame();
+  const f0 = new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), r0 = new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+  A.events.length = 0; A.combat.act(A.him, 'move:cross');
+  let hitAt = null, peak = 0, peakAt = 0, right = 0, back = 99; const t0 = performance.now();
+  while (performance.now() - t0 < 1600){ await frame();
+    const f = new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), ang = f.angleTo(f0) * 180 / Math.PI;
+    if (!hitAt && A.events.some(e => e.type === 'hit' && e.to === 'you')) hitAt = performance.now();
+    if (!hitAt) continue;
+    const t = (performance.now() - hitAt) / 1000;
+    if (ang > peak){ peak = ang; peakAt = t; right = f.clone().sub(f0).dot(r0); }
+    if (t >= .5 && t <= .65) back = Math.min(back, A.you.knocked); }
+  return {hit:!!hitAt, peak:+peak.toFixed(2), peakAt:+peakAt.toFixed(3), right:+right.toFixed(3), back:+back.toFixed(2)};
+}"""
+
+
 def arena(b, q=''):
     pg, errs = tab(b, 'Failed to load', w=1440)
     pg.goto(BASE + '/tests/arena.html' + q, wait_until='load'); pg.wait_for_function('() => window.READY && window.FRAMES > 20', timeout=120000)
@@ -80,6 +98,13 @@ with sync_playwright() as p:
         check(r['own'] < .12, f"standing, your own body fills little of the view ({r['own'] * 100:.0f}% of rays hit you within .6 m)", fails)
         shot(pg, 'arena_view')
         check(not errs, f'view: no errors {errs[:2]}', fails); pg.close()
+    if want('kick'):
+        # his cross (his right hand) lands on your left: your view snaps right, at least 6 degrees, at once, and settles
+        pg, errs = arena(b, '?autoblock=0')
+        r = pg.evaluate(KICK)
+        check(r['hit'] and r['peak'] >= 6 and r['peakAt'] <= .12 and r['right'] > 0, f"a blow on your left snaps your view right, 6 degrees or more, within 0.1 s ({r})", fails)
+        check(r['hit'] and r['back'] <= .5, f"and it settles back within half a second ({r})", fails)
+        check(not errs, f'kick: no errors {errs[:2]}', fails); pg.close()
     if want('flip'):
         for q in ('', '?reduce=1'):
             pg, errs = arena(b, q)

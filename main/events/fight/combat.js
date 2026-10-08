@@ -19,6 +19,7 @@
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
   damage:{you:.045, smith:.022}, gravity:18, jump:6.8};
+import {travelAt} from './moves.js';   // how far a move has carried its body
 const PUNCHES = ['jab', 'cross', 'hook_l', 'uppercut'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
 const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m', kick_D:'kick_side'};
 
@@ -38,17 +39,6 @@ export function makeCombat({THREE, moves, on = () => {}}){
   const busy = f => f.move && !f.move.loop && !f.move.hold && f.move.kind !== 'move' && f.move.kind !== 'block' && f.t < f.move.dur;
   const inChain = f => f.move && f.move.chain && f.t >= f.move.chain[0] && f.t <= f.move.chain[1];
   const free = f => !f.down && f.stun <= 0 && f.thrown <= 0 && (!busy(f) || inChain(f) || f.move.kind === 'react' && f.t >= f.move.dur * .7);
-
-  // how far a move has carried its body, its own way (motion capture: its curve, scaled; the rest: a distance, eased)
-  function travelAt(d, t){
-    if (!d) return [0, 0];
-    if (d.root){ const r = d.root; let i = 0; while (i < r.length - 2 && r[i + 1][0] <= t) i++; const [t0, x0, z0] = r[i], [t1, x1, z1] = r[Math.min(i + 1, r.length - 1)], u = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 1;
-      return [(x0 + (x1 - x0) * u) * (d.travel || 0), (z0 + (z1 - z0) * u) * (d.travel || 0)]; }
-    if (!d.travel) return [0, 0];
-    // a strike steps in before it lands (most of the step at the start); anything else eases in and out
-    const u = Math.min(1, t / d.dur), e = d.kind === 'punch' || d.kind === 'special' ? 1 - Math.pow(1 - Math.min(1, u * 2.2), 2) : u * u * (3 - 2 * u);
-    return [0, d.travel * e];
-  }
 
   function act(f, action){
     if (clock.stop > 0){ f.queue = action; return; }   // a hit-stop: it waits (only the last press)

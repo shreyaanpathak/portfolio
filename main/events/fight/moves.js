@@ -15,6 +15,7 @@
    one thrown is let go)}. Times are in the clip's
    own seconds; `speed` plays it faster (the fight divides by it). */
 import {makeBody, NEUTRAL} from './body.js';
+import {pathOf} from './trace.js';
 
 const FPS = 30;
 // building blocks
@@ -36,7 +37,7 @@ const B = {
   dive:{pitch:2.3, hR:[-.06, 2.0, .1], hL:[.06, 2.0, .1], fL:[.06, 0, -.05], fR:[-.06, 0, -.05], fist:1, lean:0, turn:0, drop:0},
 };
 const P = (base, o = {}) => ({...NEUTRAL, ...(typeof base === 'string' ? B[base] : base), ...o});
-const mirror = p => { const m = {...p}; for (const [a, b] of [['hL', 'hR'], ['fL', 'fR'], ['fistL', 'fistR']]){ const x = p[a], y = p[b]; m[a] = Array.isArray(y) ? [-y[0], y[1], y[2]] : y; m[b] = Array.isArray(x) ? [-x[0], x[1], x[2]] : x; }
+const mirror = p => { const m = {...p}; for (const [a, b] of [['hL', 'hR'], ['fL', 'fR'], ['fistL', 'fistR'], ['palmL', 'palmR']]){ const x = p[a], y = p[b]; m[a] = Array.isArray(y) ? [-y[0], y[1], y[2]] : y; m[b] = Array.isArray(x) ? [-x[0], x[1], x[2]] : x; }
   ['turn', 'tilt', 'yaw', 'roll'].forEach(k => { if (m[k]) m[k] = -m[k]; }); return m; };
 
 // the hand-keyed moves: keys [t, pose, ease ('io' in-out, 'out' fast then settling, 'in', 'lin')]
@@ -71,6 +72,30 @@ const HAND = {
   tell_hR:{kind:'wind', dur:.2, hold:true, keys:[[0, P('stance')], [.2, P('stance', {hR:[-.24, 1.44, -.04], turn:.64, drop:.12, lean:.06}), 'out']]},
   tell_fL:{kind:'wind', dur:.2, hold:true, keys:[[0, P('stance')], [.2, P('stance', {drop:.17, lean:-.05, turn:.2, fL:[.13, .05, .16], hL:[.15, 1.5, .24]}), 'out']]},
   tell_fR:{kind:'wind', dur:.2, hold:true, keys:[[0, P('stance')], [.2, P('stance', {drop:.17, lean:-.05, turn:.52, fR:[-.18, .05, -.3], hR:[-.15, 1.46, .1]}), 'out']]},
+  // the automatic blocks (blocks.js picks one for each blow): kung fu from every style, each about half a second, each
+  // with what it answers (straight punches, hooks, blows to the body, low blows, kicks) and its style; made for your
+  // left arm, and mirrored (_m) for your right
+  blk_slap:{kind:'block', does:'block', style:'wingchun', answers:['straight', 'body'], dur:.45, keys:[[0, P('stance')],
+    [.1, P('stance', {hR:[.04, 1.22, .4], fistR:0, palmR:[.6, -.8, 0], turn:.15, lean:.12, drop:.1}), 'out'], [.28, P('stance', {hR:[.06, 1.18, .36], fistR:.1, palmR:[.5, -.85, 0], turn:.15, lean:.12, drop:.1})], [.45, P('stance')]]},
+  blk_turn:{kind:'block', does:'block', style:'wingchun', answers:['straight'], dur:.45, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[.2, 1.58, .42], fistL:0, palmL:[.5, .85, 0], elbow:.6, turn:-.18, lean:.04}), 'out'], [.28, P('stance', {hL:[.24, 1.6, .4], fistL:0, palmL:[.6, .8, 0], elbow:.6, turn:-.2, lean:.04})], [.45, P('stance')]]},
+  blk_low:{kind:'block', does:'block', style:'wingchun', answers:['low', 'body'], dur:.45, keys:[[0, P('stance')],
+    [.1, P('stance', {hR:[-.26, 1.02, .32], fistR:0, palmR:[-.5, -.85, 0], drop:.16, lean:.18, turn:.1}), 'out'], [.28, P('stance', {hR:[-.3, .98, .26], fistR:0, palmR:[-.6, -.8, 0], drop:.16, lean:.18, turn:.1})], [.45, P('stance')]]},
+  blk_wing:{kind:'block', does:'block', style:'crane', answers:['hook', 'kick'], dur:.45, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[.46, 1.58, .14], fistL:0, palmL:[.95, 0, -.3], elbow:.3, turn:.28, lean:.02, hR:[-.1, 1.42, .3]}), 'out'], [.28, P('stance', {hL:[.5, 1.55, .06], fistL:0, palmL:[.95, 0, -.3], elbow:.3, turn:.3, lean:.02, hR:[-.1, 1.42, .3]})], [.45, P('stance')]]},
+  blk_crane:{kind:'block', does:'block', style:'crane', answers:['low'], dur:.5, keys:[[0, P('stance')],
+    [.12, P('stance', {fL:[.13, .5, .28], hL:[.42, 1.5, .12], hR:[-.42, 1.5, .1], fistL:.25, fistR:.25, palmL:[0, -1, 0], palmR:[0, -1, 0], drop:.02, lean:-.02, turn:.1}), 'out'],
+    [.32, P('stance', {fL:[.13, .52, .3], hL:[.44, 1.5, .1], hR:[-.44, 1.5, .08], fistL:.25, fistR:.25, palmL:[0, -1, 0], palmR:[0, -1, 0], drop:.02, lean:-.02, turn:.1})], [.5, P('stance')]]},
+  blk_claw:{kind:'block', does:'block', style:'tiger', answers:['body', 'straight'], dur:.45, keys:[[0, P('stance')], [.08, P('stance', {hR:[-.08, 1.62, .36], fistR:.5})],
+    [.16, P('stance', {hR:[0, 1.16, .46], fistR:.55, palmR:[0, -1, 0], drop:.12, lean:.28, turn:-.1}), 'out'], [.3, P('stance', {hR:[0, 1.14, .44], fistR:.55, palmR:[0, -1, 0], drop:.12, lean:.26, turn:-.1})], [.45, P('stance')]]},
+  blk_hook:{kind:'block', does:'block', style:'mantis', answers:['straight'], opens:.35, dur:.45, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[.06, 1.52, .5], fistL:.6, palmL:[-.3, -.6, .7], turn:.2, lean:.1}), 'out'], [.25, P('stance', {hL:[.34, 1.36, .14], fistL:.7, turn:.6, lean:-.05, fL:[.18, 0, .1]})], [.45, P('stance')]]},
+  blk_duck:{kind:'block', does:'block', style:'monkey', answers:['hook', 'kick'], dur:.45, keys:[[0, P('stance')],
+    [.12, P('stance', {drop:.42, lean:.5, hL:[.12, 1.12, .2], hR:[-.12, 1.1, .18], fist:1}), 'out'], [.3, P('stance', {drop:.36, lean:.4, hL:[.1, 1.16, .24], hR:[-.1, 1.14, .22], fist:1})], [.45, P('stance', {hL:[.1, 1.46, .4], hR:[-.1, 1.42, .36]})]]},
+  blk_sway:{kind:'block', does:'block', style:'drunken', answers:['straight', 'hook'], dur:.5, keys:[[0, P('stance')],
+    [.12, P('stance', {lean:-.5, tilt:.22, hL:[.32, 1.32, .06], hR:[-.26, 1.22, .02], fistL:.5, fistR:.4, fL:[.15, 0, .32], fR:[-.2, 0, -.36], drop:.06}), 'out'], [.3, P('stance', {lean:-.42, tilt:.18, hL:[.3, 1.34, .08], hR:[-.26, 1.24, .04], fistL:.5, fistR:.4, drop:.06})], [.5, P('stance'), 'in']]},
+  blk_casual:{kind:'block', does:'block', style:'reloaded', answers:['straight', 'hook', 'body'], dur:.45, keys:[[0, P('stance')],
+    [.1, P('stance', {hL:[.06, 1.56, .34], fistL:.2, palmL:[-.9, 0, .3], hR:[-.12, 1.02, -.2], fistR:.6, lean:0, turn:.18, drop:.04}), 'out'], [.3, P('stance', {hL:[.07, 1.55, .33], fistL:.2, palmL:[-.9, 0, .3], hR:[-.12, 1.02, -.2], fistR:.6, lean:0, turn:.18, drop:.04})], [.45, P('stance')]]},
   block_high:{kind:'block', dur:.3, hold:true, keys:[[0, P('stance')], [.12, P('stance', B.blockHigh), 'out'], [.3, P('stance', B.blockHigh)]]},
   block_low:{kind:'block', dur:.3, hold:true, keys:[[0, P('stance')], [.12, P('stance', B.blockLow), 'out'], [.3, P('stance', B.blockLow)]]},
   parry_l:{kind:'parry', dur:.3, keys:[[0, P('stance', B.blockHigh)], [.08, P('stance', {...B.blockHigh, hL:[-.16, 1.52, .44], turn:-.3, fistL:.4, fistR:1}), 'out'], [.3, P('stance', {fistL:1, fistR:1})]]},
@@ -107,6 +132,25 @@ const HAND = {
   crouch_launch:{kind:'move', dur:.55, keys:[[0, P('stance')], [.3, P('stance', {drop:.45, lean:.45, hL:[.2, .9, .3], hR:[-.2, .9, .3], fist:1})], [.45, P('rise', {lift:.25, lean:-.05}), 'out'], [.55, P('rise', {lift:.5})]]},
   land:{kind:'move', dur:.5, keys:[[0, P('stance', {lift:.2, fL:[.13, .1, .2], fR:[-.17, .1, -.2]})], [.12, P('stance', {drop:.4, lean:.35, hL:[.25, .8, .3], hR:[-.25, .85, .3]}), 'out'], [.5, P('stance')]]},
 };
+for (const n of ['blk_slap', 'blk_turn', 'blk_low', 'blk_wing', 'blk_crane', 'blk_claw', 'blk_hook', 'blk_sway', 'blk_casual']) HAND[n + '_m'] = {...HAND[n], keys:HAND[n].keys.map(([t, p, e]) => [t, mirror(p), e])};
+// what each move does to the other's body (the spec's categories), and which of his are long: never blocked for you,
+// you get out of their way (a move's mirror, _m, does the same)
+const DOES = {jab:'snap', cross:'snap', hook_l:'snap', hook_r:'snap', kick_body:'snap', knee:'snap', elbow:'open', palm:'open',
+  teep:'drive', kick_front:'drive', kick_side:'drive', kick_back:'drive', kick_round:'turn', kick_spin_heel:'turn', uppercut:'lift', kick_jump_front:'lift',
+  sweep:'floor', kick_round_low:'floor', takedown:'floor', takedown_single:'floor', hip_throw:'floor', kick_jump_spin:'finish', kick_axe:'finish'};
+const LONG = new Set(['kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_axe', 'sweep', 'kick_round_low', 'takedown', 'takedown_single', 'hip_throw', 'slam', 'heavy_hit', 'cannon_hit', 'ball_slam']);
+// how far a move has carried its body by clip time t, in its own space ([dx, dz], forward +z): motion capture, its own
+// curve scaled; the rest, a distance (a strike steps in before it lands, most of the step at the start; anything else
+// eases in and out)
+export function travelAt(d, t){
+  if (!d) return [0, 0];
+  if (d.root){ const r = d.root; let i = 0; while (i < r.length - 2 && r[i + 1][0] <= t) i++; const [t0, x0, z0] = r[i], [t1, x1, z1] = r[Math.min(i + 1, r.length - 1)], u = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 1;
+    return [(x0 + (x1 - x0) * u) * (d.travel || 0), (z0 + (z1 - z0) * u) * (d.travel || 0)]; }
+  if (!d.travel) return [0, 0];
+  const u = Math.min(1, t / d.dur), e = d.kind === 'punch' || d.kind === 'special' ? 1 - Math.pow(1 - Math.min(1, u * 2.2), 2) : u * u * (3 - 2 * u);
+  return [0, d.travel * e];
+}
+
 // the motion capture: [clip name, kind, speed, travel scale, air]
 // name: [kind, speed, travel scale, in the air, {release: when a throw lets go, end: where the move ends (clip seconds)}]
 const MOCAP = {
@@ -181,6 +225,8 @@ export async function loadMoves(THREE, {smith, you}){
       tell:hits.length ? [0, Math.max(0, hits[0].t0)] : null, air:!!air, mirrored:clip.name.endsWith('_m')};
   }
   scratch.dispose();
+  for (const name in defs){ const d = defs[name], base = name.replace(/_m$/, '');
+    d.does = DOES[base] || d.does || (d.kind === 'block' || d.kind === 'parry' ? 'block' : d.kind === 'react' ? 'react' : d.kind === 'special' ? 'special' : 'move'); d.long = LONG.has(base); }
   // a clip made for one body, fitted to another: the hips' track moved by the difference in where their hips rest
   const fitted = new WeakMap();
   function clip(name, body){
@@ -192,6 +238,17 @@ export async function loadMoves(THREE, {smith, you}){
       for (let i = 0; i < track.values.length; i += 3){ track.values[i] += dx; track.values[i + 1] += dy; track.values[i + 2] += dz; } }
     return per[name] = out;
   }
-  return {defs, def:n => defs[n], clip, names:Object.keys(defs)};
+  // a long attack's path: its main blow's hand or foot (the furthest-reaching hit), from about half a second before it
+  // lands to the landing, in the body's own space (forward +z), the move's own travel included (trace.js draws it)
+  const paths = new Map();
+  function path(name, body){
+    const key = body.kind + ':' + name; if (paths.has(key)) return paths.get(key);
+    const d = defs[name]; if (!d || !d.hits.length) return null;
+    const h = d.hits.reduce((a, x) => (x.reach ?? 0) > (a.reach ?? 0) ? x : a, d.hits[0]), land = h.t0 + (h.t1 - h.t0) * .5, from = Math.max(0, land - .55);
+    const t0 = travelAt(d, from), points = pathOf(THREE, body, clip(name, body), h.limb, land, {from, steps:24, travel:t => { const a = travelAt(d, t); return [a[0] - t0[0], a[1] - t0[1]]; }});
+    const out = {points, from, land, limb:h.limb};
+    paths.set(key, out); return out;
+  }
+  return {defs, def:n => defs[n], clip, path, names:Object.keys(defs)};
 }
 export {HAND, B, P, mirror};

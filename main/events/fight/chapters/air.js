@@ -1,8 +1,11 @@
 /* THE FIGHT, the film's fourth chapter (film.js runs it; ctx is its world):
      4 the air   punching and kicking in the rain high above the street, and he's overwhelmingly strong: you're taught to
-                 fly and to kick; land eight blows. Then his blow snaps your head back, he grabs you, spins like a
+                 fly and to kick; his part down the tower face, as the film has it (FALL). Then his blow snaps your head back, he grabs you, spins like a
                  hammer thrower and hurls you into the side of a building (the facade breaks open round you). */
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
+// his part, falling down the tower face (R1 2:01 to 2:09): on top, punching; you kick off each other; his kick; a flurry
+// as you fall; you hit back; his punch to your face
+const FALL = [{attack:['cross', 'cross']}, {defend:1.5}, {attack:['kick_front']}, {attack:['jab', 'cross', 'hook_l', 'cross']}, {defend:2}, {attack:['cross']}];
 
 export const air = {
   name:'the air',
@@ -16,12 +19,13 @@ export const air = {
   },
   async play(c){
     const {you, him, V, combat, FX} = c, yf = you.fighter, hf = him.fighter, tmp = V();
-    let n = 0, next = 1;
-    c.hint('fly', true); c.goal('Land eight blows: 0 of 8');
-    c.on('hit', e => { if (e.from === yf.id){ n++; c.goal(`Land eight blows: ${Math.min(n, 8)} of 8`); if (n === 2) c.hint('kick'); } });
+    let n = 0, next = 1, done = false;
+    c.hint('fly', true);
+    c.on('hit', e => { if (e.from === yf.id && ++n === 2) c.hint('kick'); });
+    c.on('script_done', () => { done = true; }); c.ai.script(FALL);
     c.tick(dt => { next -= dt; if (next <= 0){ next = 1 + Math.random() * 1.6; c.bolt({power:.8}); } });
-    await c.until(() => n >= 8);
-    c.goal(null); c.free = false; c.ai.stop();
+    await c.until(() => done);
+    c.free = false; c.ai.stop(); if (hf.out) combat.revive(hf);
     if (yf.guard) combat.act(yf, 'guard_off');
     await c.until(() => yf.down <= 0 && yf.thrown <= 0 && hf.down <= 0 && hf.thrown <= 0, {timeout:4});
     combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;

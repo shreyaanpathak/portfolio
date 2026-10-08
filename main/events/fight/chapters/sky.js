@@ -4,7 +4,10 @@
                  the thunder; he dives and tackles you, and the two of you come down past the towers like a comet
                  (punch and kick as fast as you can to fight him on the way down) */
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
-const H0 = 110;   // how high: above the towers, below the clouds
+const H0 = 110;
+// his part above the city (R2 0:27 to 0:52): flying and fighting; his kick; your flying side kick and spinning kick
+// (you press); his punch through the rain; your answer; his kick as he darts off
+const SKY = [{attack:['jab', 'cross', 'hook_r']}, {attack:['kick_front']}, {defend:2}, {attack:['cross']}, {defend:1.5}, {attack:['kick_round']}];   // how high: above the towers, below the clouds
 
 export const sky = {
   name:'the sky',
@@ -20,12 +23,11 @@ export const sky = {
   async play(c){
     const {you, him, V, combat, FX, Z0} = c, yf = you.fighter, hf = him.fighter, tmp = V();
     const strike = (at, o = {}) => c.bolt({at:V(at.x, 0, at.z), from:V(at.x, H0 + 100, at.z), power:1.2, ...o});
-    let n = 0, next = .6;
-    c.goal('Land five blows: 0 of 5');
-    c.on('hit', e => { if (e.from === yf.id){ n++; c.goal(`Land five blows: ${Math.min(n, 5)} of 5`); } });
+    let next = .6, done = false;
+    c.on('script_done', () => { done = true; }); c.ai.script(SKY);
     c.tick(dt => { next -= dt; if (next <= 0){ next = .8 + Math.random() * 1.3; strike(V(yf.pos.x + (Math.random() - .5) * 70, 0, yf.pos.z + (Math.random() - .5) * 70)); } });
-    await c.until(() => n >= 5);
-    c.goal(null); c.free = false; c.ai.stop();
+    await c.until(() => done);
+    c.free = false; c.ai.stop(); if (hf.out) combat.revive(hf);
     if (yf.guard) combat.act(yf, 'guard_off');
     await c.until(() => yf.down <= 0 && yf.thrown <= 0 && hf.down <= 0 && hf.thrown <= 0, {timeout:4});
     combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;

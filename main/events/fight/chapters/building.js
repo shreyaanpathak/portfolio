@@ -5,6 +5,11 @@
                 back out through the hole into the rain
      6 return   he stops in the rain and looks back at you in the hole, lit by a bolt; he comes back, you dive out to
                 meet him; click as you meet: windows shatter down the street and the lamp posts are torn out */
+// his part of the fury (R1 3:33 to 4:00): close trading; a punch you slip; the silhouette fight's rapid strikes; your
+// kicks (you press); both punching at once; his hook you lean from; your combination drives him back; your fist he
+// catches; the blow that puts you down
+const FURY = [{attack:['jab', 'cross']}, {attack:['cross']}, {attack:['jab', 'cross', 'hook_l']}, {defend:4}, {attack:['cross']}, {attack:['hook_r']}, {defend:3},
+  {attack:['cross']}, {attack:['heavy_hit']}];
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
 const REACT = new Set(['stagger', 'spin_away', 'knockdown', 'hit_body', 'hit_head_back', 'hammer_thrown']);
 
@@ -54,10 +59,11 @@ export const inside = {
     await c.wait(1.2);
     // the fury: anyone thrown into a wall goes through it
     c.free = true; c.ai.profile('building'); c.ai.go(); c.hint('grab');
-    c.goal('Fill your focus');
+    let done = false; c.on('script_done', () => { done = true; }); c.ai.script(FURY);
     c.tick(() => { for (const f of [yf, hf]){ const m = f.move && f.move.name; if ((f.thrown > 0 || REACT.has(m)) && f.vel.length() > 1.5){ const n = b.smash(tmp.copy(f.pos).add(V(0, 1.1, 0)), f.vel.clone().setY(0).normalize(), 8); if (n){ broken += n; c.shake(.5); } } } });
-    await c.until(() => yf.focus >= .999);
-    c.goal(null); c.hint('focus', true);
+    await c.until(() => done);
+    if (hf.out) combat.revive(hf);
+    c.mark('fury'); yf.focus = 1; c.hint('focus', true);
     if (!combat.clock.focus) await c.input(['focus'], {timeout:15});   // (already on: no waiting; and never toggled off)
     if (!combat.clock.focus) combat.act(yf, 'focus');
     c.hint('barrage', true);

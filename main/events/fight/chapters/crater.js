@@ -51,6 +51,11 @@ export const fallen = {
   },
 };
 
+// his part of the crater exchange (R2 3:41 to 3:48), after his rush: his overhead blow you block; a punch you parry;
+// your hook (you press); his answer; heads-down hooks; his hammer down through your guard
+const CRATER = [{attack:['cross']}, {attack:['jab']}, {defend:1.5}, {attack:['cross']}, {attack:['hook_l', 'hook_r', 'hook_l']}, {attack:['heavy_hit']}];
+// his rage (R3 0:31 to 0:40): the battering, flurry after flurry with the lightning
+const RAGE = [{attack:['hook_r', 'cross', 'hook_l']}, {attack:['uppercut']}, {attack:['cross', 'hook_r', 'cross']}, {attack:['heavy_hit']}, {attack:['hook_l', 'cross', 'uppercut']}];
 export const counter = {
   name:'the counterattack',
   async setup(c){
@@ -74,10 +79,11 @@ export const counter = {
     rush(); hf.vel.set(0, 0, 0); combat.act(hf, 'move:heavy_hit');
     await c.until(() => met, {timeout:2.5});
     c.mark('rush');
-    // your counterattack: for six seconds he can't block
-    c.goal('He can’t block. Hit him.'); hf.stun = Math.max(hf.stun, .4);
-    await c.wait(6);
-    c.goal(null); c.mark('counter');
+    // the exchange, as the film has it
+    let done = false; c.on('script_done', () => { done = true; });
+    c.ai.profile('crater'); c.ai.go(); c.ai.script(CRATER);
+    await c.until(() => done);
+    c.ai.stop(); if (hf.out) combat.revive(hf); hf.state = null; c.mark('counter');   // (finished in the exchange: he's up for the cannonball)
     // the cannonball: bullet time, held, let go
     c.free = true; yf.focus = 1;
     const square = () => { const d = tmp.subVectors(hf.pos, yf.pos).setY(0); if (d.length() > 1.3 || d.length() < 1){ hf.pos.copy(yf.pos).addScaledVector(d.normalize(), 1.15); hf.pos.y = cr.floor(hf.pos); } hf.air = false; hf.flying = false; hf.vel.set(0, 0, 0); hf.yaw = turnTo(hf, yf.pos); you.at(yf.pos, turnTo(yf, hf.pos)); hf.stun = Math.max(hf.stun, 1.2); };
@@ -142,8 +148,9 @@ export const rage = {
     // the battering: a bolt with every flurry; block what you can
     hf.flying = false; yf.scripted = true;
     c.free = true; c.ai.profile('crater'); c.ai.go(); c.hint('guard', true);
+    let done = false; c.on('script_done', () => { done = true; }); c.ai.script(RAGE);
     let next = .4; c.tick(dt => { next -= dt; if (next <= 0){ next = 1.3 + Math.random() * .6; c.bolt({at:V(hf.pos.x + (Math.random() - .5) * 8, 0, hf.pos.z + (Math.random() - .5) * 8), power:1.3}); } });
-    await c.wait(9); c.mark('battering');
+    await c.until(() => done); c.mark('battering');
     // he lifts you by the throat
     c.free = false; c.ai.stop(); if (yf.guard) combat.act(yf, 'guard_off');
     await c.until(() => yf.down <= 0 && yf.thrown <= 0 && hf.down <= 0 && hf.thrown <= 0, {timeout:4});

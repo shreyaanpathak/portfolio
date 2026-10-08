@@ -98,6 +98,10 @@ CASES = {
       if (A.C.free(A.you) && d < 1.4) A.C.act(A.you, 'punch'); A.step(); }
     const his = A.ev.filter(e => e.type === 'start' && e.f === 'smith' && moves.def(e.move)?.hits?.length && !/^tell_/.test(e.move)).length;
     return {his, blocked:A.ev.filter(e => (e.type === 'block' || e.type === 'parry') && (e.to === 'smith' || e.f === 'smith')).length, landed:A.ev.filter(e => e.type === 'hit' && e.to === 'smith').length, hp:+A.him.hp.toFixed(2), out:!!A.him.out};""",
+  # you only stand there: his spinning heel kick lands, and he runs your loop on you (the states on you, in order)
+  'loop': """const A = arena('squall', {gap:1.2}); A.ai.attack(['kick_spin_heel']);
+    for (let k = 0; k < 8 * 60; k++){ A.you.yaw = Math.atan2(A.him.pos.x - A.you.pos.x, A.him.pos.z - A.you.pos.z); A.step(); }
+    return {states:A.ev.filter(e => e.type === 'state' && e.f === 'you').map(e => e.name), out:!!A.you.out};""",
   'crater': """const A = arena('crater'); for (let k = 0; k < 20 * 60; k++){ if (k % 180 === 90) A.ai.bolt(); if (!A.you.guard && A.you.thrown <= 0 && A.you.down <= 0 && k % 120 < 60) A.C.act(A.you, 'guard_on'); if (k % 120 === 60) A.C.act(A.you, 'guard_off'); A.step(); }
     return {tells:tells(A), rage:A.ev.filter(e => e.type === 'hit' && e.from === 'smith').length};""",
   'air': """const A = arena('air', {gap:6, air:true}); let d = 6, t = 0;
@@ -360,6 +364,7 @@ with sync_playwright() as p:
         check(len(sq) >= 20 and not bad, f"every attack he starts in the squall is told 0.2 s or more before it lands ({len(sq)} attacks, {len(bad)} short: {bad[:3]})", fails)
         bad = [x for x in c['tells'] if x['told'] is None or x['told'] < .12 - 1e-3]
         check(len(c['tells']) >= 15 and not bad, f"in the crater every attack is told 0.12 s or more before it lands ({len(c['tells'])} attacks, {len(bad)} short: {bad[:3]})", fails)
+        lp = R['loop']; check(lp['states'][:3] == ['open', 'off', 'spun'] and not lp['out'], f"you only standing: his long kick opens you, then his Drive and Turn follow ({lp})", fails)
         pr = R['press']; check(pr['his'] >= 5 and pr['blocked'] >= 3 and not pr['out'], f"you punching nonstop for 20 s: he covers up, gets his own blows in, and isn't finished ({pr})", fails)
         check(a['d'] <= 1.5, f"in the air he closes 6 m within 1.5 s (down to {a['d']:.2f} m)", fails)
         check(not errs, f'ai: no errors {errs[:2]}', fails); pg.close()

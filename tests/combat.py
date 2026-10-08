@@ -20,6 +20,8 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     on the ground: a right click before he rises finishes him (down for good, his health stays empty); Lift as he
     rises launches him; the beckon lets him up and fills your focus; his health gone finishes him too
     a perfect dodge of his long attack is the tai chi roll: you roll him on past you (the way you dodged), open
+    his loop on you: his long attack landing opens you; his Drive then leaves you off balance; a dodge breaks you out of
+    it; his finish only knocks you down
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -138,6 +140,12 @@ CASES['dodge'] = "run(.2); C.act(you, 'dodge_l'); run(.15 - .07); C.act(him, 'mo
 TAICHI = "run(.2); C.act(him, 'move:kick_spin_heel'); run(.4 - .15); C.act(you, '%s'); run(.35); const roll = you.move && you.move.name, st = him.state && him.state.name; run(.6); return {ev:kinds(), roll, state:st, z:+him.pos.z.toFixed(2)};"
 CASES['taichi'] = TAICHI % 'dodge_l'
 CASES['taichi_r'] = TAICHI % 'dodge_r'
+# his loop on you (him choosing, as you do): his long kick lands; then his Drive
+THEIRS = """run(.2); him.cats = true; const at = () => { you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); you.pos.y = 0; you.air = false; };
+  %s"""
+CASES['theirs'] = THEIRS % "at(); C.act(him, 'move:kick_spin_heel'); run(.6); const s1 = you.state && you.state.name, k1 = kinds(); at(); ev.length = 0; C.act(him, 'kick_W'); run(.6); const s2 = you.state && you.state.name; return {s1, k1, s2};"
+CASES['breakout'] = THEIRS % "at(); you.state = {name:'off', until:C.clock.t + 1.2}; C.start(you, 'stagger'); you.stun = 1.2; C.act(you, 'dodge_l'); run(.05); return {state:you.state && you.state.name, move:you.move && you.move.name};"
+CASES['nofinish'] = THEIRS % "at(); you.state = {name:'air', until:C.clock.t + 1.2}; you.stun = 1.2; C.act(him, 'kick'); run(.6); return {out:!!you.out, hp:you.hp, down:you.down > 0, move:him.move && him.move.name};"
 # and the parry: the guard 0.1 s before the jab's hit lands at 0.07 s into it
 CASES['parry'] = "run(.2); C.act(you, 'guard_on'); run(.1 - .07); C.act(him, 'move:jab'); run(.08); return {ev:kinds(), open:him.stun + (C.clock.t - ev.find(e => e.type === 'parry').at), slow:!!ev.find(e => e.type === 'parry')};"
 
@@ -159,6 +167,9 @@ with sync_playwright() as p:
     ok('late', lambda r: 'block' in r['ev'] and 'parry' not in r['ev'], 'raised 0.3 s before, only a block')
     ok('taichi', lambda r: 'perfect_dodge' in r['ev'] and 'open' in r['ev'] and r['roll'] == 'blk_taichi' and r['state'] == 'open' and r['z'] < .2 and 'hit' not in r['ev'], 'a perfect dodge of his long kick: the tai chi roll, and he goes on past you, open')
     ok('taichi_r', lambda r: r['roll'] == 'blk_taichi_m' and r['state'] == 'open', 'dodging the other way, the roll the other way')
+    ok('theirs', lambda r: r['s1'] == 'open' and 'open' in r['k1'] and r['s2'] == 'off', 'his long kick lands and opens you; his Drive leaves you off balance')
+    ok('breakout', lambda r: r['state'] is None and r['move'] == 'step_l', 'a dodge breaks you out of it')
+    ok('nofinish', lambda r: not r['out'] and r['hp'] > 0 and r['down'], 'his finish only knocks you down')
     ok('dodge', lambda r: 'perfect_dodge' in r['ev'] and 'whiff' in r['ev'] and 'hit' not in r['ev'], 'a dodge 0.15 s before is a perfect dodge, and he misses')
     ok('chain', lambda r: r['seen'][:3] == ['jab', 'cross', 'hook_l'] and r['seen'][3] == 'jab', 'three punches in their chain windows: jab, cross, hook; one too late: a jab again')
     ok('guardbreak', lambda r: 'guard_break' in r['ev'] and r['stun'] > 0 and not r['guard'], 'a held punch, let go, breaks his guard')

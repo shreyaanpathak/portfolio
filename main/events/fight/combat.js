@@ -29,6 +29,9 @@
    category is picked by distance and side. Landed on him in a state it's strong for (STRONG), it puts him in the next
    state: Drive off balance (pushed back), Turn spun round, Lift in the air, Floor on the ground (down a short while),
    each for RULES.stateFor seconds, on('state', {f, name}). Anywhere else it's only a blow (he may block it).
+   His loop on you (him with f.cats, as smith-ai.js sets): his long attack landing opens you; he chooses on you as you
+   do on him; a dodge breaks you out of open, off balance or spun round (on('breakout', {f})); his finish on you is a
+   knockdown, never the end.
    Finishing: on the ground (down 1.1 s), a right click is a strike down that finishes him; as he gets up he's `rising`
    for RULES.rising s, and Lift then launches him; beckon(f) lets him up and fills your focus. A finish (in the air or
    on the ground), or his health gone, puts him down for good: f.out, his health stays empty, on('finished', {f, by});
@@ -44,6 +47,7 @@ const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m',
 const CAT = {kick_W:'drive', kick_A:'turn', kick_D:'turn', kick_C:'lift', kick_S:'floor'};
 const STRONG = {open:['drive', 'floor'], off:['turn', 'floor'], spun:['lift', 'floor'], air:['finish'], ground:['finish'], rising:['lift']};
 const NEXT = {drive:'off', turn:'spun', lift:'air', floor:'ground'};
+const BREAK = new Set(['open', 'off', 'spun']);   // the states a dodge gets you out of
 
 export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   const fighters = [], clock = {t:0, stop:0, focus:false, focusBy:null, slow:1};
@@ -75,6 +79,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (action === 'fly_up'){ if (f.air) f.flying = true; f.lift = 1; return; }
     if (action === 'fly_down'){ f.lift = -1; return; }
     if (action === 'burst'){ f.burst = .35; return; }
+    if ((action === 'dodge_l' || action === 'dodge_r') && f.state && BREAK.has(f.state.name) && !f.down && f.thrown <= 0 && !f.air){ f.state = null; f.stun = 0; idle(f); on('breakout', {f:f.id}); }
     if (!free(f)){ f.queue = action; return; }
     if (action === 'dodge_l' || action === 'dodge_r'){ const s = action === 'dodge_l' ? 1 : -1; f.dodgeT = now; f.iframes = .32; f.yawRight = s;
       fw.set(Math.cos(f.yaw) * s, 0, -Math.sin(f.yaw) * s); f.vel.addScaledVector(fw, 5.2); start(f, s > 0 ? 'step_l' : 'step_r'); return; }
@@ -123,7 +128,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   }
   // a choice that lands strong: him into its next state
   function into(g, f, does, dir){
-    if (does === 'finish'){ finish(g, f); return true; }
+    if (does === 'finish'){ if (g.side === 'you'){ g.state = null; down(g); return true; } finish(g, f); return true; }   // (you're never finished: knocked down)
     const name = NEXT[does]; if (!name) return false;
     if (name === 'off'){ knock(g, 'stagger', RULES.stateFor); g.vel.addScaledVector(dir, 3.5); }
     else if (name === 'spun'){ knock(g, def('spin_away') ? 'spin_away' : 'stagger', RULES.stateFor); }
@@ -280,6 +285,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
       down(g); return;
     }
     if (opening){ open(g, f); return; }
+    if (f.cats && f.side !== 'you' && g.side === 'you' && f.move.long && f.move.does !== 'floor'){ open(g, f); return; }   // (his loop on you)
     if (f.cats && f.move.does && f.catFor && (STRONG[f.catFor] || []).includes(f.move.does) && into(g, f, f.move.does, dir)){ f.catFor = null; return; }
     if (g.poise <= 0){ g.poise = 1; knock(g, 'stagger', .9); on('stagger', {f:g.id}); return; }
     knock(g, part === 'head' ? (h.limb.endsWith('L') ? 'hit_head_r' : 'hit_head_l') : 'hit_body', .28);

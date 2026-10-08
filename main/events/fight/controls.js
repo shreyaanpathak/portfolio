@@ -21,6 +21,7 @@ const HINTS = {
   st_spun:'He is turned round. Lift him: right click with C.',
   st_air:'He is in the air. Finish it: right click.',
   st_ground:'He is down. Right click before he rises, or G to let him up.',
+  st_you:'He has you. Q or E to get out of it.',
   dodge:'Q or E to dodge. Just as he strikes, and he misses wide open.',
   jump:'Space to jump. Hold it in the air to fly.',
   fly:'In the air: W flies where you look, Space up, C down, Shift for a burst.',

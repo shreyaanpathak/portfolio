@@ -151,6 +151,7 @@ export async function start({name = 'stranger', from = 1} = {}){
       const p = e.point || him.body.chest(V()); FX.spray(p, up, small ? 25 : 50); rings.ring(p, {size:.7, life:.25});
     } else if (type === 'parry'){ slow(.35, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 520); if (e.point) rings.ring(e.point, {size:1.6, life:.45}); controls.hint('dodge');
     } else if (type === 'guard_break'){ H.flash(.25, 260); if (e.point) rings.ring(e.point, {size:2.2, life:.5}); shake(.3);
+    } else if (type === 'state' && e.f === 'you' && ['open', 'off', 'spun'].includes(e.name)){ shown.st_you = (shown.st_you || 0) + 1; if (shown.st_you <= 3) controls.hint('st_you', true);   // (his loop on you: how to get out)
     } else if (type === 'state' && e.f === him.fighter.id){ const n = 'st_' + e.name; shown[n] = (shown[n] || 0) + 1; if (shown[n] <= 3) controls.hint(n, true);   // the strong next, said three times at most
     } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:1.1, life:.45}); H.flash(.18, 220); slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300);
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);

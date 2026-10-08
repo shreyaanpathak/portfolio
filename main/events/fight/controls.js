@@ -2,7 +2,7 @@
    that teach each thing once, the first time it's needed.
      makeControls(root, {touch}) -> {on(fn), held, look:{dx, dy} (since last read), lock(), locked, paused, pause(why),
                                       resume(), hint(name, force), hide(), dispose()}
-   on(fn) hears: fn(action, detail). Actions: punch, punch_hold, punch_release, kick, kick_W/S/A/D, kick_hold, kick_release,
+   on(fn) hears: fn(action, detail). Actions: punch, punch_hold, punch_release, kick, kick_W/S/A/D/C, kick_hold, kick_release,
    both_hold, both_release, guard_on, guard_off, dodge_l, dodge_r, grab, jump, focus, beckon, tab, pause, resume, abort.
    held: the movement keys down now (w a s d space c shift). hold(on): a cinematic shot is running: input is dropped.
    Mouse: look (pointer lock when it's given; without it, the cursor's own movement), left button punches (held, a heavy
@@ -15,7 +15,12 @@ const HINTS = {
   punch:'Left click to punch. Keep clicking in rhythm for a combination.',
   heavy:'Hold the left button, then let go: a heavy blow that breaks a guard.',
   guard:'Hold Shift to guard. Raise it just as he strikes and you parry him.',
-  kick:'Right click to kick. With W, S, A or D held: a jump kick, a sweep, a side kick.',
+  kick:'Right click to follow up. With W: drive him back. A or D: turn him. C: lift him. S: take him down.',
+  st_open:'His guard is broken. Drive him: right click with W.',
+  st_off:'He is off balance. Turn him: right click with A or D.',
+  st_spun:'He is turned round. Lift him: right click with C.',
+  st_air:'He is in the air. Finish it: right click.',
+  st_ground:'He is down. Right click before he rises, or G to let him up.',
   dodge:'Q or E to dodge. Just as he strikes, and he misses wide open.',
   jump:'Space to jump. Hold it in the air to fly.',
   fly:'In the air: W flies where you look, Space up, C down, Shift for a burst.',
@@ -57,7 +62,7 @@ export function makeControls(root, {touch = false} = {}){
   }
   const onKeyDown = e => key(e, true), onKeyUp = e => key(e, false);
   const onMove = e => { if (paused || holding) return; look.dx += e.movementX || 0; look.dy += e.movementY || 0; };
-  const dirKick = () => held.w ? 'kick_W' : held.s ? 'kick_S' : held.a ? 'kick_A' : held.d ? 'kick_D' : 'kick';
+  const dirKick = () => held.w ? 'kick_W' : held.s ? 'kick_S' : held.a ? 'kick_A' : held.d ? 'kick_D' : held.c ? 'kick_C' : 'kick';
   function down(e){
     if (paused){ resume(); return; }
     if (e.target.closest && e.target.closest('button')) return;

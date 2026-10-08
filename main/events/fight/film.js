@@ -43,7 +43,7 @@ const STOP = Symbol('stop');
 // wound-up attacks lands because you didn't get out of its way: never for an ordinary blow, you're too strong for that
 const THROWN = new Set(['knockdown', 'hammer_thrown']), LONG = new Set(['heavy_hit', 'kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_axe', 'cannon_hit', 'ball_slam']);
 // what you press that the combat hears (the rest the chapters or the director take)
-const ACTS = new Set(['punch', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus']);
+const ACTS = new Set(['punch', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'kick_C', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus']);
 function css(){ const href = new URL('./fight.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
 
 export async function start({name = 'stranger', from = 1} = {}){
@@ -90,6 +90,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   const you = makeYou(THREE, scene, youG, moves, combat, {camera, controls, reduce, bounds:f => ctx.bounds && ctx.bounds(f)});
   you.fighter.autoBlock = makeAutoBlock({moves, chance:RULES.autoBlock});   // most of his ordinary blows, blocked for you (kung fu)
   you.fighter.stepIn = true;   // and your blows step you in to him (freeflow)
+  you.fighter.cats = true;     // and a right click is your choice: drive, turn, lift, take him down
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
   ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); }});
   const trace = makeTrace(THREE, scene, {reduce});
@@ -136,6 +137,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   /* ---------- what the blows look like ---------- */
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tmp = V(), up = V(0, 1, 0);
   const towers = ST.towers.children.filter(t => Math.abs(t.position.z - Z0) < 40);
+  const shown = {};   // how many times each state's hint has been said
   function crack(){ const r = Math.min(innerWidth, innerHeight) * .3; H.crack(innerWidth / 2 + (Math.random() * 2 - 1) * r, innerHeight / 2 + (Math.random() * 2 - 1) * r * .7); }
   function react(type, e){
     if (type === 'hit'){
@@ -149,7 +151,8 @@ export async function start({name = 'stranger', from = 1} = {}){
       const p = e.point || him.body.chest(V()); FX.spray(p, up, small ? 25 : 50); rings.ring(p, {size:.7, life:.25});
     } else if (type === 'parry'){ slow(.35, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 520); if (e.point) rings.ring(e.point, {size:1.6, life:.45}); controls.hint('dodge');
     } else if (type === 'guard_break'){ H.flash(.25, 260); if (e.point) rings.ring(e.point, {size:2.2, life:.5}); shake(.3);
-    } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:2.2, life:.5}); H.flash(.18, 220); slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300);
+    } else if (type === 'state' && e.f === him.fighter.id){ const n = 'st_' + e.name; shown[n] = (shown[n] || 0) + 1; if (shown[n] <= 3) controls.hint(n, true);   // the strong next, said three times at most
+    } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:1.1, life:.45}); H.flash(.18, 220); slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300);
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);
     } else if (type === 'down'){ const f = e.f === you.fighter.id ? you.fighter : him.fighter; FX.dust(V(f.pos.x, .1, f.pos.z)); FX.spray(V(f.pos.x, .2, f.pos.z), up, 90);
     } else if (type === 'focus_on'){ U.uSlow.value = 1; } else if (type === 'focus_off'){ U.uSlow.value = 0;

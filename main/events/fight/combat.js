@@ -22,14 +22,23 @@
    the attacker open.
    Snap and the Open: the punches chain (jab, cross, hooks); after a few of them (a random number in RULES.openSnaps,
    picked again after each Open, so it never comes like clockwork), the next punch is an Open strike (an elbow close, a palm further), which breaks the other's guard whether he holds it or
-   not and leaves him open: f.state = {name:'open', until} for RULES.openFor seconds, on('open', {from, to}). */
+   not and leaves him open: f.state = {name:'open', until} for RULES.openFor seconds, on('open', {from, to}).
+   Your choices (a fighter with f.cats): the kick actions are categories. kick_W Drive, kick_A / kick_D Turn (that way),
+   kick_C Lift, kick_S Floor; a plain kick is the strong next one for the state he's in (or Drive). The move in the
+   category is picked by distance and side. Landed on him in a state it's strong for (STRONG), it puts him in the next
+   state: Drive off balance (pushed back), Turn spun round, Lift in the air, Floor on the ground (down a short while),
+   each for RULES.stateFor seconds, on('state', {f, name}). Anywhere else it's only a blow (he may block it). */
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
-  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2,
+  damage:{you:.045, smith:.022}, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2, stateFor:1.2,
   wind:.35, windSlow:.4};   // his long attacks: the wind-up (seconds), and how slow time runs through it
 import {travelAt} from './moves.js';   // how far a move has carried its body
 const PUNCHES = ['jab', 'cross', 'hook_l', 'hook_r'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
 const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m', kick_D:'kick_side'};
+// your choices: the category each kick action is, the strong next ones for each state he's in, the state each puts him in
+const CAT = {kick_W:'drive', kick_A:'turn', kick_D:'turn', kick_C:'lift', kick_S:'floor'};
+const STRONG = {open:['drive', 'floor'], off:['turn', 'floor'], spun:['lift', 'floor'], air:['finish'], ground:['finish', 'lift']};
+const NEXT = {drive:'off', turn:'spun', lift:'air', floor:'ground'};
 
 export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   const fighters = [], clock = {t:0, stop:0, focus:false, focusBy:null, slow:1};
@@ -77,6 +86,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     }
     if (action === 'punch_hold'){ start(f, 'heavy_wind'); f.held = 0; return; }
     if (action === 'punch_release'){ const held = f.move && f.move.name === 'heavy_wind' ? f.held : 0; start(f, held >= RULES.hold ? 'heavy_hit' : 'jab'); return; }
+    if (f.cats && (action === 'kick' || CAT[action])){ choose(f, action); return; }
     if (action === 'kick'){ const i = f.move && inChain(f) ? KICKS.indexOf(f.move.name) : -1; start(f, KICKS[(i + 1) % KICKS.length]); return; }
     if (DIRKICK[action]){ start(f, DIRKICK[action]); return; }
     if (action === 'grab'){
@@ -95,15 +105,36 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   }
 
   function knock(f, name, stun){ start(f, name); f.stun = Math.max(f.stun, stun); }
-  // freeflow: your blow steps you in to where it reaches him (a fighter with f.stepIn; within 2.4 m), a quick lunge
-  function stepIn(f, at){
+  // your choice: the category (a plain one: the strong next for his state, or Drive), and the move in it for where he is
+  function choose(f, action){
+    const g = other(f), st = g && g.state && g.state.name, d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 9;
+    let cat = CAT[action] || (st ? STRONG[st][0] : 'drive');
+    if ((st === 'air' || st === 'ground') && (!CAT[action] || cat === 'finish')) cat = 'finish';
+    const pick = {drive:d < 1.15 ? 'teep' : 'kick_side', turn:action === 'kick_A' ? 'kick_round_m' : 'kick_round', lift:d < 1 ? 'uppercut' : 'kick_jump_front',
+      floor:'sweep', finish:st === 'ground' ? 'kick_axe' : 'kick_jump_spin'}[cat];
+    if (!def(pick)) return;
+    stepIn(f, cat === 'lift' && pick === 'uppercut' ? .85 : 1, st ? 4.5 : 2.4);   // (following him up: a dash in, if it has to be)
+    start(f, pick); f.catFor = st || null;   // (whether it's strong is the state he was in when you chose)
+  }
+  // a choice that lands strong: him into its next state
+  function into(g, f, does, dir){
+    const name = NEXT[does]; if (!name) return false;
+    if (name === 'off'){ knock(g, 'stagger', RULES.stateFor); g.vel.addScaledVector(dir, 3.5); }
+    else if (name === 'spun'){ knock(g, def('spin_away') ? 'spin_away' : 'stagger', RULES.stateFor); }
+    else if (name === 'air'){ knock(g, 'stagger', RULES.stateFor); g.vel.y = 7; g.air = true; on('launch', {f:g.id}); }
+    else if (name === 'ground'){ down(g); g.down = 1.1; }
+    g.guard = false; g.state = {name, until:clock.t + RULES.stateFor}; on('state', {f:g.id, name, from:f.id});
+    return true;
+  }
+  // freeflow: your blow steps you in to where it reaches him (a fighter with f.stepIn; within `max`), a quick lunge
+  function stepIn(f, at, max = 2.4){
     const g = other(f); if (!f.stepIn || !g || f.air || g.air) return;
     const dx = g.pos.x - f.pos.x, dz = g.pos.z - f.pos.z, d = Math.hypot(dx, dz);
-    if (d <= at + .05 || d > 2.4) return;
+    if (d <= at + .05 || d > max) return;
     const k = (d - at) * 8 / d; f.vel.x += dx * k; f.vel.z += dz * k;   // (the ground's friction takes 8/s: it covers d - at)
   }
   // his guard broken, and him open: staggered, and anything goes for a moment
-  function open(g, by){ g.guard = false; knock(g, 'stagger', RULES.openFor); g.state = {name:'open', until:clock.t + RULES.openFor}; on('open', {from:by.id, to:g.id}); }
+  function open(g, by){ g.guard = false; knock(g, 'stagger', RULES.openFor); g.state = {name:'open', until:clock.t + RULES.openFor}; on('open', {from:by.id, to:g.id}); on('state', {f:g.id, name:'open', from:by.id}); }
   function down(f){ f.down = 2.2; f.guard = false; start(f, 'knockdown'); on('down', {f:f.id}); }
 
   function update(dt){
@@ -225,6 +256,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
       down(g); if (g.side !== 'you') g.hp = g.maxHp ?? 1; return;
     }
     if (opening){ open(g, f); return; }
+    if (f.cats && f.move.does && f.catFor && (STRONG[f.catFor] || []).includes(f.move.does) && into(g, f, f.move.does, dir)){ f.catFor = null; return; }
     if (g.poise <= 0){ g.poise = 1; knock(g, 'stagger', .9); on('stagger', {f:g.id}); return; }
     knock(g, part === 'head' ? (h.limb.endsWith('L') ? 'hit_head_r' : 'hit_head_l') : 'hit_body', .28);
   }

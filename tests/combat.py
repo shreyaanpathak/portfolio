@@ -15,6 +15,8 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     one that lands while you're mid-blow isn't
     after a few quick blows (a random number from 4 to 8, picked again each time), your next is an Open: it breaks his
     guard (held or not) and leaves him open for 1.2 s
+    from an Open, your choices land strong: Drive leaves him off balance, then Turn spins him, then Lift launches him;
+    Lift from nothing changes nothing; a plain right click does the strong next one
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -29,7 +31,7 @@ SETUP = r"""
     jab:{name:'jab', kind:'punch', dur:.36, hits:[H(.07, .16, 'hL')], chain:[.16, .36], speed:1},
     cross:{name:'cross', kind:'punch', dur:.42, hits:[H(.1, .2, 'hR', {force:1.4})], chain:[.2, .42], speed:1},
     hook_l:{name:'hook_l', kind:'punch', dur:.5, hits:[H(.18, .27, 'hL', {force:1.8})], chain:[.27, .5], speed:1},
-    uppercut:{name:'uppercut', kind:'punch', dur:.52, hits:[H(.22, .32, 'hR', {force:2})], chain:[.32, .52], speed:1},
+    uppercut:{name:'uppercut', kind:'punch', does:'lift', dur:.52, hits:[H(.22, .32, 'hR', {force:2})], chain:[.32, .52], speed:1},
     heavy_wind:{name:'heavy_wind', kind:'wind', dur:.5, hold:true, hits:[], speed:1},
     heavy_hit:{name:'heavy_hit', kind:'punch', dur:.45, hits:[H(.08, .18, 'hR', {force:3, guardBreak:true})], chain:[.26, .45], speed:1},
     block_high:{name:'block_high', kind:'block', dur:.3, hold:true, hits:[], speed:1},
@@ -44,6 +46,15 @@ SETUP = r"""
     blk:{name:'blk', kind:'block', does:'block', dur:.45, hits:[], speed:1},
     hook_r:{name:'hook_r', kind:'punch', does:'snap', dur:.5, hits:[H(.18, .27, 'hR', {force:1.8})], chain:[.27, .5], speed:1},
     elbow:{name:'elbow', kind:'punch', does:'open', dur:.45, hits:[H(.1, .2, 'hR', {force:2})], chain:[.25, .45], speed:1},
+    teep:{name:'teep', kind:'kick', does:'drive', dur:1, hits:[H(.3, .42, 'fR', {height:'mid', force:2})], chain:[.5, 1], speed:1},
+    kick_side:{name:'kick_side', kind:'kick', does:'drive', dur:1, hits:[H(.3, .42, 'fR', {height:'mid', force:2})], chain:[.5, 1], speed:1},
+    kick_round:{name:'kick_round', kind:'kick', does:'turn', dur:1, hits:[H(.3, .42, 'fR', {height:'mid', force:2})], chain:[.5, 1], speed:1},
+    kick_round_m:{name:'kick_round_m', kind:'kick', does:'turn', dur:1, hits:[H(.3, .42, 'fL', {height:'mid', force:2})], chain:[.5, 1], speed:1},
+    kick_jump_front:{name:'kick_jump_front', kind:'kick', does:'lift', dur:1, hits:[H(.3, .42, 'fR', {height:'mid', force:2})], chain:[.5, 1], speed:1},
+    sweep:{name:'sweep', kind:'kick', does:'floor', dur:1, hits:[H(.3, .42, 'fR', {height:'mid', force:2})], chain:[.5, 1], speed:1},
+    kick_jump_spin:{name:'kick_jump_spin', kind:'kick', does:'finish', dur:1, hits:[H(.3, .42, 'fL', {height:'mid', force:2.4})], chain:[.5, 1], speed:1},
+    kick_axe:{name:'kick_axe', kind:'kick', does:'finish', dur:1, hits:[H(.3, .42, 'fR', {height:'mid', force:2.4})], chain:[.5, 1], speed:1},
+    spin_away:{name:'spin_away', kind:'react', dur:.8, hits:[], speed:1},
     palm:{name:'palm', kind:'punch', does:'open', dur:.5, hits:[H(.22, .3, 'hR', {force:2.4, height:'mid'})], chain:[.3, .5], speed:1},
   };
   // a seeded random (mulberry32), and the automatic block as combat.js reads it off a fighter
@@ -97,6 +108,16 @@ OPEN = """run(.2); const counts = []; let n = 0, last = null;
   return {counts, ...last};"""
 CASES['open'] = OPEN % ''
 CASES['openguard'] = OPEN % "C.act(him, 'guard_on'); run(.2);"
+# your choices, each from a metre: from an Open (him open, as it leaves him), Drive, Turn, Lift in turn; Lift from
+# nothing; a plain right click with him off balance
+CATS = """run(.2); you.cats = true; const at = () => { you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); him.pos.y = 0; him.air = false; };
+  const states = [], played = [];
+  const go = a => { at(); ev.length = 0; C.act(you, a); played.push(you.move && you.move.name); run(.6); const s = ev.find(e => e.type === 'state'); states.push(s ? s.name : null); };
+  %s
+  return {states, moves:played};"""
+CASES['cats'] = CATS % "him.state = {name:'open', until:C.clock.t + 1.2}; him.stun = 1.2; go('kick_W'); go('kick_D'); go('kick_C');"
+CASES['weak'] = CATS % "go('kick_C');"
+CASES['plain'] = CATS % "him.state = {name:'off', until:C.clock.t + 1.2}; him.stun = 1.2; go('kick');"
 CASES['automid'] = """run(.2); you.autoBlock = auto(1, seeded(3)); C.act(him, 'move:jab'); run(.02); C.act(you, 'punch'); run(.3); return {ev:kinds()};"""
 # the dodge case needs the dodge pressed 0.15 s before the jab lands: start the dodge first, then the jab 0.07 - 0.15 s later
 CASES['dodge'] = "run(.2); C.act(you, 'dodge_l'); run(.15 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds(), open:him.stun};"
@@ -132,6 +153,9 @@ with sync_playwright() as p:
     ok('open', lambda r: len(r['counts']) == 4 and all(4 <= c <= 8 for c in r['counts']) and len(set(r['counts'])) > 1 and 'open' in r['ev'] and r['state'] == 'open' and r['stun'] >= .6,
        'after a random 4 to 8 quick blows (not the same each time), the next is an Open, and he is open')
     ok('openguard', lambda r: r.get('name') in ('elbow', 'palm') and 'open' in r['ev'] and not r['guard'], 'the Open breaks a guard he is holding')
+    ok('cats', lambda r: r['states'] == ['off', 'spun', 'air'], 'from an Open: Drive leaves him off balance, Turn spins him, Lift launches him')
+    ok('weak', lambda r: r['states'] == [None], 'Lift from nothing changes nothing')
+    ok('plain', lambda r: r['moves'][0] in ('kick_round', 'kick_round_m') and r['states'] == ['spun'], 'a plain right click, him off balance: the strong next (Turn)')
     ok('automid', lambda r: 'hit' in r['ev'] and not any(e == 'block' for e in r['ev']), 'his blow lands while you are mid-blow (no automatic block then)')
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()

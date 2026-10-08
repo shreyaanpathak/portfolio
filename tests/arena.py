@@ -62,8 +62,10 @@ with sync_playwright() as p:
         n0 = len(started()); pg.mouse.down(); time.sleep(.03); pg.mouse.up(); time.sleep(1); m1 = started()[n0]
         n0 = len(started()); pg.mouse.down(button='right'); time.sleep(.03); pg.mouse.up(button='right'); time.sleep(2.2); m2 = started()[n0]
         n0 = len(started()); pg.keyboard.down('KeyW'); pg.mouse.down(button='right'); time.sleep(.03); pg.mouse.up(button='right'); pg.keyboard.up('KeyW'); m3 = started()[n0]
+        time.sleep(2.2); n0 = len(started()); pg.keyboard.down('KeyC'); pg.mouse.down(button='right'); time.sleep(.03); pg.mouse.up(button='right'); pg.keyboard.up('KeyC'); m4 = started()[n0]
         time.sleep(.25); shot(pg, 'arena_kick')
-        check(m1 == 'jab' and m2 == 'kick_front' and m3 == 'kick_jump_front', f'a left click jabs, a right click kicks, W with it a jump kick ({m1}, {m2}, {m3})', fails)
+        check(m1 == 'jab' and m2 in ('teep', 'kick_side') and m3 in ('teep', 'kick_side') and m4 in ('uppercut', 'kick_jump_front'),
+              f'a left click jabs; a right click drives (on its own, and with W); with C it lifts ({m1}, {m2}, {m3}, {m4})', fails)
         check(not errs, f'strikes: no errors {errs[:2]}', fails); pg.close()
     if want('fly'):
         pg, errs = arena(b)

@@ -147,14 +147,20 @@ sets him up again.
 - [ ] Implement; run `python tests/arena.py`. Expected: ok.
 - [ ] Commit.
 
-### Task 8: the squall plays the new way
+### Task 8: the squall follows the film's script
 
-**Files:** `chapters/street.js`, `tests/film.py` (ch2), hint texts.
-**Produces:** the goal "Open his guard: n of 3" counting `open` from you; finishing him also ends it; then the matched
-punch as now.
+**Ruling (Shreyaan, during the build):** no goals on screen ("Break his guard: n of 3" goes); the squall follows the
+film. `smith-ai.js` gains `script(steps)`: his attacks in the film's order (`{attack: [moves]}`), with the windows where
+he defends while you press (`{defend: seconds}`), and `script_done` when it's over. The squall's script, from
+`docs/fight-choreography.md` (R1 1:26 to 1:39): they meet with a right each (cross); a fast trade (jab, cross); a swing
+you duck, a thrust, his right that lands (hook_r, palm, cross); his long right (heavy_hit, long); two more (hook_l,
+jab); a lunge and a high straight right (cross, cross); you press (defend 3 s); his low counter (kick_round_low, long);
+you drive into his body (defend 2 s). Then the matched punch, as now.
 
-- [ ] Test (`film.py ch2`): doing nothing loses (as now); a player who clicks in rhythm gets three Opens and the matched
-  punch plays.
-- [ ] Implement; run the core suite: `moves.py`, `models.py`, `arena.py`, `film.py`, `fight.py`. Expected: all ok.
+**Files:** `smith-ai.js`, `chapters/street.js`, `tests/film.py` (ch2).
+
+- [ ] Test (`film.py ch2`): no goal line shows; his attacks come in the script's order; when it's done the matched
+  punch plays; doing nothing at a quarter of your health still loses.
+- [ ] Implement; run the core suite: `moves.py`, `models.py`, `combat.py`, `arena.py`, `film.py`, `fight.py`.
 - [ ] Screenshots: an auto-block, a long attack's trace from your eyes, an Open, each state's hint.
 - [ ] Commit and push.

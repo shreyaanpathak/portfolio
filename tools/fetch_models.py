@@ -29,7 +29,7 @@ RAW = os.path.join(ROOT, 'tools', '.models-raw')
 # fifty metres and more, so it's simplified (ratio: the share of triangles kept)
 WHOLE = ['--flatten', 'false', '--join', 'false', '--simplify', 'false']
 PACK = {
-    'agent_smith': WHOLE, 'businessman': WHOLE, 'cockpit': [],
+    'agent_smith': WHOLE, 'businessman': WHOLE, 'neo': WHOLE, 'cockpit': [],
     'gunship': ['--simplify-ratio', '0.12', '--simplify-error', '0.01'], 'apu': ['--simplify-ratio', '0.3', '--simplify-error', '0.01'],
     'emplacement': ['--simplify-ratio', '0.4', '--simplify-error', '0.01'], 'vtol': ['--simplify-ratio', '0.25', '--simplify-error', '0.01'],
     'dropship': ['--simplify-ratio', '0.3', '--simplify-error', '0.01'],
@@ -51,6 +51,7 @@ def pack(k):
 MODELS = {
     'agent_smith': ('4305a9ddf4294609949fcd7b7203a214', 'Be Agent Smith', 'Miguelangelo Rosario', 'CC BY 4.0', 'Smith, in the fight and standing in the rain'),
     'businessman': ('8933d61fcb1e46f3aead661227bb4fed', 'Businessman (Rigged)', 'Jungle Jim', 'CC BY 4.0', 'a posable suited body for the fight'),
+    'neo':         ('095e142550e643388b812508d3b1ec04', 'Neo', 'coleyboi979797', 'CC BY 4.0', 'you, in the fight: the long black coat (rigged by tools/rig_onto)'),
     'cockpit':     ('c6825892999242319c1a29326c4e7713', 'Sci-fi Spaceship Cockpit 02', 'NotARealStudio', 'CC BY 4.0', "the Nebuchadnezzar's cockpit in the siege"),
     'dropship':    ('709a1916c0cc4cbebe197e7ef26964cb', 'Sci-fi Dropship', 'Pascal T. Monette', 'CC BY 4.0', 'hoverships docked in Zion'),
     'gunship':     ('0b169f4ebcac4eb287002f129d55bfff', 'Drop Ship or light attack, mars defense force', 'marsmotion', 'CC BY 4.0', 'a gunship over the dock in Zion'),

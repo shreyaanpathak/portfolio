@@ -1,5 +1,5 @@
-/* THE FIGHT, your coat: the three chains of bones in its skirt (behind you and down each side, from the waist; made
-   by tools/rig_onto.js) swung by springs, so it trails when you move, swings when you turn, flares out when you spin
+/* THE FIGHT, your coat: the chains of bones in its skirt (round you from the waist down; made by tools/rig_onto.js)
+   swung by springs, so it trails when you move, swings when you turn, flares out when you spin
    or fly, and stays off your thighs when you kick.
      makeCoat(THREE, root) -> {update(dt), tips(out), reset()}   root: your figure (main/models/you.glb)
    Each bone's tail is a weight on a string (Verlet: it keeps its momentum, gravity pulls it down, a weak spring keeps
@@ -9,7 +9,9 @@ const G = 9.8, K = 10, DRAG = 1.5, THIGH = .12;
 
 export function makeCoat(THREE, root){
   const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
-  const chains = ['b', 'l', 'r'].map(c => [1, 2, 3].map(i => bones[`coat_${c}_${i}`]).filter(Boolean)).filter(ch => ch.length);
+  // every chain the figure has (coat_<chain>_<n>, from the waist down), whatever their number and length
+  const names = [...new Set(Object.keys(bones).map(n => (/^coat_([a-z]+)_\d+$/.exec(n) || [])[1]).filter(Boolean))];
+  const chains = names.map(c => [1, 2, 3, 4, 5, 6].map(i => bones[`coat_${c}_${i}`]).filter(Boolean)).filter(ch => ch.length);
   const legs = ['l', 'r'].map(s => [bones[`thigh_${s}`], bones[`calf_${s}`], bones[`foot_${s}`]]).filter(l => l.every(Boolean));
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
   // each bone: its rest rotation and the line to its tail (the next bone; the last one's hem as far again)

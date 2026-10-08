@@ -4,7 +4,8 @@
    Two kinds:
    - motion capture (main/models/moves.glb, the Motifect pack baked by tools/moves.py): the kicks, the knee and elbow,
      the throws and takedowns, each also mirrored (<name>_m). Where they hit is found here: the frame where a hand or
-     foot reaches furthest out in front, and which one.
+     foot reaches furthest out in front, and which one. And in the same file, the everyday loops from the Quaternius
+     Universal Animation Library: walk, idle, run, jog (each with its pace: the speed its feet step at, m/s).
    - keyed by hand (HAND below), in body.js's posing language: the punches, guards and parries, the hits taken, the
      falls and getting up, the flip, the beckon, the energy ball, the throat, the hammer throw, flight. Baked into clips
      here, once, by posing a body frame by frame.
@@ -18,8 +19,8 @@ import {makeBody, NEUTRAL} from './body.js';
 const FPS = 30;
 // building blocks
 const B = {
-  stance:{hL:[.1, 1.46, .27], hR:[-.12, 1.41, .17], fL:[.13, 0, .22], fR:[-.17, 0, -.24], drop:.08, lean:.1, turn:.32, tilt:0, fist:1, elbow:1},
-  guard:{hL:[.08, 1.48, .28], hR:[-.08, 1.46, .25], fL:[.13, 0, .2], fR:[-.16, 0, -.22], drop:.1, lean:.18, turn:.12, fist:1, elbow:1},
+  stance:{hL:[.14, 1.44, .33], hR:[-.13, 1.39, .24], fL:[.13, 0, .22], fR:[-.17, 0, -.24], drop:.08, lean:.1, turn:.32, tilt:0, fist:1, elbow:1},
+  guard:{hL:[.11, 1.47, .32], hR:[-.11, 1.45, .29], fL:[.13, 0, .2], fR:[-.16, 0, -.22], drop:.1, lean:.18, turn:.12, fist:1, elbow:1},
   jab:{hL:[.03, 1.58, .66], hR:[-.13, 1.4, .2], lean:.24, turn:.55, drop:.07, fL:[.14, 0, .3]},
   cross:{hL:[.14, 1.42, .2], hR:[-.02, 1.58, .64], lean:.3, turn:-.45, tilt:-.06, fL:[.14, 0, .3], fR:[-.18, 0, -.22]},
   blockHigh:{hL:[.06, 1.62, .3], hR:[-.07, 1.6, .28], elbow:1.4, fist:1, lean:.04, drop:.1, turn:.1},
@@ -28,7 +29,7 @@ const B = {
   heavy:{hR:[0, 1.56, .78], hL:[.16, 1.4, .15], lean:.38, turn:-.65, fL:[.15, 0, .38], fR:[-.17, 0, -.18]},
   cannonWind:{hR:[-.38, 1.3, -.45], hL:[.32, 1.48, .36], turn:.95, drop:.22, lean:-.06, fR:[-.2, 0, -.34]},
   cannon:{hR:[0, 1.62, .9], hL:[.2, 1.35, -.05], lean:.45, turn:-.75, drop:.04, fL:[.15, 0, .45], fR:[-.18, 0, -.15]},
-  lying:{pitch:-1.5, lift:-.82, fL:[.15, 0, .45], fR:[-.15, 0, .45], hL:[.45, 1.1, -.3], hR:[-.45, 1.1, -.3], fist:.2, lean:0, turn:0, drop:0},
+  lying:{pitch:-1.5, lift:-.82, fL:[.17, .04, -.08], fR:[-.15, .1, .06], hL:[.45, 1.1, -.3], hR:[-.45, 1.1, -.3], fist:.2, lean:0, turn:0, drop:0},
   gather:{hL:[.16, 1.36, .36], hR:[-.16, 1.14, .44], drop:.16, lean:.15, turn:0, fist:0},
   fly:{pitch:1.45, hR:[-.04, 2.05, .12], hL:[.22, 1.05, .02], fL:[.08, 0, -.05], fR:[-.08, .04, -.08], fist:1, lean:0, turn:0, drop:0},
   rise:{pitch:.1, hL:[.18, .95, .1], hR:[-.18, .95, .1], fL:[.07, 0, 0], fR:[-.07, .15, .12], fist:1, lean:0, turn:0, drop:0},
@@ -40,12 +41,7 @@ const mirror = p => { const m = {...p}; for (const [a, b] of [['hL', 'hR'], ['fL
 
 // the hand-keyed moves: keys [t, pose, ease ('io' in-out, 'out' fast then settling, 'in', 'lin')]
 const HAND = {
-  stance:{kind:'move', loop:true, dur:1.6, keys:[[0, P('stance')], [.8, P('stance', {drop:.1, hL:[.1, 1.44, .27], hR:[-.12, 1.39, .17]})], [1.6, P('stance')]]},
-  idle:{kind:'move', loop:true, dur:2.4, keys:[[0, P(NEUTRAL)], [1.2, P(NEUTRAL, {drop:.01, lean:.03})], [2.4, P(NEUTRAL)]]},
-  walk:{kind:'move', loop:true, dur:1, keys:[0, .25, .5, .75, 1].map((t, i) => { const ph = t * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
-    return [t, P(NEUTRAL, {fL:[.12, Math.max(0, s) * .1, .28 * c], fR:[-.12, Math.max(0, -s) * .1, -.28 * c], hL:[.24, .9, -.16 * c], hR:[-.24, .9, .16 * c], drop:.02 + Math.abs(s) * .02, lean:.08, turn:.05 * c, fist:.4}), 'lin']; })},
-  run:{kind:'move', loop:true, dur:.6, keys:[0, .15, .3, .45, .6].map(t => { const ph = t / .6 * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
-    return [t, P(NEUTRAL, {fL:[.12, Math.max(0, s) * .3, .45 * c], fR:[-.12, Math.max(0, -s) * .3, -.45 * c], hL:[.22, 1.1, -.3 * c], hR:[-.22, 1.1, .3 * c], drop:.06, lean:.35, fist:1, elbow:.8}), 'lin']; })},
+  stance:{kind:'move', loop:true, dur:1.6, keys:[[0, P('stance')], [.8, P('stance', {drop:.1, hL:[.14, 1.42, .32], hR:[-.13, 1.37, .23]})], [1.6, P('stance')]]},
   step_f:{kind:'move', loop:true, dur:.6, keys:[[0, P('stance')], [.3, P('stance', {fL:[.13, .06, .34], fR:[-.17, 0, -.14], drop:.06})], [.6, P('stance')]]},
   step_b:{kind:'move', loop:true, dur:.6, keys:[[0, P('stance')], [.3, P('stance', {fL:[.13, 0, .1], fR:[-.17, .06, -.36], drop:.06})], [.6, P('stance')]]},
   step_l:{kind:'move', loop:true, dur:.6, keys:[[0, P('stance')], [.3, P('stance', {fL:[.26, .06, .22], fR:[-.06, 0, -.24], drop:.06})], [.6, P('stance')]]},
@@ -119,6 +115,7 @@ const MOCAP = {
   kick_round_low:['kick', 1.5, .5], teep:['kick', 1.5, .5], knee:['kick', 1.3, 1], elbow:['punch', 1.3, 1], combo_mt:['combo', 1.4, .3],
   guard_mt:['move', 1, 0], sweep:['kick', 1.4, .3], hip_throw:['throw', 1.3, 0, false, {release:2.3, end:3}], takedown:['throw', 1.3, .5, false, {release:1.3, end:2}], takedown_single:['throw', 1.3, .3],
   slam:['throw', 1.2, 0], stand_up:['move', 1.2, 0],
+  walk:['move', 1, 0, false, {loop:true}], idle:['move', 1, 0, false, {loop:true}], run:['move', 1, 0, false, {loop:true}], jog:['move', 1, 0, false, {loop:true}],
 };
 const LIMBS = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
 
@@ -146,7 +143,8 @@ function bake(THREE, body, name, def){
 }
 
 // where a motion-capture move hits: the frames where a hand or foot is furthest out in front of the hips (model space),
-// one hit per peak of 45 cm or more, a quarter second apart
+// one hit per peak of 45 cm or more, a quarter second apart (not in the move's last moment: that's it settling, a
+// foot stepping down, not a strike)
 function strikes(THREE, body, clip){
   const mixer = new THREE.AnimationMixer(body.root), act = mixer.clipAction(clip); act.play();
   const N = 60, v = new THREE.Vector3(), hip = new THREE.Vector3(), ext = {hL:[], hR:[], fL:[], fR:[]}, hgt = {hL:[], hR:[], fL:[], fR:[]};
@@ -160,6 +158,7 @@ function strikes(THREE, body, clip){
   for (const k in ext){ const e = ext[k];
     for (let i = 1; i < N; i++) if (e[i] >= .45 && e[i] >= e[i - 1] && e[i] >= e[i + 1]){
       const t = clip.duration * i / N, y = hgt[k][i];
+      if (t + .06 > clip.duration) continue;
       if (hits.some(h => Math.abs(h.t - t) < .25 && h.reach >= e[i])) continue;
       for (let j = hits.length - 1; j >= 0; j--) if (Math.abs(hits[j].t - t) < .25) hits.splice(j, 1);
       hits.push({t, limb:k, reach:+e[i].toFixed(3), height:y > 1.3 ? 'high' : y > .75 ? 'mid' : 'low'});
@@ -178,7 +177,7 @@ export async function loadMoves(THREE, {smith, you}){
     const [kind, speed, travel, air, o = {}] = m, hits = kind === 'move' || kind === 'throw' ? [] : strikes(THREE, scratch, clip);
     const dur = Math.min(clip.duration, o.end ?? clip.duration), last = hits.length ? hits[hits.length - 1].t1 : dur * .5;
     clips[clip.name] = clip;
-    defs[clip.name] = {name:clip.name, kind, dur, speed, loop:base === 'guard_mt', hold:false, hits, chain:[last, dur * .85], travel, root:info[clip.name]?.root || null, release:o.release,
+    defs[clip.name] = {name:clip.name, kind, dur, speed, loop:base === 'guard_mt' || !!o.loop, pace:info[clip.name]?.pace, hold:false, hits, chain:[last, dur * .85], travel, root:info[clip.name]?.root || null, release:o.release,
       tell:hits.length ? [0, Math.max(0, hits[0].t0)] : null, air:!!air, mirrored:clip.name.endsWith('_m')};
   }
   scratch.dispose();

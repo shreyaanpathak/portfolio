@@ -21,12 +21,13 @@ export const walk = {
     c.ST.storm.level(.35);
   },
   async play(c){
-    const {you, him, V, Z0, combat} = c, yf = you.fighter, hf = him.fighter;
+    const {you, him, V, Z0, combat, moves} = c, yf = you.fighter, hf = him.fighter;
     let walking = true, stepping = false;
+    const pace = moves.def('walk').pace || 1.4;   // as fast as the walk's feet step, so they don't slide
     // you walk to a few steps short of where he'll stand; he walks out into the middle of the road
     c.tick(() => {
-      if (walking){ if (yf.pos.z > Z0 + 3.2) yf.vel.set(0, 0, -2.1); else { walking = false; yf.vel.set(0, 0, 0); combat.start(yf, 'stance'); } }
-      if (stepping){ const d = Math.hypot(hf.pos.x, hf.pos.z - Z0); if (d > .12){ hf.yaw = Math.atan2(-hf.pos.x, Z0 - hf.pos.z); hf.vel.set(Math.sin(hf.yaw) * 1.6, 0, Math.cos(hf.yaw) * 1.6); } else { stepping = false; hf.vel.set(0, 0, 0); combat.start(hf, 'idle'); } }
+      if (walking){ if (yf.pos.z > Z0 + 3.2) yf.vel.set(0, 0, -pace); else { walking = false; yf.vel.set(0, 0, 0); combat.start(yf, 'stance'); } }
+      if (stepping){ const d = Math.hypot(hf.pos.x, hf.pos.z - Z0); if (d > .12){ hf.yaw = Math.atan2(-hf.pos.x, Z0 - hf.pos.z); hf.vel.set(Math.sin(hf.yaw) * pace, 0, Math.cos(hf.yaw) * pace); } else { stepping = false; hf.vel.set(0, 0, 0); combat.start(hf, 'idle'); } }
       else if (!walking){ let k = turnTo(hf, yf.pos) - hf.yaw; k = Math.atan2(Math.sin(k), Math.cos(k)); hf.yaw += k * .08; }
     });
     c.mark('walk');

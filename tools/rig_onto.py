@@ -2,6 +2,7 @@
 dev server must be running: python .claude/serve.py 5173 portfolio-prototypes, from the folder above).
     python tools/rig_onto.py smith     the zip's Agent Smith (tools/.models-raw/smith_zip/, git-ignored) -> main/models/smith.glb
     python tools/rig_onto.py you       the businessman (main/models/businessman.glb) -> main/models/you.glb
+    python tools/rig_onto.py neo       the Neo model (tools/.models-raw/neo.glb, from python tools/fetch_models.py get neo) -> main/models/you.glb
 Needs the original "Be Agent Smith" for the skeleton: tools/.models-raw/agent_smith.glb (python tools/fetch_models.py get
 agent_smith). For smith, the zip's DDS textures are read here (Pillow), the face, head and hair taken up to 1024 px
 (Lanczos, a light unsharp mask) and the rest to 512 px, as PNGs beside it. The rigged result is kept as it came out in
@@ -18,6 +19,8 @@ ENTRY = {
     'smith': {'file': 'smith.glb', 'title': 'Matrix Agent Smith', 'author': 'not stated', 'license': 'not stated',
               'url': 'https://open3dmodel.com/3d-models/matrix-agent-smith_11821.html', 'use': 'Smith in the fight (rigged onto the shared skeleton)'},
     'you': {'file': 'you.glb', 'from': 'businessman', 'use': 'you in the fight, dressed black, on the shared skeleton'},
+    # (the one the fight uses now: the Neo model, rigged, saved as you)
+    'neo': {'file': 'you.glb', 'key': 'you', 'from': 'neo', 'use': 'you in the fight, in the long black coat, on the shared skeleton'},
 }
 BIG = ('face', 'head', 'hair')   # the textures the camera gets close to
 
@@ -41,7 +44,7 @@ def textures():
 
 
 def pack(target):
-    raw, dest = os.path.join(RAW, f'{target}_rigged.glb'), os.path.join(OUT, f'{target}.glb')
+    raw, dest = os.path.join(RAW, f'{target}_rigged.glb'), os.path.join(OUT, ENTRY[target]['file'])
     npx = shutil.which('npx') or shutil.which('npx.cmd')
     tmp = raw.replace('.glb', '_opt.glb')
     run = lambda *a: subprocess.run([npx, '-y', '@gltf-transform/cli@4.5.1', *a], capture_output=True, encoding='utf-8', errors='replace')
@@ -51,13 +54,13 @@ def pack(target):
     if r.returncode: sys.exit('webp failed: ' + r.stderr[-400:])
     os.remove(tmp)
     m = json.load(open(os.path.join(OUT, 'manifest.json')))
-    e = dict(ENTRY[target])
+    e = dict(ENTRY[target]); key = e.pop('key', target)
     if 'from' in e:   # made from another model: its title, author, licence and page, as the manifest has them
         src = m[e.pop('from')]
         e = {**{k: src[k] for k in ('title', 'author', 'license', 'url')}, **e}
-    m[target] = {**e, 'bytes': os.path.getsize(dest)}
+    m[key] = {**e, 'bytes': os.path.getsize(dest)}
     json.dump(m, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=2)
-    print(f'{target}: {os.path.getsize(raw) / 1e6:.1f} MB -> {os.path.getsize(dest) / 1e6:.1f} MB, main/models/{target}.glb')
+    print(f'{target}: {os.path.getsize(raw) / 1e6:.1f} MB -> {os.path.getsize(dest) / 1e6:.1f} MB, main/models/{os.path.basename(dest)}')
 
 
 def main(target):

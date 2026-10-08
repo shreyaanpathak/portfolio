@@ -1,8 +1,9 @@
-"""Bake the Motifect martial-arts motion capture onto the fight's shared skeleton (the work is in tools/moves.js, run in
-Chrome through moves.html; the dev server must be running).
+"""Bake the Motifect martial-arts motion capture, and the Quaternius walk, idle, run and jog, onto the fight's shared
+skeleton (the work is in tools/moves.js, run in Chrome through moves.html; the dev server must be running).
     python tools/moves.py
-Needs the pack unzipped in tools/.anim-raw/ (git-ignored: the raw files may not be passed on) and main/models/you.glb
-(tools/rig_onto.py you). Writes main/models/moves.glb (the skeleton and its clips, no meshes, meshopt-packed),
+Needs the pack unzipped in tools/.anim-raw/ (git-ignored: the raw files may not be passed on), the Quaternius Universal
+Animation Library's Godot export as tools/.anim-raw/ual/ual.glb (from its standard zip, CC0:
+https://opengameart.org/node/174563) and main/models/you.glb (tools/rig_onto.py neo). Writes main/models/moves.glb (the skeleton and its clips, no meshes, meshopt-packed),
 main/models/moves.json (each move's source, trim and travel) and the manifest entry."""
 import base64, json, os, shutil, subprocess, sys
 from playwright.sync_api import sync_playwright
@@ -32,11 +33,15 @@ def main():
     json.dump(r['info'], open(os.path.join(OUT, 'moves.json'), 'w'), separators=(',', ':'))
     m = json.load(open(os.path.join(OUT, 'manifest.json')))
     m['moves'] = {'file': 'moves.glb', 'title': 'Motifect Martial Arts Motion Pack', 'author': 'Motifect', 'license': 'free for use in games (raw files not redistributed)',
-                  'url': 'https://motifect.itch.io/motifect-martial-arts-motion-pack', 'use': 'the fight\'s kicks, throws and takedowns, baked onto the shared skeleton', 'bytes': os.path.getsize(dest)}
+                  'url': 'https://motifect.itch.io/motifect-martial-arts-motion-pack', 'use': 'the fight\'s kicks, throws and takedowns, baked onto the shared skeleton',
+                  'also': {'title': 'Universal Animation Library (standard)', 'author': 'Quaternius', 'license': 'CC0', 'url': 'https://quaternius.com/packs/universalanimationlibrary.html',
+                           'use': 'the walk, idle, run and jog'}, 'bytes': os.path.getsize(dest)}
     json.dump(m, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=2)
     print(f"moves: {len(r['info'])} clips, {os.path.getsize(raw) / 1e6:.1f} MB -> {os.path.getsize(dest) / 1e6:.2f} MB, main/models/moves.glb")
     for k, v in list(r['info'].items())[:44:2]:
         print(f"  {k:18} {v['src']:32} trim {v['trim']}  {v['dur']:.2f}s  travel {v['root'][-1][1:]}")
+    for k, v in r['info'].items():
+        if 'pace' in v: print(f"  {k:18} {v['src']:32} {v['dur']:.2f}s  pace {v['pace']} m/s")
 
 
 if __name__ == '__main__':

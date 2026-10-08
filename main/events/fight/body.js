@@ -1,20 +1,23 @@
-/* THE FIGHT, a body: Smith (main/models/smith.glb, the zip's Agent Smith) or you (main/models/you.glb, the businessman
-   in a long black coat), both on the shared skeleton (tools/rig_onto.py), so every move plays on either.
+/* THE FIGHT, a body: Smith (main/models/smith.glb, the zip's Agent Smith) or you (main/models/you.glb, the Neo model in
+   its long black coat), both on the shared skeleton (tools/rig_onto.py), so every move plays on either.
      makeBody(THREE, gltf, {kind:'smith'|'you', near}) -> {root, bones, kind, burn, rest(), pose(p), solve(t),
        aimHead(at, k), fist(side, amount), hand(side, out), foot(side, out), headPos(out), face(out), chest(out),
        hurt(out), meshes(), headMeshes(), dispose()}
    pose(p) + solve(): the posing language the hand-keyed moves are written in (moves.js bakes them into clips): where
    the hands and feet are (his own space, metres, facing +z, feet at y = 0), the hips' drop, the body's lean / turn /
-   tilt (radians), the fists (0 open .. 1 shut; fistL / fistR for one hand, -1 to follow fist), the elbows (1 down, 0 straight), and the whole body's lift (metres)
+   tilt (radians), the fists (0 open .. 1 shut; fistL / fistR for one hand, -1 to follow fist), the elbows (1 down, 0 straight), the
+   palms (palmL / palmR: the way one faces, in his own space; null: in toward the middle, turning down as the arm reaches out), and the whole body's lift (metres)
    and pitch / yaw / roll about the hips (for flips, spins, flight). The limbs are solved to their points (two-bone IK,
    knees and elbows bending toward poles), then the body is turned as one from the hips.
    The burn (Act 7's end, burn.js) is compiled into every material from the start: burn.uBurn, uGlow, uSeed, uCore; and a
    ripple through the surface (burn.uRipple: a point and how strong, uRippleT its clock), for a face knocked loose. */
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 
-export const KEYS = ['hL', 'hR', 'fL', 'fR', 'drop', 'lean', 'turn', 'tilt', 'fist', 'fistL', 'fistR', 'elbow', 'lift', 'pitch', 'yaw', 'roll'];
-export const NEUTRAL = {hL:[.24, .86, .04], hR:[-.24, .86, .04], fL:[.12, 0, .02], fR:[-.12, 0, -.02], drop:0, lean:.02, turn:0, tilt:0, fist:.25, fistL:-1, fistR:-1, elbow:1, lift:0, pitch:0, yaw:0, roll:0};
+export const KEYS = ['hL', 'hR', 'fL', 'fR', 'drop', 'lean', 'turn', 'tilt', 'fist', 'fistL', 'fistR', 'elbow', 'lift', 'pitch', 'yaw', 'roll', 'palmL', 'palmR'];
+export const NEUTRAL = {hL:[.24, .86, .04], hR:[-.24, .86, .04], fL:[.12, 0, .02], fR:[-.12, 0, -.02], drop:0, lean:.02, turn:0, tilt:0, fist:.25, fistL:-1, fistR:-1, elbow:1, lift:0, pitch:0, yaw:0, roll:0, palmL:null, palmR:null};
 export const CURL = {L:1, R:-1};   // which way each hand's fingers curl about its knuckle line
+export const FIST = {knuckle:1.3, middle:2.2, tip:1.6,   // how far each finger joint turns in a shut fist (radians)
+  thumbFront:.006, thumbBack:.016};   // and where the thumb lies: off the shut fingers' front, back from their middle joints (metres)
 const HIDDEN = /Smith_(mouth|eyes)$/;   // too small to matter in the crowd
 
 // the burn: gold veins crack open, then the body burns away from the chest out, edges glowing like paper in a flame.
@@ -63,15 +66,16 @@ const DRESS = {
     [/Smith_shoes$/, {roughness:.18, envMapIntensity:2}, null],
     [/Smith_earheadset$/, {roughness:.2}, null],
   ],
-  you:[
-    [/^Suit$/, {roughness:.66, metalness:0, envMapIntensity:.6}, {desat:1, tint:[.14, .14, .15]}],   // black suit, black shirt, black tie
-    [/^Coat$/, {roughness:.7, envMapIntensity:.6}, null],
-    [/^material_9$/, {roughness:.2, envMapIntensity:2}, {desat:1, tint:[.2, .2, .2]}],   // the shoes
-    [/Hair/, {roughness:.42, envMapIntensity:1.1}, {desat:.6, tint:[.35, .3, .27]}],
-    [/^(maleBody|New_Mat)$/, {roughness:.55, envMapIntensity:.85}, null],
+  you:[   // (the Neo model, main/models/you.glb, made by tools/rig_onto.js: its parts named for what they are)
+    [/^neo_(chest|back|sleeves|skirt_front|skirt_back)$/, {roughness:.82, metalness:0, envMapIntensity:.3}, null],   // the long coat: matte enough to stay black under the street lights
+    [/^neo_legs$/, {roughness:.66, metalness:0, envMapIntensity:.5}, null],
+    [/^neo_shoes$/, {roughness:.22, envMapIntensity:2}, null],
+    [/^neo_(glasses|lenses)$/, {roughness:.08, metalness:.85, envMapIntensity:2.6}, null],
+    [/^neo_(hair|hair_back)$/, {roughness:.42, envMapIntensity:1.1}, null],
+    [/^neo_(face|ears|head|neck|hands)$/, {roughness:.55, envMapIntensity:.85}, null],
   ],
 };
-const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/, you:/^(New_Mat|Hair_01|Hair_Base|New_Mat\.\d+)$/};
+const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/, you:/^neo_(face|ears|head|hair|hair_back|glasses|lenses)$/};
 
 export {DRESS};
 export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
@@ -98,6 +102,7 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   const fingers = {L:[], R:[]}, knuckle = {L:[bones.index_01_l, bones.pinky_01_l], R:[bones.index_01_r, bones.pinky_01_r]};
   Object.values(bones).forEach(x => { const m = /^(index|middle|ring|pinky|thumb)_0([123])_([lr])$/.exec(x.name); if (m) fingers[m[3].toUpperCase()].push({bone:x, thumb:m[1] === 'thumb', j:+m[2]}); });
   const side = s => s.toLowerCase();
+  const armLen = {}; ['L', 'R'].forEach(s => { const x = s.toLowerCase(), u = bones['upperarm_' + x].getWorldPosition(V()), l = bones['lowerarm_' + x].getWorldPosition(V()), h = bones['hand_' + x].getWorldPosition(V()); armLen[s] = u.distanceTo(l) + l.distanceTo(h); });
 
   // ---------- the solver ----------
   const tq = Q(), pq = Q(), pqi = Q(), wq = Q(), mq = Q(), mqi = Q(), rq = Q(), d0 = V(), d1 = V(), a = V(), c = V(), e = V(), t = V(), pole = V(), tmp = V(), hv = V(), hv2 = V(), fv = V(), pp = V();
@@ -129,11 +134,49 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
     aim(up, mid, tmp); aim(mid, end, t);
   }
   const W = (x, y, z, out) => root.localToWorld(out.set(x, y, z));
+  const thumb = {L:[1, 2, 3].map(j => bones[`thumb_0${j}_l`]), R:[1, 2, 3].map(j => bones[`thumb_0${j}_r`])};
+  const ta = V(), tb = V(), tfr = V(), tpole = V();
   function fist(s, amt){
     if (amt <= 0) return;
     const [i0, i1] = knuckle[s]; if (!i0 || !i1) return;
-    wpos(i0, a); wpos(i1, c); const axis = d0.subVectors(c, a).normalize(), k = CURL[s];
-    fingers[s].forEach(f => { const ang = amt * (f.thumb ? .45 : f.j === 1 ? 1.25 : f.j === 2 ? 1.5 : 1.0) * k; turnWorld(f.bone, wq.setFromAxisAngle(axis, f.thumb ? ang * .6 : ang)); });
+    wpos(i0, a); wpos(i1, c); const axis = d0.subVectors(c, a).normalize().clone(), k = CURL[s];
+    fingers[s].forEach(f => { if (!f.thumb) turnWorld(f.bone, wq.setFromAxisAngle(axis, amt * (f.j === 1 ? FIST.knuckle : f.j === 2 ? FIST.middle : FIST.tip) * k)); });
+    // the thumb: across the front of the shut fingers, its last joint over the first finger's middle one and its tip
+    // over the second's (the front: the way the first finger folded); amt of the way there from where it was
+    const [t1, t2, t3] = thumb[s], x = side(s); if (!t1 || !t2 || !t3) return;
+    handFrame(s, hf, hp);
+    wpos(bones['index_01_' + x], a); wpos(bones['index_02_' + x], c); tfr.subVectors(c, a); tfr.addScaledVector(hf, -tfr.dot(hf)).normalize();
+    wpos(t2, a); wpos(t3, c); const dl = a.distanceTo(c) * .8;
+    tb.subVectors(c, a).setLength(dl).add(c);
+    wpos(bones['middle_02_' + x], e); tb.lerp(e.addScaledVector(tfr, FIST.thumbFront * .85).addScaledVector(hf, -FIST.thumbBack), amt);
+    ta.copy(c).lerp(wpos(bones['index_02_' + x], e).addScaledVector(tfr, FIST.thumbFront).addScaledVector(hf, -FIST.thumbBack), amt);
+    wpos(bones['index_01_' + x], tpole); wpos(bones['pinky_01_' + x], e); tpole.sub(e).setLength(.03).add(a).addScaledVector(hf, -.02);
+    reach(t1, t2, t3, ta, tpole);
+    wpos(t2, a); wpos(t3, c); d0.subVectors(c, a).normalize(); d1.subVectors(tb, c).normalize();
+    turnWorld(t3, wq.setFromUnitVectors(d0, d1));
+  }
+  // the hand's own frame: along it (wrist to the middle knuckle), and the way its palm faces
+  const hf = V(), hk = V(), hp = V(), tf = V(), tp = V(), bm = new THREE.Matrix4(), bq = Q(), cq = Q(), xq = Q(), zx = V();
+  function handFrame(s, outF, outP){
+    const x = side(s);
+    wpos(bones['hand_' + x], a); wpos(bones['middle_01_' + x], c); outF.subVectors(c, a).normalize();
+    wpos(bones['index_01_' + x], c); wpos(bones['pinky_01_' + x], e); hk.subVectors(e, c).normalize();
+    outP.crossVectors(outF, hk).multiplyScalar(s === 'L' ? -1 : 1);
+    outP.addScaledVector(outF, -outP.dot(outF)).normalize();
+  }
+  const basis = (f, p, out) => out.setFromRotationMatrix(bm.makeBasis(f, p, zx.crossVectors(f, p)));
+  // the wrist: the hand straight out of the forearm, its palm turned to face `palm` (a world direction); half the
+  // turn is taken along the forearm, the rest at the wrist, so neither twists like a sweet wrapper
+  function wrist(s, palm){
+    const x = side(s), lo = bones['lowerarm_' + x], hb = bones['hand_' + x];
+    wpos(lo, a); wpos(hb, c); tf.subVectors(c, a).normalize();
+    tp.copy(palm).addScaledVector(tf, -palm.dot(tf)); if (tp.lengthSq() < 1e-6) return; tp.normalize();
+    handFrame(s, hf, hp); hp.addScaledVector(tf, -hp.dot(tf)); if (hp.lengthSq() < 1e-6) return; hp.normalize();
+    const ang = Math.atan2(tf.dot(zx.crossVectors(hp, tp)), hp.dot(tp));
+    turnWorld(lo, xq.setFromAxisAngle(tf, ang * .5));
+    handFrame(s, hf, hp);
+    basis(tf, tp, bq); basis(hf, hp, cq);
+    turnWorld(hb, bq.multiply(cq.invert()));
   }
   // the head and neck turned toward a point in the world (k: how much)
   function aimHead(at, k = .85){
@@ -166,6 +209,14 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
       W(h[0], h[1], h[2], hv); W(sx * (.55 + .2 * cur.elbow), .7 + .25 * (1 - cur.elbow), -.35 * cur.elbow + .2, hv2);
       turnModel(bones['clavicle_' + x], 0, 0, sx * -.08 * (h[1] > 1.45 ? 1 : 0));
       reach(bones['upperarm_' + x], bones['lowerarm_' + x], bones['hand_' + x], hv, hv2);
+      // the palm: in toward the middle while the arm is bent, turning down as it reaches out (a punch lands knuckles
+      // first, palm down); or the move's own
+      const pm = cur['palm' + s];
+      if (pm) tmp.set(pm[0], pm[1], pm[2]);
+      else { wpos(bones['upperarm_' + x], a); const ext = Math.min(1, a.distanceTo(hv) / armLen[s]), k = Math.max(0, Math.min(1, (ext - .62) / .32));
+        tmp.set(-sx * (1 - k), -k - .15, .1 * (1 - k)); }
+      tmp.applyQuaternion(root.getWorldQuaternion(mq)).normalize();
+      wrist(s, tmp.clone());
       fist(s, cur['fist' + s] >= 0 ? cur['fist' + s] : cur.fist);
     }
     // the whole body, turned as one about the hips, and lifted

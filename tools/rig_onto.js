@@ -9,7 +9,8 @@
      3. the old body is moved the same way (each vertex by its own bones), so it takes the new body's shape, and every
         new vertex takes the weights of the old body's nearest vertex (a 2 cm grid), smoothed over its neighbours;
      4. the result (the fitted skeleton at rest, the parts skinned to it) is exported as one binary glTF.
-   build(target) -> {glb: base64, report}. Targets: 'smith' (the zip's Agent_Smith.obj), 'you' (main/models/businessman.glb). */
+   build(target) -> {glb: base64, report}. Targets: 'smith' (the zip's Agent_Smith.obj), 'you' (main/models/businessman.glb),
+   'neo' (tools/.models-raw/neo.glb: you, in the long black coat; its skirt hangs on chains of bones that coat.js swings). */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
@@ -60,6 +61,10 @@ function MIXAMO(raw){
 }
 
 const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// the Neo model's numbered meshes, by what they are
+const NEO = {Object_2:'neo_face', Object_3:'neo_ears', Object_4:'neo_back', Object_5:'neo_hands', Object_6:'neo_hair', Object_7:'neo_skirt_back', Object_8:'neo_hair_back',
+  Object_9:'neo_shoes', Object_10:'neo_neck', Object_11:'neo_head', Object_12:'neo_glasses', Object_13:'neo_chest', Object_14:'neo_skirt_front', Object_15:'neo_legs',
+  Object_16:'neo_sleeves', Object_17:'neo_lenses'};
 
 // the old body: its skinned meshes at rest, stood 1.86 m tall, and its skeleton's rest transforms (clean names)
 async function old(){
@@ -117,6 +122,24 @@ async function source(target){
         parts.push({name:m.name, geo, mat});
       });
     });
+  } else if (target === 'neo'){
+    // its parts by role (the file's meshes are only numbered); its colours are in the old specular-glossiness
+    // extension three no longer reads, so each part's diffuse map is fetched from the file directly
+    const g = await loader().loadAsync('/tools/.models-raw/neo.glb'); g.scene.updateMatrixWorld(true);
+    const J = g.parser.json, v = V();
+    const meshes = []; g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+    for (const o of meshes){
+      const name = NEO[o.name]; if (!name) continue;
+      const md = J.materials.find(x => x.name === o.material.name), sg = md && md.extensions && md.extensions.KHR_materials_pbrSpecularGlossiness;
+      const map = sg && sg.diffuseTexture ? await g.parser.getDependency('texture', sg.diffuseTexture.index) : null; if (map) map.colorSpace = THREE.SRGBColorSpace;
+      const p = o.geometry.attributes.position, pos = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pos.set([v.x, v.y, v.z], i * 3); }
+      const sub = new THREE.BufferGeometry(); sub.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      if (o.geometry.attributes.uv) sub.setAttribute('uv', o.geometry.attributes.uv.clone());
+      if (o.geometry.index) sub.setIndex(o.geometry.index.clone());
+      const geo = mergeVertices(sub, 1e-5); geo.computeVertexNormals();
+      parts.push({name, geo, mat:new THREE.MeshStandardMaterial({name, map, roughness:.6, metalness:0, side:/skirt/.test(name) ? THREE.DoubleSide : THREE.FrontSide, alphaTest:/hair|glasses/.test(name) ? .4 : 0})});
+    }
   } else {
     const g = await loader().loadAsync('/main/models/businessman.glb');
     g.scene.updateMatrixWorld(true);
@@ -329,6 +352,148 @@ function coat(parts, W){
   return extra;
 }
 
+// your coat's skirt (the Neo model's own, from the waist nearly to the floor): seven chains of four bones round it (behind
+// you, either side of behind, either side, and down each front panel), and its weights moved onto them: across, the
+// nearest chains by angle (a front panel only ever its own side's); down, the bones above it, blended at the joints;
+// near the waist, back into the body's own weights. coat.js swings them.
+const SKIRT = {joints:[1.0, .74, .48, .24], chains:{b:Math.PI, bl:2.35, br:Math.PI * 2 - 2.35, l:1.45, r:Math.PI * 2 - 1.45, fl:.45, fr:Math.PI * 2 - .45}};
+function skirt(parts, W){
+  const pw = V(), pq = new THREE.Quaternion(), ps = V(); W.pelvis.decompose(pw, pq, ps);
+  const ang = (x, z) => (Math.atan2(x - pw.x, z - pw.z) + Math.PI * 2) % (Math.PI * 2);
+  const sk = parts.filter(p => /skirt/.test(p.name)), pts = [];
+  sk.forEach(p => { const a = p.geo.attributes.position; for (let i = 0; i < a.count; i++) pts.push(V().fromBufferAttribute(a, i)); });
+  // the skirt's reach from the middle near an angle and a height
+  const radius = (th, y) => { let r = 0; pts.forEach(q => { if (Math.abs(q.y - y) > .05) return; let d = Math.abs(ang(q.x, q.z) - th); d = Math.min(d, Math.PI * 2 - d); if (d < .35) r = Math.max(r, Math.hypot(q.x - pw.x, q.z - pw.z)); }); return r || .2; };
+  const extra = {};
+  for (const c in SKIRT.chains){ const th = SKIRT.chains[c];
+    SKIRT.joints.forEach((y, i) => { const r = radius(th, y) - .02, at = V(pw.x + Math.sin(th) * r, y, pw.z + Math.cos(th) * r);
+      extra[`coat_${c}_${i + 1}`] = {parent:i ? `coat_${c}_${i}` : 'pelvis', world:new THREE.Matrix4().compose(at, pq, V(1, 1, 1))}; }); }
+  const J = SKIRT.joints, n = J.length, v = V();
+  sk.forEach(p => {
+    const a = p.geo.attributes.position, front = /front/.test(p.name);
+    p.w = p.w.map((body, i) => {
+      v.fromBufferAttribute(a, i); const th = ang(v.x, v.z), y = v.y, left = v.x > pw.x;
+      const ws = {}; let tot = 0;
+      for (const c in SKIRT.chains){
+        const ct = SKIRT.chains[c]; if (front && c !== 'b' && (ct < Math.PI) !== left) continue;   // a front panel: its own side
+        let d = Math.abs(th - ct); d = Math.min(d, Math.PI * 2 - d); const k = Math.max(0, 1 - d / 1.0); if (!k) continue; tot += k;
+        // down the chain: between the joints above and below
+        let a0 = 0; while (a0 < n - 1 && y < J[a0 + 1]) a0++;
+        const t = a0 < n - 1 ? Math.min(1, Math.max(0, (J[a0] - y) / (J[a0] - J[a0 + 1]))) : 0;
+        ws[`coat_${c}_${a0 + 1}`] = (ws[`coat_${c}_${a0 + 1}`] || 0) + k * (1 - t);
+        if (t > 0) ws[`coat_${c}_${a0 + 2}`] = (ws[`coat_${c}_${a0 + 2}`] || 0) + k * t;
+      }
+      if (!tot) return body;
+      // near the waist: the body's own (the pelvis, the spine), the chains' coming in below the first joint
+      const f = Math.min(1, Math.max(0, (J[0] + .08 - y) / .12));
+      const out = {}; body.forEach(([b, x]) => { out[b] = (out[b] || 0) + x * (1 - f); });
+      for (const b in ws) out[b] = (out[b] || 0) + ws[b] / tot * f;
+      const l = Object.entries(out).sort((x, y2) => y2[1] - x[1]).slice(0, 4), s2 = l.reduce((s3, x) => s3 + x[1], 0) || 1;
+      return l.map(([b, x]) => [b, x / s2]);
+    });
+  });
+  return extra;
+}
+
+// the fingers: the old skeleton's finger bones only came along with its hands, wherever their own fingers were (out near
+// the tips, the thumb's beside it). Here each finger's joints go down the middle of the body's own finger: its knuckle a
+// little into the palm from where it parts from the next finger, the other two at the usual places along it; the thumb's
+// down its own line from the old root by the wrist. Then the hands' weights are made again from them: down a finger,
+// the bone above, blended over a few millimetres at each joint; the palm the hand's, but for the ball of the thumb,
+// which goes with the thumb; the wrist as it was.
+const HAND = {knuckle:.2, joints:[.47, .76], thumb:[.45, .75], blend:.006, near:.022};
+function fingers(parts, W, re){
+  const hp = parts.filter(p => re.test(p.name)); if (!hp.length) return null;
+  const pos = n => V().setFromMatrixPosition(W[n]);
+  const kids = n => Object.keys(SKELETON).filter(c => { for (let p = c; p; p = SKELETON[p]) if (p === n) return true; return false; });
+  const move = (n, to) => { const d = to.clone().sub(pos(n)), M = new THREE.Matrix4().makeTranslation(d.x, d.y, d.z); kids(n).forEach(c => W[c] && W[c].premultiply(M)); };
+  // a line through some points: their middle, and the way they spread most (pointing the way of a first guess)
+  const line = (ps, guess) => { const c = ps.reduce((s, q) => s.add(q), V()).divideScalar(ps.length); let d = guess.clone().normalize();
+    for (let it = 0; it < 40; it++){ const m = V(); ps.forEach(q => { const r = q.clone().sub(c); m.addScaledVector(r, r.dot(d)); }); if (m.dot(guess) < 0) m.negate(); d = m.normalize(); }
+    return {c, d, s:q => q.clone().sub(c).dot(d), at:s => c.clone().addScaledVector(d, s), off:q => { const r = q.clone().sub(c); return r.addScaledVector(d, -r.dot(d)).length(); }}; };
+  // weights down a chain: the joints at s1 < s2 < s3 along it, the bones names[0] (above the first) .. names[3]
+  const chainW = (s, S, names) => { const x = S.map(j => Math.min(1, Math.max(0, (s - j + HAND.blend) / (2 * HAND.blend))));
+    return [[names[0], 1 - x[0]], [names[1], x[0] - x[1]], [names[2], x[1] - x[2]], [names[3], x[2]]].filter(([, v]) => v > 1e-4); };
+  const report = {};
+  for (const [side, sx] of [['l', 1], ['r', -1]]){
+    const P = []; hp.forEach(p => { const a = p.geo.attributes.position; for (let i = 0; i < a.count; i++){ const q = V().fromBufferAttribute(a, i); if (q.x * sx <= 0) continue;
+      P.push({q, p, i, thumb:p.w[i].reduce((s, [b, x]) => s + (b.startsWith('thumb') ? x : 0), 0) > .5}); } });
+    if (P.length < 50) continue;
+    const w = pos(`hand_${side}`); let far = P[0].q; P.forEach(o => { if (o.q.distanceTo(w) > far.distanceTo(w)) far = o.q; });
+    const f = far.clone().sub(w).normalize(), Lh = far.distanceTo(w);
+    const k = pos(`pinky_01_${side}`).sub(pos(`index_01_${side}`)); k.addScaledVector(f, -k.dot(f)).normalize();   // across the knuckles, index to little finger
+    P.forEach(o => { const r = o.q.clone().sub(w); o.t = r.dot(f); o.u = r.dot(k); });
+    // the four fingers, apart near their tips: four groups across the hand, the index first
+    const band = P.filter(o => !o.thumb && o.t > .68 * Lh && o.t < .8 * Lh).map(o => o.u).sort((a, b) => a - b);
+    if (band.length < 8) continue;
+    let C = [.12, .37, .63, .88].map(x => band[Math.floor(x * (band.length - 1))]);
+    for (let it = 0; it < 20; it++){ const s = [0, 0, 0, 0], n = [0, 0, 0, 0];
+      band.forEach(u => { const j = C.reduce((b, c, j2) => Math.abs(u - c) < Math.abs(u - C[b]) ? j2 : b, 0); s[j] += u; n[j]++; }); C = C.map((c, j) => n[j] ? s[j] / n[j] : c); }
+    C.sort((a, b) => a - b);
+    // where each pair parts: the hand cut across halfway between them makes a curve up the palm, over the web and down
+    // (and loops round any finger the cut catches); the top of the curve the palm's is on is the web
+    const key = q => Math.round(q.x * 1e4) + ',' + Math.round(q.y * 1e4) + ',' + Math.round(q.z * 1e4);
+    const crotch = [0, 1, 2].map(j => { const um = (C[j] + C[j + 1]) / 2, hits = new Map(), link = new Map();
+      const join = (a, b) => { (link.get(a) || link.set(a, []).get(a)).push(b); (link.get(b) || link.set(b, []).get(b)).push(a); };
+      hp.forEach(p => { const a = p.geo.attributes.position, ix = p.geo.index, q = [V(), V(), V()], u = [0, 0, 0];
+        for (let t = 0; t < ix.count; t += 3){
+          for (let m = 0; m < 3; m++){ q[m].fromBufferAttribute(a, ix.getX(t + m)); u[m] = q[m].clone().sub(w).dot(k); }
+          if (q.some(x => x.x * sx <= 0)) continue;
+          const here = [];
+          for (let m = 0; m < 3; m++){ const m2 = (m + 1) % 3; if ((u[m] - um) * (u[m2] - um) > 0 || u[m] === u[m2]) continue;
+            const e = [key(q[m]), key(q[m2])].sort().join('|');
+            if (!hits.has(e)){ const x = q[m].clone().lerp(q[m2], (um - u[m]) / (u[m2] - u[m])); hits.set(e, {x, t:x.clone().sub(w).dot(f)}); }
+            here.push(e); }
+          if (here.length === 2) join(here[0], here[1]); } });
+      if (!hits.size) return w.clone().addScaledVector(f, .55 * Lh).addScaledVector(k, um);
+      // the palm's curve: the one through the cut's lowest point
+      let low = null; hits.forEach((h, e) => { if (!low || h.t < hits.get(low).t) low = e; });
+      const seen = new Set([low]), todo = [low]; while (todo.length){ const e = todo.pop(); (link.get(e) || []).forEach(n => { if (!seen.has(n)){ seen.add(n); todo.push(n); } }); }
+      let top = null; seen.forEach(e => { if (!top || hits.get(e).t > top.t) top = hits.get(e); });
+      return top.x; });
+    const NAMES = ['index', 'middle', 'ring', 'pinky'], webs = [crotch[0], crotch[0].clone().lerp(crotch[1], .5), crotch[1].clone().lerp(crotch[2], .5), crotch[2]];
+    const fing = NAMES.map((name, j) => {
+      const wt = webs[j].clone().sub(w).dot(f), own = P.filter(o => !o.thumb && o.t > wt && C.reduce((b, c, j2) => Math.abs(o.u - c) < Math.abs(o.u - C[b]) ? j2 : b, 0) === j);
+      const l = line(own.map(o => o.q), f), tip = Math.max(...own.map(o => l.s(o.q))), web = l.s(webs[j]), s1 = web - HAND.knuckle * (tip - web);
+      const S = [s1, s1 + HAND.joints[0] * (tip - s1), s1 + HAND.joints[1] * (tip - s1)];
+      S.forEach((s, m) => move(`${name}_0${m + 1}_${side}`, l.at(s)));
+      return {name, l, S, tip};
+    });
+    // the thumb: down its own line, from the old root by the wrist
+    const T = P.filter(o => o.thumb);
+    let th = null;
+    if (T.length >= 6){
+      const l = line(T.map(o => o.q), pos(`thumb_03_${side}`).sub(pos(`thumb_01_${side}`))), tip = Math.max(...T.map(o => l.s(o.q))), base = Math.min(...T.map(o => l.s(o.q)));
+      const s1 = Math.min(l.s(pos(`thumb_01_${side}`)), base - .01), S = [s1, s1 + HAND.thumb[0] * (tip - s1), s1 + HAND.thumb[1] * (tip - s1)];
+      S.forEach((s, m) => move(`thumb_0${m + 1}_${side}`, l.at(s)));
+      th = {l, S, base};
+    }
+    // the weights again
+    const hand = `hand_${side}`, mine = new RegExp(`^(thumb|index|middle|ring|pinky)_0\\d_${side}$`);
+    P.forEach(o => {
+      let out = null;
+      if (o.thumb && th) out = chainW(th.l.s(o.q), th.S, [hand, ...[1, 2, 3].map(m => `thumb_0${m}_${side}`)]);
+      else {
+        // the nearest finger (by how far from its line, past either end), if it's within a finger's reach of the knuckle
+        let best = null, bd = Infinity;
+        fing.forEach(g => { const s = g.l.s(o.q), d = g.l.off(o.q) + Math.max(0, g.S[0] - s, s - g.tip); if (d < bd){ bd = d; best = g; } });
+        const s = best.l.s(o.q);
+        if (s > best.S[0] - HAND.blend && best.l.off(o.q) < .025) out = chainW(s, best.S, [hand, ...[1, 2, 3].map(m => `${best.name}_0${m}_${side}`)]);
+      }
+      if (!out){
+        // the palm and the wrist: as they were, any finger's share the hand's; the ball of the thumb partly the thumb's
+        const m = {}; o.p.w[o.i].forEach(([b, x]) => { const to = mine.test(b) ? hand : b; m[to] = (m[to] || 0) + x; });
+        if (th){ const s = th.l.s(o.q); if (s > th.S[0] && s < th.base && th.l.off(o.q) < HAND.near){ const g = (s - th.S[0]) / (th.base - th.S[0]) * (m[hand] || 0); m[hand] -= g; m[`thumb_01_${side}`] = g; } }
+        out = Object.entries(m);
+      }
+      const l = out.sort((a, b) => b[1] - a[1]).slice(0, 4), t = l.reduce((s, x) => s + x[1], 0) || 1;
+      o.p.w[o.i] = l.map(([b, x]) => [b, x / t]);
+    });
+    report[side] = {fingers:fing.map(g => +(g.tip - g.S[0]).toFixed(3)), thumb:th ? +((th.S[2] - th.S[0]) / HAND.thumb[1]).toFixed(3) : null, thumbPts:T.length};
+  }
+  return report;
+}
+
 // the fitted skeleton as bones (rest = the fitted pose), the parts skinned to it, exported
 async function exportGLB(target, parts, W, extra = {}){
   const root = new THREE.Group(); root.name = target;
@@ -359,11 +524,13 @@ async function exportGLB(target, parts, W, extra = {}){
 export async function build(target){
   const O = await old(), parts = await source(target), at = stand(parts, O.verts), L = landmarks(target, parts);
   const W = fit(O.rest, L, parts.joints), oldPos = reshapeOld(O.verts, O.rest, W);
-  const pin = target === 'smith' ? /Smith_(face|hair|eyes|mouth|sunglasses)/ : /^$/;
+  const pin = target === 'smith' ? /Smith_(face|hair|eyes|mouth|sunglasses)/ : target === 'neo' ? /^neo_(face|ears|hair|hair_back|head|glasses|lenses)$/ : /^$/;
   const rep = transfer(parts, O.verts, oldPos, pin);
-  const extra = target === 'you' ? coat(parts, W) : {};
+  const hands = target === 'smith' ? /Smith_hands/ : target === 'neo' ? /^neo_hands$/ : null;
+  if (hands) rep.hands = fingers(parts, W, hands);
+  const extra = target === 'you' ? coat(parts, W) : target === 'neo' ? skirt(parts, W) : {};
   const glb = await exportGLB(target, parts, W, extra);
   const J = n => W[n] ? V().setFromMatrixPosition(W[n]).toArray().map(x => +x.toFixed(3)) : null;
   return {glb, report:{target, parts:parts.map(p => p.name), stood:at, landmarks:Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v && v.toArray ? v.toArray().map(x => +x.toFixed(3)) : v])),
-    joints:Object.fromEntries(['upperarm_l', 'lowerarm_l', 'hand_l', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'neck_01', 'head'].map(n => [n, J(n)])), far:rep.far}};
+    joints:Object.fromEntries(['upperarm_l', 'lowerarm_l', 'hand_l', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'neck_01', 'head'].map(n => [n, J(n)])), far:rep.far, hands:rep.hands}};
 }

@@ -9,7 +9,8 @@ const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
 
 export function makeHim(THREE, scene, gltf, moves, combat, {look = null} = {}){
   const body = makeBody(THREE, gltf, {kind:'smith', near:true}); scene.add(body.root);
-  const anim = makeAnimator(THREE, body, moves), tmp = new THREE.Vector3();
+  const anim = makeAnimator(THREE, body, moves), tmp = new THREE.Vector3(), last = new THREE.Vector3();
+  let speed = 0;   // how fast he's going over the ground (m/s, smoothed): what his walk or run is played to
   const fighter = combat.add({id:'smith', side:'smith', pos:new THREE.Vector3(), yaw:0,
     body:{limb:(n, out) => body.bones[LIMB[n]].getWorldPosition(out), hurt:out => body.hurt(out), headPos:out => body.headPos(out)}});
   // standing and moving: the step his feet would take, or flight
@@ -19,14 +20,16 @@ export function makeHim(THREE, scene, gltf, moves, combat, {look = null} = {}){
     if (m.name !== 'stance') return null;
     const v = fighter.vel, y = fighter.yaw, f = v.x * Math.sin(y) + v.z * Math.cos(y), r = -v.x * Math.cos(y) + v.z * Math.sin(y);
     if (Math.hypot(f, r) < .5) return null;
-    if (Math.abs(f) > Math.abs(r)) return f > 0 ? (f > 3.2 ? 'run' : 'step_f') : 'step_b';
+    if (Math.abs(f) > Math.abs(r)) return f > 0 ? (f > 7 ? 'run' : f > 3.2 ? 'jog' : 'step_f') : 'step_b';
     return r > 0 ? 'step_r' : 'step_l';
   }
   return {
     fighter, body, anim,
     pose(dt){
       body.root.position.copy(fighter.pos); body.root.rotation.set(0, fighter.yaw, 0);
-      if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:shown()});
+      const moved = Math.hypot(fighter.pos.x - last.x, fighter.pos.z - last.z); last.copy(fighter.pos);
+      if (dt > 0 && moved < 1) speed += (moved / dt - speed) * Math.min(1, dt * 8);   // (a jump to a new place isn't speed)
+      if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:shown(), speed});
       anim.look(look ? look(tmp) : null);
       anim.update(dt);
     },

@@ -20,7 +20,8 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
   const fighter = combat.add({id:'you', side:'you', pos:new THREE.Vector3(), yaw:0, floor,
     body:{limb:(n, out) => body.bones[LIMB[n]].getWorldPosition(out), hurt:out => body.hurt(out)}});
-  let yaw = 0, pitch = 0, target = null, free = false, lastLook = -9, mode = 'fp', t = 0;
+  let yaw = 0, pitch = 0, target = null, free = false, lastLook = -9, mode = 'fp', t = 0, speed = 0;   // speed: over the ground (m/s, smoothed), for the walk
+  const last = new THREE.Vector3();
   const eyeP = new THREE.Vector3(), eyeW = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   camera.near = .05; camera.updateProjectionMatrix(); camera.layers.disable(2);
   // the head's own frame at rest, in the body's space: what it turns from
@@ -63,7 +64,9 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   function pose(dt = 1 / 60){
     if (bounds) bounds(fighter);
     body.root.position.copy(fighter.pos); body.root.rotation.set(0, fighter.yaw, 0);
-    if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:shown()});
+    const moved = Math.hypot(fighter.pos.x - last.x, fighter.pos.z - last.z); last.copy(fighter.pos);
+    if (dt > 0 && moved < 1) speed += (moved / dt - speed) * Math.min(1, dt * 8);   // (a jump to a new place isn't speed)
+    if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:shown(), speed});
     anim.look(target && target.body.headPos ? target.body.headPos(tmp) : null);
     anim.update(dt);
     coat.update(dt);

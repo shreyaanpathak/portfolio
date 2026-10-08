@@ -66,7 +66,8 @@ rewrites that base for the host.
 - "Sentinel" by DuduOliveira, CC BY 4.0, https://sketchfab.com/3d-models/sentinel-cce7deaefb0841ba9da042d328b3a90b (simplified for the web).
 - 3D models from Sketchfab (main/models/, compressed for the web; fetched by tools/fetch_models.py):
   - "Be Agent Smith" by Miguelangelo Rosario, CC BY 4.0, https://sketchfab.com/3d-models/4305a9ddf4294609949fcd7b7203a214: Agent Smith in the fight
-  - "Businessman (Rigged)" by Jungle Jim, CC BY 4.0, https://sketchfab.com/3d-models/8933d61fcb1e46f3aead661227bb4fed: you in the fight (dressed black, on the shared skeleton)
+  - "Neo" by coleyboi979797, CC BY 4.0, https://sketchfab.com/3d-models/095e142550e643388b812508d3b1ec04: you in the fight, in the long black coat (rigged onto the shared skeleton by tools/rig_onto.py, main/models/you.glb)
+  - "Businessman (Rigged)" by Jungle Jim, CC BY 4.0, https://sketchfab.com/3d-models/8933d61fcb1e46f3aead661227bb4fed: the suited body you wore in the fight before (main/models/businessman.glb; tools/rig_onto.py can still fit it)
   - "Sci-fi Spaceship Cockpit 02" by NotARealStudio, CC BY 4.0, https://sketchfab.com/3d-models/c6825892999242319c1a29326c4e7713: the Nebuchadnezzar's cockpit in the siege
   - "Sci-fi Dropship" by Pascal T. Monette, CC BY 4.0, https://sketchfab.com/3d-models/709a1916c0cc4cbebe197e7ef26964cb: the dropships on the pads
   - "APU - The Matrix" by dylongfiala, CC BY 4.0, https://sketchfab.com/3d-models/753c7600e7944c0a9821688b83d497db: the dock's APUs
@@ -79,6 +80,8 @@ rewrites that base for the host.
 - "Motifect Martial Arts Motion Pack" by Motifect (https://motifect.itch.io/motifect-martial-arts-motion-pack), free for use in
   games: the fight's kicks, throws and takedowns, baked onto the shared skeleton by tools/moves.py (main/models/moves.glb);
   the raw files are not redistributed.
+- "Universal Animation Library" (the free standard pack) by Quaternius, CC0, https://quaternius.com/packs/universalanimationlibrary.html:
+  the fight's walk, idle, run and jog, baked onto the shared skeleton by tools/moves.py (in main/models/moves.glb).
 - "Infinite, 3D Head Scan" by Lee Perry-Smith (Infinite Realities), CC BY 3.0, from the three.js examples: the shape of the
   Deus Ex Machina's face on the résumé (resume/deus/LICENSE.txt).
 - Textures for the siege's dock: ambientCG (Rock030, MetalPlates013, MetalPlates006, Concrete046), CC0.

@@ -35,6 +35,9 @@ const CHAPTERS = [...STREET, ...AIR, ...BUILDING, ...SKY, ...CRATER, ...END];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
 const STOP = Symbol('stop');
+// the glass cracks when you're knocked down or thrown a long way (a set piece's throw), or when one of his big
+// wound-up attacks lands because you didn't get out of its way: never for an ordinary blow, you're too strong for that
+const THROWN = new Set(['knockdown', 'hammer_thrown']), LONG = new Set(['heavy_hit', 'kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_axe', 'cannon_hit', 'ball_slam']);
 // what you press that the combat hears (the rest the chapters or the director take)
 const ACTS = new Set(['punch', 'punch_hold', 'punch_release', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus']);
 function css(){ const href = new URL('./fight.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
@@ -125,13 +128,14 @@ export async function start({name = 'stranger', from = 1} = {}){
   /* ---------- what the blows look like ---------- */
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tmp = V(), up = V(0, 1, 0);
   const towers = ST.towers.children.filter(t => Math.abs(t.position.z - Z0) < 40);
+  function crack(){ const r = Math.min(innerWidth, innerHeight) * .3; H.crack(innerWidth / 2 + (Math.random() * 2 - 1) * r, innerHeight / 2 + (Math.random() * 2 - 1) * r * .7); }
   function react(type, e){
     if (type === 'hit'){
       const p = e.point || him.body.chest(V()), k = Math.sqrt(e.force || 1);
       FX.spray(p, tmp.copy(e.dir || up).add(V(0, .45, 0)).normalize(), Math.round((small ? 60 : 120) * k));
       rings.ring(p, {size:.9 + k * .7, life:.35 + k * .08});
       if (e.to === you.fighter.id){ H.red(Math.min(1, .45 + k * .25), 520); U.uAb.value = Math.max(U.uAb.value, .8 + k * .3); shake(.5 + k * .3);
-        const r = Math.min(innerWidth, innerHeight) * .3; if (k > 1.2) H.crack(innerWidth / 2 + (Math.random() * 2 - 1) * r, innerHeight / 2 + (Math.random() * 2 - 1) * r * .7); }
+        if (LONG.has(String(e.move).replace(/_m$/, ''))) crack(); }
       else { U.uAb.value = Math.max(U.uAb.value, .35 * k); shake(.15 * k); }
     } else if (type === 'block'){
       const p = e.point || him.body.chest(V()); FX.spray(p, up, small ? 25 : 50); rings.ring(p, {size:.7, life:.25});
@@ -139,7 +143,8 @@ export async function start({name = 'stranger', from = 1} = {}){
     } else if (type === 'guard_break'){ H.flash(.25, 260); if (e.point) rings.ring(e.point, {size:2.2, life:.5}); shake(.3);
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);
     } else if (type === 'down'){ const f = e.f === you.fighter.id ? you.fighter : him.fighter; FX.dust(V(f.pos.x, .1, f.pos.z)); FX.spray(V(f.pos.x, .2, f.pos.z), up, 90);
-    } else if (type === 'focus_on'){ U.uSlow.value = 1; } else if (type === 'focus_off'){ U.uSlow.value = 0; }
+    } else if (type === 'focus_on'){ U.uSlow.value = 1; } else if (type === 'focus_off'){ U.uSlow.value = 0;
+    } else if (type === 'start' && e.f === 'you' && THROWN.has(e.move)) crack();   // (by id: this hears your first moves before you exist)
   }
   // his tell: the rain pushed back from the hand or foot about to come at you
   function tellFX(e){

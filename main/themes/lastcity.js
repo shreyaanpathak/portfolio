@@ -17,9 +17,7 @@
   const mod = name => import('./lastcity/' + name + '.js');
   const hx = (n, w) => n.toString(16).toUpperCase().padStart(w, '0');
   SKIN.id = 'lastcity';
-  SKIN.sentinels = true;
-  // a Sentinel here: warm haze around it, an amber rim from the lamps, the core's cold light from above
-  SKIN.sentinel = {fog:0x0d0a07, rim:0xe6a23c, rimI:1.25, top:0xcfe3ff, topI:.55, fill:0x3a2a18, fillI:.32};
+  SKIN.sentinels = false;   // (they come only in the siege: lastcity/siege.js)
 
   /* ---------- copy ---------- */
   SKIN.copy = {

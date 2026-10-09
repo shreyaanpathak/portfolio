@@ -24,7 +24,7 @@
       hint:'Follow the white rabbit…',
       coords:['a door opens in the white wall', 'version 6 · room coordinates received', 'you have been expected.']},
     {id:'mobil', name:'Mobil Ave', color:'#9FE3C1', word:'mint', place:'the station between worlds',
-      hint:'Go to a page on this site that doesn’t exist: add any made up word to the end of the address.',
+      hint:'Go somewhere that doesn’t exist. A train waits there.',
       coords:['platform 1 · mobil ave', 'next train: nowhere. it is always on time.', 'MOBIL reads LIMBO backwards. mostly.']},
     {id:'city', name:'01', color:'#8A6CFF', word:'violet', place:'the machines’ city',
       hint:'You truly did something dangerous, and all you can ask for is help.',

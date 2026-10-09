@@ -38,7 +38,8 @@ with sync_playwright() as p:
         check(not errs, f'root: no errors {errs[:3]}', fails)
         ctx.close()
     if want('keys'):
-        # with the terminal his (act 4): keymaker still opens everything (and ends him), and reset still erases you
+        # with the terminal his (act 4): keymaker still opens everything (and ends him); reset is his to refuse, but
+        # keymaker reset still erases everything
         ctx, pg, errs = fresh(seed=SEED + "localStorage.setItem('story.v1', JSON.stringify({smith:{act:4, worlds:{depth:['about']}, taken:[]}}));")
         pg.goto(BASE + '/terminal/', wait_until='load'); time.sleep(2.5)
         his = pg.evaluate("() => document.body.classList.contains('smith')")
@@ -48,12 +49,15 @@ with sync_playwright() as p:
         ctx.close()
         ctx, pg, errs = fresh(seed=SEED + "localStorage.setItem('story.v1', JSON.stringify({smith:{act:4, worlds:{depth:['about']}, taken:[]}}));")
         pg.goto(BASE + '/terminal/', wait_until='load'); time.sleep(2.5)
-        pg.focus('#in'); pg.keyboard.type('reset'); pg.keyboard.press('Enter'); time.sleep(.8); pg.keyboard.type('y'); pg.keyboard.press('Enter')
+        pg.focus('#in'); pg.keyboard.type('reset'); pg.keyboard.press('Enter'); time.sleep(2.5)
+        kept = pg.evaluate("() => ['architect.v1', 'themes.v1', 'story.v1'].filter(k => localStorage.getItem(k)).length") == 3 and '/terminal/' in pg.url
+        check(kept, 'with the terminal his, reset is refused: nothing is erased', fails)
+        pg.keyboard.type('keymaker reset'); pg.keyboard.press('Enter')
         gone = True
         try: pg.wait_for_url('**/intro/**', timeout=15000)
         except Exception: gone = False
         left = pg.evaluate("() => ['architect.v1', 'themes.v1', 'story.v1'].filter(k => localStorage.getItem(k))")
-        check(gone and not left, f'with the terminal his, reset still erases everything and starts you again ({gone}, left: {left})', fails)
+        check(gone and not left, f'with the terminal his, keymaker reset still erases everything and starts you again ({gone}, left: {left})', fails)
         check(not errs, f'keys: no errors {errs[:3]}', fails)
         ctx.close()
     if want('worlds'):

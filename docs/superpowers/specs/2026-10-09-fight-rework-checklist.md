@@ -76,6 +76,8 @@ Every block must look clearly different from every other one.
 - [ ] Every animation is completely smooth: no snapping from pose to pose, every frame in between filled in (the kick
       sheet showed them jumping between poses).
 - [ ] Finishers are never done automatically.
+- [ ] The states stay: Open leaves him guard broken (Drive strong), Drive off balance (Turn strong), Turn spun round (Lift
+      strong), Lift in the air (Floor strong: the moves that hit downwards, so he hits the floor), Floor on the ground.
 
 ## 3. Attacks in every style (new; draft for your approval)
 
@@ -130,7 +132,8 @@ section 14):
 - [ ] The set pieces' prompts stay (leap up to him, click as you meet him, click fast, hold to get up), and each one
       shows the expanding circle wave at the moment you're meant to click.
 - [ ] Bullet time is no longer yours (R goes): it happens every now and then, scripted, at random.
-- [ ] Beckon (G): section 14.
+- [ ] The taunt (G), scripted: when he's down you're asked to press G to taunt, on a key like the category keys, and
+      the fight waits until you do.
 - [ ] No phone or touch controls: it's not meant for phones (the touch work comes off the pending list).
 
 ## 5. The on-screen keys
@@ -168,7 +171,8 @@ section 14):
 - [ ] The same move set as you: every category, every style's attacks, every block.
 - [ ] His attacks 1.5 times faster.
 - [ ] Each scene follows the film's outline, not the exact script.
-- [ ] A massive diversity of attacks: kicks, spins, jumps, throws, takedowns, every style (the rule: section 14).
+- [ ] A massive diversity of attacks: kicks, spins, jumps, throws, takedowns, every style; picked at random (the same
+      twice in a row is fine).
 - [ ] He never comes at you from behind: there's no blow from behind you, so no warning for one.
 
 ## 9. Effects
@@ -194,7 +198,8 @@ section 14):
 
 ## 12. Health and difficulty
 
-- [ ] Healing starts once you've gone two of his blows in a row without being hit (how fast: section 14).
+- [ ] Healing starts once you've gone two of his blows in a row without being hit: 10% a second, stopping the moment
+      you're hit.
 - [ ] Full health when the first Smith is beaten, before the crowd attacks.
 - [ ] No easy, medium or hard. (There's no selector in the game now; the design doc's per-difficulty numbers and the
       director's leftover setting go.)
@@ -258,6 +263,18 @@ section 14):
 - 14.13 The key words: **as listed, without Finisher** (no Finisher key): Snap "quick chained strikes", Open "breaks
   his guard", Drive "knocks him back", Turn "spins him away", Lift "launches him up", Floor "puts him down".
 - 14.1 and 14.2 The style attacks: you asked to see them written out first (section 3) before deciding.
+
+### Answered on 2026-10-09 (third round)
+
+- 14.1, 14.2 The style attacks: **all 33 approved exactly as drafted** (section 3); pressing a category picks at random
+  among all of its moves, the table's and the styles' (truly random, as with the blocks).
+- 14.6 The beckon: **kept, only as a script**. When he's down, you're asked to press G to taunt (on a key like the
+  category keys); the fight waits until you taunt, then goes on.
+- 14.8 Smith's variety: **random**; the same move twice in a row is fine.
+- 14.9 Healing: **10% a second** once it starts, **stopping the moment you're hit**.
+- 14.11 The states: **kept**. After Lift, the strong next is the moves that hit downwards, so he hits the floor (Floor:
+  spiking him down out of the air).
+- Still open: 14.12 (the crowd's clears and how many attack at once), 14.16 (the three visual fixes).
 
 ## 15. The siege of the Last City (Zion)
 
@@ -402,3 +419,5 @@ Every message from this discussion, as you wrote it.
 > (asked in a question box) block click: Left click, on the beat. Beat: Pulse round the middle. Free special: any snap category move, finishers are always scripted. Key words: don't add finisher
 
 > (asked in a question box) free move: Any category, 2 s. Style moves: I haven't even seen them you haven't shown me please type them in the text before you continue. R and G: remove the bullet time, it should only happen every now and then randomly scripted not controlled by the user. Slowest: 30% speed.
+
+> ok sounds good keep it exactly how it right now your 33 attacks all are approved, don't change them. The beckon you can keep it just as a script. When he is down, ask the user to press G to Taunt (same key design). Don't continue until the user taunts then go ahead. Smith's variety just keep it random if its twice in a row its ok. 4. Yes sure. 5. Strong next after a lift should be the moves which hit downwards so he hits the floor

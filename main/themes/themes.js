@@ -12,7 +12,7 @@
     {id:'depth', name:'Broadcast Depth', color:'#4F6F86', word:'dirty blue', place:'the tunnels, below the ship', sentinels:true,
       hint:'Where you start: the main page, before you find anything.', coords:[]},
     {id:'fields', name:'The Fields', color:'#E0322A', word:'red', place:'the machines’ power plant', sentinels:true,
-      hint:'Watch the intro all the way through before you take the red pill.',
+      hint:'You take the red pill and you stay in Wonderland, and I show you how deep the rabbit hole goes.',
       coords:['pod 7·341·092: seal broken', 'occupant awake. the fields are on your map.', 'harvest grid, tower 07, ring 03']},
     {id:'lastcity', name:'Last City', color:'#E6A23C', word:'amber', place:'the last human city',   // (no Sentinels on the page: only the siege has them)
       hint:'Take down the Sentinels tracking you first.',

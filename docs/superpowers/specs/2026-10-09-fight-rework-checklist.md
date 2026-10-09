@@ -312,6 +312,14 @@ section 14):
 - [ ] Loading: a chapter takes about a minute to start on the integrated chip (two with the building's set);
       find where the time goes (not the moves' baking: about 1.6 s).
 
+## 15c. The fixes pending from before
+
+- [x] Your sleeve filling the view as you punch: your body fades within 24 cm of your eyes.
+- [x] Your own leg and coat blocking your view in the jump kicks: the view stays on him through your own blows.
+- [x] The tackle in the building, seen from your eyes: now a side shot.
+- [x] Your coat's hem in the fall: left as it is (your answer).
+- [x] The warning for a blow from behind you: not needed, no blow ever comes from behind.
+
 ## 15b. Housekeeping (low priority)
 
 - [ ] The earlier commits authored as shreyaanpathak-empwrai: rewrite them to shreyaanpathak. (This rewrites history

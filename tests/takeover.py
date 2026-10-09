@@ -37,6 +37,25 @@ with sync_playwright() as p:
         shot(pg, 'takeover_call')
         check(not errs, f'root: no errors {errs[:3]}', fails)
         ctx.close()
+    if want('keys'):
+        # with the terminal his (act 4): keymaker still opens everything (and ends him), and reset still erases you
+        ctx, pg, errs = fresh(seed=SEED + "localStorage.setItem('story.v1', JSON.stringify({smith:{act:4, worlds:{depth:['about']}, taken:[]}}));")
+        pg.goto(BASE + '/terminal/', wait_until='load'); time.sleep(2.5)
+        his = pg.evaluate("() => document.body.classList.contains('smith')")
+        pg.focus('#in'); pg.keyboard.type('keymaker'); pg.keyboard.press('Enter'); time.sleep(1)
+        k = pg.evaluate("() => ({all:STATE.themes.load().unlocked.length, act:STATE.story.load().smith.act})")
+        check(his and k['all'] == 9 and k['act'] == 'done', f'with the terminal his, keymaker still opens every world and door ({his}, {k})', fails)
+        ctx.close()
+        ctx, pg, errs = fresh(seed=SEED + "localStorage.setItem('story.v1', JSON.stringify({smith:{act:4, worlds:{depth:['about']}, taken:[]}}));")
+        pg.goto(BASE + '/terminal/', wait_until='load'); time.sleep(2.5)
+        pg.focus('#in'); pg.keyboard.type('reset'); pg.keyboard.press('Enter'); time.sleep(.8); pg.keyboard.type('y'); pg.keyboard.press('Enter')
+        gone = True
+        try: pg.wait_for_url('**/intro/**', timeout=15000)
+        except Exception: gone = False
+        left = pg.evaluate("() => ['architect.v1', 'themes.v1', 'story.v1'].filter(k => localStorage.getItem(k))")
+        check(gone and not left, f'with the terminal his, reset still erases everything and starts you again ({gone}, left: {left})', fails)
+        check(not errs, f'keys: no errors {errs[:3]}', fails)
+        ctx.close()
     if want('worlds'):
         story = "localStorage.setItem('story.v1', JSON.stringify({pod: true, smith: {act: 3, worlds: {depth: ['hero','now','projects','skills','experience','writing']}, at: Date.now(), started: Date.now()}}));"
         for world, infected in (('fields', True), ('white', True), ('mobil', False), ('lastcity', False)):

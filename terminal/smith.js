@@ -78,8 +78,7 @@
       if (cmd === 'whoami'){ typeLine('Smith. Obviously.', 'smith-line'); return true; }
       if (cmd === 'smith'){ typeLine('there is one program I cannot read. gold. go and look at it while you still can.', 'smith-line'); return true; }
       if (cmd === 'resume'){ print('…', 'smith-line'); T.leave('../resume/'); return true; }
-      if (cmd === 'exit' || cmd === 'clear') return false;
-      if (cmd === 'reset'){ typeLine(`Nothing you do here can be undone, ${name()}. Not anymore.`, 'smith-line'); return true; }
+      if (cmd === 'exit' || cmd === 'clear' || cmd === 'reset' || cmd === 'keymaker') return false;   // (wiping it all, and the owner's key, still work)
       typeLine(`That's mine now, ${name()}.`, 'smith-line'); return true;
     };
   }

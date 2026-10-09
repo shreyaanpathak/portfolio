@@ -294,6 +294,16 @@ section 14):
 - 14.16 The pending fixes: **your leg blocking the view in the jump kick, and the tackle seen from your eyes; not the
   coat's hem** (it stays as it is).
 
+### Answered on 2026-10-09 (fifth round: the beat)
+
+- The beat is **a steady tempo through the whole exchange**: his blows land on its beats, yours land when timed to one;
+  the ring tightens to his face on every beat.
+- Tempo: **120 a minute** (one beat every 0.5 s).
+- On the beat means a click **from 0.2 s before a beat to 0.05 s after**.
+- Your blow off the beat: **he blocks it and counters**.
+- (Not given a number: scripted bullet time comes every 25 to 45 s at random, at your next blow, for 2.5 s. A
+  placeholder: say if it should be otherwise.)
+
 ## 15. The siege of the Last City (Zion)
 
 - [x] The Sentinels drill in from the top of the dome, not through the side wall: through the existing opening at the
@@ -472,3 +482,5 @@ Every message from this discussion, as you wrote it.
 > (asked in a question box) seeing kicks: Glance down. Chamber: Yes, every kick. Crowd: more clears of us firing more often and also more smiths attacking at the same time. Fixes: just the 2,3 not the coat hem
 
 > Get rid of auto in the ui and also put the s before Space (in the ui)
+
+> (asked in a question box) the beat: A steady tempo. Tempo: 120 a minute (0.5 s). Window: 0.2 s before to 0.05 after. Mistimed: Blocks and counters

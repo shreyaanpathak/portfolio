@@ -279,6 +279,17 @@ section 14):
   spiking him down out of the air).
 - Still open: 14.12 (the crowd's clears and how many attack at once), 14.16 (the three visual fixes).
 
+### Answered on 2026-10-09 (fourth round)
+
+- Seeing your kicks, knee and low moves from your eyes: **a glance down**: the view stays 90 degrees, and during a kick,
+  the knee or a low move your eyes dip to follow the leg for that moment, then come back up to his face.
+- **Every kick chambers**: the knee up first (hip height or above), then the strike, then the knee back before the foot
+  comes down, corrected on top of the motion capture.
+- 14.12 The crowd: **more of your clears, firing more often, and more Smiths attacking at once** (four at a time, of
+  about twelve round you, unless you say otherwise).
+- 14.16 The pending fixes: **your leg blocking the view in the jump kick, and the tackle seen from your eyes; not the
+  coat's hem** (it stays as it is).
+
 ## 15. The siege of the Last City (Zion)
 
 - [x] The Sentinels drill in from the top of the dome, not through the side wall: through the existing opening at the
@@ -445,3 +456,5 @@ Every message from this discussion, as you wrote it.
 > (asked in a question box) order: Checklist first. ESLint: Yes, install it.
 
 > (asked in a question box, about the motion capture attacks you can't see) Why, it should, does that meant the fov is too low, because in real life it happens. Remember to bring the knee up first then execute the kicks just like how its done properly in martial arts
+
+> (asked in a question box) seeing kicks: Glance down. Chamber: Yes, every kick. Crowd: more clears of us firing more often and also more smiths attacking at the same time. Fixes: just the 2,3 not the coat hem

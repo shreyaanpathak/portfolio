@@ -157,10 +157,6 @@ NEAR = r"""async () => {
   }
   return {max, seen, by}; }"""
 
-# the nearest your coat's hem comes to your eyes while the view is yours (window.__film.hem, m)
-HEM = """() => { const F = window.__film, cam = F.ST.camera, eye = cam.position.clone(); F.hem = 9;
-  (function f(){ if (!F.cine.active && F.you.eye(eye).distanceTo(cam.position) < .06) F.you.coat.tips().forEach(t => { F.hem = Math.min(F.hem, t.distanceTo(cam.position)); }); requestAnimationFrame(f); })(); }"""
-
 MARK = lambda name: f"() => window.__film.marks.some(m => m.name === '{name}')"
 # a player, in the page: walks in, punches, and throws heavy blows (held, let go), sometimes guarding his
 BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
@@ -379,14 +375,12 @@ with sync_playwright() as p:
     if want('ch4'):
         pg, errs = film(b, '&chapter=4')
         pg.wait_for_function("() => window.__film.chapter === 4 && window.__film.running", timeout=120000)
-        pg.evaluate(GOALS); pg.evaluate(ORB); pg.evaluate(HEM); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch4_air')
+        pg.evaluate(GOALS); pg.evaluate(ORB); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch4_air')
         try: pg.wait_for_function(MARK('hole'), timeout=150000); pg.evaluate("() => { window.__film.bot = false; }"); time.sleep(.6); shot(pg, 'film_ch4_hole'); pg.wait_for_function("() => window.__film.chapter >= 5", timeout=20000); ok = True
         except Exception: ok = False
         scripted(pg, 4, fails); orbited(pg, 4, fails)
         mk = pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')
         check(ok and all(m in mk.split() for m in ('fall', 'snap', 'punch', 'hole')) and 'hammer' not in mk, f"ch4: in the air, his part played out; then down the tower face together, still fighting, and his punch puts you through the facade; no hammer throw ({mk})", fails)
-        hem = pg.evaluate('() => window.__film.hem')
-        check(hem >= .4, f"ch4: your coat, flung up round you in the fall, keeps out of your eyes (its hem never nearer than {hem:.2f} m)", fails)
         check(not errs, f'ch4: no errors {errs[:2]}', fails); pg.close()
     if want('ch5'):
         pg, errs = film(b, '&chapter=5')

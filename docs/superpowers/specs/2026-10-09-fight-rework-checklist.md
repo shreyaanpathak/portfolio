@@ -120,8 +120,8 @@ section 14):
 
 ## 4. Controls
 
-- [ ] One key per category, no right click with a direction: Snap left click, Drive W, Turn A, Lift Space, Floor S,
-      Finisher F (the example, agreed).
+- [ ] One key per category, no right click with a direction: Snap left click, Drive W, Turn A, Lift Space, Floor S
+      (Finishers are always scripted: no key).
 - [ ] No walking at all: no key ever moves you.
 - [ ] No dodge: Q and E, the perfect dodge and the dodge's tai chi roll are gone.
 - [ ] No manual block or parry: Shift is gone.
@@ -129,13 +129,15 @@ section 14):
 - [ ] K skip is replaced by a skip button in a corner of the screen.
 - [ ] The set pieces' prompts stay (leap up to him, click as you meet him, click fast, hold to get up), and each one
       shows the expanding circle wave at the moment you're meant to click.
-- [ ] Bullet time (R) and beckon (G): section 14.
+- [ ] Bullet time is no longer yours (R goes): it happens every now and then, scripted, at random.
+- [ ] Beckon (G): section 14.
 - [ ] No phone or touch controls: it's not meant for phones (the touch work comes off the pending list).
 
 ## 5. The on-screen keys
 
-- [ ] A square key on screen for every category (Snap, Open, Drive, Turn, Lift, Floor, Finisher), always there, its
-      letter in the middle, with a three-word description of its effect (the wording: section 14).
+- [ ] A square key on screen for every category (Snap, Open, Drive, Turn, Lift, Floor), always there, its letter in the
+      middle, with a three-word description of its effect: Snap "quick chained strikes", Open "breaks his guard", Drive
+      "knocks him back", Turn "spins him away", Lift "launches him up", Floor "puts him down".
 - [ ] The key glows when that category is used (Open's when it comes automatically).
 - [ ] The one-line hints stay.
 
@@ -146,16 +148,17 @@ section 14):
       or slightly before, and the block that fits the attack plays; late, he goes through with it and you're hit.
 - [ ] You're never told to, but you can stop a telegraphed attack by attacking him: a combo timed to land before his
       attack does.
-- [ ] After a successful block, any special attack is free.
+- [ ] After a successful block, any category move within 2 seconds lands for sure, at full strength.
+- [ ] Blocking his telegraphed attack is a left click on the beat (earlier, it's a Snap starting your combo).
 - [ ] Your attacks: Smith only blocks the ones you mistime.
-- [ ] A beat indicator shows the rhythm, so you get a feel for when to click.
+- [ ] A beat indicator shows the rhythm: a thin ring round the middle of the screen tightening to a point on each beat.
 - [ ] Questions on all of this (which click blocks, what the beat looks like, what "special" means): section 14.
 
 ## 7. The telegraph
 
 - [ ] It lasts 2 seconds, real time.
-- [ ] The slowdown is a bell across the first 80% of the wind-up (slowest at the middle), and normal speed for the
-      last 20% (how slow at the slowest: section 14).
+- [ ] The slowdown is a bell across the first 80% of the wind-up, slowest (30% speed) at its middle, and normal speed
+      for the last 20%.
 - [ ] All his big attacks are telegraphed.
 - [ ] The code trace shows the path of his blow through it (as agreed, `trace.js`).
 - [ ] The code ring on his hand for every ordinary tell is removed.
@@ -239,6 +242,22 @@ section 14):
 15. **The ships in the bays.** Answered: copies of your ship.
 16. **The pending fixes.** Go ahead with your coat flying into your eyes in the fall, your leg blocking the view in
     the jump kick, and the tackle seen from your eyes?
+
+### Answered on 2026-10-09 (second round)
+
+- 14.3 The block click: **left click, on the beat** (pressed in time it's the fitting block; earlier, it's a Snap that
+  starts your combo).
+- 14.4 The beat indicator: **a pulse round the middle of the screen** (a thin ring round his face tightening to a
+  point on each beat of his attacks).
+- 14.5 After a block: **any category move within 2 seconds lands for sure, at full strength**. Your words: "any snap
+  category move, finishers are always scripted".
+- 14.6 Bullet time: **removed as a key**. Your words: "remove the bullet time, it should only happen every now and then
+  randomly scripted not controlled by the user". (The beckon, G: still open.)
+- 14.7 The slowest point of the bell: **30% speed**.
+- 14.10 Finishers: **always scripted**, never a key of yours.
+- 14.13 The key words: **as listed, without Finisher** (no Finisher key): Snap "quick chained strikes", Open "breaks
+  his guard", Drive "knocks him back", Turn "spins him away", Lift "launches him up", Floor "puts him down".
+- 14.1 and 14.2 The style attacks: you asked to see them written out first (section 3) before deciding.
 
 ## 15. The siege of the Last City (Zion)
 
@@ -363,3 +382,23 @@ Every message from this discussion, as you wrote it.
 > The animations for all the attacks and kicks which you checked by looking at the kick sheet I can see they are very snappy because there are no intermediate frames it needs to be completely smooth
 
 > Did you come up with the attacks for the kung fu styles. Also do the zion implementation first since it should be small and then the rest, which you should prioritize properly. Make sure every single thing I said in this should be noted down exactly as I said it.
+
+> what are the attacks please write them here in the text
+
+> First can you quickly update the hints for the locations  because they are quite vague that no one can figure it out on their own
+
+> its a bit too obvious now, also no sentinel in lost city, except during event
+
+> Mint is good was good from how it was before this. White world: Follow the white rabbit... Black and green: After the siege, find the gold program and connect to the mainframe. Gold: Defeat Smith on his world. Amber: Take down sentinels tracking you first . Green: Peer through the cracks in the matrix and see what's truly behind. Violet: You truly did something dangerous and all you can ask is for help. Keymaker reset should reset even when smith took control..
+
+> red one  make it: You take the red pill and you stay in Wonderland and I show you how deep the rabbit-hole goes
+
+> no keymaker reset resets everything not reset.  (Mint Mobil Ave should be the version before this version you have there right now)
+
+> no before that what was there for mint
+
+> continue of the work items in the checklist as we discussed before
+
+> (asked in a question box) block click: Left click, on the beat. Beat: Pulse round the middle. Free special: any snap category move, finishers are always scripted. Key words: don't add finisher
+
+> (asked in a question box) free move: Any category, 2 s. Style moves: I haven't even seen them you haven't shown me please type them in the text before you continue. R and G: remove the bullet time, it should only happen every now and then randomly scripted not controlled by the user. Slowest: 30% speed.

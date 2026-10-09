@@ -1,13 +1,12 @@
 """You, in first person (main/events/fight/you.js, controls.js), with Smith standing in front of you (tests/arena.html),
 driven by real key presses and clicks:
-    W takes you toward him, and A circles you to the left
+    no walking: W, A and D move you nowhere (the game moves you); Q, E, F and Shift do nothing
     a left click is a jab; a right click a front kick; W and a right click, a jump kick
-    Space, and Space again in the air: you fly; W then flies where you look
-    Shift held, then his jab: a block
+    Space, and Space again in the air: you fly; but W flies you nowhere (the game moves you)
     your view rises and falls with a back flip; with reduced motion it stays level
     Escape pauses (the one line says how to carry on), a click carries on, and Escape twice gives up
     the view stays locked on his face: the mouse swept about doesn't move it (within 3 degrees)
-    python tests/arena.py [move] [strikes] [fly] [guard] [flip] [pause] [lockon]"""
+    python tests/arena.py [move] [strikes] [fly] [flip] [pause] [lockon]"""
 import sys, time
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -57,15 +56,18 @@ with sync_playwright() as p:
         check(not errs, f'lockon: no errors {errs[:2]}', fails); pg.close()
     if want('move'):
         pg, errs = arena(b)
-        s0 = pg.evaluate(ST); pg.keyboard.down('KeyW'); time.sleep(.5); pg.keyboard.up('KeyW'); s1 = pg.evaluate(ST)
-        check(s1['d'] < s0['d'] - .6, f"W takes you toward him ({s0['d']:.2f} -> {s1['d']:.2f} m)", fails)
-        # A, then D: to your left, then your right, as you face him (facing +z your right is -x), measured as how far you went
-        RT = "() => { const y = window.ARENA.you.yaw, p = window.ARENA.you.fighter.pos; return [p.x, p.z, -Math.cos(y), Math.sin(y)]; }"
-        side = lambda a, b: (b[0] - a[0]) * a[2] + (b[1] - a[1]) * a[3]
-        p0 = pg.evaluate(RT); pg.keyboard.down('KeyA'); time.sleep(.5); pg.keyboard.up('KeyA'); p1 = pg.evaluate(RT)
-        pg.keyboard.down('KeyD'); time.sleep(.5); pg.keyboard.up('KeyD'); p2 = pg.evaluate(RT)
-        check(side(p0, p1) < -.6, f'A takes you to your left ({side(p0, p1):.2f} m along your right)', fails)
-        check(side(p1, p2) > .6, f'D takes you to your right ({side(p1, p2):.2f} m along your right)', fails)
+        # no walking: W, A, D held move you nowhere
+        P = "() => { const p = window.ARENA.you.fighter.pos; return [p.x, p.z]; }"
+        p0 = pg.evaluate(P)
+        for k in ('KeyW', 'KeyA', 'KeyD'): pg.keyboard.down(k); time.sleep(.5); pg.keyboard.up(k)
+        p1 = pg.evaluate(P); moved = ((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2) ** .5
+        check(moved < .05, f'no walking: W, A and D held move you nowhere ({moved:.2f} m)', fails)
+        # and the keys that are gone: Q and E (the dodge), F (grab), Shift (the guard)
+        n0 = pg.evaluate("() => window.ARENA.events.length")
+        for k in ('KeyQ', 'KeyE', 'KeyF'): pg.keyboard.press(k); time.sleep(.3)
+        pg.keyboard.down('ShiftLeft'); time.sleep(.3); g = pg.evaluate("() => window.ARENA.you.fighter.guard"); pg.keyboard.up('ShiftLeft')
+        ev = pg.evaluate("() => window.ARENA.events.slice(%d).filter(e => e.f === 'you' && e.type === 'start').map(e => e.move)" % n0)
+        check(not ev and not g, f'Q, E, F and Shift do nothing (moves started: {ev}, guard {g})', fails)
         check(not errs, f'move: no errors {errs[:2]}', fails); pg.close()
     if want('strikes'):
         pg, errs = arena(b)
@@ -85,16 +87,8 @@ with sync_playwright() as p:
         pg.evaluate("() => { window.ARENA.you.lock(null); window.ARENA.you.pitch = .6; }")
         pg.keyboard.down('KeyW'); time.sleep(.8); pg.keyboard.up('KeyW'); s2 = pg.evaluate(ST); shot(pg, 'arena_fly')
         check(s1['flying'], f"Space, and Space held in the air: you fly ({s1['flying']}, {s1['y']:.2f} m up)", fails)
-        check(s2['y'] > s1['y'] + 1.5, f"W flies where you look: looking up, you climb ({s1['y']:.2f} -> {s2['y']:.2f} m)", fails)
+        check(abs(s2['y'] - s1['y']) < .5, f"no flying of your own: looking up, W takes you nowhere ({s1['y']:.2f} -> {s2['y']:.2f} m)", fails)
         check(not errs, f'fly: no errors {errs[:2]}', fails); pg.close()
-    if want('guard'):
-        pg, errs = arena(b)
-        pg.keyboard.down('ShiftLeft'); time.sleep(.4)
-        pg.evaluate("() => { const A = window.ARENA; A.him.pos.set(A.you.fighter.pos.x, 0, A.you.fighter.pos.z - .85); A.combat.act(A.him, 'move:jab'); }")
-        time.sleep(.6); pg.keyboard.up('ShiftLeft'); shot(pg, 'arena_guard')
-        ev = pg.evaluate("() => window.ARENA.events.filter(e => ['block', 'hit', 'parry'].includes(e.type)).map(e => e.type)")
-        check('block' in ev and 'hit' not in ev, f'Shift held, then his jab: a block ({ev})', fails)
-        check(not errs, f'guard: no errors {errs[:2]}', fails); pg.close()
     if want('view'):
         pg, errs = arena(b); time.sleep(1)
         # standing, facing him: the horizon is level, and almost nothing of your own body is in front of your eyes

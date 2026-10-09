@@ -6,30 +6,26 @@
    both_hold, both_release, guard_on, guard_off, dodge_l, dodge_r, grab, jump, focus, beckon, skip, pause, resume, abort.
    held: the movement keys down now (w a s d space c shift). hold(on): a cinematic shot is running: input is dropped.
    Mouse: the pointer's locked (the view stays on him, you.js: moving the mouse turns nothing), left button punches (held, a heavy
-   blow; let go, it lands), right button kicks (with W, S, A or D held: that kick). Keys: WASD move, Shift guard, Q / E
-   dodge, F grab, Space jump (held in the air: fly), C down, R bullet time, G beckon.
+   blow; let go, it lands), right button kicks (with W, S, A or D held: that kick). Keys: Space jump (held in the air:
+   fly), C down, R bullet time, G beckon. Nothing walks you (the game moves you), and there's no dodge, guard or grab
+   key; skipping is the button in the corner.
    Losing the pointer lock pauses ("Click to keep fighting"); a click carries on; Escape while paused gives up.
    Touch: tap punches, a two-finger tap kicks, holding guards, a swipe sideways dodges, and two buttons: jump / fly and
    bullet time. Every word on the screen is plain, sentence case. */
 const HINTS = {
   punch:'Left click to punch. Keep clicking in rhythm for a combination.',
   heavy:'Hold the left button, then let go: a heavy blow that breaks a guard.',
-  guard:'Hold Shift to guard. Raise it just as he strikes and you parry him.',
   kick:'Right click to follow up. With W: drive him back. A or D: turn him. C: lift him. S: take him down.',
   st_open:'His guard is broken. Drive him: right click with W.',
   st_off:'He is off balance. Turn him: right click with A or D.',
   st_spun:'He is turned round. Lift him: right click with C.',
   st_air:'He is in the air. Finish it: right click.',
   st_ground:'He is down. Right click before he rises, or G to let him up.',
-  st_you:'He has you. Q or E to get out of it.',
   crowd:'Your eyes go to whoever comes at you.',
-  skip:'You have been here before. K skips it.',
+  skip:'You have been here before. The skip button is in the corner.',
   pole:'The pole: the same buttons, and further.',
-  dodge:'Q or E to dodge. Just as he strikes, and he misses wide open.',
-  jump:'Space to jump. Hold it in the air to fly.',
-  fly:'In the air: W flies where you look, Space up, C down, Shift for a burst.',
+  jump:'Space to leap up to him.',
   focus:'R for bullet time, when the bar under you is full enough.',
-  grab:'F to grab him when he is close, and throw him.',
   beckon:'G to beckon him on.',
   barrage:'In bullet time, hold the right button: a barrage of kicks.',
   cannon:'In bullet time, hold the left button and let go: everything into one punch.',
@@ -57,12 +53,11 @@ export function makeControls(root, {touch = false} = {}){
   function key(e, down){
     if (e.repeat && down) { if (KEY[e.code]) e.preventDefault(); return; }
     if (e.code === 'Escape'){ if (down){ if (paused) emit('abort'); else pause('escape'); } return; }
-    if (e.code === 'KeyK' && down && !paused){ e.preventDefault(); emit('skip'); return; }   // (skipping works through a shot, too)
     if (paused || holding) return;
     const k = KEY[e.code];
-    if (k){ e.preventDefault(); held[k] = down; if (k === 'shift') emit(down ? 'guard_on' : 'guard_off'); if (k === 'space' && down) emit('jump'); return; }
+    if (k){ e.preventDefault(); held[k] = down; if (k === 'space' && down) emit('jump'); return; }
     if (!down) return;
-    const a = {KeyQ:'dodge_l', KeyE:'dodge_r', KeyF:'grab', KeyR:'focus', KeyG:'beckon'}[e.code];
+    const a = {KeyR:'focus', KeyG:'beckon'}[e.code];
     if (a){ e.preventDefault(); emit(a); }
   }
   const onKeyDown = e => key(e, true), onKeyUp = e => key(e, false);

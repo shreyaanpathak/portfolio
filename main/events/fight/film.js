@@ -55,7 +55,7 @@ const quiet = e => { if (e.reason === STOP) e.preventDefault(); };
 // wound-up attacks lands because you didn't get out of its way: never for an ordinary blow, you're too strong for that
 const THROWN = new Set(['knockdown', 'hammer_thrown']), LONG = new Set(['heavy_hit', 'kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_axe', 'cannon_hit', 'ball_slam']);
 // what you press that the combat hears (the rest the chapters or the director take)
-const ACTS = new Set(['punch', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'kick_C', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus']);
+const ACTS = new Set(['punch', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'kick_C', 'focus']);   // (Space only answers a chapter's prompt)
 function css(){ const href = new URL('./fight.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
 
 export async function start({name = 'stranger', from} = {}){   // (from: a chapter to start at; left out, the checkpoint's)
@@ -83,17 +83,16 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   if (!smithG || !youG) return plain(root, H, NAME);
 
   /* ---------- the street, the post, the crowd ---------- */
-  const {createStreet} = await import('../../themes/smith/street.js'), {makeCodeRing} = await import('../../themes/smith/code.js'), {gpu, tip} = await import('../siege/budget.js');
+  const {createStreet} = await import('../../themes/smith/street.js'), {makeCodeRing} = await import('../../themes/smith/code.js'), {gpu} = await import('../siege/budget.js');
   const ST = createStreet({canvas:$('.ff-cv'), quality:small ? 'low' : 'high', agents:0});
   const {renderer, scene, camera} = ST;
-  camera.fov = 70; camera.far = 300; camera.updateProjectionMatrix();
+  camera.fov = 90; camera.far = 300; camera.updateProjectionMatrix();   // (your eyes: you.js)
   await Promise.race([ST.ready, new Promise(r => setTimeout(r, 3000))]);
   const post = makePost(THREE, renderer, scene, camera), U = post.U;
   const resize = () => { ST.resize(); post.resize(); };
   addEventListener('resize', resize); resize();
   const FX = makeFX(THREE, scene, {reduce}), rings = makeCodeRing(THREE, scene);
   const Z0 = -26, G = gpu(renderer);
-  tip(root, G);   // (on integrated graphics: how to give the browser the faster card, once)
   const crowd = makeCrowd(THREE, scene, smithG, {count:small ? 90 : G.integrated ? 140 : 360, towers:ST.towers, W:14, z0:Z0 + 30, z1:Z0 - 56});
 
   /* ---------- the two of you, and the fight between you ---------- */
@@ -165,15 +164,13 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     if (type === 'hit'){
       const p = e.point || him.body.chest(V()), k = Math.sqrt(e.force || 1);
       FX.spray(p, tmp.copy(e.dir || up).add(V(0, .45, 0)).normalize(), Math.round((small ? 60 : 120) * k));
-      rings.ring(p, {size:.9 + k * .7, life:.35 + k * .08});
       if (e.to === you.fighter.id){ H.red(Math.min(1, .45 + k * .25), 520); U.uAb.value = Math.max(U.uAb.value, .8 + k * .3); shake(.5 + k * .3); you.kick(e.point, e.force, e.part);
         if (LONG.has(String(e.move).replace(/_m$/, ''))) crack(); }
       else { U.uAb.value = Math.max(U.uAb.value, .35 * k); shake(.15 * k); }
     } else if (type === 'block'){
-      const p = e.point || him.body.chest(V()); FX.spray(p, up, small ? 25 : 50); rings.ring(p, {size:.7, life:.25});
-    } else if (type === 'parry'){ slow(.35, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 520); if (e.point) rings.ring(e.point, {size:1.6, life:.45}); controls.hint('dodge');
+      const p = e.point || him.body.chest(V()); FX.spray(p, up, small ? 25 : 50);
+    } else if (type === 'parry'){ slow(.35, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 520);
     } else if (type === 'guard_break'){ H.flash(.25, 260); if (e.point) rings.ring(e.point, {size:2.2, life:.5}); shake(.3);
-    } else if (type === 'state' && e.f === 'you' && ['open', 'off', 'spun'].includes(e.name)){ shown.st_you = (shown.st_you || 0) + 1; if (shown.st_you <= 3) controls.hint('st_you', true);   // (his loop on you: how to get out)
     } else if (type === 'state' && e.f === him.fighter.id){ const n = 'st_' + e.name; shown[n] = (shown[n] || 0) + 1; if (shown[n] <= 3) controls.hint(n, true);   // the strong next, said three times at most
     } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:1.1, life:.45}); H.flash(.18, 220); slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300);
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);
@@ -185,8 +182,6 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // his tell: the rain pushed back from the hand or foot about to come at you
   function tellFX(e){
     if (e.long) longTell(e);
-    const b = him.body.bones[{hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r', both:'hand_r'}[e.limb] || 'hand_r'];
-    if (b) rings.ring(b.getWorldPosition(V()), {size:.45, life:Math.max(.15, e.dur)});
   }
   // his long attack being wound up: the path his hand or foot will take, written in code (trace.js), and time slowed
   // for you to read it; the trace is used up as the blow comes through it, or fades if he's stopped
@@ -384,7 +379,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     let lostR; const lost = new Promise(r => { lostR = r; });
     ctx.on('lost', () => lostR('lost'));
     const abort = new Promise(r => { abortFn = () => r('aborted'); if (aborted) r('aborted'); });
-    // a chapter you've won before can be skipped (K, or the button)
+    // a chapter you've won before can be skipped (the button in the corner)
     const seen = saved.load().won.includes(n);
     const skip = new Promise(r => { skipFn = seen ? () => r('done') : null; });
     skipEl.classList.toggle('on', seen); skipEl.onclick = () => { if (skipFn) skipFn(); }; if (seen) controls.hint('skip', true);
@@ -412,7 +407,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, load:LOAD, prof:PROF, post, events, marks, ctx, you, him, ai, brawl, combat, cine, controls, ST, U, crowd, trace, input:press, ready:true};
+    get building(){ return building; }, load:LOAD, prof:PROF, post, rings, hud:H, events, marks, ctx, you, him, ai, brawl, combat, cine, controls, ST, U, crowd, trace, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won';

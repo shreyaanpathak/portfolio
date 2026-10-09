@@ -124,11 +124,11 @@ section 14):
 
 - [ ] One key per category, no right click with a direction: Snap left click, Drive W, Turn A, Lift Space, Floor S
       (Finishers are always scripted: no key).
-- [ ] No walking at all: no key ever moves you.
-- [ ] No dodge: Q and E, the perfect dodge and the dodge's tai chi roll are gone.
-- [ ] No manual block or parry: Shift is gone.
-- [ ] Grab (F) is removed.
-- [ ] K skip is replaced by a skip button in a corner of the screen.
+- [x] No walking at all: no key ever moves you.
+- [x] No dodge: Q and E, the perfect dodge and the dodge's tai chi roll are gone.
+- [x] No manual block or parry: Shift is gone.
+- [x] Grab (F) is removed.
+- [x] K skip is replaced by a skip button in a corner of the screen.
 - [ ] The set pieces' prompts stay (leap up to him, click as you meet him, click fast, hold to get up), and each one
       shows the expanding circle wave at the moment you're meant to click.
 - [ ] Bullet time is no longer yours (R goes): it happens every now and then, scripted, at random.
@@ -164,7 +164,7 @@ section 14):
       for the last 20%.
 - [ ] All his big attacks are telegraphed.
 - [ ] The code trace shows the path of his blow through it (as agreed, `trace.js`).
-- [ ] The code ring on his hand for every ordinary tell is removed.
+- [x] The code ring on his hand for every ordinary tell is removed.
 
 ## 8. Smith
 
@@ -173,22 +173,22 @@ section 14):
 - [ ] Each scene follows the film's outline, not the exact script.
 - [ ] A massive diversity of attacks: kicks, spins, jumps, throws, takedowns, every style; picked at random (the same
       twice in a row is fine).
-- [ ] He never comes at you from behind: there's no blow from behind you, so no warning for one.
+- [x] He never comes at you from behind: there's no blow from behind you, so no warning for one.
 
 ## 9. Effects
 
-- [ ] No code ring on ordinary contact (hits, blocks).
+- [x] No code ring on ordinary contact (hits, blocks).
 - [ ] The rest of a hit stays: the red flash and the view knock when you're hit, the hit pause, the rain spray.
-- [ ] The screen crack fades away over 2 seconds.
+- [x] The screen crack fades away over 2 seconds.
 - [ ] When you break his guard, and on special attacks: a ripple through the air, a brief slow motion, and he's
       knocked and staggers back.
-- [ ] The integrated graphics tip is removed.
+- [x] The integrated graphics tip is removed.
 - [ ] Your own body fading within 28 cm of your eyes (so your sleeve doesn't fill the view) stays.
 
 ## 10. Camera and spacing
 
-- [ ] Smith fights 1.4 m from you (now about 0.9 m).
-- [ ] The field of view is 90 degrees (now 70).
+- [x] Smith fights 1.4 m from you (between attacks; he steps in to strike).
+- [x] The field of view is 90 degrees (your own eyes).
 
 ## 11. Moving like the film
 
@@ -201,7 +201,7 @@ section 14):
 - [ ] Healing starts once you've gone two of his blows in a row without being hit: 10% a second, stopping the moment
       you're hit.
 - [ ] Full health when the first Smith is beaten, before the crowd attacks.
-- [ ] No easy, medium or hard. (There's no selector in the game now; the design doc's per-difficulty numbers and the
+- [x] No easy, medium or hard. (There's no selector in the game now; the design doc's per-difficulty numbers and the
       director's leftover setting go.)
 
 ## 13. The crowd
@@ -283,6 +283,11 @@ section 14):
 - [x] Every vehicle bay is occupied except the one your ship sits on.
 - [x] The ships in the bays are a mix of the current dropships and Nebuchadnezzar-style ships: copies of your ship
       (your answer), each worn a little differently.
+
+## 15b. Housekeeping (low priority)
+
+- [ ] The earlier commits authored as shreyaanpathak-empwrai: rewrite them to shreyaanpathak. (This rewrites history
+      and needs a force push to main: asked about before it's done.)
 
 ## 16. Your feedback, line by line, against this list
 
@@ -421,3 +426,5 @@ Every message from this discussion, as you wrote it.
 > (asked in a question box) free move: Any category, 2 s. Style moves: I haven't even seen them you haven't shown me please type them in the text before you continue. R and G: remove the bullet time, it should only happen every now and then randomly scripted not controlled by the user. Slowest: 30% speed.
 
 > ok sounds good keep it exactly how it right now your 33 attacks all are approved, don't change them. The beckon you can keep it just as a script. When he is down, ask the user to press G to Taunt (same key design). Don't continue until the user taunts then go ahead. Smith's variety just keep it random if its twice in a row its ok. 4. Yes sure. 5. Strong next after a lift should be the moves which hit downwards so he hits the floor
+
+> also for commits can you fix the previous commits to be from shreyaanpathak-empwrai to be just shreyaanpathak, low priority add it to the checklist

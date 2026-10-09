@@ -4,7 +4,7 @@
    with reduced motion it stays level.
      makeYou(THREE, scene, gltf, moves, combat, {camera, controls, reduce, floor, bounds}) -> {fighter, body, update(dt, real),
         pose(), view(mode), lock(target), at(pos, yaw), yaw, pitch, eye(out)}
-   update(dt): reads the controls (look, move, flight) into your fighter (combat.js), before combat.update.
+   update(dt): turns you to whoever your view is locked on (nothing you press moves you), before combat.update.
    pose(): poses your body to your fighter's move and moment (after combat.update), swings the coat, places the camera.
    lock(target): the fighter your view stays on, his face in the middle of it (the mouse never moves it; with no one,
    the view's where a chapter puts it); view('fp' | 'tp' | 'over') whose eyes:
@@ -21,11 +21,12 @@ import {makeBody} from './body.js';
 import {makeAnimator} from './animator.js';
 import {makeCoat} from './coat.js';
 
-const EYE = {up:.07, fwd:.1}, WALK = 3.4, FLY = 10, BURST = 22;
+const EYE = {up:.07, fwd:.1};
 
 export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, reduce = false, floor = null, bounds = null} = {}){
   const body = makeBody(THREE, gltf, {kind:'you', near:true}); scene.add(body.root);
   body.headMeshes().forEach(m => m.layers.set(2));   // your own head: not drawn for your own eyes
+  body.burn.uNear.value = .28;   // (and what swings within 28 cm of them dissolves: body.js)
   const anim = makeAnimator(THREE, body, moves), coat = makeCoat(THREE, body.root);
   const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
   let weapon = null;   // (the pole, in the brawl: pole.js)
@@ -34,7 +35,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
       seg:(n, a, b) => n === 'pole' && !!weapon && weapon.ends(a, b), hurt:out => body.hurt(out)}});
   let yaw = 0, pitch = 0, target = null, mode = 'fp', t = 0, speed = 0;   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
-  let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 70, look = {yaw:0, pitch:0};
+  let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 90, look = {yaw:0, pitch:0};
   const over = {back:3.6, up:1.6, fov:62, tilt:.3}, overGoal = {...over};   // the brawl's view (and where it's easing to)
   // the blows knocking your view: each a direction and a size, rising at once and dying away
   const knocks = [], knock = {yaw:0, pitch:0, roll:0};
@@ -44,7 +45,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
       const env = k.t < .05 ? k.t / .05 : Math.exp(-(k.t - .05) / .08); if (k.t > .6){ knocks.splice(i, 1); continue; }
       knock.yaw += k.yaw * env; knock.pitch += k.pitch * env; knock.roll += k.roll * env; }
   }
-  const eyeP = new THREE.Vector3(), eyeW = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const eyeP = new THREE.Vector3(), eyeW = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   camera.near = .05; camera.updateProjectionMatrix(); camera.layers.disable(2);
   // the head's own frame at rest, in the body's space: what it turns from
   body.rest(); const headRest = body.bones.head.getWorldQuaternion(new THREE.Quaternion()), turnQ = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
@@ -58,20 +59,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
       const hy = at.y - (fighter.pos.y + 1.62), hd = Math.hypot(at.x - fighter.pos.x, at.z - fighter.pos.z); pitch += (Math.atan2(hy, Math.max(.4, hd)) - pitch) * Math.min(1, real * 10);
     }
     fighter.yaw = yaw;
-    // moving: circling him on the ground, or flying where you look
-    const h = controls ? controls.held : {}, mx = (h.d ? 1 : 0) - (h.a ? 1 : 0), mz = (h.w ? 1 : 0) - (h.s ? 1 : 0);
-    fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); right.set(-Math.cos(yaw), 0, Math.sin(yaw));   // facing +z, your right is -x
-    const free_ = !fighter.down && fighter.stun <= 0 && fighter.thrown <= 0;
-    if (fighter.flying){
-      fwd.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-      const sp = h.shift ? BURST : FLY;
-      if (mz || mx){ tmp.copy(fwd).multiplyScalar(mz).addScaledVector(right, mx).normalize().multiplyScalar(sp); fighter.vel.lerp(tmp, Math.min(1, dt * 3)); }
-      if (h.space) combat.act(fighter, 'fly_up'); if (h.c) combat.act(fighter, 'fly_down');
-    } else if (free_ && !fighter.air && (mx || mz) && (!fighter.move || ['move', 'block'].includes(fighter.move.kind))){
-      tmp.copy(fwd).multiplyScalar(mz).addScaledVector(right, mx).normalize().multiplyScalar(WALK * (fighter.guard ? .6 : 1));
-      fighter.vel.x = tmp.x; fighter.vel.z = tmp.z;
-    }
-    if (fighter.air && h.space && !fighter.flying && fighter.vel.y < 1) combat.act(fighter, 'jump');   // held at the top of a jump: you fly
+    // (no moving of your own, on foot or in the air: the game moves you, the orbit in the air, the chapters)
   }
 
   // which clip shows while the move is just standing: a step the way you're going, or flight
@@ -101,6 +89,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     stepKnocks(dt);
     e.set(pitch + look.pitch * seeing + knock.pitch, yaw + look.yaw * seeing + knock.yaw + Math.PI, knock.roll); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
     tmp.set(0, EYE.up, -EYE.fwd).applyQuaternion(camQ); eyeW.copy(eyeP).add(tmp);   // your eyes, whoever's camera is looking
+    body.burn.uEye.value.copy(eyeW);
     if (mode === 'fp'){
       camera.position.copy(eyeW);
       if (!reduce && (seeing > 1e-3 || fovSet)){ camera.fov = FOV + 14 * seeing; camera.updateProjectionMatrix(); fovSet = seeing > 1e-3; }
@@ -123,7 +112,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     // a weapon in your hands (pole.js), or none: your actions become its moves (combat.js's WEAPONS)
     hold(w){ if (weapon && weapon !== w) weapon.drop(); weapon = w || null; fighter.weapon = w ? 'pole' : null; if (w) w.hold(body); },
     get weapon(){ return weapon; },
-    view(m){ mode = m; if (m === 'fp') camera.layers.disable(2); else camera.layers.enable(2); },
+    view(m){ mode = m; if (m === 'fp'){ camera.layers.disable(2); camera.fov = FOV; camera.updateProjectionMatrix(); } else camera.layers.enable(2); },
     get mode(){ return mode; },
     over(o){ Object.assign(overGoal, o); },
     lock(f){ target = f; },

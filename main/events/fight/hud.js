@@ -18,7 +18,7 @@ export function makeHUD(root, {reduce = false} = {}){
   }
   function help(text){ if (text){ helpEl.textContent = text; helpEl.classList.add('on'); } else helpEl.classList.remove('on'); }
 
-  // his blows crack the glass: a star of fractures where it lands, spreading a little, staying
+  // his blows crack the glass: a star of fractures where it lands, fading away over 2 seconds
   const cv = $('.ff-crack'), c = cv.getContext('2d');
   const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; c.setTransform(d, 0, 0, d, 0, 0); };
   fit(); addEventListener('resize', fit);
@@ -40,7 +40,11 @@ export function makeHUD(root, {reduce = false} = {}){
     for (let r = 1; r <= 3; r++){ c.beginPath(); for (let k = 0; k <= arms; k++){ const a = k / arms * Math.PI * 2, rr = R * .12 * r * (.8 + Math.random() * .4); k ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.lineWidth = .9; c.stroke(); }
     c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill();
     c.restore();
+    cv.style.transition = 'none'; cv.style.opacity = '1'; clearTimeout(crackT);
+    requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.transition = 'opacity 2000ms linear'; cv.style.opacity = '0'; }));
+    crackT = setTimeout(() => { c.clearRect(0, 0, innerWidth, innerHeight); }, 2100);
   }
+  let crackT = 0;
   function cracks(fade){ cv.style.transition = 'opacity ' + fade + 'ms'; cv.style.opacity = '0'; setTimeout(() => { c.clearRect(0, 0, innerWidth, innerHeight); cv.style.opacity = ''; }, fade); }
   const pulse = (el, k, ms) => { el.style.transition = 'none'; el.style.opacity = String(k); requestAnimationFrame(() => { el.style.transition = `opacity ${ms}ms`; el.style.opacity = '0'; }); };
 

@@ -201,8 +201,8 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     }
     if (!combat.free(him) || guard) return;
     circleT -= sdt; if (circleT <= 0){ circle = rand() < .5 ? -1 : 1; circleT = 1.5 + rand() * 1.5; }
-    if (d > 2.2) go(P.walk, sdt);
-    else if (d < .9) go(-1.6, sdt);
+    if (d > 1.65) go(P.walk, sdt);   // (between attacks, about 1.4 m off: he steps in to strike, and back out)
+    else if (d < 1.25) go(-1.6, sdt);
     else if (!him.air){ him.vel.x = dir.z * .9 * circle; him.vel.z = -dir.x * .9 * circle; }
   }
 

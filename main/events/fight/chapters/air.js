@@ -21,7 +21,6 @@ export const air = {
   async play(c){
     const {you, him, V, combat, FX} = c, yf = you.fighter, hf = him.fighter, tmp = V();
     let n = 0, next = 1, done = false;
-    c.hint('fly', true);
     c.on('hit', e => { if (e.from === yf.id && ++n === 2) c.hint('kick'); });
     c.on('script_done', () => { done = true; }); c.ai.script(FALL);
     c.orbit.on = true;   // (in the air: the two of you turning round each other)

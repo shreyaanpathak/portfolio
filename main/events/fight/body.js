@@ -10,7 +10,9 @@
    and pitch / yaw / roll about the hips (for flips, spins, flight). The limbs are solved to their points (two-bone IK,
    knees and elbows bending toward poles), then the body is turned as one from the hips.
    The burn (Act 7's end, burn.js) is compiled into every material from the start: burn.uBurn, uGlow, uSeed, uCore; and a
-   ripple through the surface (burn.uRipple: a point and how strong, uRippleT its clock), for a face knocked loose. */
+   ripple through the surface (burn.uRipple: a point and how strong, uRippleT its clock), for a face knocked loose. And
+   burn.uNear (m): seen from his own eyes (the camera within 6 cm of burn.uEye), what's nearer than that dissolves, so
+   a sleeve swinging past them never fills the view. */
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 
 export const KEYS = ['hL', 'hR', 'fL', 'fR', 'drop', 'lean', 'turn', 'tilt', 'fist', 'fistL', 'fistR', 'elbow', 'lift', 'pitch', 'yaw', 'roll', 'palmL', 'palmR'];
@@ -37,7 +39,7 @@ export function burnable(m, U, look = null, {instanced = false} = {}){
   vBurnP = (modelMatrix * ${instanced ? 'instanceMatrix * ' : ''}vec4(transformed, 1.0)).xyz;${instanced ? '' : `
   { float rd = distance(vBurnP, uRipple.xyz); transformed += objectNormal * uRipple.w * exp(-rd * rd * 14.) * sin(rd * 46. - uRippleT * 34.) * .045; }`}${instanced ? `
   vBurnI = aBurn; vCoreI = (modelMatrix * instanceMatrix * vec4(0., 1.3, 0., 1.)).xyz;` : ''}`);
-    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed, uInk; uniform vec3 uCore, uInkC; varying vec3 vBurnP;${instanced ? ' varying vec2 vBurnI; varying vec3 vCoreI;' : ''}
+    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed, uInk; uniform vec3 uCore, uInkC; varying vec3 vBurnP;${instanced ? ' varying vec2 vBurnI; varying vec3 vCoreI;' : ' uniform float uNear; uniform vec3 uEye;'}
 ${NOISE}
 ` + sh.fragmentShader
       .replace('#include <map_fragment>', (look ? `#include <map_fragment>
@@ -49,7 +51,11 @@ ${NOISE}
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${instanced ? 'float burnK = vBurnI.x, glowK = vBurnI.y; vec3 core = vCoreI;' : 'float burnK = uBurn, glowK = uGlow; vec3 core = uCore;'}
         float bv = bF(vBurnP * 4.2 + uSeed) * .55 + distance(vBurnP, core) * .55, bth = burnK * 1.35 - .12;
-        if (burnK > 0. && bv < bth) discard;`)
+        if (burnK > 0. && bv < bth) discard;${instanced ? '' : `
+        if (uNear > 0. && distance(cameraPosition, uEye) < .06){   // (seen from his own eyes: what's nearer than uNear dissolves)
+          vec2 bq = floor(gl_FragCoord.xy), bh = floor(bq * .5);
+          float bayer = fract(dot(bq, vec2(.5, bq.y * .75))) + .25 * fract(dot(bh, vec2(.5, bh.y * .75)));
+          if (smoothstep(uNear * .62, uNear, distance(vBurnP, cameraPosition)) <= bayer) discard; }`}`)
       .replace('#include <tonemapping_fragment>', `
         float veins = smoothstep(.6, .68, bF(vBurnP * 9. + uSeed * 1.7));
         gl_FragColor.rgb += vec3(1., .66, .25) * veins * glowK * 5.;
@@ -88,7 +94,7 @@ const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/,
 export {DRESS};
 export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   const model = cloneSkinned(gltf.scene), root = new THREE.Group(); root.add(model);
-  const bones = {}, BU = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:Math.random() * 20}, uCore:{value:new THREE.Vector3()}, uInk:{value:0}, uInkC:{value:new THREE.Vector3()}, uRipple:{value:new THREE.Vector4()}, uRippleT:{value:0}};
+  const bones = {}, BU = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:Math.random() * 20}, uCore:{value:new THREE.Vector3()}, uInk:{value:0}, uInkC:{value:new THREE.Vector3()}, uRipple:{value:new THREE.Vector4()}, uRippleT:{value:0}, uNear:{value:0}, uEye:{value:new THREE.Vector3(0, -1e3, 0)}};
   model.traverse(o => {
     if (o.isBone) bones[o.name] = o;
     if (!o.isMesh) return;

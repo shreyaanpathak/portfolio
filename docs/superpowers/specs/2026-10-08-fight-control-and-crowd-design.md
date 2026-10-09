@@ -1,6 +1,7 @@
 # The fight you play: control, the crowd, and the film's order: design
 
-Date: 2026-10-08. For Shreyaan's portfolio (`main/events/fight`). Builds on
+Date: 2026-10-08. Superseded where they differ by `2026-10-09-fight-rework-checklist.md` (no difficulty levels, among
+much else). For Shreyaan's portfolio (`main/events/fight`). Builds on
 `2026-10-05-film-fight-and-siege-design.md` (the film fight as it stands) and `docs/fight-choreography.md` (both
 films' fights, move by move, with timecodes).
 
@@ -49,8 +50,8 @@ Sections 6, 7, 11 and 12 fix the four places the current fight departs from the 
 
 ## Part A: defence
 
-**The automatic block.** An ordinary blow of his (a punch, an ordinary kick) is blocked for you 80% of the time on
-normal (90% easy, 65% hard), whatever you're doing except mid-strike: then he can interrupt you, which is what stops
+**The automatic block.** An ordinary blow of his (a punch, an ordinary kick) is blocked for you 80% of the time,
+whatever you're doing except mid-strike: then he can interrupt you, which is what stops
 left-click mashing. The ones that get through land.
 
 **His long attacks are never blocked for you**: spinning and jumping kicks, the axe kick, sweeps and takedowns, throws,
@@ -82,8 +83,8 @@ wildcard from any style that fits; never the same block twice running; seeded ra
 fight replays exactly. The pluck, draped arm, hook block and tai chi roll sometimes open him, counting toward the Open.
 
 **Seeing it coming.** His long attacks each have a wind-up that shows what's coming (rearing back onto his back foot;
-dropping low, front knee bent; crouching with a hand below the hip; a spin starting), lasting 0.35 s on normal (0.5
-easy, 0.2 hard), with time easing to 40% during it (heaviest on easy), and a short sound from its direction. Ordinary
+dropping low, front knee bent; crouching with a hand below the hip; a spin starting), lasting 0.35 s, with time easing to
+40% during it, and a short sound from its direction. Ordinary
 blows keep today's short tell (the auto-block covers them).
 
 **The code trace** (`trace.js`, agreed with Shreyaan from `tests/trace.html`): through the wind-up, the path his hand or
@@ -95,7 +96,7 @@ dropping out one by one while the glow fades smoothly; while he holds the wind-u
 end, so where the blow lands stays brightest; as the blow comes through, the rest fades just ahead of his limb; a few
 glyphs drift off it and fall. Polished, never jagged: a smoothed curve, always facing the camera, soft edges, glyphs
 padded in their sheet and sampled across their seams so no square or line ever shows. Behind you in first person,
-it enters from that edge of the screen. On easy the whole path shows early; on hard, only its last part, late. With
+it enters from that edge of the screen. With
 reduced motion the glyphs hold still; the trace still shows.
 
 **Being hit.** The view is kicked straight from the blow, apart from the flip rule in `you.js`: away from where it came
@@ -148,7 +149,7 @@ and then he takes his own Drive, Turn, Lift on you unless you break out (a dodge
 **Camera**: third person, behind and above you, widening as the ring grows (the film shoots this high and wide), going
 overhead for the spokes; it glides back into your eyes when the real one walks out (no cut).
 
-**Who attacks**: a director gives two Smiths an attack turn at a time (easy two at most, then one; hard three); the
+**Who attacks**: a director gives two Smiths an attack turn at a time; the
 rest circle at 3 to 5 m. A turn passes on when its holder is dropped or thrown. The crowd swells with the film's beats:
 three, a ring of six, then the swarm. Fighters are full bodies (four to six at once); the onlookers are the instanced
 crowd (`crowd.js`, which already hides copies with `stepOut` so a real body can take their place).

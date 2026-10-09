@@ -76,6 +76,16 @@ with sync_playwright() as p:
     if want('opening'):
         pg, errs = game(play=False)
         SH = "() => { const p = __siege.P.ship.position; return [p.x, p.y, p.z, __siege.S.phase]; }"
+        # the bays: every one has a ship on it but yours, a mix of dropships and copies of the Nebuchadnezzar
+        B = pg.evaluate("""() => { const s = __siege, me = s.P.ship.position;
+          const mine = s.Z.docks.reduce((b, d, i) => d.pos.distanceTo(me) < s.Z.docks[b].pos.distanceTo(me) ? i : b, 0);
+          const on = s.Z.docks.map(d => s.fleet.docked.filter(x => Math.hypot(x.group.position.x - d.pos.x, x.group.position.z - d.pos.z) < 8).map(x => x.kind));
+          return {mine, on}; }""")
+        others = [k for i, k in enumerate(B['on']) if i != B['mine']]
+        kinds = {k for ks in others for k in ks}
+        check(not B['on'][B['mine']] and all(len(k) == 1 for k in others) and kinds == {'dropship', 'neb'}, f"every bay but yours has a ship, dropships and Nebuchadnezzars both ({B})", fails)
+        # the drill: watched from start to floor, it comes down through the opening at the top
+        pg.evaluate("""() => { const s = __siege; s.drill = []; (function f(){ const b = s.dig.ball; if (b.visible) s.drill.push([b.position.x, b.position.y, b.position.z]); if (!s.dig.done) requestAnimationFrame(f); })(); }""")
         s0 = pg.evaluate(SH); pg.evaluate('() => __siege.play()'); time.sleep(1.5)
         pg.keyboard.press('KeyW'); time.sleep(1); s1 = pg.evaluate(SH)
         moved = sum((a - b) ** 2 for a, b in zip(s0[:3], s1[:3])) ** .5
@@ -89,6 +99,9 @@ with sync_playwright() as p:
         except Exception: ok = False
         check(ok, f"the digger breaks through and it's done within 20 s ({pg.evaluate('() => __siege.dig.t').__round__(1)} s)", fails)
         shot(pg, 'siege_open_hole')
+        D = pg.evaluate("""() => { const s = __siege, d = s.drill, top = s.Z.top.y, first = d[0] || [0, 0, 0], last = d[d.length - 1] || [0, 0, 0];
+          return {n:d.length, top, first:first.map(v => +v.toFixed(1)), firstR:+Math.hypot(first[0], first[2]).toFixed(1), last:last.map(v => +v.toFixed(1)), hole:[s.dig.hole.at.y, s.dig.hole.n.y].map(v => +v.toFixed(2))}; }""")
+        check(D['n'] > 20 and D['first'][1] > D['top'] - 30 and D['firstR'] < 20 and D['last'][1] < 12 and D['hole'][0] > D['top'] - 30 and D['hole'][1] < -.9, f"the drill comes in from the top, through the opening, and falls to the floor; they come in after it ({D})", fails)
         try: pg.wait_for_function("() => __siege.F.list.some(f => f.alive() && f.pos.distanceTo(__siege.dig.hole.at) < 60)", timeout=12000); out = True
         except Exception: out = False
         check(out, 'then the Sentinels come out of the hole', fails)

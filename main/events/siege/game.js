@@ -94,13 +94,13 @@ async function start({name = 'stranger'} = {}){
   // low in the dock, looking up at the opening: the swarm pours in through it in front of you
   P.ship.position.set(0, 22, Z.R * .62); P.face(new THREE.Vector3(0, Z.top.y * .72, 0));
   P.camera.aspect = W / H; P.camera.updateProjectionMatrix();
-  const fleet = await K.fleet.buildFleet(THREE, Z, K.use.model); scene.add(fleet.group);
+  const fleet = await K.fleet.buildFleet(THREE, Z, K.use.model, {mine:0, neb:() => K.neb.buildNeb(THREE, K.nebG, {tex:K.steel})}); scene.add(fleet.group);   // (yours is the first pad)
   const swarm = K.swarm.buildSwarm(THREE, K.swarmG, {top:Z.top.y, R:Z.R, max:LEVELS[LEVELS.length - 1].swarm}); scene.add(swarm.group);
   const sparks = FX.makeSparks(1400, 0); scene.add(sparks.mesh);
   // the ones that reach the ship grab hold of it (latch.js)
   const latch = makeLatch(THREE, P.ship, {max:4, sparks});
-  // the opening: on the pad, until the digger's through the wall (digger.js)
-  const dock = Z.docks[0], dig = makeDigger(THREE, scene, Z, {reduce, sparks, angle:dock.a + .45, y:35});
+  // the opening: on the pad, until the digger's come in from the top (digger.js), falling toward your side
+  const dock = Z.docks[0], dig = makeDigger(THREE, scene, Z, {reduce, sparks, from:'top', angle:dock.a + .45});
   P.ship.position.copy(dock.pos).add(new THREE.Vector3(0, 4.5, 0)); P.face(dig.hole.at);
   const bolts = FX.makeBolts(24, 0x9fd0ff); scene.add(bolts.mesh);
   // the machine decides how many: a guess from its graphics chip, then its frame rate
@@ -119,7 +119,7 @@ async function start({name = 'stranger'} = {}){
   const tap = {k:null, t:0}, openCam = new THREE.Vector3(), openRt = new THREE.Vector3(), openLift = new THREE.Vector3(), openLook = new THREE.Vector3();
   const camPos = new THREE.Vector3(), target = new THREE.Vector3(), aimProxy = {position:target};
   const want = new THREE.Vector3(), shipWas = new THREE.Vector3(), shipStep = new THREE.Vector3(), ray = new THREE.Raycaster(), center = new THREE.Vector2(0, 0), muz = [new THREE.Vector3(), new THREE.Vector3()], tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), toF = new THREE.Vector3();
-  const breach = dig.hole;   // they come out of the hole the digger made
+  const breach = dig.hole;   // they come in after the digger, through the opening at the top
   let sayN = 0;
   const say = (key, again) => {
     if (S.said.has(key) && !again) return; S.said.add(key);
@@ -270,7 +270,7 @@ async function start({name = 'stranger'} = {}){
       if (S.phase !== 'flight' && P.view === 'tp'){
         const fw = tmp.subVectors(dig.hole.at, P.ship.position).setY(0).normalize(), rt = openRt.set(-fw.z, 0, fw.x), sh = reduce ? 0 : P.st.shake;
         openCam.copy(P.ship.position).addScaledVector(fw, -22).addScaledVector(rt, 15).add(openLift.set((Math.random() - .5) * sh * .5, 11 + (Math.random() - .5) * sh * .5, 0));
-        P.camera.position.copy(openCam); P.camera.lookAt(openLook.lerpVectors(dig.hole.at, P.ship.position, .3).add(openLift.set(0, -6, 0)));
+        P.camera.position.copy(openCam); P.camera.lookAt(openLook.lerpVectors(dig.ball.visible ? dig.ball.position : dig.hole.at, P.ship.position, .55).add(openLift.set(0, -6, 0)));   // (following the drill down)
       }
       shipStep.subVectors(P.ship.position, shipWas);
       // the dome holds you in; the opening is full of them until it's cleared

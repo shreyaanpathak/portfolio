@@ -235,19 +235,18 @@ section 14):
 13. **Key wording.** Three words each: Snap "quick chained strikes", Open "breaks his guard", Drive "knocks him
     back", Turn "spins him away", Lift "launches him up", Floor "puts him down", Finisher "film set piece". Change
     any?
-14. **The siege's drill.** Through the dome's roof right above your pad, or the existing opening at the top?
-15. **The ships in the bays.** The "Nebuchadnezzar style" ships: copies of your own ship's model, or a different
-    hovercraft model to find?
+14. **The siege's drill.** Answered: the existing opening at the top.
+15. **The ships in the bays.** Answered: copies of your ship.
 16. **The pending fixes.** Go ahead with your coat flying into your eyes in the fall, your leg blocking the view in
     the jump kick, and the tackle seen from your eyes?
 
 ## 15. The siege of the Last City (Zion)
 
-- [ ] The Sentinels drill in from the top of the dome, not through the side wall (now the drill breaks through the
-      wall 35 m up, beside your pad: `events/siege/game.js`, `digger.js`).
-- [ ] Every vehicle bay is occupied except the one your ship sits on (now dropships sit on every other pad, the first
-      one included, which is yours: your ship is parked on an occupied bay; `fleet.js`).
-- [ ] The ships in the bays are a mix of the current dropships and Nebuchadnezzar-style ships.
+- [x] The Sentinels drill in from the top of the dome, not through the side wall: through the existing opening at the
+      top (your answer), grinding its lip, then falling past the tower to the floor; they pour in after it.
+- [x] Every vehicle bay is occupied except the one your ship sits on.
+- [x] The ships in the bays are a mix of the current dropships and Nebuchadnezzar-style ships: copies of your ship
+      (your answer), each worn a little differently.
 
 ## 16. Your feedback, line by line, against this list
 

@@ -3,8 +3,10 @@
    fly patrol round the dome; dropships wait on the pads. All of them fire tracers: streams of hot rounds that light
    the haze, and now and then bring a Sentinel down. The models are the ones fetched from Sketchfab
    (main/models/manifest.json, see tools/fetch_models.py); one that isn't there is left out.
-     buildFleet(THREE, Z, model) -> Promise<{group, update(dt, t, targets, hit), tracers}>
-   targets: [{pos:Vector3, alive}], hit(target): called when a defender's round strikes it. */
+     buildFleet(THREE, Z, model, {mine, neb}) -> Promise<{group, update(dt, t, targets, hit), tracers, docked}>
+   targets: [{pos:Vector3, alive}], hit(target): called when a defender's round strikes it.
+   The pads: every one has a ship on it but yours (Z.docks[mine]), dropships and hovercraft like yours (neb(): a new
+   Nebuchadnezzar, neb.js) in turn; docked: [{group, kind:'dropship' | 'neb', dock}]. */
 const DEG = Math.PI / 180;
 
 // fit a loaded model to a size: centred on x/z, its feet at y = 0, scaled so its biggest side is `size` metres
@@ -29,7 +31,7 @@ function steel(o){
   });
 }
 
-export async function buildFleet(THREE, Z, model){
+export async function buildFleet(THREE, Z, model, {mine = 0, neb = null} = {}){
   const group = new THREE.Group();
   const [apu, emp, gun, vtol, drop] = await Promise.all(['apu', 'emplacement', 'gunship', 'vtol', 'dropship'].map(k => model(k)));
   const shooters = [];   // {obj, muzzle(out), rate, next, range, spread, aim}
@@ -56,8 +58,18 @@ export async function buildFleet(THREE, Z, model){
   const patrols = [];
   const ship = (src, n, size, gray) => { if (!src) return; for (let k = 0; k < n; k++){ const f = fit(THREE, src.scene, size); if (gray) steel(f.g); group.add(f.g); patrols.push({g:f.g, r:(80 + Math.random() * 50) * (Z.K || 1), y:(60 + Math.random() * 80) * (Z.K || 1), w:(.12 + Math.random() * .1) * (k % 2 ? 1 : -1), ph:Math.random() * 6.28}); shooters.push({obj:f.g, kind:'ship', h:f.h, guns:[[0, .3]], rate:.07, next:Math.random(), range:260, spread:.03}); } };
   ship(gun, 2, 26, true); ship(vtol, 2, 22, true);
-  // dropships waiting on the pads
-  if (drop) Z.docks.forEach((d, i) => { if (i % 2) return; const f = fit(THREE, drop.scene, 18); steel(f.g); f.g.position.copy(d.pos).add(new THREE.Vector3(0, 1.4, 0)); f.g.rotation.y = -d.a + Math.PI / 2; group.add(f.g); });
+  // the pads: every one taken but yours, a dropship and a hovercraft in turn; the hovercraft nose in toward the
+  // tower as yours does, each a little worn differently, its pads' rings at rest
+  const docked = [], WEAR = [0xffffff, 0xd8d2c8, 0xc4cbd2, 0xe6ddd0];
+  Z.docks.forEach((d, i) => {
+    if (i === mine) return;
+    const k = (i - mine + Z.docks.length) % Z.docks.length, kind = (k % 2 && neb) || !drop ? 'neb' : 'dropship';
+    let g;
+    if (kind === 'neb'){ if (!neb) return; const s = neb(); g = s.group; s.hull.castShadow = false; s.hull.material.color.setHex(WEAR[k % WEAR.length]); s.update(k * 1.7, 0, false);
+      g.position.copy(d.pos).add(new THREE.Vector3(0, 1.2, 0)); g.lookAt(0, g.position.y, 0); g.rotateY(Math.PI + (k % 3 - 1) * .08); }   // (its nose is -z)
+    else { const f = fit(THREE, drop.scene, 18); steel(f.g); g = f.g; g.position.copy(d.pos).add(new THREE.Vector3(0, 1.4, 0)); g.rotation.y = -d.a + Math.PI / 2; }
+    group.add(g); docked.push({group:g, kind, dock:i});
+  });
 
   /* ---------- tracers: hot rounds, pooled ---------- */
   const MAX = 700, tg = new THREE.BoxGeometry(.09, .09, 3.2), tm = new THREE.MeshBasicMaterial({color:new THREE.Color(3.2, 2.1, .9), toneMapped:false, transparent:true, opacity:.95, blending:THREE.AdditiveBlending, depthWrite:false});
@@ -99,5 +111,5 @@ export async function buildFleet(THREE, Z, model){
     T.forEach(r => { q.setFromUnitVectors(Zf, tmp.copy(r.v).normalize()); m4.compose(r.p, q, one); inst.setMatrixAt(n++, m4); });
     inst.count = n; inst.instanceMatrix.needsUpdate = true;
   }
-  return {group, update, tracers:T, counts:{apu:!!apu, emp:!!emp, ships:patrols.length, docked:!!drop}};
+  return {group, update, tracers:T, docked, counts:{apu:!!apu, emp:!!emp, ships:patrols.length, docked:docked.length}};
 }

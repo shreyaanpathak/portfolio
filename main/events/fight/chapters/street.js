@@ -57,6 +57,41 @@ export const walk = {
   },
 };
 
+// the copy attempt (B1 2:37): one comes in close and drives his hand into your chest; the black spreads over you; you
+// strain (press), or it gives after a while, and it falls away; an open palm into him, and he's one of the first three
+async function copyAttempt(c){
+  const {you, V, combat} = c, yf = you.fighter, B = c.brawl, tmp = V(), I = you.body.burn;
+  const [cp] = B.enter(1, yf.pos); if (!cp) return;
+  const cpAI = B.aiOf(cp); if (cpAI) cpAI.stop();
+  const front = () => V(Math.sin(you.yaw), 0, Math.cos(you.yaw)).multiplyScalar(.75).add(yf.pos);
+  const come = c.tick(() => { tmp.subVectors(front(), cp.pos).setY(0); cp.yaw = turnTo(cp, yf.pos); const L = tmp.length(); if (L > .15) cp.vel.copy(tmp.normalize().multiplyScalar(Math.min(3, L * 4 + 1))); else cp.vel.set(0, 0, 0); });
+  await c.until(() => flat(cp, yf) < .95, {timeout:6}); come(); cp.vel.set(0, 0, 0); cp.yaw = turnTo(cp, yf.pos);
+  c.free = false; combat.start(cp, 'copy_in'); combat.start(yf, 'copied'); c.mark('copy');
+  let t = 0, strain = 0;
+  const spread = c.tick(dt => { t += dt; I.uInk.value = Math.min(.7, I.uInk.value + dt * .14); you.body.chest(I.uInkC.value); });   // (up to the jaw, as in the film)
+  // (a strain is a press, one at most every 0.18 s, once it's begun to spread; five, and you're free)
+  let last = -1;
+  while (strain < 5 && t < 7){ if (await c.input(['punch', 'kick', 'kick_W', 'kick_A', 'kick_S', 'kick_D', 'kick_C', 'grab'], {timeout:.5}) && t > 1.5 && t - last > .18){ strain++; last = t; c.shake(.35); } }
+  spread(); c.mark('free');
+  const fall = c.tick(dt => { I.uInk.value = Math.max(0, I.uInk.value - dt * 1.5); });
+  combat.start(yf, 'palm'); await c.wait(.22);
+  combat.start(cp, 'stumble'); cp.vel.copy(tmp.subVectors(cp.pos, yf.pos).setY(0).normalize().multiplyScalar(4)); c.shake(.5);
+  await c.wait(.8); fall(); I.uInk.value = 0;
+  if (cpAI){ cpAI.profile('brawl'); cpAI.go(); }
+  c.free = true;
+}
+
+// the kick straight up (B1 3:55): once, in the ring of six, when two are down your next blow sends the one it lands on
+// straight up past the facades, spinning; he comes back down where he was, and the road cracks under him
+async function skyward(c){
+  const {you, V, FX, combat} = c, yf = you.fighter, B = c.brawl, standing = B.standing.length;
+  await c.until(() => B.standing.length <= standing - 2);
+  yf.skyward = true;
+  let who = null; c.on('skyward', e => { who = e.f; c.mark('skyward'); c.shake(.5); });
+  c.on('landed', e => { if (e.f !== who) return; const f = combat.fighters.find(f => f.id === who); if (!f) return;
+    const p = f.pos.clone(); FX.dust(V(p.x, .1, p.z)); FX.ring(V(p.x, .04, p.z), {flat:true, size:2.4}); FX.gouge(p.clone().add(V(-.7, 0, 0)), p.clone().add(V(.7, 0, 0))); FX.sparks(V(p.x, .1, p.z), V(0, 1, 0), 30); c.shake(.8); c.mark('landed'); });
+}
+
 // the crowd (Reloaded's brawl, in our street): three, then a ring of six, then the swarm, refilled as they fall (SWARM
 // in all); the beaten stay lying in the rain
 const STAGES = [3, 6], SWARM = 9;
@@ -72,7 +107,13 @@ async function crowd(c){
   c.H.cracks(600);   // (the glass cracks are your eyes'; the brawl's seen from behind you)
   c.mark('crowd'); you.lock(null); you.view('over'); yf.crowd = true; yf.pressure = 0; c.free = true; c.hint('crowd', true);
   const widen = c.tick(() => { const n = B.standing.length; you.over({back:3.4 + n * .25, up:1.5 + n * .14, fov:60 + n * 1.2}); });   // (the ring grows: the view pulls back)
-  for (const n of STAGES){ await c.until(() => !B.bodies, {timeout:3}); B.enter(n, yf.pos); await c.until(() => !B.standing.length); }   // (each wave whole: the last laid down first)
+  await copyAttempt(c);
+  for (const [i, n] of STAGES.entries()){
+    if (i) await c.until(() => !B.bodies, {timeout:3});   // (each wave whole: the last laid down first)
+    B.enter(n - B.standing.length, yf.pos);
+    if (n === 6) await skyward(c);
+    await c.until(() => !B.standing.length);
+  }
   c.mark('swarm');
   let sent = 0;
   while (sent < SWARM || B.standing.length){ if (sent < SWARM && B.bodies < 6) sent += B.enter(Math.min(SWARM - sent, 6 - B.bodies), yf.pos).length; await c.wait(.4); }

@@ -37,11 +37,15 @@ export function burnable(m, U, look = null, {instanced = false} = {}){
   vBurnP = (modelMatrix * ${instanced ? 'instanceMatrix * ' : ''}vec4(transformed, 1.0)).xyz;${instanced ? '' : `
   { float rd = distance(vBurnP, uRipple.xyz); transformed += objectNormal * uRipple.w * exp(-rd * rd * 14.) * sin(rd * 46. - uRippleT * 34.) * .045; }`}${instanced ? `
   vBurnI = aBurn; vCoreI = (modelMatrix * instanceMatrix * vec4(0., 1.3, 0., 1.)).xyz;` : ''}`);
-    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed; uniform vec3 uCore; varying vec3 vBurnP;${instanced ? ' varying vec2 vBurnI; varying vec3 vCoreI;' : ''}
+    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed, uInk; uniform vec3 uCore, uInkC; varying vec3 vBurnP;${instanced ? ' varying vec2 vBurnI; varying vec3 vCoreI;' : ''}
 ${NOISE}
 ` + sh.fragmentShader
-      .replace('#include <map_fragment>', look ? `#include <map_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(${look.tint.map(v => v.toFixed(3)).join(', ')}), ${look.desat.toFixed(2)});` : '#include <map_fragment>')
+      .replace('#include <map_fragment>', (look ? `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(${look.tint.map(v => v.toFixed(3)).join(', ')}), ${look.desat.toFixed(2)});` : '#include <map_fragment>') + INK)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, .06, inkK);`)   // (the ink: a liquid's sheen)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        metalnessFactor = mix(metalnessFactor, .55, inkK);`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${instanced ? 'float burnK = vBurnI.x, glowK = vBurnI.y; vec3 core = vCoreI;' : 'float burnK = uBurn, glowK = uGlow; vec3 core = uCore;'}
         float bv = bF(vBurnP * 4.2 + uSeed) * .55 + distance(vBurnP, core) * .55, bth = burnK * 1.35 - .12;
@@ -55,6 +59,10 @@ ${NOISE}
   m.customProgramCacheKey = () => 'fight-burn' + (instanced ? '-i' : '') + (look ? JSON.stringify(look) : '');
 }
 // how each figure's parts are dressed: [pattern, {material props}, look]
+// the ink (his copy attempt): black spreading over you from a point (uInkC), uInk 0 none to 1 (about 0.9 m round it)
+const INK = `
+        float inkK = smoothstep(0., .1, uInk * .9 - distance(vBurnP, uInkC) + bF(vBurnP * 6. + uSeed) * .22) * step(.001, uInk);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.008, .009, .01), inkK);`;
 const DRESS = {
   smith:[
     [/Smith_(coat\d|arm[LR]|leg[LR])$/, {roughness:.62, metalness:0, envMapIntensity:.7}, {desat:.85, tint:[.42, .44, .46]}],   // the suit: matte, near black
@@ -80,7 +88,7 @@ const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/,
 export {DRESS};
 export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   const model = cloneSkinned(gltf.scene), root = new THREE.Group(); root.add(model);
-  const bones = {}, BU = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:Math.random() * 20}, uCore:{value:new THREE.Vector3()}, uRipple:{value:new THREE.Vector4()}, uRippleT:{value:0}};
+  const bones = {}, BU = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:Math.random() * 20}, uCore:{value:new THREE.Vector3()}, uInk:{value:0}, uInkC:{value:new THREE.Vector3()}, uRipple:{value:new THREE.Vector4()}, uRippleT:{value:0}};
   model.traverse(o => {
     if (o.isBone) bones[o.name] = o;
     if (!o.isMesh) return;

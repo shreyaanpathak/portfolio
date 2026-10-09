@@ -14,7 +14,9 @@
    it reaches is put down or thrown off, on('cleared', {f, by, kind}).
    Grabs in the brawl: one who holds (f.holds) grabs and keeps hold (g.heldBy, f.holding; on('grab', {from, to})); held,
    blows aren't blocked for you; your next press gets you free (on('escape', {f})), unless you're past the pressure's
-   threshold: then it's the clear (thrown over your shoulder; held by two, the split kick). (add fills in the rest: hp, poise, focus, guard, move, t...).
+   threshold: then it's the clear (thrown over your shoulder; held by two, the split kick).
+   The kick straight up (a chapter sets f.skyward): f's next blow to land sends him straight up, spinning, past the
+   facades (on('skyward', {f, by, at})); he comes down where he went up, beaten (on('landed', {f})). (add fills in the rest: hp, poise, focus, guard, move, t...).
    Actions: punch, punch_hold, punch_release, kick, kick_W / kick_S / kick_A / kick_D, guard_on, guard_off, dodge_l,
    dodge_r, grab, jump, fly_up, fly_down, burst, focus, special_barrage, special_cannon, special_ball, and 'move:<name>'
    (any move by name: his side, and the chapters' set pieces).
@@ -47,6 +49,7 @@
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
   damage:{you:.045, smith:.022}, snapDamage:.5, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2, stateFor:1.2, rising:.35,
+  skyward:25,   // (m/s straight up: about 17 m, nearly three seconds there and back, tumbling, nothing steering him)
   pressure:{near:2, rate:.15, swing:.3, hit:.15, grab:.3, drop:.25, fall:.06, at:1},
   wind:.35, windSlow:.4};   // his long attacks: the wind-up (seconds), and how slow time runs through it
 import {travelAt} from './moves.js';   // how far a move has carried its body
@@ -254,7 +257,8 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
         else f.vel.y -= RULES.gravity * fdt;
         const floor = f.floor ? f.floor(f.pos) : 0;
         f.pos.addScaledVector(f.vel, fdt);
-        if (!f.flying && f.pos.y <= floor){ f.pos.y = floor; f.vel.y = 0; f.air = false; if (f.move && (f.move.air || f.move.name === 'crouch_launch')) start(f, def('land') ? 'land' : 'stance'); }
+        if (!f.flying && f.pos.y <= floor){ f.pos.y = floor; f.vel.y = 0; f.air = false; if (f.move && (f.move.air || f.move.name === 'crouch_launch')) start(f, def('land') ? 'land' : 'stance');
+          if (f.skyward){ f.skyward = false; on('landed', {f:f.id}); finish(f, null); } }
       } else {
         f.pos.addScaledVector(f.vel, fdt); f.vel.multiplyScalar(Math.exp(-8 * fdt)); f.vel.y = 0;
       }
@@ -347,6 +351,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (h.launch){ g.vel.y += h.launch * 4; g.air = true; on('launch', {f:g.id}); }
     stop(h);
     if (g.crowd) g.pressure = (g.pressure || 0) + RULES.pressure.hit;
+    if (f.skyward && g.side !== 'you'){ f.skyward = false; g.state = null; g.guard = false; g.holding = null; start(g, def('hammer_thrown') ? 'hammer_thrown' : 'stagger'); g.vel.set(0, RULES.skyward, 0); g.air = true; g.skyward = true; g.stun = 2 * RULES.skyward / RULES.gravity + .5; on('skyward', {f:g.id, by:f.id, at:[g.pos.x, g.pos.z]}); on('hit', {from:f.id, to:g.id, move:f.move.name, part, point, dir, force:h.force || 1, damage:dmg}); return; }
     on('hit', {from:f.id, to:g.id, move:f.move.name, part, point, dir, force:h.force || 1, counter:f.counter > 0, damage:dmg});
     if (g.hp <= 0){
       g.hp = 0;

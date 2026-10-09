@@ -159,6 +159,10 @@ const HAND = {
   clr_split:{kind:'special', does:'clear', dur:.8, keys:[[0, P('stance')], [.1, P('stance', {drop:.3, lean:.15, hL:[.2, 1.1, .2], hR:[-.2, 1.1, .2]})],
     [.25, P('stance', {lift:.55, drop:0, lean:0, fL:[.75, .55, .05], fR:[-.75, .55, .05], hL:[.35, 1.55, .15], hR:[-.35, 1.55, .15], fist:1}), 'out'],
     [.45, P('stance', {lift:.4, fL:[.7, .45, .05], fR:[-.7, .45, .05], hL:[.35, 1.5, .15], hR:[-.35, 1.5, .15], fist:1})], [.8, P('stance', {drop:.2, lean:.1}), 'in']]},
+  // the copy attempt: his hand driven flat into your chest; and you, arms flung out, head back, as the black spreads
+  copy_in:{kind:'move', hold:true, dur:.5, keys:[[0, P('stance')], [.25, P('stance', {hR:[0, 1.3, .62], fistR:0, palmR:[0, 0, 1], hL:[.25, 1.15, .1], fistL:.6, lean:.22, turn:-.25, fL:[.15, 0, .36]}), 'out'],
+    [.5, P('stance', {hR:[0, 1.3, .6], fistR:.1, palmR:[0, 0, 1], hL:[.25, 1.15, .1], fistL:.6, lean:.24, turn:-.25, fL:[.15, 0, .36]})]]},
+  copied:{kind:'react', hold:true, dur:.6, keys:[[0, P('stance')], [.2, P('stance', {lean:-.3, hL:[.5, 1.3, .02], hR:[-.5, 1.3, .02], fist:.2, drop:.04}), 'out'], [.6, P('stance', {lean:-.36, hL:[.55, 1.25, -.02], hR:[-.55, 1.25, -.02], fist:.5, drop:.06})]]},
   // the brawl's grab: both hands locked on you, hauling; and you, held, straining against it
   hold_on:{kind:'move', loop:true, dur:1, keys:[[0, P('stance', {hL:[.13, 1.3, .48], hR:[-.13, 1.28, .48], fist:.75, lean:.18, drop:.1})], [.5, P('stance', {hL:[.15, 1.27, .44], hR:[-.11, 1.3, .46], fist:.8, lean:.12, drop:.12, turn:.08})], [1, P('stance', {hL:[.13, 1.3, .48], hR:[-.13, 1.28, .48], fist:.75, lean:.18, drop:.1})]]},
   held:{kind:'react', loop:true, dur:1, keys:[[0, P('stance', {hL:[.32, 1.22, .12], hR:[-.32, 1.2, .1], fist:.8, lean:-.12, drop:.06})], [.5, P('stance', {hL:[.36, 1.18, .08], hR:[-.3, 1.24, .12], fist:.8, lean:-.06, turn:.12, drop:.08})], [1, P('stance', {hL:[.32, 1.22, .12], hR:[-.32, 1.2, .1], fist:.8, lean:-.12, drop:.06})]]},

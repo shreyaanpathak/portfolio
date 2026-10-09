@@ -193,7 +193,19 @@ with sync_playwright() as p:
         pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; window.__goals = []; setInterval(() => { const g = document.querySelector('.fx-goal'); if (g.classList.contains('on')) window.__goals.push(g.textContent); }, 100); }"); pg.evaluate(BOT)
         won = True
         try:
-            pg.wait_for_function(MARK('crowd'), timeout=120000); time.sleep(4); shot(pg, 'film_ch2_crowd')
+            pg.wait_for_function(MARK('crowd'), timeout=120000)
+            # the copy attempt: his hand in your chest, the black spreading over you, then you strain free
+            pg.wait_for_function(MARK('copy'), timeout=30000); time.sleep(1.5); shot(pg, 'film_ch2_copy'); ink = pg.evaluate("() => window.__film.you.body.burn.uInk.value")
+            print('   ', pg.evaluate("() => ({marks:window.__film.marks.filter(m => ['copy', 'free'].includes(m.name)).map(m => m.name + '@' + m.t.toFixed(2)), move:window.__film.you.fighter.move && window.__film.you.fighter.move.name, hasInk:'uInk' in window.__film.you.body.burn})"))
+            pg.wait_for_function(MARK('free'), timeout=30000); time.sleep(1.5); inkAfter = pg.evaluate("() => window.__film.you.body.burn.uInk.value")
+            check(ink > .1 and inkAfter == 0, f"ch2: the copy attempt: the black spreads over you ({ink:.2f}), and you strain free of it ({inkAfter})", fails)
+            time.sleep(3); shot(pg, 'film_ch2_crowd')
+            # the kick straight up, in the ring of six: how high he went, and where he came down
+            pg.wait_for_function(MARK('skyward'), timeout=120000); time.sleep(.6); shot(pg, 'film_ch2_skyward')
+            sky = pg.evaluate("""async () => { const F = window.__film, e = F.events.find(e => e.type === 'skyward'), f = F.brawl.fighters.find(f => f.id === e.f) || F.combat.fighters.find(f => f.id === e.f);
+              const at = e.at || [f.pos.x, f.pos.z]; let top = 0; for (let k = 0; k < 60 && f; k++){ top = Math.max(top, f.pos.y); await new Promise(r => setTimeout(r, 60)); if (F.marks.some(m => m.name === 'landed')) break; }
+              return {top:+top.toFixed(1), landed:F.marks.some(m => m.name === 'landed'), off:f ? +Math.hypot(f.pos.x - at[0], f.pos.z - at[1]).toFixed(2) : null}; }""")
+            check(sky['top'] > 15 and sky['landed'] and sky['off'] is not None and sky['off'] < 2.5, f"ch2: the kick straight up: he goes up past the facades and comes down where he was ({sky})", fails)
             pg.wait_for_function(MARK('swarm'), timeout=150000); time.sleep(2); shot(pg, 'film_ch2_swarm')
             pg.wait_for_function(MARK('walkout'), timeout=200000); time.sleep(1); shot(pg, 'film_ch2_walkout')
             pg.wait_for_function(MARK('matched'), timeout=60000)

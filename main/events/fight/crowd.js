@@ -29,7 +29,7 @@ function windowFigure(THREE){
 export function makeCrowd(THREE, scene, smithGltf, {count = 200, towers = null, W = 14, z0 = 10, z1 = -110, rows = null, windows = 400, fallen = 48} = {}){
   rows ??= count > 250 ? 3 : 2;   // fewer of them: fewer rows, so they still stand shoulder to shoulder
   const group = new THREE.Group(); scene.add(group);
-  const U = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:3.7}, uCore:{value:new THREE.Vector3()}};
+  const U = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:3.7}, uCore:{value:new THREE.Vector3()}, uInk:{value:0}, uInkC:{value:new THREE.Vector3()}};
   const v = new THREE.Vector3(), n = new THREE.Vector3(), M = new THREE.Matrix4(), T = new THREE.Matrix4(), N3 = new THREE.Matrix3();
   // one Smith in a pose, baked to plain meshes, drawn as up to `size` instances
   function bake(pose, size){

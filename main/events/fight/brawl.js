@@ -2,7 +2,8 @@
    `max` of them at once; beaten (finished, f.out), each lies in the road where he fell (a lying copy, crowd.js) once
    he's been down a moment, and his body is free for the next.
      makeBrawl(THREE, scene, smithGltf, moves, combat, crowd, {max, look, hp, you, ai, rand, turns}) ->
-        {enter(n, near) -> [fighter], think(dt), update(dt), hear(type, e), clear(), fighters, standing, bodies, director}
+        {enter(n, near) -> [fighter], think(dt), update(dt), hear(type, e), aiOf(f), clear(), fighters, standing, bodies,
+        director}
    enter(n, near): the n of the crowd nearest `near` step out (as many as there are bodies free). think(dt): before
    combat.update: who you're aiming at, the director's turns, their AIs. update(dt): after it, posing them, and laying
    the beaten down. hear: every combat event, for their AIs. clear(): all of them gone (a chapter starting again).
@@ -68,6 +69,7 @@ export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, lo
         crowd.lie(f.pos, f.yaw); gone(h, i);
       }
     },
+    aiOf(f){ const h = live.find(h => h.fighter === f); return h ? h.ai : null; },
     hear(type, e){ live.forEach(h => { if (h.ai) h.ai.hear(type, e); }); },
     clear(){ for (let i = live.length - 1; i >= 0; i--) gone(live[i], i); if (you) you.fighter.target = null; },
     get fighters(){ return live.map(h => h.fighter); },

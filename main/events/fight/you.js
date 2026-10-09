@@ -6,12 +6,14 @@
         pose(), view(mode), lock(target), at(pos, yaw), yaw, pitch, eye(out)}
    update(dt): reads the controls (look, move, flight) into your fighter (combat.js), before combat.update.
    pose(): poses your body to your fighter's move and moment (after combat.update), swings the coat, places the camera.
-   lock(target): a fighter to stay softly turned toward (Tab frees the view); view('fp' | 'tp' | 'over') whose eyes:
+   lock(target): the fighter your view stays on, his face in the middle of it (the mouse never moves it; with no one,
+   the view's where a chapter puts it); view('fp' | 'tp' | 'over') whose eyes:
    yours, the film's (cine.js places the camera), or the brawl's (behind and above you, looking where you look; pulled
    back and widened by over({back, up, fov}), eased).
    perceive(k, at): a moment of perception (his long attack winding up, time slowed): your eyes go to the threat (the
    view turns toward `at`, the middle of the path he's about to take, up to about 26 degrees down) and widen, so the
    whole of it is in sight (k 1); easing back after (k 0). With reduced motion, only the widening is left out.
+   hold(weapon): the pole (pole.js) in your hands, or nothing (null).
    kick(point, force, part): a blow that's landed on you knocks your view: away from the side it hit (point: where), up
    for the head and down for the body, a little roll; 6 degrees at force 1 to 15 at 3 and more, at once, settling in about
    a third of a second; with reduced motion, 30% of that. */
@@ -19,16 +21,18 @@ import {makeBody} from './body.js';
 import {makeAnimator} from './animator.js';
 import {makeCoat} from './coat.js';
 
-const EYE = {up:.07, fwd:.1}, SENS = .0022, WALK = 3.4, FLY = 10, BURST = 22;
+const EYE = {up:.07, fwd:.1}, WALK = 3.4, FLY = 10, BURST = 22;
 
 export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, reduce = false, floor = null, bounds = null} = {}){
   const body = makeBody(THREE, gltf, {kind:'you', near:true}); scene.add(body.root);
   body.headMeshes().forEach(m => m.layers.set(2));   // your own head: not drawn for your own eyes
   const anim = makeAnimator(THREE, body, moves), coat = makeCoat(THREE, body.root);
   const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
+  let weapon = null;   // (the pole, in the brawl: pole.js)
   const fighter = combat.add({id:'you', side:'you', pos:new THREE.Vector3(), yaw:0, floor,
-    body:{limb:(n, out) => body.bones[LIMB[n]].getWorldPosition(out), hurt:out => body.hurt(out)}});
-  let yaw = 0, pitch = 0, target = null, free = false, lastLook = -9, mode = 'fp', t = 0, speed = 0;   // speed: over the ground (m/s, smoothed), for the walk
+    body:{limb:(n, out) => n === 'pole' ? (weapon ? weapon.tip(out) : body.bones.hand_r.getWorldPosition(out)) : body.bones[LIMB[n]].getWorldPosition(out),
+      seg:(n, a, b) => n === 'pole' && !!weapon && weapon.ends(a, b), hurt:out => body.hurt(out)}});
+  let yaw = 0, pitch = 0, target = null, mode = 'fp', t = 0, speed = 0;   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
   let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 70, look = {yaw:0, pitch:0};
   const over = {back:3.6, up:1.6, fov:62, tilt:.3}, overGoal = {...over};   // the brawl's view (and where it's easing to)
@@ -44,15 +48,15 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   camera.near = .05; camera.updateProjectionMatrix(); camera.layers.disable(2);
   // the head's own frame at rest, in the body's space: what it turns from
   body.rest(); const headRest = body.bones.head.getWorldQuaternion(new THREE.Quaternion()), turnQ = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
-  if (controls) controls.on(a => { if (a === 'tab') free = !free; });
 
   function update(dt, real = dt){
     t += real;
-    // looking
-    if (controls){ const l = controls.look; if (l.dx || l.dy){ yaw -= l.dx * SENS; pitch = Math.max(-1.25, Math.min(1.25, pitch - l.dy * SENS)); lastLook = t; } }
-    // softly kept on him, unless you've looked away in the last moment or freed the view
-    if (target && !free && t - lastLook > .6){ const d = Math.atan2(target.pos.x - fighter.pos.x, target.pos.z - fighter.pos.z); let k = d - yaw; k = Math.atan2(Math.sin(k), Math.cos(k)); yaw += k * Math.min(1, real * 5);
-      const hy = target.pos.y + 1.5 - (fighter.pos.y + 1.6), hd = Math.hypot(target.pos.x - fighter.pos.x, target.pos.z - fighter.pos.z); pitch += (Math.atan2(hy, Math.max(.5, hd)) * .9 - pitch) * Math.min(1, real * 3); }
+    // your view: on his face, always (the mouse doesn't move it)
+    if (target){
+      const at = target.body && target.body.headPos ? target.body.headPos(tmp) : tmp.set(target.pos.x, target.pos.y + 1.6, target.pos.z);
+      let k = Math.atan2(at.x - fighter.pos.x, at.z - fighter.pos.z) - yaw; k = Math.atan2(Math.sin(k), Math.cos(k)); yaw += k * Math.min(1, real * 12);
+      const hy = at.y - (fighter.pos.y + 1.62), hd = Math.hypot(at.x - fighter.pos.x, at.z - fighter.pos.z); pitch += (Math.atan2(hy, Math.max(.4, hd)) - pitch) * Math.min(1, real * 10);
+    }
     fighter.yaw = yaw;
     // moving: circling him on the ground, or flying where you look
     const h = controls ? controls.held : {}, mx = (h.d ? 1 : 0) - (h.a ? 1 : 0), mz = (h.w ? 1 : 0) - (h.s ? 1 : 0);
@@ -87,7 +91,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:shown(), speed});
     anim.look(target && target.body.headPos ? target.body.headPos(tmp) : null);
     anim.update(dt);
-    coat.update(dt);
+    coat.update(dt); if (weapon) weapon.update();
     // the camera at your eyes, riding your head (softened, or level with reduced motion)
     body.bones.head.getWorldPosition(eyeP); body.bones.head.getWorldQuaternion(headQ);
     seeing += (seeingGoal - seeing) * Math.min(1, dt * 25);
@@ -116,10 +120,13 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   }
   return {
     fighter, body, anim, coat, update, pose,
+    // a weapon in your hands (pole.js), or none: your actions become its moves (combat.js's WEAPONS)
+    hold(w){ if (weapon && weapon !== w) weapon.drop(); weapon = w || null; fighter.weapon = w ? 'pole' : null; if (w) w.hold(body); },
+    get weapon(){ return weapon; },
     view(m){ mode = m; if (m === 'fp') camera.layers.disable(2); else camera.layers.enable(2); },
     get mode(){ return mode; },
     over(o){ Object.assign(overGoal, o); },
-    lock(f){ target = f; }, get free(){ return free; },
+    lock(f){ target = f; },
     get knocked(){ return Math.hypot(knock.yaw, knock.pitch) * 180 / Math.PI; },   // how far a blow has your view now (degrees)
     perceive(k, at = null){ seeingGoal = k; if (at) seeAt = (seeAt || new THREE.Vector3()).copy(at); },
     kick(point, force = 1, part = 'head'){

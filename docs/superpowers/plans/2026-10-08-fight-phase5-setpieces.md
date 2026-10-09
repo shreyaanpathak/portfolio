@@ -29,8 +29,17 @@ actions map to while you hold it (combat.js, `f.weapon`).
   comes down on a car-sized slab of the road (no cars in our street yet), cracking it.
 - The wall: once, in the swarm, you're thrown into the nearer tower's base; the bricks burst; you pull the nearest
   lamp post out of the road (its concrete footing on the end) and fight with it till the swarm's done.
+- (During the build) The wall is the nearest lamp post: the towers stand 19 m back behind the crowd, too far to be
+  thrown into. You're hurled into the post, its footing cracks, and you wrench that same post out (a 2.8 m length of
+  it, the footing still on the end). Its light is turned down, never taken out of the scene: a change in the number
+  of lights recompiles every material, a stall of half a minute on a throttled machine.
+- (During the build) The strain against the black counts a press at most every 0.18 s, from 1.5 s in, five to get free
+  (or it gives after 7 s); it spreads up to the jaw (0.9 m from the chest at most), glossy, as a liquid.
 - The pile-up: the swarm's last wave piles onto you (the bodies converge and the crowd's instanced copies with them),
   then the burst throws every one of them outward, up past the facades; the beaten lie where they land.
+- (During the build) The black isn't the burn (that dissolves the body): it's its own ink in the body shader, dark and
+  glossy, spreading from a point. The pile is six full bodies; the crowd's instanced copies don't join it yet. The kick
+  straight up comes down on the road (it cracks), there being no cars or benches in our street.
 
 ---
 

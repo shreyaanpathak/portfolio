@@ -8,14 +8,14 @@
    combat.update: who you're aiming at, the director's turns, their AIs. update(dt): after it, posing them, and laying
    the beaten down. hear: every combat event, for their AIs. clear(): all of them gone (a chapter starting again).
    fighters: those in the road, beaten or not yet lying; standing: those still fighting; bodies: how many full bodies
-   are in use. hp: an ordinary Smith's health (a counter and a blow or two). you (you.js): who your blows go to is
-   aimed by your look: the one nearest the middle of your view within a lunge, else the nearest (your target). ai(f):
+   are in use. hp: an ordinary Smith's health (a counter and a blow or two). you (you.js): your view's locked on one of
+   them, and he's who your blows go to (your target): whoever's coming at you, else the nearest; it stays on him till
+   he's down, or another comes at you while he isn't, or another's much nearer. ai(f):
    makes a fighter's AI (smith-ai.js); director.js gives them their turns (`turns` at a time). */
 import {makeHim} from './him.js';
 import {makeDirector} from './director.js';
 
 const LIE_AFTER = 1.6;   // seconds down before a beaten one becomes a lying copy (his fall played out)
-const LUNGE = 3, VIEW = 1.2;   // how far your blow can carry you to the one you look at; how far off the middle of your view (radians) is still in it
 
 export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, look = null, hp = 1 / 3, you = null, ai = null, rand = Math.random, turns = 2} = {}){
   const pool = [], live = [];   // every body made; those in the road now
@@ -30,15 +30,17 @@ export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, lo
     }
     return h || null;
   }
+  // who you're on: whoever's coming at you (his AI's begun, or he's mid-blow), else the nearest; kept till he's down,
+  // or another comes at you while he isn't, or another's much nearer
+  let on = null;
+  const near = f => Math.hypot(f.pos.x - you.fighter.pos.x, f.pos.z - you.fighter.pos.z);
+  const coming = f => { const h = live.find(h => h.fighter === f); return !!(h && h.ai && h.ai.plan) || !!(f.move && f.move.hits && f.move.hits.length && f.t < f.move.dur); };
   function aim(){
-    const p = you.fighter.pos, fx = Math.sin(you.yaw), fz = Math.cos(you.yaw); let best = null, off = VIEW, near = null, nd = Infinity;
-    for (const h of live){
-      const f = h.fighter; if (f.out) continue;
-      const dx = f.pos.x - p.x, dz = f.pos.z - p.z, d = Math.hypot(dx, dz) || 1e-6, a = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d)));
-      if (d < nd){ nd = d; near = f; }
-      if (d <= LUNGE && a < off){ off = a; best = f; }
-    }
-    return best || near;
+    const up = live.map(h => h.fighter).filter(f => !f.out && !f.skyward && f.down <= 0);
+    if (!up.length) return on = null;
+    const pool = up.filter(coming), best = (pool.length ? pool : up).reduce((a, b) => near(a) <= near(b) ? a : b);
+    if (!on || !up.includes(on) || (!coming(on) && coming(best)) || near(best) < near(on) * .6) on = best;
+    return on;
   }
   function gone(h, i){ combat.remove(h.fighter); h.body.root.visible = false; h.inUse = false; if (h.ai) h.ai.stop(); live.splice(i, 1); }
   return {
@@ -55,8 +57,8 @@ export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, lo
       return out;
     },
     think(dt){
-      if (!you) return;
-      you.fighter.target = aim();
+      if (!you || !live.length) return;   // (no one out: your view's the chapter's)
+      you.fighter.target = aim(); you.lock(you.fighter.target);
       if (!director) return;
       const them = live.filter(h => h.ai && !h.fighter.out).map(h => ({f:h.fighter, ai:h.ai}));
       director.update(dt, them); them.forEach(x => x.ai.update(dt));
@@ -71,7 +73,7 @@ export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, lo
     },
     aiOf(f){ const h = live.find(h => h.fighter === f); return h ? h.ai : null; },
     hear(type, e){ live.forEach(h => { if (h.ai) h.ai.hear(type, e); }); },
-    clear(){ for (let i = live.length - 1; i >= 0; i--) gone(live[i], i); if (you) you.fighter.target = null; },
+    clear(){ for (let i = live.length - 1; i >= 0; i--) gone(live[i], i); on = null; if (you) you.fighter.target = null; },
     get fighters(){ return live.map(h => h.fighter); },
     get standing(){ return live.filter(h => !h.fighter.out).map(h => h.fighter); },
     get bodies(){ return live.length; },

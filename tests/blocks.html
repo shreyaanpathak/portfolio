@@ -12,6 +12,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {model} from '/main/models/use.js';
 import {loadMoves} from '/main/events/fight/moves.js';
 import {makeBody} from '/main/events/fight/body.js';
+import {makePole} from '/main/events/fight/pole.js';
 const q = new URLSearchParams(location.search), W = 180, H = 300;
 const [smithG, youG] = await Promise.all([model('smith'), model('you')]);
 const moves = await loadMoves(THREE, {smith:smithG, you:youG});
@@ -21,6 +22,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x203024, .8)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(1.4, 48), new THREE.MeshStandardMaterial({color:0x2a3530, roughness:1})); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 const body = makeBody(THREE, q.get('model') === 'smith' ? smithG : youG, {kind:q.get('model') === 'smith' ? 'smith' : 'you', near:true}); scene.add(body.root);
+const pole = q.get('pole') ? makePole(THREE, scene) : null; if (pole) pole.hold(body);   // (?pole=1: the pole in your hands)
 if (q.get('ink')){ body.burn.uInk.value = +q.get('ink'); body.rest(); body.chest(body.burn.uInkC.value); }   // (?ink=0.5: his copy attempt, spread that far)
 // the views: from where he stands (in front, a little to your left), and from your left side
 const cams = [[new THREE.Vector3(.55, 1.45, 2.6), new THREE.Vector3(0, 1.15, .1)], [new THREE.Vector3(2.7, 1.4, .45), new THREE.Vector3(0, 1.15, .15)]].map(([p, at]) => { const c = new THREE.PerspectiveCamera(34, W / H, .05, 20); c.position.copy(p); c.lookAt(at); return c; });
@@ -30,7 +32,7 @@ for (const n of names){
   const d = moves.def(n); if (!d){ continue; }
   // its held moment: the last key before it lets go
   const t = q.get('t') !== null ? +q.get('t') : d.held ?? d.dur * .5;
-  const mx = new THREE.AnimationMixer(body.root), a = mx.clipAction(moves.clip(n, body)); a.play(); mx.setTime(t); body.root.updateMatrixWorld(true);
+  const mx = new THREE.AnimationMixer(body.root), a = mx.clipAction(moves.clip(n, body)); a.play(); mx.setTime(t); body.root.updateMatrixWorld(true); if (pole) pole.update();
   const cell = document.createElement('div'); cell.className = 'cell';
   const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H; const g = cv.getContext('2d');
   cams.forEach((c, i) => { renderer.render(scene, c); g.drawImage(renderer.domElement, i * W, 0); });

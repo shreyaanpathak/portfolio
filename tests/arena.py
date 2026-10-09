@@ -6,7 +6,8 @@ driven by real key presses and clicks:
     Shift held, then his jab: a block
     your view rises and falls with a back flip; with reduced motion it stays level
     Escape pauses (the one line says how to carry on), a click carries on, and Escape twice gives up
-    python tests/arena.py [move] [strikes] [fly] [guard] [flip] [pause]"""
+    the view stays locked on his face: the mouse swept about doesn't move it (within 3 degrees)
+    python tests/arena.py [move] [strikes] [fly] [guard] [flip] [pause] [lockon]"""
 import sys, time
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -42,8 +43,18 @@ def arena(b, q=''):
 
 
 ST = "() => { const A = window.ARENA, f = A.you.fighter; return {x:f.pos.x, y:f.pos.y, z:f.pos.z, move:f.move && f.move.name, flying:f.flying, cy:A.cam.position.y, d:Math.hypot(f.pos.x - A.him.pos.x, f.pos.z - A.him.pos.z)}; }"
+# how far (degrees) the middle of the view is from his face
+OFF = """() => { const A = window.ARENA, T = A.THREE, c = A.cam, h = A.him.body.headPos(new T.Vector3()), f = new T.Vector3(0, 0, -1).applyQuaternion(c.quaternion), to = h.sub(c.position).normalize();
+  return +(Math.acos(Math.min(1, f.dot(to))) * 180 / Math.PI).toFixed(1); }"""
 with sync_playwright() as p:
     b = chrome(p, GPU)
+    if want('lockon'):
+        pg, errs = arena(b)
+        worst = 0
+        for x, y in ((100, 100), (1300, 800), (200, 700), (1250, 120), (720, 450)):
+            pg.mouse.move(x, y, steps=10); time.sleep(.25); worst = max(worst, pg.evaluate(OFF))
+        check(worst < 3, f"the mouse swept about: the view stays on his face (at most {worst} degrees off)", fails)
+        check(not errs, f'lockon: no errors {errs[:2]}', fails); pg.close()
     if want('move'):
         pg, errs = arena(b)
         s0 = pg.evaluate(ST); pg.keyboard.down('KeyW'); time.sleep(.5); pg.keyboard.up('KeyW'); s1 = pg.evaluate(ST)

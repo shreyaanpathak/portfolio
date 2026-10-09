@@ -1,7 +1,8 @@
 """The brawl (tests/brawl.html: you, the crowd, brawl.js bringing Smiths out of it):
     lying: Smiths step out of the crowd as full bodies; beaten, each becomes a lying copy where he fell and his body
     is free for the next; never more than six full bodies at once
-    aim: two Smiths, one near at your left, one further ahead: look at either, and your punch goes to him
+    aim: two Smiths, one near, one further: your view locks on the nearer, and your punch goes to him; when the further
+    one comes at you, the lock goes to him (and your next punch with it)
     over: the brawl's view, behind and above you, looking where you look
     python tests/brawl.py [lying] [aim] [over]"""
 import sys, time
@@ -30,19 +31,21 @@ LYING = r"""async () => {
   return {lying:lying.length, off:off.map(v => +v.toFixed(2)), most:most.bodies, now:B.brawl.bodies, fighting:B.brawl.fighters.filter(f => !f.out).length};
 }"""
 
-# two step out; one 1.1 m off to your left-front, one 2.3 m straight ahead; you look at one, then the other, punching
+# two step out; one 1.1 m off to your left-front, one 2.3 m ahead: the lock, and your punch; then the further one comes
+# at you (a jab from out of reach), and the lock and your punch go to him
 AIM = r"""async () => {
-  const B = window.BRAWL, T = B.THREE, y = B.you, wait = ms => new Promise(r => setTimeout(r, ms));
+  const B = window.BRAWL, y = B.you, wait = ms => new Promise(r => setTimeout(r, ms));
   const [a, b] = B.brawl.enter(2, y.fighter.pos); const p = y.fighter.pos.clone();
   const put = (f, x, z) => { f.pos.set(p.x + x, 0, p.z + z); f.vel.set(0, 0, 0); f.yaw = Math.atan2(p.x - f.pos.x, p.z - f.pos.z); };
   const hitsOn = () => B.events.filter(e => e.type === 'hit' || e.type === 'block').map(e => e.to);
-  const look = f => { y.at(p, Math.atan2(f.pos.x - p.x, f.pos.z - p.z)); };
   const out = {};
-  for (const [name, f] of [['far', b], ['near', a]]){
-    put(a, .95, -.55); put(b, 0, -2.3); y.fighter.pos.copy(p); look(f); await wait(300);
-    B.events.length = 0; B.combat.act(y.fighter, 'punch'); await wait(700);
-    out[name] = {target:y.fighter.target && y.fighter.target.id, hit:hitsOn(), want:f.id, ev:B.events.map(e => e.type + ':' + (e.f || e.from || '') + ':' + (e.move || '')).slice(0, 8), d:+Math.hypot(f.pos.x - y.fighter.pos.x, f.pos.z - y.fighter.pos.z).toFixed(2)};
-  }
+  put(a, .95, -.55); put(b, 0, -2.3); y.fighter.pos.copy(p); await wait(500);
+  B.events.length = 0; B.combat.act(y.fighter, 'punch'); await wait(700);
+  out.near = {target:y.fighter.target && y.fighter.target.id, hit:hitsOn(), want:a.id};
+  put(a, .95, -.55); put(b, 0, -2.3); y.fighter.pos.copy(p); await wait(300);
+  B.combat.act(b, 'move:jab'); await wait(120); const lockedOn = y.fighter.target && y.fighter.target.id;
+  B.events.length = 0; B.combat.act(y.fighter, 'punch'); await wait(700);
+  out.far = {target:lockedOn, hit:hitsOn().filter(id => id !== y.fighter.id), want:b.id};
   return out; }"""
 
 with sync_playwright() as p:
@@ -58,7 +61,7 @@ with sync_playwright() as p:
     if want('aim'):
         r = pg.evaluate(AIM)
         ok = all(v['target'] == v['want'] and v['hit'] and all(h == v['want'] for h in v['hit']) for v in r.values())
-        check(ok, f"look at the further one, or the nearer: your punch goes to him ({r})", fails)
+        check(ok, f"locked on the nearer, your punch goes to him; the further one comes at you: the lock and your punch go to him ({r})", fails)
     if want('over'):
         r = pg.evaluate("""() => { const B = window.BRAWL, y = B.you, c = B.ST.camera, e = y.eye(new B.THREE.Vector3()), fw = [Math.sin(y.yaw), Math.cos(y.yaw)];
           return {behind:+((c.position.x - e.x) * fw[0] + (c.position.z - e.z) * fw[1]).toFixed(2), above:+(c.position.y - e.y).toFixed(2), mode:y.mode}; }""")

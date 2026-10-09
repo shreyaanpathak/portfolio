@@ -3,11 +3,11 @@
      makeControls(root, {touch}) -> {on(fn), held, look:{dx, dy} (since last read), lock(), locked, paused, pause(why),
                                       resume(), hint(name, force), hide(), dispose()}
    on(fn) hears: fn(action, detail). Actions: punch, punch_hold, punch_release, kick, kick_W/S/A/D/C, kick_hold, kick_release,
-   both_hold, both_release, guard_on, guard_off, dodge_l, dodge_r, grab, jump, focus, beckon, tab, pause, resume, abort.
+   both_hold, both_release, guard_on, guard_off, dodge_l, dodge_r, grab, jump, focus, beckon, pause, resume, abort.
    held: the movement keys down now (w a s d space c shift). hold(on): a cinematic shot is running: input is dropped.
-   Mouse: look (pointer lock when it's given; without it, the cursor's own movement), left button punches (held, a heavy
+   Mouse: the pointer's locked (the view stays on him, you.js: moving the mouse turns nothing), left button punches (held, a heavy
    blow; let go, it lands), right button kicks (with W, S, A or D held: that kick). Keys: WASD move, Shift guard, Q / E
-   dodge, F grab, Space jump (held in the air: fly), C down, R bullet time, G beckon, Tab frees the view.
+   dodge, F grab, Space jump (held in the air: fly), C down, R bullet time, G beckon.
    Losing the pointer lock pauses ("Click to keep fighting"); a click carries on; Escape while paused gives up.
    Touch: tap punches, a two-finger tap kicks, holding guards, a swipe sideways dodges, and two buttons: jump / fly and
    bullet time. Every word on the screen is plain, sentence case. */
@@ -22,7 +22,8 @@ const HINTS = {
   st_air:'He is in the air. Finish it: right click.',
   st_ground:'He is down. Right click before he rises, or G to let him up.',
   st_you:'He has you. Q or E to get out of it.',
-  crowd:'Look at the one you want to hit.',
+  crowd:'Your eyes go to whoever comes at you.',
+  pole:'The pole: the same buttons, and further.',
   dodge:'Q or E to dodge. Just as he strikes, and he misses wide open.',
   jump:'Space to jump. Hold it in the air to fly.',
   fly:'In the air: W flies where you look, Space up, C down, Shift for a burst.',
@@ -59,7 +60,7 @@ export function makeControls(root, {touch = false} = {}){
     const k = KEY[e.code];
     if (k){ e.preventDefault(); held[k] = down; if (k === 'shift') emit(down ? 'guard_on' : 'guard_off'); if (k === 'space' && down) emit('jump'); return; }
     if (!down) return;
-    const a = {KeyQ:'dodge_l', KeyE:'dodge_r', KeyF:'grab', KeyR:'focus', KeyG:'beckon', Tab:'tab'}[e.code];
+    const a = {KeyQ:'dodge_l', KeyE:'dodge_r', KeyF:'grab', KeyR:'focus', KeyG:'beckon'}[e.code];
     if (a){ e.preventDefault(); emit(a); }
   }
   const onKeyDown = e => key(e, true), onKeyUp = e => key(e, false);

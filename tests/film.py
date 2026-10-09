@@ -140,7 +140,7 @@ BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
     const them = F.brawl ? F.brawl.standing : [], h = them.length ? them.reduce((a, b) => Math.hypot(a.pos.x - y.pos.x, a.pos.z - y.pos.z) <= Math.hypot(b.pos.x - y.pos.x, b.pos.z - y.pos.z) ? a : b) : F.him.fighter;
     const d = Math.hypot(h.pos.x - y.pos.x, h.pos.z - y.pos.z);
     if (F.cine.active) return;
-    if (them.length) F.you.at(y.pos, Math.atan2(h.pos.x - y.pos.x, h.pos.z - y.pos.z));
+
     F.controls.held.w = d > 1.2 && !hold;
     if (guard && now > guard){ F.input('guard_off'); guard = 0; }
     if (hold){ if (now - hold > 400){ F.input('punch_release'); hold = 0; } return; }
@@ -195,7 +195,7 @@ with sync_playwright() as p:
         try:
             pg.wait_for_function(MARK('crowd'), timeout=120000)
             # the copy attempt: his hand in your chest, the black spreading over you, then you strain free
-            pg.wait_for_function(MARK('copy'), timeout=30000); time.sleep(1.5); shot(pg, 'film_ch2_copy'); ink = pg.evaluate("() => window.__film.you.body.burn.uInk.value")
+            pg.wait_for_function(MARK('copy'), timeout=30000); time.sleep(1); ink = pg.evaluate("() => window.__film.you.body.burn.uInk.value"); shot(pg, 'film_ch2_copy')   # (read before the shot: it takes a while)
             print('   ', pg.evaluate("() => ({marks:window.__film.marks.filter(m => ['copy', 'free'].includes(m.name)).map(m => m.name + '@' + m.t.toFixed(2)), move:window.__film.you.fighter.move && window.__film.you.fighter.move.name, hasInk:'uInk' in window.__film.you.body.burn})"))
             pg.wait_for_function(MARK('free'), timeout=30000); time.sleep(1.5); inkAfter = pg.evaluate("() => window.__film.you.body.burn.uInk.value")
             check(ink > .1 and inkAfter == 0, f"ch2: the copy attempt: the black spreads over you ({ink:.2f}), and you strain free of it ({inkAfter})", fails)
@@ -207,7 +207,21 @@ with sync_playwright() as p:
               return {top:+top.toFixed(1), landed:F.marks.some(m => m.name === 'landed'), off:f ? +Math.hypot(f.pos.x - at[0], f.pos.z - at[1]).toFixed(2) : null}; }""")
             check(sky['top'] > 15 and sky['landed'] and sky['off'] is not None and sky['off'] < 2.5, f"ch2: the kick straight up: he goes up past the facades and comes down where he was ({sky})", fails)
             pg.wait_for_function(MARK('swarm'), timeout=150000); time.sleep(2); shot(pg, 'film_ch2_swarm')
+            # the throw into the lamp post, and the pole: in your hands, its blows landing; dropped when the swarm's done
+            pg.wait_for_function(MARK('wall'), timeout=120000); time.sleep(.3); shot(pg, 'film_ch2_wall')
+            pg.wait_for_function(MARK('pole'), timeout=20000); time.sleep(.6); shot(pg, 'film_ch2_pole'); held = pg.evaluate("() => window.__film.you.fighter.weapon")
+            landed = True
+            try: pg.wait_for_function("() => window.__film.events.some(e => e.type === 'hit' && e.from === 'you' && /^pole_/.test(e.move))", timeout=40000)
+            except Exception: landed = False
+            time.sleep(1.5); shot(pg, 'film_ch2_poling')
+            # the pile-up, then the burst: every one of the heap flung up and out
+            pg.wait_for_function(MARK('pile'), timeout=150000); pileIds = pg.evaluate("() => window.__film.brawl.standing.map(f => f.id)"); time.sleep(1.8); shot(pg, 'film_ch2_pile')
+            pg.wait_for_function(MARK('burst'), timeout=20000); time.sleep(.8); shot(pg, 'film_ch2_burst')
+            burst = pg.evaluate("(ids) => { const F = window.__film, y = F.you.fighter.pos; return ids.map(id => { const f = F.combat.fighters.find(f => f.id === id); return f ? {air:f.air || f.out, d:+Math.hypot(f.pos.x - y.x, f.pos.z - y.z).toFixed(1)} : {air:true, d:99}; }); }", pileIds)
+            check(len(pileIds) >= 4 and all(b['air'] and b['d'] > 4 for b in burst), f"ch2: they pile onto you, then the burst flings every one of them up and out ({len(pileIds)} in the pile: {burst})", fails)
             pg.wait_for_function(MARK('walkout'), timeout=200000); time.sleep(1); shot(pg, 'film_ch2_walkout')
+            dropped = pg.evaluate("() => !window.__film.you.fighter.weapon")
+            check(held == 'pole' and landed and dropped, f"ch2: thrown into the lamp post, you tear it out and fight with it, and put it down when they're done (held {held}, landed {landed}, dropped {dropped})", fails)
             pg.wait_for_function(MARK('matched'), timeout=60000)
         except Exception as e: won = False; print('   ', str(e)[:160])
         if won: time.sleep(.3); shot(pg, 'film_ch2_matched')

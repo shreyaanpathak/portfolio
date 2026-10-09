@@ -153,8 +153,10 @@ rest circle at 3 to 5 m. A turn passes on when its holder is dropped or thrown. 
 three, a ring of six, then the swarm. Fighters are full bodies (four to six at once); the onlookers are the instanced
 crowd (`crowd.js`, which already hides copies with `stepOut` so a real body can take their place).
 
-**Who you hit**: the Smith nearest the middle of your view within reach (a lunge of up to about 3 m); look elsewhere and
-the next strike goes there; nobody near the middle, the nearest. Block then strike lands as a counter, so block and
+**Who you hit**: your view is locked on one of them, his face in the middle of it (Shreyaan, during the build: the
+mouse never moves the view, in the brawl or out of it): whoever's coming at you, else the nearest; it stays on him till
+he's down, or another comes at you while he isn't, or another's much nearer. Your strikes go to him (a lunge of up to
+about 3 m). Block then strike lands as a counter, so block and
 strike come out as one beat (as in the film); a counter finishes an ordinary Smith in one or two moves. Beaten ones stay
 down, lying in the rain.
 
@@ -223,7 +225,7 @@ it may be unavailable). On a replay, story beats, travel and fights already won 
 - `blocks.js` (new): the weighted, sticky block picker.
 - `trace.js` (new, built): the code trace; `moves.js` samples each long attack's path (`pathOf`).
 - `smith-ai.js`: per-exchange film scripts; long attacks and their wind-ups; the symmetric loop on you.
-- `you.js`: the view kick; third person in the crowd; aiming by look.
+- `you.js`: the view kick; third person in the crowd; the view locked on his face (never the mouse).
 - `cine.js`: the crowd's camera; the overhead cut; the glide back into your eyes.
 - `controls.js`: the new mapping and hints.
 - `crowd.js`: bodies lying where they fell; swapping fighters in and out.
@@ -240,7 +242,7 @@ Each phase ends playable and tested.
    follow-ups; the knockdown that counts. The squall's goal becomes three Opens.
 2. **The rest of the blocks** (drunken, monkey, the animals, the one-handed block).
 3. **Smith's film scripts** per exchange, and his loop on you.
-4. **The crowd**: many fighters, the director, aiming by look, third person, pressure and the clears, grabs, bodies
+4. **The crowd**: many fighters, the director, the lock on whoever comes at you, third person, pressure and the clears, grabs, bodies
    staying down, the real one walking out.
 5. **The crowd's set pieces**: the copy attempt, the kick straight up, the wall and the pole, the pile-up and the burst.
 6. **Air and falling exchanges** (the orbit), for sections 6 and 9.

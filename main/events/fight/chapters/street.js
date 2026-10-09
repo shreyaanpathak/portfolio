@@ -92,6 +92,62 @@ async function skyward(c){
     const p = f.pos.clone(); FX.dust(V(p.x, .1, p.z)); FX.ring(V(p.x, .04, p.z), {flat:true, size:2.4}); FX.gouge(p.clone().add(V(-.7, 0, 0)), p.clone().add(V(.7, 0, 0))); FX.sparks(V(p.x, .1, p.z), V(0, 1, 0), 30); c.shake(.8); c.mark('landed'); });
 }
 
+// a lamp post there or gone: its meshes, and its light turned down (never taken out of the scene: a change in how many
+// lights there are recompiles every material, a long stall)
+const shown = (l, on) => { l.group.children.forEach(o => { if (!o.isLight) o.visible = on; }); l.light.intensity = on ? l.base : 0; };
+
+// the throw, and the pole (B2 1:04 to 1:15): one of them hurls you into the nearest lamp post (our street's wall: the
+// towers stand back behind the crowd); the concrete round its foot cracks; you get up, grab it low, wrench it out of
+// the road, and fight on with it
+async function wallAndPole(c){
+  const {you, V, combat, FX, ST} = c, yf = you.fighter, B = c.brawl;
+  const at = l => l.group.getWorldPosition(V()), lamps = ST.lamps.filter(l => !l.torn && !l.pulled); if (!lamps.length) return;
+  const lamp = lamps.reduce((a, b) => at(a).distanceTo(yf.pos) <= at(b).distanceTo(yf.pos) ? a : b), lp = at(lamp), s = Math.sign(lp.x) || 1;
+  B.director.turns = 0; c.free = false; if (yf.guard) combat.act(yf, 'guard_off');
+  // thrown: up and across, backwards into it
+  const from = yf.pos.clone(), to = V(lp.x - s * .45, 0, lp.z), T = Math.max(.6, from.distanceTo(to) / 16);
+  you.at(yf.pos, Math.atan2(from.x - to.x, from.z - to.z)); combat.start(yf, 'hammer_thrown'); c.mark('thrown');
+  let u = 0;
+  const fly = c.tick(dt => { u = Math.min(1, u + dt / T); yf.pos.lerpVectors(from, to, u); yf.pos.y = Math.sin(u * Math.PI) * 2.2; yf.vel.set(0, 0, 0); yf.air = u < 1; });
+  await c.until(() => u >= 1); fly();
+  // into it: the footing cracks, dust bursts out of it
+  yf.pos.y = 0; yf.air = false; c.shake(1); c.mark('wall');
+  FX.dust(V(lp.x, 1, lp.z)); FX.sparks(V(lp.x, 1.2, lp.z), V(-s, .4, 0), 50); FX.ring(V(lp.x, .04, lp.z), {flat:true, size:2.2}); FX.gouge(V(lp.x - .6, 0, lp.z - .4), V(lp.x + .6, 0, lp.z + .4));
+  combat.start(yf, 'knockdown'); await c.wait(1.1);
+  combat.start(yf, 'get_up'); await c.wait(.9);
+  // grabbed low, wrenched out of the road
+  you.at(yf.pos, Math.atan2(lp.x - yf.pos.x, lp.z - yf.pos.z)); combat.start(yf, 'land'); await c.wait(.35);
+  c.shake(.8); FX.dust(V(lp.x, .2, lp.z)); FX.sparks(V(lp.x, .3, lp.z), V(0, 1, 0), 40);
+  shown(lamp, false); lamp.pulled = true;
+  you.hold(c.pole); combat.start(yf, 'stance'); c.mark('pole'); c.hint('pole', true);
+  await c.wait(.5); B.director.turns = 2; c.free = true;
+}
+
+// the pile-up and the burst (B2 3:03 to 3:22): the last six rush in and pile onto you, a heap of them, the street going
+// dark; then it bursts, every one of them flung up and out past the facades, coming down beaten where he lands
+async function pile(c){
+  const {you, V, combat, U} = c, yf = you.fighter, B = c.brawl, tmp = V();
+  await c.until(() => !B.bodies, {timeout:3});
+  B.director.turns = 0; c.free = false; if (yf.guard) combat.act(yf, 'guard_off');
+  const them = B.enter(6, yf.pos); if (!them.length){ c.free = true; B.director.turns = 2; return; }
+  them.forEach(f => { const ai = B.aiOf(f); if (ai) ai.stop(); f.pile = true; combat.start(f, 'hold_on'); });
+  combat.start(yf, 'held'); c.mark('pile');
+  // in from all round and up onto you
+  const slot = them.map((f, i) => ({a:i / them.length * Math.PI * 2, r:.45 + (i % 2) * .22, y:(i % 3) * .45}));
+  let k = 0;
+  const heap = c.tick(dt => { k = Math.min(1, k + dt / 1.6);
+    them.forEach((f, i) => { const s = slot[i]; tmp.set(yf.pos.x + Math.sin(s.a) * s.r, s.y * k, yf.pos.z + Math.cos(s.a) * s.r); f.pos.lerp(tmp, Math.min(1, dt * 4)); f.vel.set(0, 0, 0); f.yaw = turnTo(f, yf.pos); f.air = f.pos.y > .05; });
+    U.uDark.value = .3 * k; });
+  await c.wait(2.6); c.shake(.6); await c.wait(.8); heap();
+  // the burst
+  c.mark('burst'); c.flash(.7, 500); c.shake(1.4); U.uDark.value = 0; c.push(V(yf.pos.x, 1, yf.pos.z), {r:16, k:3});
+  them.forEach(f => { f.pile = false; tmp.subVectors(f.pos, yf.pos).setY(0); if (tmp.lengthSq() < 1e-4) tmp.set(Math.random() - .5, 0, Math.random() - .5); tmp.normalize();
+    combat.start(f, 'hammer_thrown'); f.vel.set(tmp.x * 11, 12 + Math.random() * 5, tmp.z * 11); f.air = true; f.skyward = true; f.stun = 4; });   // (as the kick straight up: down beaten where he lands)
+  combat.start(yf, 'stance');
+  await c.until(() => them.every(f => f.out), {timeout:6});
+  c.free = true; B.director.turns = 2;
+}
+
 // the crowd (Reloaded's brawl, in our street): three, then a ring of six, then the swarm, refilled as they fall (SWARM
 // in all); the beaten stay lying in the rain
 const STAGES = [3, 6], SWARM = 9;
@@ -105,7 +161,7 @@ async function crowd(c){
   him.body.root.visible = false; hf.alive = false; hf.vel.set(0, 0, 0);
   // the brawl
   c.H.cracks(600);   // (the glass cracks are your eyes'; the brawl's seen from behind you)
-  c.mark('crowd'); you.lock(null); you.view('over'); yf.crowd = true; yf.pressure = 0; c.free = true; c.hint('crowd', true);
+  c.mark('crowd'); you.view('over');   // (your view: on whoever comes at you, brawl.js) yf.crowd = true; yf.pressure = 0; c.free = true; c.hint('crowd', true);
   const widen = c.tick(() => { const n = B.standing.length; you.over({back:3.4 + n * .25, up:1.5 + n * .14, fov:60 + n * 1.2}); });   // (the ring grows: the view pulls back)
   await copyAttempt(c);
   for (const [i, n] of STAGES.entries()){
@@ -115,10 +171,16 @@ async function crowd(c){
     await c.until(() => !B.standing.length);
   }
   c.mark('swarm');
-  let sent = 0;
-  while (sent < SWARM || B.standing.length){ if (sent < SWARM && B.bodies < 6) sent += B.enter(Math.min(SWARM - sent, 6 - B.bodies), yf.pos).length; await c.wait(.4); }
+  let sent = 0, down = 0, poled = false;
+  c.on('finished', e => { if (/^brawl/.test(e.f)) down++; });   // (the swarm's own)
+  while (sent < SWARM || B.standing.length){
+    if (sent < SWARM && B.bodies < 6) sent += B.enter(Math.min(SWARM - sent, 6 - B.bodies), yf.pos).length;
+    if (!poled && down >= 3){ poled = true; await wallAndPole(c); }   // (three of the swarm down: the throw, and the pole)
+    await c.wait(.4);
+  }
+  await pile(c);
   await c.until(() => !B.bodies, {timeout:4});   // (the last of them laid down)
-  widen(); yf.crowd = false; yf.pressure = 0; yf.target = null; c.mark('cleared');
+  widen(); yf.crowd = false; yf.pressure = 0; yf.target = null; you.hold(null); c.mark('cleared');   // (the pole put down)
   // he walks out through the bodies, and your view glides back into your eyes
   const fw = V(Math.sin(you.yaw), 0, Math.cos(you.yaw)), at = V().copy(yf.pos).addScaledVector(fw, 14); at.x = Math.max(-10, Math.min(10, at.x));
   hf.alive = true; hf.pos.copy(at); hf.vel.set(0, 0, 0); hf.yaw = turnTo(hf, yf.pos); him.body.root.visible = true; combat.start(hf, 'stance');
@@ -134,7 +196,8 @@ export const squall = {
   setup(c){
     const {you, him, V, Z0} = c;
     you.at(V(0, 0, Z0 + 2.4), Math.PI); him.at(V(0, 0, Z0), 0);
-    c.crowd.restore();   // (starting again: the crowd back on the pavements, no one lying in the road)
+    c.crowd.restore();   // (starting again: the crowd back on the pavements, no one lying in the road, the lamp post back)
+    c.ST.lamps.forEach(l => { if (l.pulled){ l.pulled = false; shown(l, true); } });
     c.free = true; c.bars(true); c.ai.profile('squall'); c.ai.go(); you.lock(him.fighter);
     c.ST.storm.level(1);
   },

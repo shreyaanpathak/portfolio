@@ -15,14 +15,22 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 PORT = int(ARGS[0]) if len(ARGS) > 0 else 5173
 ROOT = os.path.abspath(ARGS[1] if len(ARGS) > 1 else os.path.join(os.path.dirname(__file__), '..'))
 LIVE = '--no-reload' not in sys.argv
-SKIP = {'node_modules', '.git', '.claude', 'dist'}
+# not the site: never served for the pages, so a change there needn't reload them (the film clips, the raw motion
+# capture, the tests' screenshots, caches)
+SKIP = {'node_modules', '.git', '.claude', 'dist', 'Matrix Fight Scenes', 'MatrixFightScenes', '.anim-raw', 'shots', '__pycache__'}
 
 RELOAD = (b'<script>/* dev server: live reload */(() => { let v = null; setInterval(async () => {'
           b' try { const t = await (await fetch("/__mtime", {cache:"no-store"})).text();'
           b' if (v && t !== v) location.reload(); v = t; } catch (e) {} }, 1000); })();</script>')
 
 
+_seen = [0.0, 0.0]   # (when the tree was last walked, and what it said: every open page asks each second)
+
+
 def latest_change():
+    import time
+    if time.time() - _seen[0] < 1:
+        return _seen[1]
     newest = 0.0
     for d, dirs, files in os.walk(ROOT):
         dirs[:] = [x for x in dirs if x not in SKIP]
@@ -31,6 +39,7 @@ def latest_change():
                 newest = max(newest, os.path.getmtime(os.path.join(d, f)))
             except OSError:
                 pass
+    _seen[0], _seen[1] = time.time(), newest
     return newest
 
 

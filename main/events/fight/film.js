@@ -27,6 +27,7 @@ import {makeControls} from './controls.js';
 import {makeCine} from './cine.js';
 import {makeCrowd} from './crowd.js';
 import {makeBrawl} from './brawl.js';
+import {makePole} from './pole.js';
 import {CHAPTERS as STREET} from './chapters/street.js';
 import {CHAPTERS as AIR} from './chapters/air.js';
 import {CHAPTERS as BUILDING} from './chapters/building.js';
@@ -98,6 +99,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   ai.stop();
   you.lock(him.fighter);
   const cine = makeCine(THREE, camera, {reduce, you, controls});
+  const pole = makePole(THREE, scene);   // (the lamp post you tear out of the road in the brawl)
   // the brawl's Smiths (chapter 2's crowd): their bodies, their AIs, the director's turns
   brawl = makeBrawl(THREE, scene, smithG, moves, combat, crowd, {look:out => you.eye(out), you, hp:.05,
     ai:f => makeSmithAI({combat, him:f, you:you.fighter, moves, on:(type, e) => events.push({type, ...e, t:ft})})});
@@ -232,7 +234,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   const bars = {el:$('.fx-bars'), you:$('.fx-bar.you b i'), focus:$('.fx-focus i'), him:$('.fx-bar.him b i')};
   const ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
-    combat, moves, you, him, ai, brawl, cine, controls, H, FX, rings, crowd, U, towers,
+    combat, moves, you, him, ai, brawl, pole, cine, controls, H, FX, rings, crowd, U, towers,
     free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,
     sets:{get building(){ return building; }, get sky(){ return sky; }, get crater(){ return crater; }},
     wait, until, input,
@@ -257,7 +259,7 @@ export async function start({name = 'stranger', from = 1} = {}){
       U.uSlow.value = 0; U.uRed.value = 0; U.uDark.value = 0; U.uAb.value = 0; slowK = slowGoal = 1; shakeK = 0; trace.clear(); long = null;
       ctx.free = true; ctx.finishes = false; ctx.bounds = STREETB; ctx.goal(null);
       // (the brawl over: its Smiths gone, the real one back, you back in your own eyes)
-      brawl.clear(); him.fighter.alive = true; him.body.root.visible = true; Object.assign(you.fighter, {crowd:false, pressure:0, heldBy:null, target:null}); if (you.mode === 'over') you.view('fp');
+      brawl.clear(); you.hold(null); him.fighter.alive = true; him.body.root.visible = true; Object.assign(you.fighter, {crowd:false, pressure:0, heldBy:null, target:null}); if (you.mode === 'over') you.view('fp');
     },
   };
 

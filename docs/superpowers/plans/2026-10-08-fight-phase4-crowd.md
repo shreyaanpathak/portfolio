@@ -38,6 +38,9 @@ the clears live in combat.js (the clears are moves, `does: 'clear'`).
   to the ordinary blow.
 - (During the build) The screen's glass cracks are for your own eyes only: none in the brawl's view, and those left
   from the squall are cleared when it starts.
+- (After the build, Shreyaan) No looking round with the mouse, anywhere: the view's always locked on Smith's face; in
+  the brawl, on whoever's coming at you (else the nearest), and that's who your blows go to. Task 4's aiming by look is
+  replaced by it.
 - (During the build) With at most six full bodies, the leap (a dozen packed round you) can't come up yet; phase 5's
   pile-up is where it will.
 

@@ -159,6 +159,26 @@ const HAND = {
   clr_split:{kind:'special', does:'clear', dur:.8, keys:[[0, P('stance')], [.1, P('stance', {drop:.3, lean:.15, hL:[.2, 1.1, .2], hR:[-.2, 1.1, .2]})],
     [.25, P('stance', {lift:.55, drop:0, lean:0, fL:[.75, .55, .05], fR:[-.75, .55, .05], hL:[.35, 1.55, .15], hR:[-.35, 1.55, .15], fist:1}), 'out'],
     [.45, P('stance', {lift:.4, fL:[.7, .45, .05], fR:[-.7, .45, .05], hL:[.35, 1.5, .15], hR:[-.35, 1.5, .15], fist:1})], [.8, P('stance', {drop:.2, lean:.1}), 'in']]},
+  // the pole (pole.js lies it along the line from your right hand through your left): Snap its jab and thrust; your
+  // choices its thrust (Drive), its sweep right round you (Turn), batting one up (Lift), the sweep at ankle height
+  // (Floor); the clears its whirl, at the waist, then at head height
+  pole_jab:{kind:'punch', does:'snap', dur:.4, travel:.2, tell:[0, .07], chain:[.18, .4], hits:[{t0:.08, t1:.18, limb:'pole', height:'high', force:1.6}],
+    keys:[[0, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})], [.1, P('stance', {hR:[-.06, 1.26, .3], hL:[.03, 1.32, .66], lean:.18, turn:-.15}), 'out'], [.2, P('stance', {hR:[-.06, 1.26, .3], hL:[.03, 1.32, .66], lean:.18, turn:-.15})], [.4, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})]]},
+  pole_thrust:{kind:'special', does:'drive', dur:.6, travel:.35, tell:[0, .12], chain:[.35, .6], hits:[{t0:.14, t1:.28, limb:'pole', height:'mid', force:2.6}],
+    keys:[[0, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})], [.1, P('stance', {hR:[-.2, 1.15, -.1], hL:[0, 1.2, .25], turn:.3, drop:.12})],
+      [.2, P('stance', {hR:[-.04, 1.22, .45], hL:[.02, 1.26, .86], lean:.35, turn:-.2, drop:.08, fL:[.15, 0, .42]}), 'out'], [.38, P('stance', {hR:[-.04, 1.22, .45], hL:[.02, 1.26, .86], lean:.32, turn:-.2, fL:[.15, 0, .42]})], [.6, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})]]},
+  pole_sweep:{kind:'special', does:'turn', dur:.8, tell:[0, .1], chain:[.6, .8], hits:[{t0:.15, t1:.55, limb:'pole', height:'mid', force:2.2}],
+    keys:[[0, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})], [.12, P('stance', {hR:[.02, 1.18, .2], hL:[.48, 1.2, .22], drop:.16, turn:.2})],
+      [.35, P('stance', {yaw:3.14, hR:[.02, 1.18, .2], hL:[.5, 1.2, .2], drop:.16}), 'lin'], [.58, P('stance', {yaw:6.283, hR:[.02, 1.18, .2], hL:[.5, 1.2, .2], drop:.14}), 'lin'], [.8, P('stance', {yaw:6.283, hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]}), 'out']]},
+  pole_bat:{kind:'special', does:'lift', dur:.7, tell:[0, .14], chain:[.45, .7], hits:[{t0:.22, t1:.32, limb:'pole', height:'high', force:2.6, launch:1.8}],
+    keys:[[0, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})], [.14, P('stance', {hR:[-.26, .82, -.08], hL:[-.12, .7, .3], drop:.24, lean:.2, turn:.35})],
+      [.3, P('stance', {hR:[-.05, 1.62, .2], hL:[.04, 2.0, .46], drop:.02, lean:-.08, turn:-.25, lift:.04}), 'out'], [.45, P('stance', {hR:[-.05, 1.6, .2], hL:[.04, 1.98, .44], lean:-.06, turn:-.25})], [.7, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})]]},
+  pole_low:{kind:'special', does:'floor', dur:.8, tell:[0, .12], chain:[.6, .8], hits:[{t0:.15, t1:.55, limb:'pole', height:'low', force:2}],
+    keys:[[0, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})], [.12, P('stance', {drop:.55, lean:.35, hR:[.05, .62, .22], hL:[.48, .4, .28], fR:[-.5, .02, -.1]})],
+      [.35, P('stance', {yaw:3.14, drop:.56, lean:.35, hR:[.05, .62, .22], hL:[.5, .38, .26], fR:[-.5, .02, -.1]}), 'lin'], [.58, P('stance', {yaw:6.283, drop:.55, lean:.32, hR:[.05, .62, .22], hL:[.5, .4, .26], fR:[-.5, .02, -.1]}), 'lin'], [.8, P('stance', {yaw:6.283, hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]}), 'out']]},
+  pole_whirl:{kind:'special', does:'clear', dur:1, keys:[[0, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})], [.1, P('stance', {hR:[-.1, 1.15, .15], hL:[.45, 1.18, .2], drop:.12})],
+      [.35, P('stance', {yaw:3.14, hR:[-.1, 1.15, .15], hL:[.45, 1.18, .2], drop:.12}), 'lin'], [.6, P('stance', {yaw:6.283, hR:[-.1, 1.62, .1], hL:[.45, 1.7, .15]}), 'lin'], [.85, P('stance', {yaw:12.566, hR:[-.1, 1.62, .1], hL:[.45, 1.7, .15]}), 'lin'],
+      [1, P('stance', {yaw:12.566, hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]}), 'out']]},
   // the copy attempt: his hand driven flat into your chest; and you, arms flung out, head back, as the black spreads
   copy_in:{kind:'move', hold:true, dur:.5, keys:[[0, P('stance')], [.25, P('stance', {hR:[0, 1.3, .62], fistR:0, palmR:[0, 0, 1], hL:[.25, 1.15, .1], fistL:.6, lean:.22, turn:-.25, fL:[.15, 0, .36]}), 'out'],
     [.5, P('stance', {hR:[0, 1.3, .6], fistR:.1, palmR:[0, 0, 1], hL:[.25, 1.15, .1], fistL:.6, lean:.24, turn:-.25, fL:[.15, 0, .36]})]]},

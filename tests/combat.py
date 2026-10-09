@@ -30,6 +30,8 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     throws them off, and the pressure starts again
     grabs in the brawl: a Smith's grab holds you; held, another's blow isn't blocked for you; your next press gets you
     free; held by one past the threshold, he's thrown over your shoulder; by two, the split kick throws both off
+    the pole: held, Snap is its jab, Drive its thrust, Turn its sweep, Lift its bat, Floor its low sweep, each reaching
+    him 2.2 m off along the pole; past the threshold, the clear is its whirl
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -60,6 +62,9 @@ SETUP = r"""
     stumble:{name:'stumble', kind:'react', dur:.9, travel:.9, hits:[], speed:1},
     clr_spokes:{name:'clr_spokes', kind:'special', does:'clear', dur:.8, hits:[], speed:1}, clr_sweep:{name:'clr_sweep', kind:'special', does:'clear', dur:.8, hits:[], speed:1},
     hold_on:{name:'hold_on', kind:'move', dur:1, loop:true, hits:[], speed:1}, held:{name:'held', kind:'react', dur:1, loop:true, hits:[], speed:1},
+    pole_jab:{name:'pole_jab', kind:'punch', dur:.4, hits:[H(.08, .18, 'pole', {force:1.6})], chain:[.18, .4], speed:1}, pole_thrust:{name:'pole_thrust', kind:'special', does:'drive', dur:.6, hits:[H(.15, .28, 'pole', {height:'mid', force:2.4})], chain:[.35, .6], speed:1},
+    pole_sweep:{name:'pole_sweep', kind:'special', does:'turn', dur:.8, hits:[H(.2, .5, 'pole', {height:'mid', force:2.2})], chain:[.55, .8], speed:1}, pole_bat:{name:'pole_bat', kind:'special', does:'lift', dur:.7, hits:[H(.2, .32, 'pole', {force:2.6})], chain:[.45, .7], speed:1},
+    pole_low:{name:'pole_low', kind:'special', does:'floor', dur:.8, hits:[H(.2, .5, 'pole', {height:'low', force:2})], chain:[.55, .8], speed:1}, pole_whirl:{name:'pole_whirl', kind:'special', does:'clear', dur:1, hits:[], speed:1},
     clr_split:{name:'clr_split', kind:'special', does:'clear', dur:.8, hits:[], speed:1},
     blk_taichi:{name:'blk_taichi', kind:'block', does:'block', dur:.6, hits:[], speed:1}, blk_taichi_m:{name:'blk_taichi_m', kind:'block', does:'block', dur:.6, hits:[], speed:1},
     hook_r:{name:'hook_r', kind:'punch', does:'snap', dur:.5, hits:[H(.18, .27, 'hR', {force:1.8})], chain:[.27, .5], speed:1},
@@ -181,6 +186,17 @@ GRABS = """run(.2); C.remove(him); you.crowd = true; you.autoBlock = auto(1, see
 CASES['grabhold'] = GRABS % "sm[1].yaw = Math.atan2(-sm[1].pos.x, -sm[1].pos.z); C.act(sm[1], 'move:jab'); run(.3); const landed = kinds().includes('hit'); ev.length = 0; C.act(you, 'punch'); run(.1); return {held, landed, free:!(you.heldBy || []).length, ev:kinds(), b0:sm[0].move && sm[0].move.name};"
 CASES['grabthrow'] = GRABS % "you.pressure = 1.2; C.act(you, 'punch'); const move = you.move && you.move.name; run(.9); return {held, move, b0:sm[0].down > 0 || sm[0].air, b1:sm[1].down > 0, free:!(you.heldBy || []).length};"
 CASES['grabsplit'] = GRABS % "C.act(sm[1], 'grab'); run(.2); const two = (you.heldBy || []).length; you.pressure = 1.2; C.act(you, 'punch'); const move = you.move && you.move.name; run(.9); return {held, two, move, both:sm.every(f => f.down > 0 || f.air)};"
+# the pole in your hand (a stand-in: from 0.3 m in front of you to 2.5 m, at chest height); him 2.2 m off
+POLE = """run(.2); you.cats = true; you.weapon = 'pole'; const fw = () => new THREE.Vector3(Math.sin(you.yaw), 0, Math.cos(you.yaw));
+  you.body.seg = (n, a, b) => { if (n !== 'pole') return false; a.copy(you.pos).addScaledVector(fw(), .3).setY(1.3); b.copy(you.pos).addScaledVector(fw(), 2.5).setY(1.3); return true; };
+  %s"""
+CASES['pole'] = POLE % """const moves_ = [], landed = [];
+  for (const a of ['punch', 'kick_W', 'kick_D', 'kick_C', 'kick_S']){ you.pos.set(0, 0, 0); you.vel.set(0, 0, 0); him.pos.set(0, 0, 2.2); him.vel.set(0, 0, 0); him.stun = 0; him.down = 0; him.air = false; him.state = null; C.start(him, 'stance');
+    ev.length = 0; C.act(you, a); moves_.push(you.move && you.move.name); run(.7); landed.push(kinds().includes('hit')); }
+  return {moves:moves_, landed};"""
+CASES['polewhirl'] = POLE % """C.remove(him); you.crowd = true; const sm = [[2, 0], [-2, 0], [0, 2]].map(([x, z], i) => { const f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(x, 0, z), yaw:Math.atan2(-x, -z), hp:1 / 3}); f.body = stand(f); return f; });
+  run(.1); you.pressure = 1.2; ev.length = 0; C.act(you, 'punch'); const move = you.move && you.move.name; run(1.1); const c = ev.find(e => e.type === 'clear');
+  return {move, clear:c && c.kind, floored:sm.filter(f => f.down > 0 || f.air || f.out).length};"""
 CASES['pressure'] = """run(.2); C.remove(him); you.crowd = true; [[1, 0], [-1, 0], [0, 1.2], [0, -1.2]].forEach(([x, z], i) => { const f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(x, 0, z), yaw:0, hp:1 / 3}); f.body = stand(f); });
   you.pressure = 0; run(4); const p4 = you.pressure; const solo = {}; return {p4};"""
 # and the parry: the guard 0.1 s before the jab's hit lands at 0.07 s into it
@@ -216,6 +232,8 @@ with sync_playwright() as p:
     ok('grabhold', lambda r: r['held'] == ['b0'] and r['landed'] and r['free'] and 'escape' in r['ev'], "held, another's jab lands; your next press gets you free")
     ok('grabthrow', lambda r: r['held'] == ['b0'] and r['move'] == 'hip_throw' and r['b0'] and not r['b1'] and r['free'], 'held by one, past the threshold: thrown over your shoulder')
     ok('grabsplit', lambda r: r['two'] == 2 and r['move'] == 'clr_split' and r['both'], 'held by two: the split kick throws both off')
+    ok('pole', lambda r: r['moves'] == ['pole_jab', 'pole_thrust', 'pole_sweep', 'pole_bat', 'pole_low'] and all(r['landed']), 'with the pole: each action its pole move, each reaching him 2.2 m off')
+    ok('polewhirl', lambda r: r['move'] == 'pole_whirl' and r['clear'] and r['floored'] == 3, 'with the pole, past the threshold: its whirl, all three off their feet')
     ok('dodge', lambda r: 'perfect_dodge' in r['ev'] and 'whiff' in r['ev'] and 'hit' not in r['ev'], 'a dodge 0.15 s before is a perfect dodge, and he misses')
     ok('chain', lambda r: r['seen'][:3] == ['jab', 'cross', 'hook_l'] and r['seen'][3] == 'jab', 'three punches in their chain windows: jab, cross, hook; one too late: a jab again')
     ok('guardbreak', lambda r: 'guard_break' in r['ev'] and r['stun'] > 0 and not r['guard'], 'a held punch, let go, breaks his guard')

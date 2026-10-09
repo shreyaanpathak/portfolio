@@ -16,7 +16,9 @@
    blows aren't blocked for you; your next press gets you free (on('escape', {f})), unless you're past the pressure's
    threshold: then it's the clear (thrown over your shoulder; held by two, the split kick).
    The kick straight up (a chapter sets f.skyward): f's next blow to land sends him straight up, spinning, past the
-   facades (on('skyward', {f, by, at})); he comes down where he went up, beaten (on('landed', {f})). (add fills in the rest: hp, poise, focus, guard, move, t...).
+   facades (on('skyward', {f, by, at})); he comes down where he went up, beaten (on('landed', {f})).
+   A weapon (f.weapon, 'pole': WEAPONS): your actions are its moves (Snap its jab and thrust, your choices its thrust,
+   sweep, bat and low sweep, the clears its whirl), reaching further; its blows land anywhere along it (f.body.seg). (add fills in the rest: hp, poise, focus, guard, move, t...).
    Actions: punch, punch_hold, punch_release, kick, kick_W / kick_S / kick_A / kick_D, guard_on, guard_off, dodge_l,
    dodge_r, grab, jump, fly_up, fly_down, burst, focus, special_barrage, special_cannon, special_ball, and 'move:<name>'
    (any move by name: his side, and the chapters' set pieces).
@@ -60,6 +62,8 @@ const CAT = {kick_W:'drive', kick_A:'turn', kick_D:'turn', kick_C:'lift', kick_S
 const STRONG = {open:['drive', 'floor'], off:['turn', 'floor'], spun:['lift', 'floor'], air:['finish'], ground:['finish'], rising:['lift']};
 const NEXT = {drive:'off', turn:'spun', lift:'air', floor:'ground'};
 const BREAK = new Set(['open', 'off', 'spun']);
+// a weapon's moves for your actions, and how far it reaches (where your blow steps you in to)
+const WEAPONS = {pole:{snap:['pole_jab', 'pole_thrust'], drive:'pole_thrust', turn:'pole_sweep', lift:'pole_bat', floor:'pole_low', finish:'pole_bat', clear:'pole_whirl', reach:2}};
 // the clears: the move, when in it they're reached (its own seconds), how far, and how they go (speed off, up)
 const CLEARS = {throw:{move:'hip_throw', at:.6, r:1.6, speed:4, up:2}, split:{move:'clr_split', at:.25, r:1.8, speed:9, up:2.5},
   spokes:{move:'clr_spokes', at:.35, r:2.4, speed:9, up:2.5}, leap:{move:'kick_jump_spin', at:.5, r:3.2, speed:5, up:1.5},
@@ -67,7 +71,9 @@ const CLEARS = {throw:{move:'hip_throw', at:.6, r:1.6, speed:4, up:2}, split:{mo
 
 export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   const fighters = [], clock = {t:0, stop:0, focus:false, focusBy:null, slow:1};
-  const V = () => new THREE.Vector3(), tmp = V(), tmp2 = V(), fw = V(), hurt = [];
+  const V = () => new THREE.Vector3(), tmp = V(), tmp2 = V(), fw = V(), hurt = [], segA = V(), segB = V(), segD = V();
+  // the point on a weapon (segA to segB) nearest p
+  function closest(p, out){ segD.subVectors(segB, segA); const u = Math.max(0, Math.min(1, out.subVectors(p, segA).dot(segD) / (segD.lengthSq() || 1e-9))); return out.copy(segA).addScaledVector(segD, u); }
   // who f's choices, step in and Open go to: its target, else the nearest of the other side still standing (else any)
   const foe = (f, g) => g !== f && g.alive !== false && g.side !== f.side;
   function other(f){
@@ -112,6 +118,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (f.crowd && (f.pressure || 0) >= RULES.pressure.at && (action === 'punch' || action === 'kick' || CAT[action])){ const kind = situation(f); if (kind && clear(f, kind)) return; }
     if (action === 'dodge_l' || action === 'dodge_r'){ const s = action === 'dodge_l' ? 1 : -1; f.dodgeT = now; f.iframes = .32; f.yawRight = s;
       fw.set(Math.cos(f.yaw) * s, 0, -Math.sin(f.yaw) * s); f.vel.addScaledVector(fw, 5.2); start(f, s > 0 ? 'step_l' : 'step_r'); return; }
+    if (action === 'punch' && f.weapon){ const W = WEAPONS[f.weapon], i = f.move && inChain(f) ? W.snap.indexOf(f.move.name) : -1; stepIn(f, W.reach, f.target ? 3.5 : 2.6); start(f, W.snap[(i + 1) % W.snap.length]); return; }
     if (action === 'punch'){
       stepIn(f, .9, f.target ? 3 : 2.4);   // (in the brawl: a lunge to whoever you're looking at)
       // after enough combinations, this one's the Open: an elbow close in, a palm further out
@@ -154,10 +161,11 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     const g = other(f), st = g && g.state && g.state.name, d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 9;
     let cat = CAT[action] || (st ? STRONG[st][0] : 'drive');
     if ((st === 'air' || st === 'ground') && (!CAT[action] || cat === 'finish')) cat = 'finish';
-    const pick = {drive:d < 1.15 ? 'teep' : 'kick_side', turn:action === 'kick_A' ? 'kick_round_m' : 'kick_round', lift:d < 1 ? 'uppercut' : 'kick_jump_front',
+    const W = f.weapon && WEAPONS[f.weapon];
+    const pick = W ? W[cat] : {drive:d < 1.15 ? 'teep' : 'kick_side', turn:action === 'kick_A' ? 'kick_round_m' : 'kick_round', lift:d < 1 ? 'uppercut' : 'kick_jump_front',
       floor:'sweep', finish:st === 'ground' ? 'kick_axe' : 'kick_jump_spin'}[cat];
     if (!def(pick)) return;
-    stepIn(f, cat === 'lift' && pick === 'uppercut' ? .85 : 1, st ? 4.5 : 2.4);   // (following him up: a dash in, if it has to be)
+    stepIn(f, W ? W.reach : cat === 'lift' && pick === 'uppercut' ? .85 : 1, st ? 4.5 : W ? 2.6 : 2.4);   // (following him up: a dash in, if it has to be)
     start(f, pick); f.catFor = st || null;   // (whether it's strong is the state he was in when you chose)
   }
   // a choice that lands strong: him into its next state
@@ -173,7 +181,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   }
   // down for good: his health empty, he stays down (until a chapter stands him up)
   // the brawl: those of the other side standing round f, and what the press of them calls for
-  const standing = f => fighters.filter(g => foe(f, g) && !g.out && g.down <= 0 && g.thrown <= 0);
+  const standing = f => fighters.filter(g => foe(f, g) && !g.out && g.down <= 0 && g.thrown <= 0 && !g.skyward);   // (one kicked up into the sky isn't round you)
   const dist = (a, b) => Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z);
   function situation(f){
     const held = f.heldBy || [], foes = standing(f), within = r => foes.filter(g => dist(f, g) <= r);
@@ -188,13 +196,14 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   }
   function ahead(f, foes, c){ const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw); return foes.filter(g => { const d = dist(f, g) || 1e-6; return d <= c.r && Math.acos(Math.max(-1, Math.min(1, ((g.pos.x - f.pos.x) * fx + (g.pos.z - f.pos.z) * fz) / d))) <= c.cone; }); }
   function clear(f, kind){
-    const c = CLEARS[kind]; if (!def(c.move)) return false;
-    start(f, c.move); f.clearing = {kind, move:c.move, done:false}; f.pressure = 0; f.iframes = Math.max(f.iframes, c.at + .15);   // (nothing lands on you till it's done its work)
+    const c = CLEARS[kind], W = f.weapon && WEAPONS[f.weapon], move = W && kind !== 'throw' && kind !== 'split' ? W.clear : c.move;   // (with a weapon: its whirl)
+    if (!def(move)) return false;
+    start(f, move); f.clearing = {kind, move, done:false, far:W ? 1.25 : 1}; f.pressure = 0; f.iframes = Math.max(f.iframes, c.at + .15);   // (nothing lands on you till it's done its work)
     on('clear', {f:f.id, kind}); return true;
   }
   // the clear reaching them: down, or thrown off (and a little hurt; an ordinary Smith may not get up)
   function cleared(f){
-    const k = f.clearing, c = CLEARS[k.kind], foes = k.kind === 'line' ? ahead(f, standing(f), c) : k.kind === 'throw' || k.kind === 'split' ? (f.heldBy || []) : standing(f).filter(g => dist(f, g) <= c.r);
+    const k = f.clearing, c = CLEARS[k.kind], foes = k.kind === 'line' ? ahead(f, standing(f), c) : k.kind === 'throw' || k.kind === 'split' ? (f.heldBy || []) : standing(f).filter(g => dist(f, g) <= c.r * k.far);
     k.done = true; f.heldBy = null;
     for (const g of foes){
       const d = dist(f, g) || 1; g.guard = false; g.holding = null;
@@ -267,6 +276,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     // bodies never overlap
     for (let i = 0; i < fighters.length; i++) for (let j = i + 1; j < fighters.length; j++){
       const a = fighters[i], b = fighters[j], m = a.air || b.air ? RULES.apartAir : RULES.apart;
+      if (a.pile || b.pile) continue;   // (a heap of them, piled on: a chapter places them)
       tmp.subVectors(b.pos, a.pos); if (!a.air && !b.air) tmp.y = 0; let d = tmp.length();
       if (d >= m) continue;
       if (d < 1e-4){ tmp.set(Math.sin(a.yaw + Math.PI / 2), 0, Math.cos(a.yaw + Math.PI / 2)); d = 0; } else tmp.divideScalar(d);
@@ -290,9 +300,10 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
         if (f.t < h.t0 || f.t > h.t1) continue;
         for (const g of fighters){
           if (g === f || g.side === f.side || f.struck.has(hi + ':' + g.id) || !g.body) continue;   // (never on its own side)
-          f.body.limb(h.limb, tmp);
+          const along = f.body.seg && f.body.seg(h.limb, segA, segB);   // (a weapon: anywhere along it)
+          if (!along) f.body.limb(h.limb, tmp);
           const spheres = g.body.hurt(hurt); let part = null;
-          for (const s of spheres) if (s && tmp.distanceTo(s.p) < s.r + RULES.reach){ part = s.part; break; }
+          for (const s of spheres){ if (!s) continue; if (along) closest(s.p, tmp); if (tmp.distanceTo(s.p) < s.r + RULES.reach){ part = s.part; break; } }
           if (!part) continue;
           f.struck.add(hi + ':' + g.id);
           strike(f, g, h, part, tmp.clone());

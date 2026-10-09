@@ -92,7 +92,7 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   model.traverse(o => {
     if (o.isBone) bones[o.name] = o;
     if (!o.isMesh) return;
-    o.frustumCulled = false; o.castShadow = near; o.receiveShadow = true;
+    o.castShadow = near; o.receiveShadow = true;
     if (!near && HIDDEN.test(o.material.name)){ o.visible = false; return; }
     const m = o.material = o.material.clone();
     let look = null;
@@ -100,6 +100,10 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
     burnable(m, BU, look);
   });
   root.updateMatrixWorld(true);
+  // culled as a whole body: each part's bounds are a sphere round all of him (2.4 m from the hips: enough for a
+  // kick, a flip, lying flat), in that part's own space; a skinned part's own bounds would follow its bind pose, not him
+  const whole = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 2.4), toPart = new THREE.Matrix4();
+  model.traverse(o => { if (!o.isMesh) return; toPart.copy(o.matrixWorld).invert(); o.boundingSphere = whole.clone().applyMatrix4(toPart); o.frustumCulled = true; });
   const restQ = new Map(); Object.values(bones).forEach(b => restQ.set(b, b.quaternion.clone()));
   const pelvisRest = bones.pelvis.position.clone();
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();

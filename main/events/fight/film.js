@@ -83,7 +83,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   if (!smithG || !youG) return plain(root, H, NAME);
 
   /* ---------- the street, the post, the crowd ---------- */
-  const {createStreet} = await import('../../themes/smith/street.js'), {makeCodeRing} = await import('../../themes/smith/code.js'), {gpu} = await import('../siege/budget.js');
+  const {createStreet} = await import('../../themes/smith/street.js'), {makeCodeRing} = await import('../../themes/smith/code.js'), {gpu, tip} = await import('../siege/budget.js');
   const ST = createStreet({canvas:$('.ff-cv'), quality:small ? 'low' : 'high', agents:0});
   const {renderer, scene, camera} = ST;
   camera.fov = 70; camera.far = 300; camera.updateProjectionMatrix();
@@ -93,6 +93,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   addEventListener('resize', resize); resize();
   const FX = makeFX(THREE, scene, {reduce}), rings = makeCodeRing(THREE, scene);
   const Z0 = -26, G = gpu(renderer);
+  tip(root, G);   // (on integrated graphics: how to give the browser the faster card, once)
   const crowd = makeCrowd(THREE, scene, smithG, {count:small ? 90 : G.integrated ? 140 : 360, towers:ST.towers, W:14, z0:Z0 + 30, z1:Z0 - 56});
 
   /* ---------- the two of you, and the fight between you ---------- */
@@ -291,8 +292,12 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     if (LOAD.crowd > 0){ LOAD.crowd = Math.max(0, LOAD.crowd - .5); crowd.thin(LOAD.crowd); }
     else if (LOAD.px > LOAD.px0 * .75 + 1e-3){ LOAD.px = Math.max(LOAD.px0 * .75, LOAD.px - LOAD.px0 * .125); renderer.setPixelRatio(LOAD.px); resize(); }
   }
+  // where each frame's time goes (ms, averaged): window.__film.prof
+  const PROF = {think:0, combat:0, pose:0, resolve:0, ticks:0, world:0, street:0, render:0, cpu:0, frame:0}, pt = {t:0};
+  const lap = k => { const t = performance.now(); PROF[k] += (t - pt.t - PROF[k]) * .05; pt.t = t; };
   function frame(now){
     if (!live) return;
+    const t0 = pt.t = performance.now(); PROF.frame += (Math.min(250, now - last) - PROF.frame) * .05;
     const real = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; frames++;   // (a frame's stamp can be earlier than the first `last`)
     if (!controls.paused){
       rt += real; pace(real);
@@ -302,13 +307,13 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       if (running){
         ai.update(dt); brawl.think(dt); orbit.update(dt);
         if (ctx.free) you.update(dt, real);
-        combat.update(dt);
+        lap('think'); combat.update(dt); lap('combat');
         if (ctx.bounds) ctx.bounds(him.fighter);
-        him.pose(dt); brawl.update(dt); you.pose(dt); stepLong();
-        combat.resolve();
+        him.pose(dt); brawl.update(dt); you.pose(dt); stepLong(); lap('pose');
+        combat.resolve(); lap('resolve');
       }
       tickers.slice().forEach(x => { if (x.t.dead) tickers.splice(tickers.indexOf(x), 1); else x.fn(dt, real); });
-      cine.update(real);
+      cine.update(real); lap('ticks');
       // the view knocked about (first person only)
       if (shakeK > 0){ shakeK = Math.max(0, shakeK - real * 2.4); if (you.mode === 'fp' && !cine.active){ const s = shakeK * shakeK; camera.position.x += (Math.random() - .5) * s * .07; camera.position.y += (Math.random() - .5) * s * .06; camera.rotateZ((Math.random() - .5) * s * .05); } }
       U.uAb.value *= Math.exp(-real * 5);
@@ -322,8 +327,9 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       // the bars
       if (bars.el.classList.contains('on')){ bars.you.style.width = Math.max(0, you.fighter.hp) * 100 + '%'; bars.him.style.width = Math.max(0, him.fighter.hp / (him.fighter.maxHp || 1)) * 100 + '%'; bars.focus.style.width = you.fighter.focus * 100 + '%'; }
     }
-    ST.update(performance.now() / 1000, real, false);
-    post.render();
+    lap('world');
+    ST.update(performance.now() / 1000, real, false); lap('street');
+    post.render(); lap('render'); PROF.cpu += (performance.now() - t0 - PROF.cpu) * .05;
     requestAnimationFrame(frame);
   }
   // every shader built before the fight starts: compiled, then drawn for real through the post chain from a few places
@@ -406,7 +412,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, load:LOAD, events, marks, ctx, you, him, ai, brawl, combat, cine, controls, ST, U, crowd, trace, input:press, ready:true};
+    get building(){ return building; }, load:LOAD, prof:PROF, post, events, marks, ctx, you, him, ai, brawl, combat, cine, controls, ST, U, crowd, trace, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won';

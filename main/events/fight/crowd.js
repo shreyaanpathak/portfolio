@@ -58,6 +58,7 @@ export function makeCrowd(THREE, scene, smithGltf, {count = 200, towers = null, 
       let look = null; for (const [re, , lk] of DRESS.smith) if (re.test(m.name)){ look = lk; break; }
       burnable(m, U, look, {instanced:true});
       const mesh = new THREE.InstancedMesh(geo, m, size); mesh.instanceMatrix = im; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true;
+      mesh.layers.set(1);   // (seen, but not in the puddles: a crowd's worth of reflection costs more than it shows)
       group.add(mesh); meshes.push(mesh);
     });
     body.dispose();

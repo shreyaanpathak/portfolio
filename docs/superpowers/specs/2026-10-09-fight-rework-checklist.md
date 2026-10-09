@@ -285,9 +285,9 @@ section 14):
 
 ### Answered on 2026-10-09 (fourth round)
 
-- Seeing your kicks, knee and low moves from your eyes: **a glance down**: the view stays 90 degrees, and during a kick,
+- [x] Seeing your kicks, knee and low moves from your eyes: **a glance down**: the view stays 90 degrees, and during a kick,
   the knee or a low move your eyes dip to follow the leg for that moment, then come back up to his face.
-- **Every kick chambers**: the knee up first (hip height or above), then the strike, then the knee back before the foot
+- [x] **Every kick chambers**: the knee up first (hip height or above), then the strike, then the knee back before the foot
   comes down, corrected on top of the motion capture.
 - 14.12 The crowd: **more of your clears, firing more often, and more Smiths attacking at once** (four at a time, of
   about twelve round you, unless you say otherwise).

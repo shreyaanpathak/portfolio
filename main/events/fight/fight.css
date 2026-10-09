@@ -54,3 +54,7 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-lost button{font:500 15px "IBM Plex Sans",system-ui,sans-serif;color:#041008;background:#dcefe2;border:0;border-radius:8px;height:44px;padding:0 22px;cursor:pointer}
 .fx-lost button:hover{background:#fff}
 .fx-lost button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.fx-resume div{display:flex;gap:12px}
+.fx-resume .on-start{background:transparent;color:#dcefe2;border:1px solid rgba(220,239,226,.5)}
+.fx-skip{position:absolute;right:18px;bottom:18px;display:none;z-index:6;font:500 14px "IBM Plex Sans",system-ui,sans-serif;color:#dcefe2;background:rgba(0,18,8,.5);border:1px solid rgba(220,239,226,.4);border-radius:8px;height:38px;padding:0 16px;cursor:pointer}
+.fx-skip.on{display:block}

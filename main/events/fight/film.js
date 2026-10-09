@@ -28,6 +28,7 @@ import {makeCine} from './cine.js';
 import {makeCrowd} from './crowd.js';
 import {makeBrawl} from './brawl.js';
 import {makePole} from './pole.js';
+import {makeOrbit} from './orbit.js';
 import {CHAPTERS as STREET} from './chapters/street.js';
 import {CHAPTERS as AIR} from './chapters/air.js';
 import {CHAPTERS as BUILDING} from './chapters/building.js';
@@ -38,9 +39,18 @@ import {CHAPTERS as END} from './chapters/end.js';
 // 1 the walk, 2 the squall, 3 the launch, 4 the air, 5 the building, 6 the second collision, 7 the sky,
 // 8 the crater, 9 the counterattack, 10 his rage, 11 the end
 const CHAPTERS = [...STREET, ...AIR, ...BUILDING, ...SKY, ...CRATER, ...END];
+// checkpoints across visits (browser storage, guarded: it may be unavailable): the furthest chapter begun, and those won
+const SAVE = 'fight.v1';
+const saved = {
+  load(){ try { const v = JSON.parse(localStorage.getItem(SAVE) || 'null') || {}; return {reached:v.reached || 1, won:Array.isArray(v.won) ? v.won : []}; } catch (e){ return {reached:1, won:[]}; } },
+  put(v){ try { localStorage.setItem(SAVE, JSON.stringify(v)); } catch (e){} },
+};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
 const STOP = Symbol('stop');
+// a chapter cut short (lost, given up, skipped) unwinds by rejecting its waits with STOP; one nobody was awaiting yet
+// (a shot begun, to be awaited later) isn't an error
+const quiet = e => { if (e.reason === STOP) e.preventDefault(); };
 // the glass cracks when you're knocked down or thrown a long way (a set piece's throw), or when one of his big
 // wound-up attacks lands because you didn't get out of its way: never for an ordinary blow, you're too strong for that
 const THROWN = new Set(['knockdown', 'hammer_thrown']), LONG = new Set(['heavy_hit', 'kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_axe', 'cannon_hit', 'ball_slam']);
@@ -48,7 +58,8 @@ const THROWN = new Set(['knockdown', 'hammer_thrown']), LONG = new Set(['heavy_h
 const ACTS = new Set(['punch', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'kick_C', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus']);
 function css(){ const href = new URL('./fight.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
 
-export async function start({name = 'stranger', from = 1} = {}){
+export async function start({name = 'stranger', from} = {}){   // (from: a chapter to start at; left out, the checkpoint's)
+  addEventListener('unhandledrejection', quiet);
   css();
   const small = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
   const root = document.createElement('div'); root.className = 'ff'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The fight with Agent Smith.');
@@ -57,7 +68,9 @@ export async function start({name = 'stranger', from = 1} = {}){
     <button type="button" class="ff-let" disabled>Let him in</button></div>
     <div class="fx-bars" aria-hidden="true"><div class="fx-bar you"><span></span><b><i></i></b><b class="fx-focus"><i></i></b></div><div class="fx-bar him"><span>Smith</span><b><i></i></b></div></div>
     <p class="fx-goal" role="status"></p>
-    <div class="fx-lost" role="alertdialog" aria-label="You lost this round"><p>He beat you this time.</p><button type="button">Try again</button></div>`;
+    <div class="fx-lost" role="alertdialog" aria-label="You lost this round"><p>He beat you this time.</p><button type="button">Try again</button></div>
+    <div class="fx-lost fx-resume" role="dialog" aria-label="Carry on"><p></p><div><button type="button" class="on-carry">Carry on</button> <button type="button" class="on-start">From the start</button></div></div>
+    <button type="button" class="fx-skip" aria-label="Skip this part">Skip</button>`;
   document.body.appendChild(root); document.documentElement.classList.add('ff-on');
   requestAnimationFrame(() => root.classList.add('on'));
   const H = makeHUD(root, {reduce});
@@ -85,8 +98,8 @@ export async function start({name = 'stranger', from = 1} = {}){
   /* ---------- the two of you, and the fight between you ---------- */
   const moves = await loadMoves(THREE, {smith:smithG, you:youG});
   const events = [], marks = [], ear = [];
-  let ai = null, brawl = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
-  const combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (ai) ai.hear(type, e); if (brawl) brawl.hear(type, e); react(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
+  let ai = null, brawl = null, orbit = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
+  const combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (ai) ai.hear(type, e); if (brawl) brawl.hear(type, e); if (orbit) orbit.hear(type, e); react(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
   const controls = makeControls(root, {touch:small});
   const STREETB = f => { f.pos.x = Math.max(-12.5, Math.min(12.5, f.pos.x)); f.pos.z = Math.max(Z0 - 40, Math.min(Z0 + 32, f.pos.z)); if (f.flying) f.pos.y = Math.max(1, Math.min(40, f.pos.y)); };
   const you = makeYou(THREE, scene, youG, moves, combat, {camera, controls, reduce, bounds:f => ctx.bounds && ctx.bounds(f)});
@@ -99,7 +112,8 @@ export async function start({name = 'stranger', from = 1} = {}){
   ai.stop();
   you.lock(him.fighter);
   const cine = makeCine(THREE, camera, {reduce, you, controls});
-  const pole = makePole(THREE, scene);   // (the lamp post you tear out of the road in the brawl)
+  const pole = makePole(THREE, scene);
+  orbit = makeOrbit({combat, a:you.fighter, b:him.fighter});   // (an exchange in the air: the chapters turn it on)   // (the lamp post you tear out of the road in the brawl)
   // the brawl's Smiths (chapter 2's crowd): their bodies, their AIs, the director's turns
   brawl = makeBrawl(THREE, scene, smithG, moves, combat, crowd, {look:out => you.eye(out), you, hp:.05,
     ai:f => makeSmithAI({combat, him:f, you:you.fighter, moves, on:(type, e) => events.push({type, ...e, t:ft})})});
@@ -107,7 +121,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   /* ---------- time: the fight's clock (slowed, for bullet time and the set pieces) and the chapters' waits ---------- */
   let slowK = 1, slowGoal = 1, slowRate = 4, shakeK = 0, pushT = -1;
   const pushC = new THREE.Vector3(), timers = [], tickers = [];
-  let token = null, chapter = 0, runs = 0, running = false, result = null, aborted = false, abortFn = null;
+  let token = null, chapter = 0, runs = 0, running = false, result = null, aborted = false, abortFn = null, skipFn = null;
   const alive = t => { if (!t || t.dead) throw STOP; };
   function wait(s, {real = false} = {}){
     const t = token; alive(t);
@@ -129,6 +143,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   function press(a){
     const w = waiters.filter(x => x.names.has(a)); w.forEach(x => { waiters.splice(waiters.indexOf(x), 1); x.resolve(a); });
     if (a === 'abort'){ aborted = true; abortFn && abortFn(); return; }
+    if (a === 'skip'){ if (skipFn) skipFn(); return; }
     if (!ctx.free || !running) return;
     const f = you.fighter, focus = combat.clock.focus && combat.clock.focusBy === f;
     if (focus && a === 'kick_hold'){ combat.act(f, 'special_barrage'); controls.hint('barrage'); return; }
@@ -234,7 +249,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   const bars = {el:$('.fx-bars'), you:$('.fx-bar.you b i'), focus:$('.fx-focus i'), him:$('.fx-bar.him b i')};
   const ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
-    combat, moves, you, him, ai, brawl, pole, cine, controls, H, FX, rings, crowd, U, towers,
+    combat, moves, you, him, ai, brawl, pole, orbit, cine, controls, H, FX, rings, crowd, U, towers,
     free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,
     sets:{get building(){ return building; }, get sky(){ return sky; }, get crater(){ return crater; }},
     wait, until, input,
@@ -259,7 +274,7 @@ export async function start({name = 'stranger', from = 1} = {}){
       U.uSlow.value = 0; U.uRed.value = 0; U.uDark.value = 0; U.uAb.value = 0; slowK = slowGoal = 1; shakeK = 0; trace.clear(); long = null;
       ctx.free = true; ctx.finishes = false; ctx.bounds = STREETB; ctx.goal(null);
       // (the brawl over: its Smiths gone, the real one back, you back in your own eyes)
-      brawl.clear(); you.hold(null); him.fighter.alive = true; him.body.root.visible = true; Object.assign(you.fighter, {crowd:false, pressure:0, heldBy:null, target:null}); if (you.mode === 'over') you.view('fp');
+      brawl.clear(); you.hold(null); orbit.on = false; orbit.fall = 0; him.fighter.alive = true; him.body.root.visible = true; Object.assign(you.fighter, {crowd:false, pressure:0, heldBy:null, target:null}); if (you.mode === 'over') you.view('fp');
     },
   };
 
@@ -285,7 +300,7 @@ export async function start({name = 'stranger', from = 1} = {}){
       const k = slowK * cine.scale, dt = real * k; ft += dt;
       for (let i = timers.length - 1; i >= 0; i--){ const x = timers[i]; if (x.t && x.t.dead){ timers.splice(i, 1); x.reject(STOP); continue; } if ((x.real ? rt : ft) >= x.at){ timers.splice(i, 1); x.resolve(); } }
       if (running){
-        ai.update(dt); brawl.think(dt);
+        ai.update(dt); brawl.think(dt); orbit.update(dt);
         if (ctx.free) you.update(dt, real);
         combat.update(dt);
         if (ctx.bounds) ctx.bounds(him.fighter);
@@ -341,33 +356,53 @@ export async function start({name = 'stranger', from = 1} = {}){
       if (aborted) abortFn();
     });
   }
+  // coming back: carry on from the furthest chapter you'd begun, or start again
+  const resumeEl = $('.fx-resume'), skipEl = $('.fx-skip');
+  function resume(){
+    const v = saved.load(); if (v.reached <= 1 || v.reached > CHAPTERS.length) return Promise.resolve(1);
+    return new Promise(resolve => {
+      controls.hold(true); resumeEl.querySelector('p').textContent = `You got as far as ${CHAPTERS[v.reached - 1].name}.`;
+      resumeEl.classList.add('on'); setTimeout(() => resumeEl.querySelector('.on-carry').focus(), 50);
+      const done = n => { resumeEl.classList.remove('on'); controls.hold(false); resolve(n); };
+      resumeEl.querySelector('.on-carry').onclick = () => done(v.reached); resumeEl.querySelector('.on-start').onclick = () => done(1);
+      abortFn = () => { resumeEl.classList.remove('on'); resolve(1); };
+    });
+  }
   async function play(n){
     const ch = CHAPTERS[n - 1];
     const t = token = {dead:false, n, ears:[]}; chapter = n; runs++; running = false;
+    { const v = saved.load(); if (n > v.reached){ v.reached = n; saved.put(v); } }
     ctx.reset(); cine.cut();
     await ch.setup(ctx);
     running = true;
     let lostR; const lost = new Promise(r => { lostR = r; });
     ctx.on('lost', () => lostR('lost'));
     const abort = new Promise(r => { abortFn = () => r('aborted'); if (aborted) r('aborted'); });
+    // a chapter you've won before can be skipped (K, or the button)
+    const seen = saved.load().won.includes(n);
+    const skip = new Promise(r => { skipFn = seen ? () => r('done') : null; });
+    skipEl.classList.toggle('on', seen); skipEl.onclick = () => { if (skipFn) skipFn(); }; if (seen) controls.hint('skip', true);
     const playing = ch.play(ctx).then(() => 'done', e => { if (e === STOP) return 'stopped'; console.error('fight: chapter', n, e); return 'done'; });
-    const out = await Promise.race([playing, lost, abort]);
-    t.dead = true; running = out === 'done';
+    const out = await Promise.race([playing, lost, abort, skip]);
+    t.dead = true; running = out === 'done'; skipFn = null; skipEl.classList.remove('on');
     t.ears.forEach(x => { const i = ear.indexOf(x); if (i >= 0) ear.splice(i, 1); });
     waiters.splice(0).forEach(w => w.reject(STOP));
     return out;
   }
   async function run(){
+    if (from === undefined) from = await resume();
+    if (aborted) return 'aborted';
     for (let n = Math.max(1, Math.min(CHAPTERS.length, from)); n <= CHAPTERS.length; n++){
       while (true){
         const r = await play(n);
         if (r === 'aborted') return 'aborted';
-        if (r === 'done') break;
+        if (r === 'done'){ const v = saved.load(); if (!v.won.includes(n)) v.won.push(n); saved.put(v); break; }
         await lose();
         if (aborted) return 'aborted';
       }
     }
     chapter = CHAPTERS.length + 1; result = 'won';
+    { const v = saved.load(); v.reached = 1; saved.put(v); }   // (all of it won: next time from the start, the won ones skippable)
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
@@ -375,7 +410,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won';
-  removeEventListener('resize', resize);
+  removeEventListener('resize', resize); removeEventListener('unhandledrejection', quiet);
   start.cleanup = () => { live = false; try { controls.dispose(); crowd.dispose(); you.dispose(); him.dispose(); post.dispose(); ST.dispose(); H.dispose(); } catch (e) {} root.remove(); document.documentElement.classList.remove('ff-on'); };
   if (out !== 'won') start.cleanup();
   return out;

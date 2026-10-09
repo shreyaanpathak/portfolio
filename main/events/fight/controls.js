@@ -3,7 +3,7 @@
      makeControls(root, {touch}) -> {on(fn), held, look:{dx, dy} (since last read), lock(), locked, paused, pause(why),
                                       resume(), hint(name, force), hide(), dispose()}
    on(fn) hears: fn(action, detail). Actions: punch, punch_hold, punch_release, kick, kick_W/S/A/D/C, kick_hold, kick_release,
-   both_hold, both_release, guard_on, guard_off, dodge_l, dodge_r, grab, jump, focus, beckon, pause, resume, abort.
+   both_hold, both_release, guard_on, guard_off, dodge_l, dodge_r, grab, jump, focus, beckon, skip, pause, resume, abort.
    held: the movement keys down now (w a s d space c shift). hold(on): a cinematic shot is running: input is dropped.
    Mouse: the pointer's locked (the view stays on him, you.js: moving the mouse turns nothing), left button punches (held, a heavy
    blow; let go, it lands), right button kicks (with W, S, A or D held: that kick). Keys: WASD move, Shift guard, Q / E
@@ -23,6 +23,7 @@ const HINTS = {
   st_ground:'He is down. Right click before he rises, or G to let him up.',
   st_you:'He has you. Q or E to get out of it.',
   crowd:'Your eyes go to whoever comes at you.',
+  skip:'You have been here before. K skips it.',
   pole:'The pole: the same buttons, and further.',
   dodge:'Q or E to dodge. Just as he strikes, and he misses wide open.',
   jump:'Space to jump. Hold it in the air to fly.',
@@ -56,6 +57,7 @@ export function makeControls(root, {touch = false} = {}){
   function key(e, down){
     if (e.repeat && down) { if (KEY[e.code]) e.preventDefault(); return; }
     if (e.code === 'Escape'){ if (down){ if (paused) emit('abort'); else pause('escape'); } return; }
+    if (e.code === 'KeyK' && down && !paused){ e.preventDefault(); emit('skip'); return; }   // (skipping works through a shot, too)
     if (paused || holding) return;
     const k = KEY[e.code];
     if (k){ e.preventDefault(); held[k] = down; if (k === 'shift') emit(down ? 'guard_on' : 'guard_off'); if (k === 'space' && down) emit('jump'); return; }

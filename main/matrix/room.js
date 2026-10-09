@@ -1,6 +1,7 @@
 // 8. The Architect's room: off the page, reached only by the white rabbit or the console. The White Room itself (its
-// look is matrix/room.css, the same whichever world you came from): a curved wall of monitors in charcoal bezels, each
-// showing the visitor as a character, reacting, and two doors. The left one leads back to the White Room's page; the
+// look is matrix/room.css, the same whichever world you came from): a curved wall of monitors in charcoal bezels, the
+// Architect on the big screen in the middle saying his piece (typed out under the wall), the visitor on the others,
+// as a character, reacting; and a door either side of the wall. The left one leads back to the White Room's page; the
 // right one to what you came for (events/nospoon.js). hooks.portrait(cv, v, reaction, w, h) lets a takeover put
 // someone else on the screens.
 import {$, mx} from './state.js';
@@ -81,6 +82,41 @@ export function portrait(cv, v, reaction, w, h){
   for (let i = 0; i < d.length; i += 4){ const n = (Math.random() - .5) * 26; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
   c.putImageData(img, 0, 0);
 }
+// him: white hair swept back, a short white beard, a pale grey suit, quite still
+export function architect(cv, w, h){
+  const c = hiDPI(cv, w, h, 2);
+  const g = c.createRadialGradient(w / 2, h * .45, 4, w / 2, h / 2, w * .7); g.addColorStop(0, '#55565A'); g.addColorStop(1, '#17181A');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const S = h / 150; c.save(); c.translate(w / 2, h * .47); c.scale(S, S);
+  // the suit, the white shirt, the tie
+  c.fillStyle = '#B9BAB6'; c.beginPath(); c.moveTo(-72, 92); c.quadraticCurveTo(-62, 42, -21, 33); c.lineTo(21, 33); c.quadraticCurveTo(62, 42, 72, 92); c.fill();
+  c.fillStyle = '#ECECE8'; c.beginPath(); c.moveTo(-15, 34); c.lineTo(0, 66); c.lineTo(15, 34); c.fill();
+  c.fillStyle = '#6E6F6C'; c.beginPath(); c.moveTo(-4, 40); c.lineTo(4, 40); c.lineTo(6, 72); c.lineTo(0, 78); c.lineTo(-6, 72); c.fill();
+  c.strokeStyle = '#8C8D89'; c.lineWidth = 2; c.beginPath(); c.moveTo(-21, 35); c.lineTo(-7, 66); c.moveTo(21, 35); c.lineTo(7, 66); c.stroke();
+  // the head
+  const hg = c.createLinearGradient(-28, -40, 28, 30); hg.addColorStop(0, '#E2DCD3'); hg.addColorStop(1, '#A49C91');
+  c.fillStyle = hg; c.beginPath(); c.ellipse(0, -6, 25, 32, 0, 0, Math.PI * 2); c.fill();
+  // white hair swept back, and the beard
+  c.fillStyle = '#F2F1EE'; c.beginPath(); c.ellipse(0, -27, 27, 16, 0, Math.PI, 0); c.fill(); c.fillRect(-27, -28, 6, 22); c.fillRect(21, -28, 6, 22);
+  c.beginPath(); c.moveTo(-23, 2); c.quadraticCurveTo(-22, 30, 0, 32); c.quadraticCurveTo(22, 30, 23, 2); c.quadraticCurveTo(12, 14, 0, 13); c.quadraticCurveTo(-12, 14, -23, 2); c.fill();
+  // eyes, brows, a mouth set in the beard
+  c.fillStyle = '#26272A'; c.beginPath(); c.arc(-10, -5, 2, 0, Math.PI * 2); c.arc(10, -5, 2, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#F2F1EE'; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-16, -13); c.lineTo(-5, -12); c.moveTo(5, -12); c.lineTo(16, -13); c.stroke();
+  c.strokeStyle = '#5B534D'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-6, 19); c.lineTo(6, 19); c.stroke();
+  c.restore();
+  const img = c.getImageData(0, 0, cv.width, cv.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4){ const n = (Math.random() - .5) * 22; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  c.putImageData(img, 0, 0);
+}
+// his words, typed out under the wall (all at once with reduced motion)
+let typing = 0;
+function say(){
+  const el = $('#architect .ar-say .typed'); if (!el) return;
+  const text = el.dataset.say || '', still = matchMedia('(prefers-reduced-motion: reduce)').matches, run = ++typing;
+  if (still){ el.textContent = text; return; }
+  el.textContent = ''; let i = 0;
+  (function next(){ if (run !== typing || !mx.roomOpen) return; i++; el.textContent = text.slice(0, i); if (i < text.length) setTimeout(next, text[i - 1] === '.' ? 380 : 26); })();
+}
 let snow = null;
 export function snowTile(){
   if (snow) return snow;
@@ -93,21 +129,22 @@ export async function buildRoom(){
   const ME = me(), visitors = await store.list(), others = visitors.filter(v => v.id !== ME.id);
   const REACT = ['denial', 'curiosity', 'anger', 'doubt', 'recognition', 'déjà vu', 'acceptance'];
   const narrow = matchMedia('(max-width: 860px)').matches, small = narrow ? 9 : 14;
-  const screens = [{v:ME, react:'you', big:true}];
+  const screens = [{arch:true, big:true}, {v:ME, react:'you'}];   // (him in the middle; you, as you are, beside him)
   REACT.forEach(rc => screens.push({v:ME, react:rc}));
-  others.slice(0, small - REACT.length).forEach(v => screens.push({v, react:'you'}));
+  others.slice(0, small - REACT.length - 1).forEach(v => screens.push({v, react:'you'}));
   while (screens.length < small + 1) screens.push({v:null});
   // the wall curves toward you: outer columns turn inward
-  wall.innerHTML = screens.map((s, i) => `<div class="tv${s.big ? ' big' : ''}" data-i="${i}"><div class="scr">${s.v ? '<canvas></canvas>' : `<div class="noise" style="background-image:url(${snowTile()})"></div>`}</div>
-    <div class="cap">${s.v ? (s.big ? `<span>${s.v.name} · anomaly ${tag(s.v)}</span><span>you</span>` : `<span>${s.v.name}</span><span>${s.react === 'you' ? tag(s.v) : s.react}</span>`) : '<span>no signal</span><span>awaiting</span>'}</div></div>`).join('');
+  wall.innerHTML = screens.map((s, i) => `<div class="tv${s.big ? ' big' : ''}" data-i="${i}"><div class="scr">${s.v || s.arch ? '<canvas></canvas>' : `<div class="noise" style="background-image:url(${snowTile()})"></div>`}</div>
+    <div class="cap">${s.arch ? '<span>The Architect</span><span>speaking</span>' : s.v ? (s.v === ME && s.react === 'you' ? `<span>${s.v.name} · anomaly ${tag(s.v)}</span><span>you</span>` : `<span>${s.v.name}</span><span>${s.react === 'you' ? tag(s.v) : s.react}</span>`) : '<span>no signal</span><span>awaiting</span>'}</div></div>`).join('');
   requestAnimationFrame(() => {
     [...wall.children].forEach(tv => {
       const box = tv.getBoundingClientRect(), wr = wall.getBoundingClientRect(), mid = (box.left + box.width / 2 - wr.left) / wr.width;
       if (!narrow) tv.style.setProperty('--ry', ((.5 - mid) * 34).toFixed(1) + 'deg');
       const s = screens[+tv.dataset.i], cv = tv.querySelector('canvas');
-      if (cv){ const sr = cv.parentElement.getBoundingClientRect(); portrait(cv, s.v, s.react, Math.max(80, sr.width), Math.max(60, sr.height)); }
+      if (cv){ const sr = cv.parentElement.getBoundingClientRect(), W = Math.max(80, sr.width), H = Math.max(60, sr.height); if (s.arch) architect(cv, W, H); else portrait(cv, s.v, s.react, W, H); }
     });
   });
   const days = Math.max(0, Math.round((Date.now() - ME.first) / 864e5));
   $('#roomNote').textContent = `This browser is anomaly ${tag(ME)}, known as ${ME.name}. Visits: ${ME.visits}. First seen ${days ? days + ' days ago' : 'today'}. Deepest chip reached: ${ME.deepest}. Screens without a signal are waiting for the next anomaly.`;
+  say();
 }

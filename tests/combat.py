@@ -32,6 +32,8 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     free; held by one past the threshold, he's thrown over your shoulder; by two, the split kick throws both off
     the pole: held, Snap is its jab, Drive its thrust, Turn its sweep, Lift its bat, Floor its low sweep, each reaching
     him 2.2 m off along the pole; past the threshold, the clear is its whirl
+    the orbit (orbit.js), two of you flying: the pair turns round its centre at fighting distance; Drive knocks him out
+    and he's pulled back; Floor spikes him down and back; Lift sends him up and you after him; falling, both fall
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -197,6 +199,18 @@ CASES['pole'] = POLE % """const moves_ = [], landed = [];
 CASES['polewhirl'] = POLE % """C.remove(him); you.crowd = true; const sm = [[2, 0], [-2, 0], [0, 2]].map(([x, z], i) => { const f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(x, 0, z), yaw:Math.atan2(-x, -z), hp:1 / 3}); f.body = stand(f); return f; });
   run(.1); you.pressure = 1.2; ev.length = 0; C.act(you, 'punch'); const move = you.move && you.move.name; run(1.1); const c = ev.find(e => e.type === 'clear');
   return {move, clear:c && c.kind, floored:sm.filter(f => f.down > 0 || f.air || f.out).length};"""
+# the orbit: you and him flying, 10 m up, 1.3 m apart
+ORBIT = """run(.2); const {makeOrbit} = await import('/main/events/fight/orbit.js');
+  for (const f of [you, him]){ f.air = true; f.flying = true; f.vel.set(0, 0, 0); } you.pos.set(0, 10, 0); him.pos.set(0, 10, 1.1);
+  const O = makeOrbit({combat:C, a:you, b:him}); O.on = true;
+  const step = s => { for (let k = 0; k < Math.round(s * 120); k++){ O.update(1 / 120); C.update(1 / 120); C.resolve(); } };
+  const ang = () => Math.atan2(him.pos.x - you.pos.x, him.pos.z - you.pos.z), gap = () => Math.hypot(him.pos.x - you.pos.x, him.pos.z - you.pos.z);
+  %s"""
+CASES['orbit'] = ORBIT % "let turned = 0, last = ang(), lo = 9, hi = 0; for (let i = 0; i < 50; i++){ step(.1); let d = ang() - last; d = Math.atan2(Math.sin(d), Math.cos(d)); turned += Math.abs(d); last = ang(); lo = Math.min(lo, gap()); hi = Math.max(hi, gap()); } return {turned, lo, hi};"
+CASES['orbitdrive'] = ORBIT % "step(1); const dir = new THREE.Vector3(him.pos.x - you.pos.x, 0, him.pos.z - you.pos.z).normalize(); him.vel.addScaledVector(dir, 6); O.hear('state', {f:him.id, name:'off', from:you.id}); step(.6); const out = gap(); step(1.9); return {out, back:gap()};"
+CASES['orbitfloor'] = ORBIT % "step(1); const y0 = him.pos.y; O.hear('state', {f:him.id, name:'ground', from:you.id}); step(.6); const drop = y0 - him.pos.y; step(2.4); return {drop, back:Math.abs(him.pos.y - you.pos.y), gap:gap()};"
+CASES['orbitlift'] = ORBIT % "step(1); const y0 = him.pos.y, yy0 = you.pos.y; O.hear('state', {f:him.id, name:'air', from:you.id}); step(1); return {up:him.pos.y - y0, you:you.pos.y - yy0};"
+CASES['orbitfall'] = ORBIT % "step(1); const y0 = you.pos.y, h0 = him.pos.y; O.fall = 8; step(1); return {you:y0 - you.pos.y, him:h0 - him.pos.y, gap:gap()};"
 CASES['pressure'] = """run(.2); C.remove(him); you.crowd = true; [[1, 0], [-1, 0], [0, 1.2], [0, -1.2]].forEach(([x, z], i) => { const f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(x, 0, z), yaw:0, hp:1 / 3}); f.body = stand(f); });
   you.pressure = 0; run(4); const p4 = you.pressure; const solo = {}; return {p4};"""
 # and the parry: the guard 0.1 s before the jab's hit lands at 0.07 s into it
@@ -234,6 +248,11 @@ with sync_playwright() as p:
     ok('grabsplit', lambda r: r['two'] == 2 and r['move'] == 'clr_split' and r['both'], 'held by two: the split kick throws both off')
     ok('pole', lambda r: r['moves'] == ['pole_jab', 'pole_thrust', 'pole_sweep', 'pole_bat', 'pole_low'] and all(r['landed']), 'with the pole: each action its pole move, each reaching him 2.2 m off')
     ok('polewhirl', lambda r: r['move'] == 'pole_whirl' and r['clear'] and r['floored'] == 3, 'with the pole, past the threshold: its whirl, all three off their feet')
+    ok('orbit', lambda r: r['turned'] > 2 and r['lo'] >= .9 and r['hi'] <= 1.8, 'flying: the pair turns round its centre, 0.9 to 1.8 m apart')
+    ok('orbitdrive', lambda r: r['out'] > 3 and r['back'] < 1.8, 'Drive in the air: he goes out of the orbit, and is pulled back')
+    ok('orbitfloor', lambda r: r['drop'] > 3 and r['back'] < .8 and r['gap'] < 2, 'Floor in the air: spiked down, and back up')
+    ok('orbitlift', lambda r: r['up'] > 3 and r['you'] > 2, 'Lift in the air: he goes up, and you after him')
+    ok('orbitfall', lambda r: 6.5 < r['you'] < 9.5 and 6.5 < r['him'] < 9.5 and r['gap'] <= 1.8, 'the fall: both coming down together, still at fighting distance')
     ok('dodge', lambda r: 'perfect_dodge' in r['ev'] and 'whiff' in r['ev'] and 'hit' not in r['ev'], 'a dodge 0.15 s before is a perfect dodge, and he misses')
     ok('chain', lambda r: r['seen'][:3] == ['jab', 'cross', 'hook_l'] and r['seen'][3] == 'jab', 'three punches in their chain windows: jab, cross, hook; one too late: a jab again')
     ok('guardbreak', lambda r: 'guard_break' in r['ev'] and r['stun'] > 0 and not r['guard'], 'a held punch, let go, breaks his guard')

@@ -21,7 +21,7 @@ export async function run(){
   while (document.hidden || document.querySelector('dialog[open]')) await wait(500);
   html.classList.add('no-hunt'); window.SMITH_STREET_PAUSE = true;
   let r = 'aborted';
-  let from = 1; try { from = +(sessionStorage.getItem('fight.from') || 1); sessionStorage.removeItem('fight.from'); } catch (e) {}   // (a test can start it further in)
+  let from; try { const f = sessionStorage.getItem('fight.from'); if (f) from = +f; sessionStorage.removeItem('fight.from'); } catch (e) {}   // (a test can start it further in; otherwise the checkpoint's)
   try { await import('./film.js'); r = await window.FIGHT.start({name:name(), from}); }
   catch (e){ console.error('fight: failed to start', e); }
   if (r === 'won'){ await cure(); return r; }

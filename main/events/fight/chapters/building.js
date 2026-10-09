@@ -1,8 +1,8 @@
 /* THE FIGHT, the film's fifth and sixth chapters, at the building (film.js runs them; ctx is its world):
-     5 inside   he drives you through walls of brick until the back of the room; you get up; his taunt; you beckon
-                him on (G, taught); the fury: walls break when either of you is thrown into them (throws taught); fill
-                your focus, then bullet time and a barrage of kicks (right button held), and a last kick blasts him
-                back out through the hole into the rain
+     5 inside   you get up; he follows you in through the hole and tackles you, the two of you skidding across the
+                floor into the back wall (it craters); his taunt; you beckon him on (G, taught); the fury, as the film
+                has it (FURY): walls break when either of you is thrown into them; then your straight punch, his snarl,
+                and your spinning back kick blasts him out through a window, the glass bursting out round him
      6 return   he stops in the rain and looks back at you in the hole, lit by a bolt; he comes back, you dive out to
                 meet him; click as you meet: windows shatter down the street and the lamp posts are torn out */
 // his part of the fury (R1 3:33 to 4:00): close trading; a punch you slip; the silhouette fight's rapid strikes; your
@@ -36,15 +36,22 @@ export const inside = {
     let broken = 0;
     c.mark('inside');
     await c.wait(.7);
-    // he drives you through the walls
-    c.bounds = null; combat.start(yf, 'hammer_thrown'); combat.start(hf, 'run'); hf.yaw = s * Math.PI / 2;
-    const drive = c.tick(dt => {
-      yf.pos.addScaledVector(deeper, 6.5 * dt); yf.pos.y = F + .25; yf.vel.set(0, 0, 0);
-      hf.pos.copy(yf.pos).addScaledVector(deeper, -.75); hf.pos.y = F;
-      const n = b.smash(tmp.copy(yf.pos).add(V(0, 1.1, 0)), deeper, 10); if (n){ broken += n; FX.dust(tmp.clone()); c.shake(.6); }
+    // you get up, facing the hole; he comes in through it and tackles you (R1 2:23 to 2:25)
+    combat.start(yf, 'get_up'); await c.wait(1); combat.start(yf, 'stance'); you.at(yf.pos, -s * Math.PI / 2);
+    hf.pos.copy(b.hole.at).addScaledVector(deeper, -2.5); hf.pos.y = F + 1.1; hf.air = true; hf.flying = true; hf.yaw = s * Math.PI / 2; combat.start(hf, 'fly_dive');
+    c.bounds = null;
+    const come = c.tick(() => { hf.vel.copy(tmp.subVectors(yf.pos, hf.pos).setY(yf.pos.y + 1 - hf.pos.y).normalize().multiplyScalar(15)); });
+    await c.until(() => hf.pos.distanceTo(yf.pos) < 1.1, {timeout:3}); come();
+    c.mark('tackle'); c.shake(.9); combat.start(yf, 'hammer_thrown'); combat.start(hf, 'hold_on'); hf.flying = false;
+    // locked together, skidding across the floor in a wake of dust, into the back wall
+    let skid = 7, dustT = 0;
+    const slide = c.tick(dt => {
+      yf.pos.addScaledVector(deeper, skid * dt); yf.pos.y = F + .2; yf.vel.set(0, 0, 0); hf.pos.copy(yf.pos).addScaledVector(deeper, -.7); hf.pos.y = F; hf.vel.set(0, 0, 0);
+      skid = Math.max(1.5, skid - dt * 2.5); dustT -= dt; if (dustT <= 0){ dustT = .15; FX.dust(V(yf.pos.x, F + .1, yf.pos.z)); }
     });
-    await c.until(() => (yf.pos.x - (R.outX - s * 1.1)) * s >= 0, {timeout:4});
-    drive(); yf.pos.y = F; c.mark('walls'); c.shake(1);
+    await c.until(() => (yf.pos.x - (R.outX - s * .9)) * s >= 0, {timeout:4});
+    slide(); hf.air = false; yf.pos.y = F;
+    broken += b.smash(tmp.copy(yf.pos).add(V(0, 1.1, 0)).addScaledVector(deeper, 1), deeper, 12); FX.dust(tmp.clone()); c.shake(1);   // (the back wall craters)
     combat.start(yf, 'knockdown'); combat.start(hf, 'stance');
     room(c, b);
     await c.wait(1.3);
@@ -63,24 +70,26 @@ export const inside = {
     c.tick(() => { for (const f of [yf, hf]){ const m = f.move && f.move.name; if ((f.thrown > 0 || REACT.has(m)) && f.vel.length() > 1.5){ const n = b.smash(tmp.copy(f.pos).add(V(0, 1.1, 0)), f.vel.clone().setY(0).normalize(), 8); if (n){ broken += n; c.shake(.5); } } } });
     await c.until(() => done);
     if (hf.out) combat.revive(hf);
-    c.mark('fury'); yf.focus = 1; c.hint('focus', true);
-    if (!combat.clock.focus) await c.input(['focus'], {timeout:15});   // (already on: no waiting; and never toggled off)
-    if (!combat.clock.focus) combat.act(yf, 'focus');
-    c.hint('barrage', true);
-    if (!(await c.input(['kick_hold'], {timeout:12}))) combat.act(yf, 'special_barrage');
-    if (!yf.barrage) combat.act(yf, 'special_barrage');
-    c.mark('barrage');
-    await c.until(() => !yf.barrage, {timeout:7});
-    // the last kick blasts him out through the hole
+    c.mark('fury');
+    // your straight punch; his snarl; you turn, and the spinning back kick (R1 4:00 to 4:08)
     c.free = false; c.ai.stop(); combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;
-    you.at(yf.pos, turnTo(yf, hf.pos)); combat.start(yf, 'kick_side');
-    await c.wait(.55);
-    const exit = b.hole.at.clone().addScaledVector(deeper, -4);
+    await c.until(() => yf.down <= 0 && yf.thrown <= 0 && hf.down <= 0 && hf.thrown <= 0, {timeout:3});
+    you.at(yf.pos, turnTo(yf, hf.pos)); hf.yaw = turnTo(hf, yf.pos); combat.start(yf, 'cross'); await c.wait(.2); combat.start(hf, 'hit_head_back'); c.shake(.5);
+    await c.wait(1.1);
+    combat.start(yf, 'kick_spin_heel'); c.mark('kick');
+    await c.wait(.5);
+    // out through a window, not the hole: the glass bursts out round him and he flies away backward into the rain
+    const pane = V(R.inX, F + 1.3, b.hole.at.z + 3.6);
+    if (!b.inside(V(R.inX + s * .6, F + 1, pane.z))) pane.z = b.hole.at.z - 3.6;
+    const exit = pane.clone().addScaledVector(deeper, -6);
     hf.air = true; hf.flying = true; combat.start(hf, 'spin_away'); c.bounds = x => x === yf && x.pos.copy(b.collide(x.pos, .35));
-    const blast = c.tick(() => { hf.vel.copy(tmp.subVectors(exit, hf.pos).normalize().multiplyScalar(20)); });
+    const through = () => (hf.pos.x - (R.inX + s * .2)) * s <= 0;   // (he's reached the facade: on out from the window, never by the hole)
+    const blast = c.tick(() => { hf.vel.copy(tmp.subVectors(through() ? exit : pane, hf.pos).normalize().multiplyScalar(20)); });
     const replay = c.shot('replay', {at:hf.pos.clone().add(V(0, 1.2, 0)), dur:1.4}); c.mark('blast');
-    FX.spray(hf.pos.clone().add(V(0, 1.2, 0)), deeper.clone().negate(), 200);
-    await c.until(() => (hf.pos.x - (b.hole.at.x - s * 2)) * s <= 0, {timeout:4});
+    await c.until(() => (hf.pos.x - (R.inX + s * .2)) * s <= 0, {timeout:3});
+    c.outAt = hf.pos.clone();   // (where he went through the facade)
+    FX.shards(pane, c.small ? 70 : 160, deeper.clone().negate()); FX.spray(pane.clone(), deeper.clone().negate(), 200); c.flash(.35, 260); c.mark('window');
+    await c.until(() => (hf.pos.x - (R.inX - s * 3)) * s <= 0, {timeout:3});
     blast(); hf.vel.multiplyScalar(.4);
     await replay;
     c.broken = broken;

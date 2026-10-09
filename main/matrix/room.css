@@ -15,6 +15,13 @@
 .room-x{color:#545756;border-color:rgba(13,15,14,.2);background:#fff}
 .room-note{color:#8B8E8D}
 /* the two doors */
+/* the stage: a door either side of the wall, his words under it (on a phone, the doors below) */
+.ar-stage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(18px,3vw,48px);margin-top:46px}
+.ar-stage .tv-wall{margin-top:0}
+.ar-mid{min-width:0}
+.ar-stage .ar-say{margin:30px auto 0;text-align:center;min-height:3.2em}
+.ar-say .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:860px){ .ar-stage{grid-template-columns:1fr 1fr;grid-template-areas:"mid mid" "l r";row-gap:30px} .ar-mid{grid-area:mid} .ar-door.left{grid-area:l} .ar-door.right{grid-area:r} }
 .ar-say{margin-top:44px;max-width:62ch;font-family:"IBM Plex Serif",Georgia,serif;font-style:italic;font-weight:300;font-size:19px;line-height:1.6;color:#2A2D2C}
 .ar-doors{display:flex;justify-content:center;gap:clamp(40px,10vw,160px);margin:30px 0 10px}
 .ar-door{display:grid;justify-items:center;gap:8px;background:none;border:0;cursor:pointer;color:#0D0F0E;font:inherit}
@@ -27,7 +34,7 @@
 .ar-door.right:hover .leaf,.ar-door.right:focus-visible .leaf{transform:rotateY(24deg)}
 .ar-door.left .frame{background:radial-gradient(ellipse at 50% 60%,#FFFFFF,#E9E9E6 70%)}
 .ar-door.right .frame{background:radial-gradient(ellipse at 50% 60%,#0a2a14,#000 70%)}
-.ar-door b{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.3em;text-transform:uppercase}
+.ar-door b{font:500 13px "IBM Plex Mono",monospace}
 .ar-door small{font-family:"IBM Plex Serif",Georgia,serif;font-style:italic;font-size:14px;color:#545756}
 /* the other door: black; the boy's words; the portal */
 .ns{position:fixed;inset:0;z-index:9300;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:#000;color:#D8E8DC;opacity:0;transition:opacity .4s;text-align:center}

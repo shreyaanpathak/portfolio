@@ -179,6 +179,11 @@ const HAND = {
   pole_whirl:{kind:'special', does:'clear', dur:1, keys:[[0, P('stance', {hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]})], [.1, P('stance', {hR:[-.1, 1.15, .15], hL:[.45, 1.18, .2], drop:.12})],
       [.35, P('stance', {yaw:3.14, hR:[-.1, 1.15, .15], hL:[.45, 1.18, .2], drop:.12}), 'lin'], [.6, P('stance', {yaw:6.283, hR:[-.1, 1.62, .1], hL:[.45, 1.7, .15]}), 'lin'], [.85, P('stance', {yaw:12.566, hR:[-.1, 1.62, .1], hL:[.45, 1.7, .15]}), 'lin'],
       [1, P('stance', {yaw:12.566, hR:[-.12, 1.2, .1], hL:[.06, 1.3, .42]}), 'out']]},
+  // his rage: crouched low, both fists twisted in your lapels, hauling you up; and you, held up limp by your coat
+  lapels:{kind:'special', hold:true, dur:.5, keys:[[0, P('stance')], [.3, P('stance', {hL:[.12, 1.32, .44], hR:[-.12, 1.3, .44], fist:1, drop:.32, lean:.28, turn:.05}), 'out'],
+    [.5, P('stance', {hL:[.12, 1.36, .42], hR:[-.12, 1.34, .42], fist:1, drop:.3, lean:.22, turn:-.05})]]},
+  held_by_lapels:{kind:'react', hold:true, dur:.5, keys:[[0, P('stance')], [.3, P(NEUTRAL, {lean:-.18, hL:[.24, .98, .05], hR:[-.24, .98, .05], fist:.1, fL:[.12, .04, .06], fR:[-.12, 0, -.04]}), 'out'],
+    [.5, P(NEUTRAL, {lean:-.22, hL:[.25, .96, .04], hR:[-.25, .96, .04], fist:.1, fL:[.12, .06, .08], fR:[-.12, 0, -.06]})]]},
   // the copy attempt: his hand driven flat into your chest; and you, arms flung out, head back, as the black spreads
   copy_in:{kind:'move', hold:true, dur:.5, keys:[[0, P('stance')], [.25, P('stance', {hR:[0, 1.3, .62], fistR:0, palmR:[0, 0, 1], hL:[.25, 1.15, .1], fistL:.6, lean:.22, turn:-.25, fL:[.15, 0, .36]}), 'out'],
     [.5, P('stance', {hR:[0, 1.3, .6], fistR:.1, palmR:[0, 0, 1], hL:[.25, 1.15, .1], fistL:.6, lean:.24, turn:-.25, fL:[.15, 0, .36]})]]},
@@ -186,6 +191,9 @@ const HAND = {
   // the brawl's grab: both hands locked on you, hauling; and you, held, straining against it
   hold_on:{kind:'move', loop:true, dur:1, keys:[[0, P('stance', {hL:[.13, 1.3, .48], hR:[-.13, 1.28, .48], fist:.75, lean:.18, drop:.1})], [.5, P('stance', {hL:[.15, 1.27, .44], hR:[-.11, 1.3, .46], fist:.8, lean:.12, drop:.12, turn:.08})], [1, P('stance', {hL:[.13, 1.3, .48], hR:[-.13, 1.28, .48], fist:.75, lean:.18, drop:.1})]]},
   held:{kind:'react', loop:true, dur:1, keys:[[0, P('stance', {hL:[.32, 1.22, .12], hR:[-.32, 1.2, .1], fist:.8, lean:-.12, drop:.06})], [.5, P('stance', {hL:[.36, 1.18, .08], hR:[-.3, 1.24, .12], fist:.8, lean:-.06, turn:.12, drop:.08})], [1, P('stance', {hL:[.32, 1.22, .12], hR:[-.32, 1.2, .1], fist:.8, lean:-.12, drop:.06})]]},
+  // tumbling end over end in the air (Turn, in the orbit)
+  tumble:{kind:'react', dur:.9, air:true, keys:[[0, P('stance')], [.3, P('stance', {pitch:-2.1, hL:[.45, 1.4, .1], hR:[-.45, 1.35, .1], fist:.3, fL:[.13, .3, .2], fR:[-.13, .2, -.1]}), 'lin'],
+    [.6, P('stance', {pitch:-4.2, hL:[.4, 1.3, 0], hR:[-.4, 1.3, 0], fist:.3, fL:[.13, .2, .1], fR:[-.13, .35, .2]}), 'lin'], [.9, P('stance', {pitch:-6.283}), 'out']]},
   // lurching on forward, past where you were (the tai chi roll's)
   stumble:{kind:'react', dur:.9, travel:.9, keys:[[0, P('stance')], [.25, P('stance', {lean:.45, drop:.15, hL:[.42, 1.2, .3], hR:[-.4, 1.26, .2], fist:.3, fL:[.13, .05, .45]}), 'out'],
     [.55, P('stance', {lean:.3, drop:.1, hL:[.36, 1.25, .25], hR:[-.36, 1.28, .18], fist:.3, fR:[-.17, .06, .3], fL:[.13, 0, .1]})], [.9, P('stance'), 'in']]},

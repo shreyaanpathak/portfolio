@@ -1,12 +1,12 @@
 /* THE FIGHT, the film's eighth to tenth chapters, at the crater (film.js runs them; ctx is its world):
      8 the crater    the impact craters the street; the Smiths gather along its rim; you come to on your back; his
                      question, by your name; you get up (hold Space: it takes three tries); "Because I choose to."
-     9 the counter   his rush (guard it, or dodge it); your counterattack (for six seconds he can't block); the
-                     cannonball punch in bullet time (held, let go), the rain shattering in its path and his face
-                     knocked loose; the energy ball (both buttons, gathered, slammed) buries him in the crater's wall
-     10 his rage     the ground rumbles; the wall bursts and he's out, hanging in the air, raging; the battering (a bolt
-                     with every flurry; block what you can); he lifts you by the throat; one punch sends you trenching
-                     down the street */
+     9 the counter   his rush (guard it, or dodge it); the exchange as the film has it (CRATER); the cannonball punch
+                     in bullet time (held, let go), the rain shattering in its path and his face knocked loose; back to
+                     speed, one ordinary punch knocks him off his feet into the crater's wall
+     10 his rage     the ground rumbles; the wall bursts and he's out, hanging in the air, raging; the battering (RAGE,
+                     a bolt with every flurry; block what you can); he hauls you up by the lapels, screaming up at you;
+                     the uppercut throws you up and back across the crater into the mud */
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
 
 // the crater open, the two of you on its floor (or the street round it)
@@ -101,18 +101,13 @@ export const counter = {
     c.on('hit', e => { if (e.from === yf.id && e.move === 'cannon_hit'){ ripple.uRipple.value.set(...him.body.headPos(V()).toArray(), 1); c.mark('ripple'); } });
     c.tick(dt => { ripple.uRippleT.value += dt; ripple.uRipple.value.w = Math.max(0, ripple.uRipple.value.w - dt * .8); if (ripple.uRipple.value.w > 0) him.body.headPos(tmp) && ripple.uRipple.value.set(tmp.x, tmp.y, tmp.z, ripple.uRipple.value.w); });
     await c.until(() => !yf.move || yf.move.name !== 'cannon_hit' || yf.t > yf.move.dur * .9, {timeout:3});
-    await c.wait(.6);
-    // the energy ball: both buttons, gathered, slammed
-    yf.focus = 1; if (!combat.clock.focus) combat.act(yf, 'focus');
-    square();
-    c.hint('ball', true);
-    const keep2 = c.tick(square);
-    if (!(await c.input(['both_hold'], {timeout:12})) || yf.special !== 'ball') combat.act(yf, 'special_ball');
-    await c.wait(.8); square();
-    if (!(await c.input(['both_release'], {timeout:8})) || yf.special){ square(); combat.act(yf, 'special_release'); }
-    keep2(); c.mark('ball');
-    await c.wait(.25);
-    // it buries him in the crater's wall
+    // back to speed: he's dazed, head hanging, then looks up snarling; you step in, calm, and one punch (R2 4:02 to 4:09)
+    combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;
+    await c.wait(1.4);
+    square(); c.free = false;
+    combat.start(yf, 'cross'); c.mark('punched');
+    await c.wait(.13);
+    // it knocks him off his feet into the crater's wall
     c.free = false; combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;
     const away = V().subVectors(hf.pos, yf.pos).setY(0).normalize(), wall = cr.wall(away);
     hf.air = true; hf.flying = true; combat.start(hf, 'spin_away'); c.bounds = x => x === yf && c.streetBounds(x);
@@ -151,23 +146,27 @@ export const rage = {
     let done = false; c.on('script_done', () => { done = true; }); c.ai.script(RAGE);
     let next = .4; c.tick(dt => { next -= dt; if (next <= 0){ next = 1.3 + Math.random() * .6; c.bolt({at:V(hf.pos.x + (Math.random() - .5) * 8, 0, hf.pos.z + (Math.random() - .5) * 8), power:1.3}); } });
     await c.until(() => done); c.mark('battering');
-    // he lifts you by the throat
+    // he hauls you up by the coat, both fists twisted in your lapels, screaming up at you (R3 0:40 to 0:44)
     c.free = false; c.ai.stop(); if (yf.guard) combat.act(yf, 'guard_off');
     await c.until(() => yf.down <= 0 && yf.thrown <= 0 && hf.down <= 0 && hf.thrown <= 0, {timeout:4});
     yf.down = 0; yf.stun = 0; hf.air = false; hf.flying = false; hf.pos.y = cr.floor(hf.pos);
     const d = V().subVectors(yf.pos, hf.pos).setY(0).normalize(); hf.yaw = turnTo(hf, yf.pos);
-    combat.start(hf, 'throat_lift'); combat.start(yf, 'held_by_throat');
-    const lift = c.tick(() => { him.body.bones.hand_r.getWorldPosition(tmp); yf.pos.set(tmp.x, tmp.y - 1.55, tmp.z); yf.vel.set(0, 0, 0); yf.yaw = turnTo(yf, hf.pos); you.yaw = yf.yaw; });
-    await c.shot('over', {him:hf, you:yf, dur:2.4}); c.mark('throat');
-    // the punch that sends you trenching down the street
-    lift(); combat.start(hf, 'cannon_hit');
-    await c.wait(.12);
-    combat.start(yf, 'knockdown'); c.flash(.5, 400); c.shake(1.5); c.H.red(.9, 700); yf.hp = Math.max(.2, yf.hp - .15);
-    const dir = V(d.x, 0, d.z); let last = yf.pos.clone(), gone = 0;
-    const trench = c.tick(dt => { const sp = Math.max(0, 15 - gone * 1.1); yf.pos.addScaledVector(dir, sp * dt); yf.pos.y = 0; gone += sp * dt; if (yf.pos.distanceTo(last) > .8){ FX.gouge(last.clone(), yf.pos.clone()); FX.sparks(yf.pos.clone(), dir.clone().negate(), 10); last.copy(yf.pos); } });
-    c.bounds = x => c.streetBounds(x);
-    await c.until(() => gone > 12, {timeout:3});
-    trench(); combat.start(yf, 'down'); c.mark('trench');
+    combat.start(hf, 'lapels'); combat.start(yf, 'held_by_lapels');
+    const lift = c.tick(() => { yf.pos.copy(hf.pos).addScaledVector(d, .62); yf.pos.y = hf.pos.y + .22; yf.vel.set(0, 0, 0); yf.yaw = turnTo(yf, hf.pos); });   // (just off your feet)
+    await c.shot('over', {him:hf, you:yf, dur:2.4}); c.mark('lapels');
+    // the uppercut: up and back across the crater, into the mud (R3 0:44 to 0:49)
+    lift(); combat.start(hf, 'uppercut'); await c.wait(.2);
+    c.mark('uppercut'); combat.start(yf, 'hammer_thrown'); c.flash(.5, 400); c.shake(1.5); c.H.red(.9, 700); yf.hp = Math.max(.2, yf.hp - .15);
+    const from = yf.pos.clone(), to = V().copy(from).addScaledVector(d, 11); to.y = cr.floor(to);
+    let u = 0;
+    const fly = c.tick(dt => { u = Math.min(1, u + dt / 1.3); yf.pos.lerpVectors(from, to, u); yf.pos.y += Math.sin(u * Math.PI) * 5; yf.vel.set(0, 0, 0); yf.air = u < 1; });
+    await c.until(() => u >= 1); fly();
+    // skidding in the mud, a wave of brown water, and still: spread-eagled among the rocks
+    yf.air = false; combat.start(yf, 'knockdown'); c.shake(1);
+    FX.spray(V(yf.pos.x, .2, yf.pos.z), V(d.x, .8, d.z), c.small ? 160 : 320); FX.dust(V(yf.pos.x, .2, yf.pos.z));
+    let skid = 2.4;
+    const slide = c.tick(dt => { const sp = skid * 3; yf.pos.addScaledVector(d, sp * dt); yf.pos.y = cr.floor(yf.pos); skid = Math.max(0, skid - dt * 3); });
+    c.mark('mud'); await c.wait(.9); slide(); combat.start(yf, 'down');
     yf.scripted = false;
     await c.wait(1);
   },

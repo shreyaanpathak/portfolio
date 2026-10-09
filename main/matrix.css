@@ -165,7 +165,7 @@ html.mx-aim,html.mx-aim *{cursor:crosshair!important}
 .tv canvas{display:block;width:100%;height:100%;animation:crt 6s ease-in-out infinite}
 .tv .scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.6))}
 .tv .noise{position:absolute;inset:-50%;background-size:160px 120px;opacity:.85;animation:snow .45s steps(5) infinite}
-.tv .cap{position:absolute;left:10px;right:10px;bottom:3px;display:flex;justify-content:space-between;gap:8px;font:500 9px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;color:#5A5E66;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.tv .cap{position:absolute;left:10px;right:10px;bottom:3px;display:flex;justify-content:space-between;gap:8px;font:500 10px/1.4 "IBM Plex Mono",ui-monospace,monospace;color:#5A5E66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tv.big .cap{font-size:11px;bottom:5px;left:14px;right:14px}
 .room-note{margin-top:22px;font:12.5px "IBM Plex Mono",ui-monospace,monospace;color:#5A5E66}
 @keyframes crt{0%,100%{filter:brightness(1)}48%{filter:brightness(1.08)}50%{filter:brightness(.9)}52%{filter:brightness(1.05)}}

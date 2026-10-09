@@ -284,14 +284,15 @@
   <div class="wrap">
     <h2>The Architect's room.</h2>
     <p class="lede">Every visitor is an anomaly the system records, and remembers. Ergo, you are already on these screens.</p>
-    <div class="tv-wall" id="tvWall" role="img" aria-label="A wall of monitors showing this site's visitors as characters"></div>
-    <p class="room-note" id="roomNote"></p>
-    <p class="ar-say">There are two doors. The door to your left leads back to my room. The door to your right leads to
-      what you came here for, and to the end of it.</p>
-    <div class="ar-doors">
+    <div class="ar-stage">
       <button class="ar-door left" type="button"><span class="frame"><i class="leaf"></i></span><b>Left</b><small>back to the White Room</small></button>
+      <div class="ar-mid">
+        <div class="tv-wall" id="tvWall" role="img" aria-label="A wall of monitors: the Architect in the middle, and this site's visitors as characters"></div>
+        <p class="ar-say"><span class="sr">There are two doors. The door to your left leads back to my room. The door to your right leads to what you came here for, and to the end of it.</span><span class="typed" aria-hidden="true" data-say="There are two doors. The door to your left leads back to my room. The door to your right leads to what you came here for, and to the end of it."></span></p>
+      </div>
       <button class="ar-door right" type="button"><span class="frame"><i class="leaf"></i></span><b>Right</b><small>what you came here for</small></button>
     </div>
+    <p class="room-note" id="roomNote"></p>
   </div>
 </div>
 <div class="bus-pkt" id="busPkt" aria-hidden="true"><span id="pktAddr">0x00000</span></div>

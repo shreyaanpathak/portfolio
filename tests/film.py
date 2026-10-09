@@ -16,7 +16,9 @@
     ch3: you jump to meet him (Space) and click at contact: the sphere clears the rain, and the film moves on
     reduced motion: all three play through
   long: his long attack is written in code (the trace) at least 0.3 s before it lands, time at 40% through his wind-up
-    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [reduce] [long]"""
+    replay: each chapter's a checkpoint, kept across visits: coming back you're offered to carry on (or start again); a
+         chapter you've won before can be skipped (K); with no storage it simply starts at the beginning
+    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [reduce] [long] [replay]"""
 import sys
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -153,6 +155,13 @@ CH = "() => window.__film.chapter"
 GOALS = "() => { window.__goals = []; setInterval(() => { const g = document.querySelector('.fx-goal'); if (g && g.classList.contains('on')) window.__goals.push(g.textContent); }, 100); }"
 SCRIPTED = "() => ({goals:[...new Set(window.__goals || [])], seq:window.__film.events.filter(e => e.type === 'scripted').map(e => e.move.replace(/_m$/, ''))})"
 ORDERS = {4: ['cross', 'cross', 'kick_front', 'jab', 'cross', 'hook_l', 'cross', 'cross'], 5: ['jab', 'cross', 'cross', 'jab', 'cross', 'hook_l', 'cross', 'hook_r', 'cross', 'heavy_hit'], 7: ['jab', 'cross', 'hook_r', 'kick_front', 'cross', 'kick_round'], 9: ['cross', 'jab', 'cross', 'hook_l', 'hook_r', 'hook_l', 'heavy_hit'], 10: ['hook_r', 'cross', 'hook_l', 'uppercut', 'cross', 'hook_r', 'cross', 'heavy_hit', 'hook_l', 'cross', 'uppercut']}
+# the orbit, while it's on: how far the line between you turns, and how far apart you are (the middle of it: Drive
+# knocks one out of it a moment)
+ORB = """() => { const F = window.__film, o = window.__orb = {turned:0, gaps:[], last:null}; setInterval(() => { const y = F.you.fighter, h = F.him.fighter; if (!F.ctx.orbit || !F.ctx.orbit.on) return;
+  const a = Math.atan2(h.pos.x - y.pos.x, h.pos.z - y.pos.z); if (o.last !== null){ let d = a - o.last; d = Math.atan2(Math.sin(d), Math.cos(d)); o.turned += Math.abs(d); } o.last = a; o.gaps.push(Math.hypot(h.pos.x - y.pos.x, h.pos.z - y.pos.z, h.pos.y - y.pos.y)); }, 100); }"""
+def orbited(pg, n, fails):
+    o = pg.evaluate("() => { const o = window.__orb, g = o.gaps.slice().sort((a, b) => a - b); return {turned:+o.turned.toFixed(2), mid:g.length ? +g[g.length >> 1].toFixed(2) : null, n:g.length}; }")
+    check(o['n'] > 10 and o['turned'] > 1.5 and o['mid'] is not None and o['mid'] < 1.8, f"ch{n}: in the air you're in an orbit: it turns ({o['turned']} rad), and you fight at its distance ({o['mid']} m mostly)", fails)
 def scripted(pg, n, fails):
     r = pg.evaluate(SCRIPTED)
     check(not r['goals'] and r['seq'] == ORDERS[n], f"ch{n}: no goal on the screen, and his attacks come in the film's order ({r['goals']}; {r['seq']})", fails)
@@ -276,29 +285,33 @@ with sync_playwright() as p:
     if want('ch4'):
         pg, errs = film(b, '&chapter=4')
         pg.wait_for_function("() => window.__film.chapter === 4 && window.__film.running", timeout=60000)
-        pg.evaluate(GOALS); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch4_air')
+        pg.evaluate(GOALS); pg.evaluate(ORB); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch4_air')
         try: pg.wait_for_function(MARK('hole'), timeout=150000); pg.evaluate("() => { window.__film.bot = false; }"); time.sleep(.6); shot(pg, 'film_ch4_hole'); pg.wait_for_function("() => window.__film.chapter >= 5", timeout=20000); ok = True
         except Exception: ok = False
-        scripted(pg, 4, fails)
-        check(ok, f"ch4: in the air, his part played out, then the hammer throw into the building ({pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')})", fails)
+        scripted(pg, 4, fails); orbited(pg, 4, fails)
+        mk = pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')
+        check(ok and all(m in mk.split() for m in ('fall', 'snap', 'punch', 'hole')) and 'hammer' not in mk, f"ch4: in the air, his part played out; then down the tower face together, still fighting, and his punch puts you through the facade; no hammer throw ({mk})", fails)
         check(not errs, f'ch4: no errors {errs[:2]}', fails); pg.close()
     if want('ch5'):
         pg, errs = film(b, '&chapter=5')
         pg.wait_for_function("() => window.__film.chapter === 5 && window.__film.running", timeout=60000)
         ok = True
         try:
-            pg.wait_for_function(MARK('walls'), timeout=20000); time.sleep(.3); shot(pg, 'film_ch5_walls')
+            pg.wait_for_function(MARK('tackle'), timeout=20000); time.sleep(.5); shot(pg, 'film_ch5_tackle')
             pg.wait_for_function("() => { window.__film.input('beckon'); return window.__film.marks.some(m => m.name === 'beckon'); }", timeout=30000, polling=300)
             pg.evaluate(GOALS); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(5); shot(pg, 'film_ch5_fury')
             pg.wait_for_function(MARK('fury'), timeout=120000)   # (his part of the fury, played out)
             pg.evaluate("() => { window.__film.bot = false; }")
-            pg.wait_for_function("() => { const F = window.__film; if (!F.combat.clock.focus) F.input('focus'); else F.input('kick_hold'); return F.marks.some(m => m.name === 'barrage'); }", timeout=30000, polling=400)
-            pg.wait_for_function(MARK('blast'), timeout=20000); time.sleep(.4); shot(pg, 'film_ch5_blast')
+            pg.wait_for_function(MARK('window'), timeout=30000); shot(pg, 'film_ch5_window')
+            # (where he went through the facade, as the chapter has it: along the street wall from the hole, at the wall)
+            out = pg.evaluate("() => { const F = window.__film, o = F.ctx.outAt, b = F.building; return o ? {dz:+Math.abs(o.z - b.hole.at.z).toFixed(2), atWall:Math.abs(o.x - b.room.inX) < .6} : null; }")
             pg.wait_for_function("() => window.__film.chapter >= 6", timeout=20000)
         except Exception as e: ok = False; print('   ', str(e)[:200])
         scripted(pg, 5, fails)
         loose = pg.evaluate("() => window.__film.building ? window.__film.building.blocks.filter(x => x.free).length : 0")
-        check(ok, f"ch5: through the walls, the beckon, the fury, the barrage, and the kick that blasts him out ({pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)')})", fails)
+        mk = pg.evaluate('() => window.__film.marks.map(m => m.name).join(` `)').split()
+        check(ok and all(m in mk for m in ('tackle', 'beckon', 'fury', 'kick', 'window')) and 'barrage' not in mk and 'walls' not in mk and out and out['atWall'] and out['dz'] > 1.5,
+              f"ch5: he follows you in and tackles you; the beckon, the fury; your spinning back kick blasts him out through a window (not the hole); no barrage ({mk}; {out if ok else ''})", fails)
         check(loose >= 3, f'ch5: wall blocks knocked loose ({loose})', fails)
         check(not errs, f'ch5: no errors {errs[:2]}', fails); pg.close()
     if want('ch6'):
@@ -324,9 +337,9 @@ with sync_playwright() as p:
         marks = pg.evaluate("() => window.__film.marks.map(m => m.name).join(' ')")
         return pg, errs, ok, marks
     if want('ch7'):
-        def go(pg): pg.evaluate(GOALS); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch7_sky')
+        def go(pg): pg.evaluate(GOALS); pg.evaluate(ORB); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch7_sky')
         pg, errs, ok, marks = chapter(7, go, "() => window.__film.chapter >= 8", ('bolts', 'comet'))
-        scripted(pg, 7, fails)
+        scripted(pg, 7, fails); orbited(pg, 7, fails)
         check(ok, f'ch7: the sky, his part, his blows, the twin bolts, the dive and the comet ({marks})', fails)
         check(not errs, f'ch7: no errors {errs[:2]}', fails); pg.close()
     if want('ch8'):
@@ -341,16 +354,15 @@ with sync_playwright() as p:
             pg.wait_for_function(MARK('counter'), timeout=90000); pg.evaluate("() => { window.__film.bot = false; }")
             pg.wait_for_function("""() => { const F = window.__film, y = F.you.fighter, M = n => F.marks.some(m => m.name === n);
               if (!M('cannon')){ if (!F.combat.clock.focus) F.input('focus'); else if (y.special !== 'cannon') F.input('punch_hold'); else F.input('punch_release'); }
-              else if (!M('ball')){ if (!F.combat.clock.focus) F.input('focus'); else if (y.special !== 'ball') F.input('both_hold'); else if (!F.held) F.held = performance.now(); else if (performance.now() - F.held > 900) F.input('both_release'); }
               return M('buried'); }""", timeout=60000, polling=300)
         pg, errs, ok, marks = chapter(9, go, "() => window.__film.chapter >= 10")
         scripted(pg, 9, fails)
-        check(ok and 'ripple' in marks, f'ch9: his rush, your counter, the cannonball (his face ripples), the ball buries him ({marks})', fails)
+        check(ok and 'ripple' in marks and 'punched' in marks and 'ball' not in marks, f'ch9: his rush, your counter, the cannonball (his face ripples), then one punch buries him in the crater wall; no energy ball ({marks})', fails)
         check(not errs, f'ch9: no errors {errs[:2]}', fails); pg.close()
     if want('ch10'):
-        pg, errs, ok, marks = chapter(10, lambda pg: pg.evaluate(GOALS), "() => window.__film.chapter >= 11", ('burst', 'throat'))
+        pg, errs, ok, marks = chapter(10, lambda pg: pg.evaluate(GOALS), "() => window.__film.chapter >= 11", ('burst', 'lapels', 'mud'))
         scripted(pg, 10, fails)
-        check(ok and 'trench' in marks, f'ch10: the wall bursts, his rage, the battering, the throat, the trench ({marks})', fails)
+        check(ok and all(m in marks for m in ('lapels', 'uppercut', 'mud')) and 'throat' not in marks and 'trench' not in marks, f'ch10: the wall bursts, his rage, the battering, he hauls you up by the lapels, the uppercut throws you into the mud; no throat, no trench ({marks})', fails)
         check(not errs, f'ch10: no errors {errs[:2]}', fails); pg.close()
     if want('ch11'):
         def go(pg): pg.wait_for_function("() => document.querySelector('.ff-let.on')", timeout=40000); time.sleep(.3); shot(pg, 'film_ch11_dram'); pg.click('.ff-let')
@@ -408,6 +420,38 @@ with sync_playwright() as p:
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(4)
         print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(RENDERER)} (crowd {pg.evaluate('() => window.__film.crowd.visible')})")
         pg.close(); b3.close()
+    if want('replay'):
+        ctx = b.new_context(viewport={'width':1280, 'height':800}); pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
+        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        URL = BASE + '/main/events/fight/play.html?fight=film'
+        pg.goto(URL); pg.wait_for_function('() => window.__film && window.__film.ready', timeout=120000)
+        fresh = pg.evaluate("() => !document.querySelector('.fx-resume.on') && window.__film.chapter === 1")
+        ok = True
+        try: pg.wait_for_function("() => window.__film.chapter >= 2", timeout=60000)
+        except Exception: ok = False
+        kept = pg.evaluate("() => JSON.parse(localStorage.getItem('fight.v1') || 'null')")
+        check(fresh and ok and kept and 1 in kept.get('won', []) and kept.get('reached', 0) >= 2, f"replay: a first visit starts at the walk, and finishing it is kept ({kept})", fails)
+        # back again: carry on
+        pg.goto(URL); pg.wait_for_function("() => document.querySelector('.fx-resume.on')", timeout=120000); time.sleep(.3); shot(pg, 'film_resume')
+        line = pg.evaluate("() => document.querySelector('.fx-resume p').textContent")
+        pg.click('.fx-resume button.on-carry'); pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=30000)
+        check('squall' in line, f"replay: coming back, you're offered to carry on from the squall, and you do ({line!r})", fails)
+        # back again: from the start, and the walk you've won is skipped with K
+        pg.goto(URL); pg.wait_for_function("() => document.querySelector('.fx-resume.on')", timeout=120000)
+        pg.click('.fx-resume button.on-start'); pg.wait_for_function("() => window.__film.chapter === 1 && window.__film.running", timeout=30000); time.sleep(1)
+        pg.mouse.click(640, 400); pg.keyboard.press('KeyK')
+        skipped = True
+        try: pg.wait_for_function("() => window.__film.chapter === 2", timeout=4000)
+        except Exception: skipped = False
+        check(skipped, 'replay: from the start, the walk you have won before is skipped with K', fails)
+        check(not errs, f'replay: no errors {errs[:2]}', fails); ctx.close()
+        # no storage at all: it starts at the walk, and nothing breaks
+        ctx = b.new_context(viewport={'width':1280, 'height':800}); ctx.add_init_script("Object.defineProperty(window, 'localStorage', {get(){ throw new Error('no storage'); }});")
+        pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort()); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        pg.goto(URL); ready = True
+        try: pg.wait_for_function("() => window.__film && window.__film.chapter === 1 && window.__film.running", timeout=120000)
+        except Exception: ready = False
+        check(ready and not errs, f'replay: with no storage it starts at the walk ({errs[:2]})', fails); ctx.close()
     if want('lostabort'):
         # on the lost screen, Escape twice still gives up
         pg, errs = film(b, '&chapter=2')

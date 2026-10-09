@@ -25,9 +25,10 @@ export const sky = {
     const strike = (at, o = {}) => c.bolt({at:V(at.x, 0, at.z), from:V(at.x, H0 + 100, at.z), power:1.2, ...o});
     let next = .6, done = false;
     c.on('script_done', () => { done = true; }); c.ai.script(SKY);
+    c.orbit.on = true;   // (above the city: turning round each other)
     c.tick(dt => { next -= dt; if (next <= 0){ next = .8 + Math.random() * 1.3; strike(V(yf.pos.x + (Math.random() - .5) * 70, 0, yf.pos.z + (Math.random() - .5) * 70)); } });
     await c.until(() => done);
-    c.free = false; c.ai.stop(); if (hf.out) combat.revive(hf);
+    c.orbit.on = false; c.free = false; c.ai.stop(); if (hf.out) combat.revive(hf);
     if (yf.guard) combat.act(yf, 'guard_off');
     await c.until(() => yf.down <= 0 && yf.thrown <= 0 && hf.down <= 0 && hf.thrown <= 0, {timeout:4});
     combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;

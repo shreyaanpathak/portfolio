@@ -8,7 +8,7 @@ driven by real key presses and clicks:
     your view rises and falls with a back flip; with reduced motion it stays level
     Escape pauses (the one line says how to carry on), a click carries on, and Escape twice gives up
     the view stays locked on his face: the mouse swept about doesn't move it (within 3 degrees)
-    python tests/arena.py [move] [strikes] [fly] [flip] [pause] [lockon]"""
+    python tests/arena.py [move] [strikes] [glance] [fly] [flip] [pause] [lockon]"""
 import sys, time
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -89,10 +89,27 @@ with sync_playwright() as p:
         shot(pg, 'arena_kick')
         check(ok, f'a left click is Snap, W Drive, A Turn, Space Lift, S Floor (each a move of its category, its key glowing); a right click nothing ({got})', fails)
         keys = pg.evaluate("() => [...document.querySelectorAll('.fx-keys .fx-key:not(.fx-taunt)')].map(k => [k.dataset.cat, k.querySelector('b').textContent, k.querySelector('span').textContent])")
-        want_keys = [['snap', 'Click', 'quick chained strikes'], ['open', 'Auto', 'breaks his guard'], ['drive', 'W', 'knocks him back'], ['turn', 'A', 'spins him away'],
-                     ['lift', 'Space', 'launches him up'], ['floor', 'S', 'puts him down']]
+        want_keys = [['snap', 'Click', 'quick chained strikes'], ['drive', 'W', 'knocks him back'], ['turn', 'A', 'spins him away'],
+                     ['floor', 'S', 'puts him down'], ['lift', 'Space', 'launches him up']]
         check(keys == want_keys, f'the category keys on screen, each with its key and three words ({keys})', fails)
         check(not errs, f'strikes: no errors {errs[:2]}', fails); pg.close()
+    if want('glance'):
+        # a kick or a low move from your eyes: at the blow, the striking foot is in your view (your eyes glance down to
+        # it); a moment after, the view is back on his face; and through a jump kick, his face never leaves the view
+        pg, errs = arena(b); got = {}
+        for mv in ('kick_front', 'kick_side', 'kick_back', 'kick_round', 'kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_body', 'kick_round_low', 'kick_axe', 'sweep', 'knee', 'teep'):
+            r = pg.evaluate("""async (mv) => { const A = window.ARENA, f = A.you.fighter, d = A.moves.def(mv), h = d.hits.reduce((a, x) => (x.reach ?? 0) > (a.reach ?? 0) ? x : a, d.hits[0]), foot = {fL:'foot_l', fR:'foot_r', hL:'hand_l', hR:'hand_r'}[h.limb];
+              A.him.pos.set(f.pos.x, 0, f.pos.z - 1.4); A.combat.start(f, mv); let best = 9, frames = 0, face = 0;
+              while (f.move && f.move.name === mv && f.t < h.t1 + .05){ await new Promise(r => requestAnimationFrame(r)); frames++;
+                const hp = A.him.body.headPos(new A.THREE.Vector3()).project(A.cam); if (hp.z < 1 && Math.abs(hp.x) <= .95 && Math.abs(hp.y) <= .95) face++;
+                if (f.t >= h.t0 - .05){ const p = A.you.body.bones[foot].getWorldPosition(new A.THREE.Vector3()).project(A.cam); if (p.z < 1) best = Math.min(best, Math.max(Math.abs(p.x), Math.abs(p.y))); } }
+              return [+best.toFixed(2), +(face / Math.max(1, frames)).toFixed(2)]; }""", mv)
+            pg.wait_for_timeout(1800); off = pg.evaluate(OFF); got[mv] = (r[0], off, r[1])
+        shot(pg, 'arena_glance')
+        check(all(v[0] <= .95 for v in got.values()), f"a kick or a low move: at the blow the striking foot is in your view ({got})", fails)
+        check(all(v[1] < 3 for v in got.values()), f"and a moment after, your view is back on his face (degrees off: {[v[1] for v in got.values()]})", fails)
+        check(all(got[m][2] >= .9 for m in ('kick_jump_front', 'kick_jump_spin')), f"through your jump kicks your own leg never takes his face out of your view (share of frames he's in view: {[(m, got[m][2]) for m in ('kick_jump_front', 'kick_jump_spin')]})", fails)
+        check(not errs, f'glance: no errors {errs[:2]}', fails); pg.close()
     if want('fly'):
         pg, errs = arena(b)
         # Space is Lift now: pressed, then held, it never takes you flying (no flying of your own)

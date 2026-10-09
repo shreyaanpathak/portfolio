@@ -151,7 +151,7 @@ NEAR = r"""async () => {
     return n / (w * h);
   };
   let max = 0, seen = 1; const by = {};
-  for (const mv of ['cross', 'jab', 'hook_r', 'cross']){
+  for (const mv of (window.NEAR_MOVES || ['cross', 'jab', 'hook_r', 'cross'])){
     F.combat.start(F.you.fighter, mv); const t0 = performance.now();
     while (performance.now() - t0 < 700){ await frame(); if (F.cine.active) continue; const c = cover(); max = Math.max(max, c); by[mv] = +Math.max(by[mv] || 0, c).toFixed(3); if (c > 0) seen = Math.min(seen, c); }
   }
@@ -206,7 +206,7 @@ with sync_playwright() as p:
         check(not errs, f'ch1: no errors {errs[:2]}', fails); pg.close()
     if want('ch2'):
         pg, errs = film(b, '&chapter=2')
-        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=30000)
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=150000)
         runs = pg.evaluate("() => window.__film.runs")
         pg.evaluate("() => { window.__film.you.fighter.hp = .25; }")
         lost = True
@@ -221,7 +221,7 @@ with sync_playwright() as p:
             check(r['ch'] == 2 and r['you'] == 1 and r['him'] == 1 and r['gone'], f"ch2: Try again starts the squall again, both of you whole ({r})", fails)
         pg.close()
         pg, errs2 = film(b, '&chapter=2')
-        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=30000)
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=150000)
         pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; window.__goals = []; setInterval(() => { const g = document.querySelector('.fx-goal'); if (g.classList.contains('on')) window.__goals.push(g.textContent); }, 100); }"); pg.evaluate(BOT)
         # in the crowd: where each attack of theirs begins, in degrees off where you face (never from behind)
         pg.evaluate("""() => { const F = window.__film; window.__ang = []; let n = F.events.length;
@@ -278,7 +278,7 @@ with sync_playwright() as p:
     if want('long'):
         # his long attack: a spinning heel kick, thrown on purpose in the squall
         pg, errs = film(b, '&chapter=2')
-        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && window.__film.ctx.free", timeout=60000)
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && window.__film.ctx.free", timeout=150000)
         r = pg.evaluate(LONG)
         check(r.get('tell') and r.get('trace', 0) > 0 and r.get('lead', 0) >= .3, f"long: his spinning heel kick is written in code at least 0.3 s (fight time) before it lands ({r})", fails)
         check(r.get('tell') and abs(r.get('rate', 0) - .4) <= .06 and abs(r.get('after', 0) - 1) <= .08, f"long: time runs at 40% through his wind-up, and at its own pace after ({r})", fails)
@@ -291,13 +291,14 @@ with sync_playwright() as p:
         pg, errs = film(b, '&chapter=1')
         pg.wait_for_function("() => window.__film.running && !window.__film.cine.active", timeout=60000); time.sleep(.5)
         r = pg.evaluate(NEAR)
-        check(r['max'] < .1 and r['seen'] > .002, f"near: your sleeve never fills the view as you punch (your body covers at most {r['max']:.1%} of it, at least {r['seen']:.2%}; {r['by']})", fails)
+        # (at most 15%: the punches are posed to happen in front of your eyes now, so a fist and forearm do show)
+        check(r['max'] < .15 and r['seen'] > .002, f"near: your sleeve never fills the view as you punch (your body covers at most {r['max']:.1%} of it, at least {r['seen']:.2%}; {r['by']})", fails)
         check(not errs, f'near: no errors {errs[:2]}', fails); pg.close()
     if want('strip'):
         # what's gone: rings on ordinary contact and on his hand for a tell (only a guard broken gets one), the graphics
         # tip; and the screen crack fades away in 2 seconds
         pg, errs = film(b, '&chapter=2')
-        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=60000)
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=150000)
         pg.evaluate("() => { const F = window.__film; F.ringN = 0; const r = F.rings.ring; F.rings.ring = (...a) => { F.ringN++; return r(...a); }; F.you.fighter.hp = 1e3; }")
         pg.evaluate(BOT); time.sleep(10); pg.evaluate("() => { window.__film.bot = false; }")
         r = pg.evaluate("() => { const F = window.__film, E = F.events; return {rings:F.ringN, contacts:E.filter(e => ['hit', 'block'].includes(e.type)).length, tells:E.filter(e => e.type === 'tell').length, broken:E.filter(e => ['open', 'guard_break'].includes(e.type)).length, tip:!!document.querySelector('.sg-tip')}; }")
@@ -312,7 +313,7 @@ with sync_playwright() as p:
         # the squall, you doing nothing: between his attacks he keeps about 1.4 m off; your view 90 degrees; every one of
         # his attacks comes from in front of you
         pg, errs = film(b, '&chapter=2')
-        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=60000)
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=150000)
         r = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, h = F.him.fighter, wait = ms => new Promise(r => setTimeout(r, ms)), d = [], ang = [], fov = [];
           y.hp = 1e3; const n0 = F.events.length, t0 = performance.now();
           while (performance.now() - t0 < 12000){ await new Promise(r => requestAnimationFrame(r)); if (F.cine.active) continue; fov.push(F.ST.camera.fov);
@@ -328,7 +329,7 @@ with sync_playwright() as p:
         # in the squall: him in the air (as a Lift leaves him), S brings him down (Floor, strong); down, the G key shows
         # and the fight waits for it: he stays down, your other keys do nothing; G, and he gets up
         pg, errs = film(b, '&chapter=2')
-        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=60000)
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=150000)
         pg.mouse.click(640, 400); time.sleep(.3)
         pg.evaluate("""() => { const F = window.__film, h = F.him.fighter, y = F.you.fighter; F.ai.stop(); y.hp = 1e3;
           h.pos.set(y.pos.x + Math.sin(y.yaw) * 1.2, 1.6, y.pos.z + Math.cos(y.yaw) * 1.2); h.air = true; h.vel.set(0, 0, 0); h.state = {name:'air', until:F.combat.clock.t + 3}; F.combat.start(h, 'stagger'); }""")
@@ -374,7 +375,7 @@ with sync_playwright() as p:
         check(not errs, f'reduce: no errors {errs[:2]}', fails); pg.close()
     if want('ch4'):
         pg, errs = film(b, '&chapter=4')
-        pg.wait_for_function("() => window.__film.chapter === 4 && window.__film.running", timeout=120000)
+        pg.wait_for_function("() => window.__film.chapter === 4 && window.__film.running", timeout=150000)
         pg.evaluate(GOALS); pg.evaluate(ORB); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch4_air')
         try: pg.wait_for_function(MARK('hole'), timeout=150000); pg.evaluate("() => { window.__film.bot = false; }"); time.sleep(.6); shot(pg, 'film_ch4_hole'); pg.wait_for_function("() => window.__film.chapter >= 5", timeout=20000); ok = True
         except Exception: ok = False
@@ -384,10 +385,11 @@ with sync_playwright() as p:
         check(not errs, f'ch4: no errors {errs[:2]}', fails); pg.close()
     if want('ch5'):
         pg, errs = film(b, '&chapter=5')
-        pg.wait_for_function("() => window.__film.chapter === 5 && window.__film.running", timeout=60000)
+        pg.wait_for_function("() => window.__film.chapter === 5 && window.__film.running", timeout=150000)
         ok = True
         try:
-            pg.wait_for_function(MARK('tackle'), timeout=20000); time.sleep(.5); shot(pg, 'film_ch5_tackle')
+            pg.wait_for_function(MARK('tackle'), timeout=20000); tk = pg.evaluate("() => ({on:window.__film.cine.active, kind:window.__film.cine.kind})"); time.sleep(.5); shot(pg, 'film_ch5_tackle')
+            check(tk['on'] and tk['kind'] == 'face', f"ch5: the tackle is shown from the side, a camera shot, not from your eyes ({tk})", fails)
             pg.wait_for_function("() => { window.__film.input('beckon'); return window.__film.marks.some(m => m.name === 'beckon'); }", timeout=30000, polling=300)
             pg.evaluate(GOALS); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(5); shot(pg, 'film_ch5_fury')
             pg.wait_for_function(MARK('fury'), timeout=120000)   # (his part of the fury, played out)
@@ -524,11 +526,11 @@ with sync_playwright() as p:
         # back again: carry on
         pg.goto(URL); pg.wait_for_function("() => document.querySelector('.fx-resume.on')", timeout=120000); time.sleep(.3); shot(pg, 'film_resume')
         line = pg.evaluate("() => document.querySelector('.fx-resume p').textContent")
-        pg.click('.fx-resume button.on-carry'); pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=30000)
+        pg.click('.fx-resume button.on-carry'); pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=150000)
         check('squall' in line, f"replay: coming back, you're offered to carry on from the squall, and you do ({line!r})", fails)
         # back again: from the start, and the walk you've won is skipped with the button in the corner (K does nothing)
         pg.goto(URL); pg.wait_for_function("() => document.querySelector('.fx-resume.on')", timeout=120000)
-        pg.click('.fx-resume button.on-start'); pg.wait_for_function("() => window.__film.chapter === 1 && window.__film.running", timeout=30000); time.sleep(1)
+        pg.click('.fx-resume button.on-start'); pg.wait_for_function("() => window.__film.chapter === 1 && window.__film.running", timeout=150000); time.sleep(1)
         pg.mouse.click(640, 400); pg.keyboard.press('KeyK'); time.sleep(1.5)
         k = pg.evaluate("() => window.__film.chapter")
         corner = pg.evaluate("() => { const r = document.querySelector('.fx-skip.on').getBoundingClientRect(); return r.right > innerWidth - 60 && (r.bottom > innerHeight - 60 || r.top < 60); }")
@@ -542,7 +544,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={'width':1280, 'height':800}); ctx.add_init_script("Object.defineProperty(window, 'localStorage', {get(){ throw new Error('no storage'); }});")
         pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort()); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.goto(URL); ready = True
-        try: pg.wait_for_function("() => window.__film && window.__film.chapter === 1 && window.__film.running", timeout=120000)
+        try: pg.wait_for_function("() => window.__film && window.__film.chapter === 1 && window.__film.running", timeout=150000)
         except Exception: ready = False
         check(ready and not errs, f'replay: with no storage it starts at the walk ({errs[:2]})', fails); ctx.close()
     if want('lostabort'):

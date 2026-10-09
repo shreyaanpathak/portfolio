@@ -7,14 +7,16 @@
    (a replay: a quarter); whoever steps the combat multiplies by it.
    Kinds (opts: points are Vector3s, Object3Ds, fighters ({pos}) or functions (out) -> out):
      walk {you}            behind you, walking down the street (4 s)
-     face {a, b}           the two of you face to face, low, from the side (3 s)
+     face {a, b, dist, up}   the two of you face to face, low, from the side (3 s; dist: metres off, 2.2; up: the
+                           camera's height over a's feet, 0.55)
      orbit {at, r, h, from, sweep}   round a point (3 s)
      replay {at, from}     round a finisher's impact, slowly, while time crawls (1.2 s)
      follow {target}       behind a body flying (2.5 s)
      hole {at, out}        from outside the building, looking in at the hole (2.5 s)
      crane {at, h0, h1}    rising up the towers, or dropping into the crater (3 s)
      over {him, you}       over his shoulder, onto you (2.5 s)
-   opts.dur: a length of your own; opts.input: what you press still counts (a shot you fight through). Reduced motion: a shot is a cut: the camera holds still through it, no zooms. */
+   opts.dur: a length of your own; opts.fov: a lens of your own (degrees, tall); opts.input: what you press still counts
+   (a shot you fight through). Reduced motion: a shot is a cut: the camera holds still through it, no zooms. */
 const DUR = {walk:4, face:3, orbit:3, replay:1.2, follow:2.5, hole:2.5, crane:3, over:2.5};
 const FOV = {face:38, replay:42, over:45};
 
@@ -32,7 +34,7 @@ export function makeCine(THREE, camera, {reduce = false, you = null, controls = 
     walk(o, u){ at(o.you, a); const y = yawOf(o.you); d.set(Math.sin(y), 0, Math.cos(y)); side.set(-d.z, 0, d.x);
       pos.copy(a).addScaledVector(d, -(3.4 - 1.4 * u)).addScaledVector(side, .4).add(UP.clone().multiplyScalar(1.75)); look.copy(a).addScaledVector(d, 5).y += 1.45; },
     face(o, u){ at(o.a, a); at(o.b, b); d.subVectors(b, a).setY(0); const len = d.length() || 1; d.divideScalar(len); side.set(-d.z, 0, d.x);
-      look.addVectors(a, b).multiplyScalar(.5); pos.copy(look).addScaledVector(side, Math.max(2.2, len * 1.3) - .5 * u); pos.y = a.y + .55; look.y += 1.4; },
+      look.addVectors(a, b).multiplyScalar(.5); pos.copy(look).addScaledVector(side, Math.max(o.dist ?? 2.2, len * 1.3) - .5 * u); pos.y = a.y + (o.up ?? .55); look.y += 1.4; },
     orbit(o, u){ at(o.at, a); const r = o.r ?? 3.5, ang = (o.from ?? 0) + (o.sweep ?? 1.4) * ease(u);
       pos.set(a.x + Math.sin(ang) * r, a.y + (o.h ?? 1.6), a.z + Math.cos(ang) * r); look.copy(a).y += 1.2; },
     replay(o, u){ at(o.at, a); const ang = (o.from ?? 0) + .9 * u, r = 2.6 - .4 * u;
@@ -68,7 +70,7 @@ export function makeCine(THREE, camera, {reduce = false, you = null, controls = 
         cur = {kind, opts, t:0, dur:opts.dur ?? DUR[kind], resolve, fixed:null};
         if (you) you.view('tp'); else camera.layers.enable(2);
         if (controls && !opts.input) controls.hold(true);
-        if (FOV[kind] && !reduce){ camera.fov = FOV[kind]; camera.updateProjectionMatrix(); }
+        if ((opts.fov || FOV[kind]) && !reduce){ camera.fov = opts.fov || FOV[kind]; camera.updateProjectionMatrix(); }
         place(0);
       });
     },

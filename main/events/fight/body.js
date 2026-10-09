@@ -1,7 +1,7 @@
 /* THE FIGHT, a body: Smith (main/models/smith.glb, the zip's Agent Smith) or you (main/models/you.glb, the Neo model in
    its long black coat), both on the shared skeleton (tools/rig_onto.py), so every move plays on either.
      makeBody(THREE, gltf, {kind:'smith'|'you', near}) -> {root, bones, kind, burn, rest(), pose(p), solve(t),
-       aimHead(at, k), fist(side, amount), hand(side, out), foot(side, out), headPos(out), face(out), chest(out),
+       aimHead(at, k), reachLeg(side, target, pole), fist(side, amount), hand(side, out), foot(side, out), headPos(out), face(out), chest(out),
        hurt(out), meshes(), headMeshes(), dispose()}
    pose(p) + solve(): the posing language the hand-keyed moves are written in (moves.js bakes them into clips): where
    the hands and feet are (his own space, metres, facing +z, feet at y = 0), the hips' drop, the body's lean / turn /
@@ -253,6 +253,8 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   return {
     root, bones, kind, burn:BU, pelvisRest,
     rest, pose, solve, aimHead, fist, cur,
+    // a leg reaching for a point in the world (its foot there, the knee bending toward `pole`), over whatever pose it has
+    reachLeg(s, target, pole){ const x = side(s); reach(bones['thigh_' + x], bones['calf_' + x], bones['foot_' + x], target, pole); },
     hand(s, out = V()){ return wpos(bones['hand_' + side(s)], out); },
     foot(s, out = V()){ return wpos(bones['ball_' + side(s)], out); },
     headPos(out = V()){ return wpos(bones.head, out).add(tmp.set(0, .1, 0)); },

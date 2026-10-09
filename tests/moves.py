@@ -6,7 +6,7 @@ as it plays, and the hips' travel across the ground taken out of the clip (it's 
     the block picker: every pick answers the blow, truly random (the style is the same mix hurt or fresh, alone or in a
     crowd; the same block twice running is allowed), the arm on the side the blow comes at; every style comes up; the
     knee and the elbow are close blows
-    python tests/moves.py [baked] [library] [tags] [picker]"""
+    python tests/moves.py [baked] [library] [tags] [picker] [chamber]"""
 import sys, json
 from playwright.sync_api import sync_playwright
 from pw import check, done, chrome, tab, BASE
@@ -116,6 +116,20 @@ TAGS = r"""async ([DOES, LONG, BLOCKS]) => {
   }
   return out; }"""
 
+# every kick (the sweep aside: a sweep stays low) chambers: before its blow lands the striking leg's knee comes up to
+# the hips' height or above, as in proper martial arts. {name: {knee, hip}} for each that doesn't
+CHAMBER = r"""async () => {
+  const THREE = window.THREE, {model} = await import('/main/models/use.js'), {loadMoves} = await import('/main/events/fight/moves.js'), {makeBody} = await import('/main/events/fight/body.js');
+  const g = await Promise.all([model('smith'), model('you')]), M = await loadMoves(THREE, {smith:g[0], you:g[1]}), body = makeBody(THREE, g[1], {kind:'you', near:false}), bad = {};
+  for (const n of M.names){ const d = M.def(n); if (d.kind !== 'kick' || /^sweep/.test(n)) continue; const feet = (d.hits || []).filter(x => x.limb[0] === 'f'); if (!feet.length) continue; const h = feet.reduce((a, x) => x.reach > a.reach ? x : a);
+    const s = h.limb === 'fL' ? 'l' : 'r', mx = new THREE.AnimationMixer(body.root), a = mx.clipAction(M.clip(n, body)); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play();
+    let knee = 0, hip = 0; const inv = new THREE.Matrix4(), V = () => new THREE.Vector3();
+    for (let i = 0; i <= 60; i++){ mx.setTime(h.t0 * i / 60); body.root.updateMatrixWorld(true); inv.copy(body.root.matrixWorld).invert();
+      const k = body.bones['calf_' + s].getWorldPosition(V()).applyMatrix4(inv); if (k.y > knee){ knee = k.y; hip = body.bones.pelvis.getWorldPosition(V()).applyMatrix4(inv).y; } }
+    a.stop(); mx.uncacheRoot(body.root); body.rest();
+    if (knee < hip - .05) bad[n] = {knee:+knee.toFixed(2), hip:+hip.toFixed(2)}; }
+  return bad; }"""
+
 PICKER = r"""async () => {
   const THREE = window.THREE, {model} = await import('/main/models/use.js'), {loadMoves} = await import('/main/events/fight/moves.js'), {makeBlocks, blowOf} = await import('/main/events/fight/blocks.js');
   const M = await loadMoves(THREE, {smith:await model('smith'), you:await model('you')});
@@ -168,6 +182,9 @@ with sync_playwright() as p:
         check(r['knee'] == 'close' and r['elbow'] == 'close', f"the knee and the elbow are close blows ({r['knee']}, {r['elbow']})", fails)
         check(r['sameMix'], 'truly random: the style mix is the same hurt, in a crowd or after clean blocks as fresh', fails)
         check(r['sides'], f"a hook from his left gets a block on your right ({r['sideDetail']})", fails)
+    if want('chamber'):
+        bad = pg.evaluate(CHAMBER)
+        check(not bad, f"every kick chambers: the knee up to the hips before the blow lands (not: {bad})", fails)
     if want('tags'):
         r = pg.evaluate(TAGS, [DOES, LONG, BLOCKS])
         check(not r['wrong'], f"every move does what the spec says (snap, open, drive, turn, lift, floor, finish) ({r['wrong'][:4]})", fails)

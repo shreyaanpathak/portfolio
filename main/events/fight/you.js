@@ -20,6 +20,8 @@
 import {makeBody} from './body.js';
 import {makeAnimator} from './animator.js';
 import {makeCoat} from './coat.js';
+import {smoothstep01} from './geom.js';
+import {mainHit} from './moves.js';
 
 const EYE = {up:.07, fwd:.1};
 
@@ -36,6 +38,26 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   let yaw = 0, pitch = 0, target = null, mode = 'fp', t = 0, speed = 0;   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
   let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 90, look = {yaw:0, pitch:0};
+  // the glance: during a kick, a knee or a throw of yours, your eyes go to the striking foot (or hand), keeping it
+  // GLANCE.keep radians below the middle of the view and within GLANCE.side of it across (at most GLANCE.most down, and
+  // GLANCE.across to the side), from GLANCE.before seconds ahead of its blow (as the leg comes up, not while it's still on
+  // the ground) until GLANCE.after past it, then back to his face (only from your own eyes; seconds of the move's own
+  // time). glanceGoal() -> {pitch, yaw}: how far to turn the eyes now (radians)
+  const GLANCE = {keep:.55, side:.42, most:1.2, across:.8, rate:10, before:.35, after:.25, limb:{fL:'foot_l', fR:'foot_r', hL:'hand_l', hR:'hand_r'}}, limbW = new THREE.Vector3();
+  const glance = {pitch:0, yaw:0}, NONE = {pitch:0, yaw:0};
+  const OWN = new Set(['punch', 'kick', 'throw', 'block', 'combo', 'special']);   // (your own blows and blocks: the view stays on him)
+  let carry = 1;   // (how much a flip's turn carries the view: eased, so it never jumps)
+  function glanceGoal(){
+    const m = fighter.move; if (mode !== 'fp' || !m || (m.kind !== 'kick' && m.kind !== 'throw')) return NONE;
+    const mh = mainHit(m), h = mh && mh.h, at = h ? h.t0 : (m.release ?? m.dur * .6), end = h ? h.t1 : at;   // (its main blow: the one that reaches furthest)
+    const w = smoothstep01((fighter.t - (at - GLANCE.before)) / (GLANCE.before * .6)) * (1 - smoothstep01((fighter.t - end) / GLANCE.after));
+    if (w <= 0) return NONE;
+    body.bones[GLANCE.limb[h ? h.limb : 'hR']].getWorldPosition(limbW);
+    const dx = limbW.x - eyeP.x, dz = limbW.z - eyeP.z, down = Math.atan2(limbW.y - eyeP.y, Math.max(.2, Math.hypot(dx, dz)));   // (the limb's angle from level: below is negative)
+    let off = Math.atan2(dx, dz) - yaw; off = Math.atan2(Math.sin(off), Math.cos(off));   // (and across, from where you face)
+    const across = Math.abs(off) > GLANCE.side ? off - Math.sign(off) * GLANCE.side : 0;
+    return {pitch:w * Math.max(-GLANCE.most, Math.min(0, down + GLANCE.keep - pitch)), yaw:w * Math.max(-GLANCE.across, Math.min(GLANCE.across, across))};
+  }
   const over = {back:3.6, up:1.6, fov:62, tilt:.3}, overGoal = {...over};   // the brawl's view (and where it's easing to)
   // the blows knocking your view: each a direction and a size, rising at once and dying away
   const knocks = [], knock = {yaw:0, pitch:0, roll:0};
@@ -92,18 +114,22 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     if (seeAt && seeingGoal > 0){ body.bones.head.getWorldPosition(tmp); const dx = seeAt.x - tmp.x, dy = seeAt.y - tmp.y - EYE.up, dz = seeAt.z - tmp.z;
       let dy2 = Math.atan2(dx, dz) - yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); look.yaw = Math.max(-.5, Math.min(.5, dy2)); look.pitch = Math.max(-.45, Math.min(.1, Math.atan2(dy, Math.hypot(dx, dz)) - pitch)); }
     stepKnocks(dt);
-    e.set(pitch + look.pitch * seeing + knock.pitch, yaw + look.yaw * seeing + knock.yaw + Math.PI, knock.roll); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
+    const gg = glanceGoal(), gk = Math.min(1, dt * GLANCE.rate); glance.pitch += (gg.pitch - glance.pitch) * gk; glance.yaw += (gg.yaw - glance.yaw) * gk;
+    e.set(pitch + glance.pitch + look.pitch * seeing + knock.pitch, yaw + glance.yaw + look.yaw * seeing + knock.yaw + Math.PI, knock.roll); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
     tmp.set(0, EYE.up, -EYE.fwd).applyQuaternion(camQ); eyeW.copy(eyeP).add(tmp);   // your eyes, whoever's camera is looking
     body.burn.uEye.value.copy(eyeW);
     if (mode === 'fp'){
       camera.position.copy(eyeW);
       if (!reduce && (seeing > 1e-3 || fovSet)){ camera.fov = FOV + 14 * seeing; camera.updateProjectionMatrix(); fovSet = seeing > 1e-3; }
       if (!reduce){
-        // a flip or a spin: how far the head has turned from where it rests on the body, in the world; past a little,
-        // half of that turn carries the view with it
+        // a flip or a spin you're put through (a back flip, being thrown): how far the head has turned from where it
+        // rests on the body, in the world; past a little, half of that turn carries the view with it. Not in a blow or
+        // a block of your own: then your eyes stay on him, and a spinning leg sweeps through the view instead
+        const own = !!fighter.move && OWN.has(fighter.move.kind);
+        carry += ((own ? 0 : 1) - carry) * Math.min(1, dt * 8);
         yawQ.setFromAxisAngle(UP, fighter.yaw); turnQ.copy(yawQ).multiply(headRest).invert().premultiply(headQ);
         const ang = 2 * Math.acos(Math.min(1, Math.abs(turnQ.w)));
-        if (ang > .6){ yawQ.identity().slerp(turnQ, .5 * Math.min(1, (ang - .6) * 1.2)); camQ.premultiply(yawQ); } }
+        if (ang > .6 && carry > 1e-3){ yawQ.identity().slerp(turnQ, carry * .5 * Math.min(1, (ang - .6) * 1.2)); camQ.premultiply(yawQ); } }
       camera.quaternion.copy(camQ);
     } else if (mode === 'over'){
       for (const k of ['back', 'up', 'fov']) over[k] += (overGoal[k] - over[k]) * Math.min(1, dt * 2);

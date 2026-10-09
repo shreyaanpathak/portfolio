@@ -16,6 +16,7 @@
    own seconds; `speed` plays it faster (the fight divides by it). */
 import {makeBody, NEUTRAL} from './body.js';
 import {pathOf} from './trace.js';
+import {bump} from './geom.js';
 
 const FPS = 60;   // (the hand-keyed moves, baked: a pose for every frame the screen shows)
 // building blocks
@@ -280,10 +281,12 @@ export function mainHit(d){
 }
 
 // the motion capture: [clip name, kind, speed, travel scale, air]
-// name: [kind, speed, travel scale, in the air, {release: when a throw lets go, end: where the move ends (clip seconds)}]
+// name: [kind, speed, travel scale, in the air, {release: when a throw lets go, end: where the move ends (clip seconds),
+//   strike: {limb, t, height}: its blow, where finding it by the furthest reach gets it wrong (clip seconds; a mirror's
+//   limb is the other side's)}]
 const MOCAP = {
   kick_front:['kick', 1.5, .4], kick_side:['kick', 1.6, .4], kick_back:['kick', 1.6, .25], kick_round:['kick', 1.5, .5], kick_axe:['kick', 1.5, .3],
-  kick_spin_heel:['kick', 1.45, .35], kick_jump_front:['kick', 1.5, .2, true], kick_jump_spin:['kick', 1.45, .25, true], kick_body:['kick', 1.5, .6],
+  kick_spin_heel:['kick', 1.45, .35], kick_jump_front:['kick', 1.5, .2, true, {strike:{limb:'fL', t:1.24, height:'high'}}], kick_jump_spin:['kick', 1.45, .25, true], kick_body:['kick', 1.5, .6],
   kick_round_low:['kick', 1.5, .5], teep:['kick', 1.5, .5], knee:['kick', 1.3, 1], elbow:['punch', 1.3, 1], combo_mt:['combo', 1.4, .3],
   guard_mt:['move', 1, 0], sweep:['kick', 1.4, .3], hip_throw:['throw', 1.3, 0, false, {release:2.3, end:3}], takedown:['throw', 1.3, .5, false, {release:1.3, end:2}], takedown_single:['throw', 1.3, .3],
   slam:['throw', 1.2, 0], stand_up:['move', 1.2, 0],
@@ -357,6 +360,45 @@ function strikes(THREE, body, clip){
   return hits.sort((a, b) => a.t - b.t).map(h => ({t0:Math.max(0, h.t - .07), t1:h.t + .06, limb:h.limb, reach:h.reach, height:h.height, force:h.limb[0] === 'f' ? 2.2 : 1.6}));
 }
 
+// a kick, chambered: before the blow, the striking leg's knee comes up to the hips' height in front of the body (as in
+// proper martial arts), then the captured strike goes on. kneePeak: how high that knee gets before the blow, against
+// the hips (in the figure's own space, metres); chamber(): the clip with that leg corrected where it doesn't, from a
+// third of the way to the blow (highest at 70%, the capture's own again by the blow itself)
+const CHAMBER = {from:.3, peak:.7, ahead:.3, lift:.12, tuck:.42};   // fractions of the way to the blow; metres: knee ahead of and above the hips, foot under the knee
+function legOf(hit){ return hit.limb === 'fL' ? 'l' : 'r'; }
+function kneePeak(THREE, body, clip, hit){
+  const mx = new THREE.AnimationMixer(body.root), act = mx.clipAction(clip), inv = new THREE.Matrix4(), p = new THREE.Vector3(), calf = body.bones['calf_' + legOf(hit)];
+  act.play(); let knee = 0, hip = 0;
+  for (let i = 0; i <= 30; i++){ mx.setTime(hit.t0 * i / 30); body.root.updateMatrixWorld(true); inv.copy(body.root.matrixWorld).invert();
+    const k = calf.getWorldPosition(p).applyMatrix4(inv).y; if (k > knee){ knee = k; hip = body.bones.pelvis.getWorldPosition(p).applyMatrix4(inv).y; } }
+  act.stop(); mx.uncacheRoot(body.root); body.rest();
+  return {knee, hip};
+}
+function chamber(THREE, body, clip, hit){
+  const s = legOf(hit), thigh = body.bones['thigh_' + s], calf = body.bones['calf_' + s], foot = body.bones['foot_' + s];
+  const mx = new THREE.AnimationMixer(body.root), act = mx.clipAction(clip), V = () => new THREE.Vector3();
+  const hipW = V(), footW = V(), knee = V(), target = V(), pole = V(), ahead = V(), pq = new THREE.Quaternion();
+  const N = Math.round(clip.duration * FPS) + 1, times = [], qt = [], qc = [];
+  act.play();
+  for (let f = 0; f < N; f++){
+    const t = Math.min(clip.duration, f / FPS), w = bump(t / hit.t0, CHAMBER.from, CHAMBER.peak, 1);
+    mx.setTime(t); body.root.updateMatrixWorld(true); times.push(t);
+    if (w > 0){
+      thigh.getWorldPosition(hipW); foot.getWorldPosition(footW);
+      ahead.set(0, 0, 1).applyQuaternion(body.bones.pelvis.getWorldQuaternion(pq)).setY(0).normalize();   // (the way the hips face, now)
+      knee.copy(hipW).addScaledVector(ahead, CHAMBER.ahead);
+      knee.y += CHAMBER.lift; target.copy(knee).addScaledVector(ahead, -.04); target.y -= CHAMBER.tuck;
+      body.reachLeg(s, target.lerpVectors(footW, target, w), pole.copy(knee).addScaledVector(ahead, .5).setY(knee.y + .2));
+      body.root.updateMatrixWorld(true);
+    }
+    qt.push(...thigh.quaternion.toArray()); qc.push(...calf.quaternion.toArray());
+  }
+  act.stop(); mx.uncacheRoot(body.root); body.rest();
+  const tracks = clip.tracks.filter(tr => tr.name !== thigh.name + '.quaternion' && tr.name !== calf.name + '.quaternion');
+  tracks.push(new THREE.QuaternionKeyframeTrack(thigh.name + '.quaternion', times, qt), new THREE.QuaternionKeyframeTrack(calf.name + '.quaternion', times, qc));
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+
 export async function loadMoves(THREE, {smith, you}){
   const {model} = await import('../../models/use.js');
   const [glb, info] = await Promise.all([model('moves'), fetch(new URL('../../models/moves.json', import.meta.url)).then(r => r.json())]);
@@ -365,9 +407,12 @@ export async function loadMoves(THREE, {smith, you}){
   for (const name in HAND){ const d = HAND[name]; clips[name] = bake(THREE, scratch, name, d); defs[name] = {name, speed:1, loop:false, hold:false, hits:[], travel:0, chain:null, tell:null, air:false, ...d, keys:undefined, held:d.keys.length > 2 ? d.keys[d.keys.length - 2][0] : null}; }   // (held: its last key before it lets go)
   for (const clip of glb.animations){
     const base = clip.name.replace(/_m$/, ''), m = MOCAP[base]; if (!m) continue;
-    const [kind, speed, travel, air, o = {}] = m, hits = kind === 'move' || kind === 'throw' ? [] : strikes(THREE, scratch, clip);
+    const [kind, speed, travel, air, o = {}] = m, mirroredLimb = l => clip.name.endsWith('_m') ? l[0] + (l[1] === 'L' ? 'R' : 'L') : l;
+    const hits = kind === 'move' || kind === 'throw' ? [] : o.strike ? [{t0:o.strike.t - .07, t1:o.strike.t + .06, limb:mirroredLimb(o.strike.limb), reach:1, height:o.strike.height, force:o.strike.limb[0] === 'f' ? 2.2 : 1.6}] : strikes(THREE, scratch, clip);
     const dur = Math.min(clip.duration, o.end ?? clip.duration), last = hits.length ? hits[hits.length - 1].t1 : dur * .5;
-    clips[clip.name] = clip;
+    const feet = hits.filter(h => h.limb[0] === 'f'), footHit = kind === 'kick' && base !== 'sweep' && feet.length && feet.reduce((a, h) => h.reach > a.reach ? h : a);   // (its main kick: the foot that reaches furthest)
+    const peak = footHit && kneePeak(THREE, scratch, clip, footHit);
+    clips[clip.name] = peak && peak.knee < peak.hip - .05 ? chamber(THREE, scratch, clip, footHit) : clip;   // (every kick but the sweep chambers)
     defs[clip.name] = {name:clip.name, kind, dur, speed, loop:base === 'guard_mt' || !!o.loop, pace:info[clip.name]?.pace, hold:false, hits, chain:[last, dur * .85], travel, root:info[clip.name]?.root || null, release:o.release,
       tell:hits.length ? [0, Math.max(0, hits[0].t0)] : null, air:!!air, mirrored:clip.name.endsWith('_m')};
   }

@@ -40,6 +40,7 @@ export const inside = {
     combat.start(yf, 'get_up'); await c.wait(1); combat.start(yf, 'stance'); you.at(yf.pos, -s * Math.PI / 2);
     hf.pos.copy(b.hole.at).addScaledVector(deeper, -2.5); hf.pos.y = F + 1.1; hf.air = true; hf.flying = true; hf.yaw = s * Math.PI / 2; combat.start(hf, 'fly_dive');
     c.bounds = null;
+    const side = c.shot('face', {a:yf, b:hf, dur:3.4, dist:3, up:1, fov:58});   // (the tackle and the skid, seen from the side: from your eyes it doesn't read)
     const come = c.tick(() => { hf.vel.copy(tmp.subVectors(yf.pos, hf.pos).setY(yf.pos.y + 1 - hf.pos.y).normalize().multiplyScalar(15)); });
     await c.until(() => hf.pos.distanceTo(yf.pos) < 1.1, {timeout:3}); come();
     c.mark('tackle'); c.shake(.9); combat.start(yf, 'hammer_thrown'); combat.start(hf, 'hold_on'); hf.flying = false;
@@ -54,7 +55,8 @@ export const inside = {
     broken += b.smash(tmp.copy(yf.pos).add(V(0, 1.1, 0)).addScaledVector(deeper, 1), deeper, 12); FX.dust(tmp.clone()); c.shake(1);   // (the back wall craters)
     combat.start(yf, 'knockdown'); combat.start(hf, 'stance');
     room(c, b);
-    await c.wait(1.3);
+    await side;
+    await c.wait(.6);
     // you get up; he taunts you
     combat.start(yf, 'get_up'); await c.wait(1);
     you.at(yf.pos, turnTo(yf, hf.pos)); hf.yaw = turnTo(hf, yf.pos); combat.start(yf, 'stance');

@@ -180,7 +180,6 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     } else if (type === 'down'){ const f = e.f === you.fighter.id ? you.fighter : him.fighter; FX.dust(V(f.pos.x, .1, f.pos.z)); FX.spray(V(f.pos.x, .2, f.pos.z), up, 90);
     } else if (type === 'focus_on'){ U.uSlow.value = 1; } else if (type === 'focus_off'){ U.uSlow.value = 0;
     } else if (type === 'start' && e.f === 'you' && THROWN.has(e.move)) crack();   // (by id: this hears your first moves before you exist)
-    if (type === 'start' && e.f === 'you' && /^(heavy_hit|kick_axe|elbow)(_m)?$/.test(e.move)) controls.glow('open');   // (the Open, come by itself)
   }
   // his tell: the rain pushed back from the hand or foot about to come at you
   function tellFX(e){

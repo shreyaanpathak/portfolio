@@ -75,7 +75,10 @@ checked distinct: `tests/blocks.py`.)
 - [x] The Open comes automatically every 3 to 6 Snaps (a new random number after each Open).
 - [ ] The elbow (Open) can land: its clip keeps the hand in close, and blows land from hands and feet, so it needs a
       contact point at the elbow; until then the Open picks the heavy hit or the axe kick.
-- [ ] Every move in every category plays its own clearly different animation, happening up in your view.
+- [ ] The knee (Snap) lands from the knee: its captured blow is detected at the hand now (the glance follows the hand
+      too); it needs a contact point at the knee, like the elbow.
+- [x] Every move in every category plays its own clearly different animation, happening up in your view (punches and
+      blocks posed in front of your eyes; your kicks, knee and low moves seen with a glance down at the foot).
 - [x] Every animation is completely smooth: no snapping from pose to pose, every frame in between filled in (the kick
       sheet showed them jumping between poses).
 - [x] Finishers are never done automatically.
@@ -141,7 +144,8 @@ section 14):
 
 ## 5. The on-screen keys
 
-- [x] A square key on screen for every category (Snap, Open, Drive, Turn, Lift, Floor), always there, its letter in the
+- [x] A square key on screen for every category but the Open (it comes by itself; your later word: no Auto square), in
+      the order Click, W, A, S, Space, always there, its letter in the
       middle, with a three-word description of its effect: Snap "quick chained strikes", Open "breaks his guard", Drive
       "knocks him back", Turn "spins him away", Lift "launches him up", Floor "puts him down".
 - [x] The key glows when that category is used (Open's when it comes automatically).
@@ -458,3 +462,5 @@ Every message from this discussion, as you wrote it.
 > (asked in a question box, about the motion capture attacks you can't see) Why, it should, does that meant the fov is too low, because in real life it happens. Remember to bring the knee up first then execute the kicks just like how its done properly in martial arts
 
 > (asked in a question box) seeing kicks: Glance down. Chamber: Yes, every kick. Crowd: more clears of us firing more often and also more smiths attacking at the same time. Fixes: just the 2,3 not the coat hem
+
+> Get rid of auto in the ui and also put the s before Space (in the ui)

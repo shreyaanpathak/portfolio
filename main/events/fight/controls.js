@@ -10,7 +10,8 @@
    right button does nothing, nothing walks you (the game moves you), there's no dodge, guard, grab or bullet time of
    your own; skipping is the button in the corner. The mouse is locked (the view stays on him, you.js).
    On the screen, a square for each category, always there: its key in the middle, three words for what it does; the
-   one used glows (glow(cat), Open's when it comes by itself). taunt(on): the G square, while you're asked to taunt.
+   one used glows (glow(cat)). The Open has no square: it comes by itself. taunt(on): the G square, while you're asked
+   to taunt.
    Losing the pointer lock pauses ("Click to keep fighting"); a click carries on; Escape while paused gives up.
    Touch: tap punches, a two-finger tap kicks, holding guards, a swipe sideways dodges, and two buttons: jump / fly and
    bullet time. Every word on the screen is plain, sentence case. */
@@ -34,8 +35,8 @@ const HINTS = {
   meet:'Click as you meet him.',
 };
 // the category keys on the screen: [category, its key, what it does]
-const KEYS = [['snap', 'Click', 'quick chained strikes'], ['open', 'Auto', 'breaks his guard'], ['drive', 'W', 'knocks him back'],
-  ['turn', 'A', 'spins him away'], ['lift', 'Space', 'launches him up'], ['floor', 'S', 'puts him down']];
+const KEYS = [['snap', 'Click', 'quick chained strikes'], ['drive', 'W', 'knocks him back'], ['turn', 'A', 'spins him away'],
+  ['floor', 'S', 'puts him down'], ['lift', 'Space', 'launches him up']];
 const TOUCH_CSS = `.fx-touch{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;padding:0 18px 22px;pointer-events:none}
   .fx-touch button{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:1px solid rgba(207,251,224,.45);background:rgba(0,18,8,.45);color:#cfe;font:500 14px "IBM Plex Mono",monospace}`;
 
@@ -87,7 +88,7 @@ export function makeControls(root, {touch = false} = {}){
   const onLock = () => { const now = !!document.pointerLockElement; if (lastLock && !now && !paused && !holding) pause('lock'); lastLock = now; };   // (not while a shot or a screen holds it)
   // a cinematic shot: everything pressed is dropped (not kept for after), and a guard being held is let go
   function hold(on){
-    if (on === holding) return; holding = on;
+    if (on === holding) return; holding = on; keysEl.classList.toggle('held', on);   // (the keys hidden while a shot runs: nothing pressed counts then)
     Object.keys(held).forEach(k => { held[k] = false; }); lmb = null;   // (nothing pressed then is still down after)
     look.dx = look.dy = 0;
   }

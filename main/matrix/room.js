@@ -124,6 +124,7 @@ export function snowTile(){
   for (let i = 0; i < img.data.length; i += 4){ const v = Math.random() * 200 | 0; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
   c.putImageData(img, 0, 0); return snow = cv.toDataURL();
 }
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // (names on the wall can come from anyone)
 export async function buildRoom(){
   const wall = $('#tvWall'); if (!wall) return;
   const ME = me(), visitors = await store.list(), others = visitors.filter(v => v.id !== ME.id);
@@ -135,7 +136,7 @@ export async function buildRoom(){
   while (screens.length < small + 1) screens.push({v:null});
   // the wall curves toward you: outer columns turn inward
   wall.innerHTML = screens.map((s, i) => `<div class="tv${s.big ? ' big' : ''}" data-i="${i}"><div class="scr">${s.v || s.arch ? '<canvas></canvas>' : `<div class="noise" style="background-image:url(${snowTile()})"></div>`}</div>
-    <div class="cap">${s.arch ? '<span>The Architect</span><span>speaking</span>' : s.v ? (s.v === ME && s.react === 'you' ? `<span>${s.v.name} · anomaly ${tag(s.v)}</span><span>you</span>` : `<span>${s.v.name}</span><span>${s.react === 'you' ? tag(s.v) : s.react}</span>`) : '<span>no signal</span><span>awaiting</span>'}</div></div>`).join('');
+    <div class="cap">${s.arch ? '<span>The Architect</span><span>speaking</span>' : s.v ? (s.v === ME && s.react === 'you' ? `<span>${esc(s.v.name)} · anomaly ${tag(s.v)}</span><span>you</span>` : `<span>${esc(s.v.name)}</span><span>${s.react === 'you' ? tag(s.v) : s.react}</span>`) : '<span>no signal</span><span>awaiting</span>'}</div></div>`).join('');
   requestAnimationFrame(() => {
     [...wall.children].forEach(tv => {
       const box = tv.getBoundingClientRect(), wr = wall.getBoundingClientRect(), mid = (box.left + box.width / 2 - wr.left) / wr.width;

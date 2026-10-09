@@ -1,9 +1,11 @@
 """Group 4: the Architect's room in the White Room look: the wall of monitors with him on the big screen in the middle,
 saying his piece (typed out under it), you on one of the small ones; the two doors either side of the wall (below it
-on a phone), labelled in sentence case."""
-import time
+on a phone), labelled in sentence case. And the wall shared between visitors: a hosted table (a stand-in at wall.test
+here) puts the others on the screens; what they sent is shown as text, never markup; your own record goes up with a
+secret that never rides in the record; with the table down, the room is still yours."""
+import json, time
 from playwright.sync_api import sync_playwright
-from pw import page, shot, check, done
+from pw import page, shot, check, done, chrome, tab, BASE
 
 fails = []
 with sync_playwright() as p:
@@ -39,4 +41,39 @@ with sync_playwright() as p:
     pg.wait_for_function("() => document.documentElement.dataset.theme === 'white'", timeout=12000)
     check(True, 'the left door leads to the White Room', fails)
     pg.context.browser.close()
+
+    # the shared wall
+    HOSTED = "export const HOSTED = {url:'https://wall.test', key:'sb_publishable_test'};"
+    OTHERS = [{'id': 4022250974, 'record': {'name': 'Kestrel', 'first': 1700000000000, 'visits': 3, 'deepest': 'GPU'}, 'last_seen': '2026-10-09T00:00:00Z'},
+              {'id': 12345, 'record': {'name': '<img src=x onerror="window.__pwned=1">', 'visits': 'many'}, 'last_seen': '2026-10-08T00:00:00Z'},
+              {'id': 'nope', 'record': None}, None]
+    CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey, authorization, content-type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS'}
+    for down in (False, True):
+        b = chrome(p); pg, errs = tab(b, 'Failed to load resource', w=1440); sent = []
+        pg.route('**/main/matrix/hosted.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body=HOSTED))
+        def api(r, *_, sent=sent, down=down):   # (keyword-only: Playwright hands a two-argument handler the request too)
+            q = r.request
+            if q.method == 'OPTIONS': return r.fulfill(status=204, headers=CORS)
+            if down: return r.fulfill(status=503, headers=CORS, body='down')
+            if q.url.endswith('/rest/v1/rpc/wall'): return r.fulfill(status=200, headers=CORS, content_type='application/json', body=json.dumps(OTHERS))
+            if q.url.endswith('/rest/v1/rpc/visit'): sent.append({'body': q.post_data_json, 'key': q.headers.get('apikey')}); return r.fulfill(status=204, headers=CORS)
+            r.fulfill(status=404, headers=CORS)
+        pg.route('https://wall.test/**', api)
+        # (waits that serve the stand-in table: a sleep would hold its answers back)
+        pg.goto(BASE + '/main/?theme=depth', wait_until='load'); pg.wait_for_timeout(3000)
+        pg.evaluate("() => MATRIX.room.open()"); pg.wait_for_timeout(2500)
+        W = pg.evaluate("""() => ({caps:[...document.querySelectorAll('#tvWall .tv .cap')].map(c => c.textContent), markup:document.querySelectorAll('#tvWall img').length, pwned:!!window.__pwned,
+          id:JSON.parse(localStorage.getItem('architect.v1')).id, local:!!localStorage.getItem('architect.v1')})""")
+        caps = ' | '.join(W['caps'])
+        if not down:
+            check('Kestrel' in caps and 'Anomaly' in caps, f'the others on the wall come from the hosted table ({caps[:160]})', fails)
+            check(not W['markup'] and not W['pwned'] and '<' not in caps, f'what another visitor sent is shown as text, never markup ({W})', fails)
+            mine = [x for x in sent if x['body'] and x['body'].get('p_id') == W['id']]
+            ok = mine and len(mine[-1]['body'].get('p_secret') or '') >= 32 and 'secret' not in json.dumps(mine[-1]['body'].get('p_record')) and mine[-1]['body']['p_record'].get('name') and mine[-1]['key'] == 'sb_publishable_test'
+            check(ok, f'your record goes up with your secret, the secret not in the record ({mine[-1:] if mine else sent})', fails)
+            shot(pg, 'room_shared')
+        else:
+            check(W['local'] and any('you' in c for c in W['caps']), f'with the table down, the room is still yours ({caps[:120]})', fails)
+        check(not errs, f"{'down' if down else 'up'}: no errors {errs[:3]}", fails)
+        b.close()
 done(fails, 'room')

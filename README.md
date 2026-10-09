@@ -61,6 +61,11 @@ Every page uses relative paths, so the site works under any base path. The one e
 serves at whatever URL was missing: it carries `<base href="/">` and paths relative to the site root, and the build
 rewrites that base for the host.
 
+**The Architect's wall, shared:** by default each browser only sees itself on the wall. To show every visitor, make a
+free Supabase project, run `docs/visitor-wall.sql` in its SQL editor, and put the project's URL and publishable key in
+`main/matrix/hosted.js`. The key is meant to be public: the table is closed, and a visitor's row can only be
+overwritten with the secret their browser made it with.
+
 ## Credits
 
 - "Sentinel" by DuduOliveira, CC BY 4.0, https://sketchfab.com/3d-models/sentinel-cce7deaefb0841ba9da042d328b3a90b (simplified for the web).

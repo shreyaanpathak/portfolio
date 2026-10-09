@@ -22,6 +22,14 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     a perfect dodge of his long attack is the tai chi roll: you roll him on past you (the way you dodged), open
     his loop on you: his long attack landing opens you; his Drive then leaves you off balance; a dodge breaks you out of
     it; his finish only knocks you down
+    many: a blow never lands on its own side; who your choices go to is your target, else the nearest of them; a
+    Smith's is you
+    pressure (in the brawl): four Smiths close for a few seconds pass its threshold; past it, your next strike is the
+    clear the situation needs: three swinging from all round, the spokes; a dozen packed round, the leap; four within
+    reach, the full-circle sweep; three in a line in front, the spinning kick through them; each puts them down or
+    throws them off, and the pressure starts again
+    grabs in the brawl: a Smith's grab holds you; held, another's blow isn't blocked for you; your next press gets you
+    free; held by one past the threshold, he's thrown over your shoulder; by two, the split kick throws both off
     python tests/combat.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -50,6 +58,9 @@ SETUP = r"""
     kick_spin_heel:{name:'kick_spin_heel', kind:'kick', long:true, dur:1, hits:[H(.4, .52, 'fR', {force:2.2})], chain:[.52, .85], speed:1},
     blk:{name:'blk', kind:'block', does:'block', dur:.45, hits:[], speed:1},
     stumble:{name:'stumble', kind:'react', dur:.9, travel:.9, hits:[], speed:1},
+    clr_spokes:{name:'clr_spokes', kind:'special', does:'clear', dur:.8, hits:[], speed:1}, clr_sweep:{name:'clr_sweep', kind:'special', does:'clear', dur:.8, hits:[], speed:1},
+    hold_on:{name:'hold_on', kind:'move', dur:1, loop:true, hits:[], speed:1}, held:{name:'held', kind:'react', dur:1, loop:true, hits:[], speed:1},
+    clr_split:{name:'clr_split', kind:'special', does:'clear', dur:.8, hits:[], speed:1},
     blk_taichi:{name:'blk_taichi', kind:'block', does:'block', dur:.6, hits:[], speed:1}, blk_taichi_m:{name:'blk_taichi_m', kind:'block', does:'block', dur:.6, hits:[], speed:1},
     hook_r:{name:'hook_r', kind:'punch', does:'snap', dur:.5, hits:[H(.18, .27, 'hR', {force:1.8})], chain:[.27, .5], speed:1},
     elbow:{name:'elbow', kind:'punch', does:'open', dur:.45, hits:[H(.1, .2, 'hR', {force:2})], chain:[.25, .45], speed:1},
@@ -146,6 +157,32 @@ THEIRS = """run(.2); him.cats = true; const at = () => { you.pos.set(0, 0, 0); h
 CASES['theirs'] = THEIRS % "at(); C.act(him, 'move:kick_spin_heel'); run(.6); const s1 = you.state && you.state.name, k1 = kinds(); at(); ev.length = 0; C.act(him, 'kick_W'); run(.6); const s2 = you.state && you.state.name; return {s1, k1, s2};"
 CASES['breakout'] = THEIRS % "at(); you.state = {name:'off', until:C.clock.t + 1.2}; C.start(you, 'stagger'); you.stun = 1.2; C.act(you, 'dodge_l'); run(.05); return {state:you.state && you.state.name, move:you.move && you.move.name};"
 CASES['nofinish'] = THEIRS % "at(); you.state = {name:'air', until:C.clock.t + 1.2}; you.stun = 1.2; C.act(him, 'kick'); run(.6); return {out:!!you.out, hp:you.hp, down:you.down > 0, move:him.move && him.move.name};"
+# you, him a metre in front, another Smith behind him (2 m), a third at his side, jabbing at him
+CASES['many'] = """run(.2); const s2 = C.add({id:'s2', side:'smith', pos:new THREE.Vector3(0, 0, 2), yaw:Math.PI}); s2.body = stand(s2);
+  const s3 = C.add({id:'s3', side:'smith', pos:new THREE.Vector3(1, 0, 1), yaw:-Math.PI / 2}); s3.body = stand(s3); run(.1);
+  ev.length = 0; C.act(s3, 'move:jab'); run(.4); const through = !ev.some(e => e.type === 'hit' || e.type === 'block');
+  const nearest = C.other(you).id, ofS3 = C.other(s3).id; you.target = s2; const aimed = C.other(you).id; s2.out = true; const gone = C.other(you).id;
+  return {through, nearest, ofS3, aimed, gone};"""
+# the brawl: you, and Smiths placed round you (each [x, z]); your pressure past its threshold, then a punch: the move it
+# came out as, the clear, and how far each of them is afterwards, down or thrown
+BRAWL = """run(.2); C.remove(him); you.crowd = true; const sm = %s.map(([x, z], i) => { const f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(x, 0, z), yaw:Math.atan2(-x, -z), hp:1 / 3}); f.body = stand(f); return f; });
+  run(.1); %s you.pressure = 1.2; ev.length = 0; C.act(you, 'punch'); const move = you.move && you.move.name; run(.9);
+  const c = ev.find(e => e.type === 'clear');
+  return {move, clear:c && c.kind, d:sm.map(f => +Math.hypot(f.pos.x, f.pos.z).toFixed(2)), floored:sm.filter(f => f.down > 0 || f.thrown > 0 || f.air || f.out).length, n:sm.length, pressure:you.pressure};"""
+ring = lambda n, r: [[round(r * __import__('math').sin(i / n * 6.2832), 3), round(r * __import__('math').cos(i / n * 6.2832), 3)] for i in range(n)]
+CASES['spokes'] = BRAWL % (ring(3, 1.0), "sm.forEach(f => C.act(f, 'move:jab'));")
+CASES['leap'] = BRAWL % (ring(6, 1.4) + ring(6, 2.2), '')
+CASES['sweep'] = BRAWL % (ring(4, 1.2), '')
+CASES['line'] = BRAWL % ([[0, 1.0], [.1, 1.7], [-.1, 2.4]], '')
+# grabs: two brawling Smiths beside you (they hold, they don't throw); the first grabs you
+GRABS = """run(.2); C.remove(him); you.crowd = true; you.autoBlock = auto(1, seeded2(4));
+  const sm = [[.8, .3], [-.8, .3]].map(([x, z], i) => { const f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(x, 0, z), yaw:Math.atan2(-x, -z), hp:1 / 3}); f.body = stand(f); f.holds = true; return f; });
+  run(.1); ev.length = 0; C.act(sm[0], 'grab'); run(.2); const held = (you.heldBy || []).map(f => f.id); %s"""
+CASES['grabhold'] = GRABS % "sm[1].yaw = Math.atan2(-sm[1].pos.x, -sm[1].pos.z); C.act(sm[1], 'move:jab'); run(.3); const landed = kinds().includes('hit'); ev.length = 0; C.act(you, 'punch'); run(.1); return {held, landed, free:!(you.heldBy || []).length, ev:kinds(), b0:sm[0].move && sm[0].move.name};"
+CASES['grabthrow'] = GRABS % "you.pressure = 1.2; C.act(you, 'punch'); const move = you.move && you.move.name; run(.9); return {held, move, b0:sm[0].down > 0 || sm[0].air, b1:sm[1].down > 0, free:!(you.heldBy || []).length};"
+CASES['grabsplit'] = GRABS % "C.act(sm[1], 'grab'); run(.2); const two = (you.heldBy || []).length; you.pressure = 1.2; C.act(you, 'punch'); const move = you.move && you.move.name; run(.9); return {held, two, move, both:sm.every(f => f.down > 0 || f.air)};"
+CASES['pressure'] = """run(.2); C.remove(him); you.crowd = true; [[1, 0], [-1, 0], [0, 1.2], [0, -1.2]].forEach(([x, z], i) => { const f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(x, 0, z), yaw:0, hp:1 / 3}); f.body = stand(f); });
+  you.pressure = 0; run(4); const p4 = you.pressure; const solo = {}; return {p4};"""
 # and the parry: the guard 0.1 s before the jab's hit lands at 0.07 s into it
 CASES['parry'] = "run(.2); C.act(you, 'guard_on'); run(.1 - .07); C.act(him, 'move:jab'); run(.08); return {ev:kinds(), open:him.stun + (C.clock.t - ev.find(e => e.type === 'parry').at), slow:!!ev.find(e => e.type === 'parry')};"
 
@@ -170,6 +207,15 @@ with sync_playwright() as p:
     ok('theirs', lambda r: r['s1'] == 'open' and 'open' in r['k1'] and r['s2'] == 'off', 'his long kick lands and opens you; his Drive leaves you off balance')
     ok('breakout', lambda r: r['state'] is None and r['move'] == 'step_l', 'a dodge breaks you out of it')
     ok('nofinish', lambda r: not r['out'] and r['hp'] > 0 and r['down'], 'his finish only knocks you down')
+    ok('many', lambda r: r['through'] and r['nearest'] == 'smith' and r['ofS3'] == 'you' and r['aimed'] == 's2' and r['gone'] == 'smith', "a blow never lands on its own side; your target is who your choices go to, else the nearest; a Smith's is you")
+    ok('pressure', lambda r: r['p4'] >= 1, 'four Smiths close for four seconds: past the threshold')
+    ok('spokes', lambda r: r['move'] == 'clr_spokes' and r['clear'] == 'spokes' and r['floored'] == 3 and min(r['d']) > 1.6, 'three swinging from all round: the spokes, all thrown off')
+    ok('leap', lambda r: r['move'] == 'kick_jump_spin' and r['clear'] == 'leap' and r['floored'] >= 10, 'a dozen packed round: the leap, spinning over them')
+    ok('sweep', lambda r: r['move'] == 'clr_sweep' and r['clear'] == 'sweep' and r['floored'] == 4 and r['pressure'] < .3, 'four within reach: the full-circle sweep, all down, and the pressure starts again')
+    ok('line', lambda r: r['move'] == 'kick_spin_heel' and r['clear'] == 'line' and r['floored'] == 3, 'three in a line in front: the spinning kick through them')
+    ok('grabhold', lambda r: r['held'] == ['b0'] and r['landed'] and r['free'] and 'escape' in r['ev'], "held, another's jab lands; your next press gets you free")
+    ok('grabthrow', lambda r: r['held'] == ['b0'] and r['move'] == 'hip_throw' and r['b0'] and not r['b1'] and r['free'], 'held by one, past the threshold: thrown over your shoulder')
+    ok('grabsplit', lambda r: r['two'] == 2 and r['move'] == 'clr_split' and r['both'], 'held by two: the split kick throws both off')
     ok('dodge', lambda r: 'perfect_dodge' in r['ev'] and 'whiff' in r['ev'] and 'hit' not in r['ev'], 'a dodge 0.15 s before is a perfect dodge, and he misses')
     ok('chain', lambda r: r['seen'][:3] == ['jab', 'cross', 'hook_l'] and r['seen'][3] == 'jab', 'three punches in their chain windows: jab, cross, hook; one too late: a jab again')
     ok('guardbreak', lambda r: 'guard_break' in r['ev'] and r['stun'] > 0 and not r['guard'], 'a held punch, let go, breaks his guard')

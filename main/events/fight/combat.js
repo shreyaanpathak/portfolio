@@ -6,7 +6,15 @@
    update(dt) moves every fighter on (their moves, their travel, falling, flying, being thrown); then pose the bodies;
    then resolve() finds the blows that land and what they do. on(type, e) hears about it all: start, hit, block, parry,
    guard_break, perfect_dodge, whiff, throw, thrown, stagger, down, up, lost, launch, focus_on, focus_off.
-   A fighter: {id, side:'you'|'smith', pos, yaw, body} (add fills in the rest: hp, poise, focus, guard, move, t...).
+   A fighter: {id, side:'you'|'smith', pos, yaw, body, target}   (any number of them: a blow never lands on its own
+   side; other(f) is f's target, else the nearest of the other side)
+   Pressure and the clears (a fighter with f.crowd, in the brawl): f.pressure rises with the other side close (within
+   2 m), those of them mid-swing, and blows taken; falls as you drop them. Past RULES.pressure.at, the next strike is
+   the clear the situation needs (CLEARS, checked in order), on('clear', {f, kind}); then it starts again. Each one
+   it reaches is put down or thrown off, on('cleared', {f, by, kind}).
+   Grabs in the brawl: one who holds (f.holds) grabs and keeps hold (g.heldBy, f.holding; on('grab', {from, to})); held,
+   blows aren't blocked for you; your next press gets you free (on('escape', {f})), unless you're past the pressure's
+   threshold: then it's the clear (thrown over your shoulder; held by two, the split kick). (add fills in the rest: hp, poise, focus, guard, move, t...).
    Actions: punch, punch_hold, punch_release, kick, kick_W / kick_S / kick_A / kick_D, guard_on, guard_off, dodge_l,
    dodge_r, grab, jump, fly_up, fly_down, burst, focus, special_barrage, special_cannon, special_ball, and 'move:<name>'
    (any move by name: his side, and the chapters' set pieces).
@@ -39,6 +47,7 @@
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
   stop:{light:.05, heavy:.11, finisher:.2}, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,
   damage:{you:.045, smith:.022}, snapDamage:.5, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[4, 8], openFor:1.2, stateFor:1.2, rising:.35,
+  pressure:{near:2, rate:.15, swing:.3, hit:.15, grab:.3, drop:.25, fall:.06, at:1},
   wind:.35, windSlow:.4};   // his long attacks: the wind-up (seconds), and how slow time runs through it
 import {travelAt} from './moves.js';   // how far a move has carried its body
 const PUNCHES = ['jab', 'cross', 'hook_l', 'hook_r'], KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
@@ -47,17 +56,29 @@ const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m',
 const CAT = {kick_W:'drive', kick_A:'turn', kick_D:'turn', kick_C:'lift', kick_S:'floor'};
 const STRONG = {open:['drive', 'floor'], off:['turn', 'floor'], spun:['lift', 'floor'], air:['finish'], ground:['finish'], rising:['lift']};
 const NEXT = {drive:'off', turn:'spun', lift:'air', floor:'ground'};
-const BREAK = new Set(['open', 'off', 'spun']);   // the states a dodge gets you out of
+const BREAK = new Set(['open', 'off', 'spun']);
+// the clears: the move, when in it they're reached (its own seconds), how far, and how they go (speed off, up)
+const CLEARS = {throw:{move:'hip_throw', at:.6, r:1.6, speed:4, up:2}, split:{move:'clr_split', at:.25, r:1.8, speed:9, up:2.5},
+  spokes:{move:'clr_spokes', at:.35, r:2.4, speed:9, up:2.5}, leap:{move:'kick_jump_spin', at:.5, r:3.2, speed:5, up:1.5},
+  sweep:{move:'clr_sweep', at:.35, r:1.9, speed:1.5, up:0}, line:{move:'kick_spin_heel', at:.45, r:3.4, speed:8, up:1.5, cone:.45}};   // the states a dodge gets you out of
 
 export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   const fighters = [], clock = {t:0, stop:0, focus:false, focusBy:null, slow:1};
   const V = () => new THREE.Vector3(), tmp = V(), tmp2 = V(), fw = V(), hurt = [];
-  const other = f => fighters.find(g => g !== f && g.alive !== false);
+  // who f's choices, step in and Open go to: its target, else the nearest of the other side still standing (else any)
+  const foe = (f, g) => g !== f && g.alive !== false && g.side !== f.side;
+  function other(f){
+    if (f.target && foe(f, f.target) && !f.target.out) return f.target;
+    let best = null, bd = 1e9;
+    for (const g of fighters){ if (!foe(f, g) || g.out) continue; const d = (g.pos.x - f.pos.x) ** 2 + (g.pos.z - f.pos.z) ** 2; if (d < bd){ bd = d; best = g; } }
+    return best || fighters.find(g => foe(f, g)) || null;
+  }
   const def = n => moves.def(n);
 
   function start(f, name, {at = 0} = {}){
     const d = def(name); if (!d) return false;
     if (f.opening && f.opening !== name) f.opening = null;   // an Open strike that's over without landing is spent
+    f.lunge = f.lungeNext || 0; f.lungeNext = 0;   // (the move a long step in was for: held at its start a moment)
     f.move = d; f.t = at; f.struck = new Set(); f.lastTravel = travelAt(d, at); f.held = 0;
     on('start', {f:f.id, move:name});
     return true;
@@ -79,12 +100,17 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (action === 'fly_up'){ if (f.air) f.flying = true; f.lift = 1; return; }
     if (action === 'fly_down'){ f.lift = -1; return; }
     if (action === 'burst'){ f.burst = .35; return; }
+    if ((f.heldBy || []).length && (action === 'punch' || action === 'kick' || CAT[action] || action === 'dodge_l' || action === 'dodge_r' || action === 'grab')){
+      if (f.crowd && (f.pressure || 0) >= RULES.pressure.at){ const kind = situation(f); if (kind && clear(f, kind)) return; }
+      escape(f); return;
+    }
     if ((action === 'dodge_l' || action === 'dodge_r') && f.state && BREAK.has(f.state.name) && !f.down && f.thrown <= 0 && !f.air){ f.state = null; f.stun = 0; idle(f); on('breakout', {f:f.id}); }
     if (!free(f)){ f.queue = action; return; }
+    if (f.crowd && (f.pressure || 0) >= RULES.pressure.at && (action === 'punch' || action === 'kick' || CAT[action])){ const kind = situation(f); if (kind && clear(f, kind)) return; }
     if (action === 'dodge_l' || action === 'dodge_r'){ const s = action === 'dodge_l' ? 1 : -1; f.dodgeT = now; f.iframes = .32; f.yawRight = s;
       fw.set(Math.cos(f.yaw) * s, 0, -Math.sin(f.yaw) * s); f.vel.addScaledVector(fw, 5.2); start(f, s > 0 ? 'step_l' : 'step_r'); return; }
     if (action === 'punch'){
-      stepIn(f, .9);
+      stepIn(f, .9, f.target ? 3 : 2.4);   // (in the brawl: a lunge to whoever you're looking at)
       // after enough combinations, this one's the Open: an elbow close in, a palm further out
       // (only a strike that has a hit: the captured elbow keeps its hand in close, so it has none)
       const [lo, hi] = RULES.openSnaps; f.openAt ??= lo + Math.floor(rand() * (hi - lo + 1));
@@ -101,7 +127,12 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (DIRKICK[action]){ start(f, DIRKICK[action]); return; }
     if (action === 'grab'){
       const g = other(f), d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 99;
-      if (g && d <= RULES.grab && !g.air && !g.down && g.iframes <= 0){
+      if (g && d <= RULES.grab && !g.air && !g.down && g.iframes <= 0 && f.holds){
+        g.heldBy = [...(g.heldBy || []).filter(h => h !== f), f]; f.holding = g; g.guard = false;
+        start(f, def('hold_on') ? 'hold_on' : 'stance'); if (def('held')) start(g, 'held');
+        if (g.crowd) g.pressure = (g.pressure || 0) + RULES.pressure.grab;
+        on('grab', {from:f.id, to:g.id});
+      } else if (g && d <= RULES.grab && !g.air && !g.down && g.iframes <= 0){
         start(f, 'hip_throw'); const th = def('hip_throw'); g.thrown = (th?.release ?? th?.dur ?? 1.2) / (th?.speed || 1); g.thrownBy = f; g.guard = false; start(g, def('hammer_thrown') ? 'hammer_thrown' : 'stagger');
         on('throw', {from:f.id, to:g.id, move:'hip_throw'}); on('thrown', {f:g.id});
       } else { start(f, def('palm') ? 'palm' : 'jab'); on('whiff', {f:f.id, move:'grab'}); }
@@ -138,7 +169,41 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     return true;
   }
   // down for good: his health empty, he stays down (until a chapter stands him up)
-  function finish(g, by){ g.hp = 0; g.state = null; g.guard = false; down(g); g.down = 1e9; g.out = true; on('finished', {f:g.id, by:by ? by.id : null}); }
+  // the brawl: those of the other side standing round f, and what the press of them calls for
+  const standing = f => fighters.filter(g => foe(f, g) && !g.out && g.down <= 0 && g.thrown <= 0);
+  const dist = (a, b) => Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z);
+  function situation(f){
+    const held = f.heldBy || [], foes = standing(f), within = r => foes.filter(g => dist(f, g) <= r);
+    if (held.length >= 2) return 'split';
+    if (held.length === 1) return 'throw';
+    const swing = within(2.2).filter(striking);
+    if (swing.length >= 3){ let x = 0, z = 0; swing.forEach(g => { const d = dist(f, g) || 1; x += (g.pos.x - f.pos.x) / d; z += (g.pos.z - f.pos.z) / d; }); if (Math.hypot(x, z) < swing.length * .6) return 'spokes'; }   // (from all round)
+    if (within(2.6).length >= 10) return 'leap';
+    if (within(1.6).length >= 4) return 'sweep';
+    if (ahead(f, foes, CLEARS.line).length >= 3) return 'line';
+    return within(2.2).length >= 2 ? 'spokes' : null;
+  }
+  function ahead(f, foes, c){ const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw); return foes.filter(g => { const d = dist(f, g) || 1e-6; return d <= c.r && Math.acos(Math.max(-1, Math.min(1, ((g.pos.x - f.pos.x) * fx + (g.pos.z - f.pos.z) * fz) / d))) <= c.cone; }); }
+  function clear(f, kind){
+    const c = CLEARS[kind]; if (!def(c.move)) return false;
+    start(f, c.move); f.clearing = {kind, move:c.move, done:false}; f.pressure = 0; f.iframes = Math.max(f.iframes, c.at + .15);   // (nothing lands on you till it's done its work)
+    on('clear', {f:f.id, kind}); return true;
+  }
+  // the clear reaching them: down, or thrown off (and a little hurt; an ordinary Smith may not get up)
+  function cleared(f){
+    const k = f.clearing, c = CLEARS[k.kind], foes = k.kind === 'line' ? ahead(f, standing(f), c) : k.kind === 'throw' || k.kind === 'split' ? (f.heldBy || []) : standing(f).filter(g => dist(f, g) <= c.r);
+    k.done = true; f.heldBy = null;
+    for (const g of foes){
+      const d = dist(f, g) || 1; g.guard = false; g.holding = null;
+      g.vel.set((g.pos.x - f.pos.x) / d * c.speed, c.up, (g.pos.z - f.pos.z) / d * c.speed); if (c.up > 0) g.air = true;
+      on('cleared', {f:g.id, by:f.id, kind:k.kind});
+      g.hp -= .1; if (g.hp <= 0 && g.side !== 'you') finish(g, f); else down(g);
+    }
+  }
+  // let go: those holding f, staggered off
+  function letGo(h){ const g = h.holding; h.holding = null; if (g && g.heldBy){ g.heldBy = g.heldBy.filter(x => x !== h); if (!g.heldBy.length){ g.heldBy = null; if (g.move && g.move.name === 'held') idle(g); } } }
+  function escape(f){ for (const h of [...(f.heldBy || [])]){ letGo(h); knock(h, 'stagger', .5); const d = dist(f, h) || 1; h.vel.x += (h.pos.x - f.pos.x) / d * 3; h.vel.z += (h.pos.z - f.pos.z) / d * 3; } f.heldBy = null; idle(f); on('escape', {f:f.id}); }
+  function finish(g, by){ if (by && by.crowd) by.pressure = Math.max(0, (by.pressure || 0) - RULES.pressure.drop); g.hp = 0; g.state = null; g.guard = false; down(g); g.down = 1e9; g.out = true; on('finished', {f:g.id, by:by ? by.id : null}); }
   function revive(g){ g.out = false; g.down = 0; g.state = null; g.hp = Math.max(g.hp, .01); start(g, 'get_up'); g.stun = .9; }
   // the beckon: he's let up at once, and you're the stronger for it
   function beckon(f){ const g = other(f); if (g && g.state && g.state.name === 'ground'){ g.down = Math.min(g.down, .05); g.state = null; f.focus = Math.min(1, f.focus + .3); } if (free(f)) start(f, 'beckon'); }
@@ -148,6 +213,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     const dx = g.pos.x - f.pos.x, dz = g.pos.z - f.pos.z, d = Math.hypot(dx, dz);
     if (d <= at + .05 || d > max) return;
     const k = (d - at) * 8 / d; f.vel.x += dx * k; f.vel.z += dz * k;   // (the ground's friction takes 8/s: it covers d - at)
+    if (d - at > .5) f.lungeNext = Math.min(.22, (d - at - .3) * .16);   // a long way: the blow waits till you're nearly there
   }
   // his guard broken, and him open: staggered, and anything goes for a moment
   function open(g, by, how = 'stagger'){ g.guard = false; knock(g, def(how) ? how : 'stagger', RULES.openFor); g.state = {name:'open', until:clock.t + RULES.openFor}; on('open', {from:by.id, to:g.id}); on('state', {f:g.id, name:'open', from:by.id}); }
@@ -162,11 +228,14 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
       const k = clock.focus ? (f === clock.focusBy ? RULES.bullet.you : RULES.bullet.smith) : 1, fdt = dt * k * (f.scale ?? 1);
       if (f.state && clock.t > f.state.until) f.state = null;
       f.stun = Math.max(0, f.stun - fdt); f.iframes = Math.max(0, f.iframes - fdt); f.counter = Math.max(0, f.counter - fdt); f.burst = Math.max(0, (f.burst || 0) - fdt);
+      if (f.crowd){ const P = RULES.pressure, near = standing(f).filter(g => dist(f, g) <= P.near); f.pressure = Math.max(0, (f.pressure || 0) + fdt * (near.length * P.rate + near.filter(striking).length * P.swing - P.fall)); }
+      if (f.holding){ if (f.down > 0 || f.thrown > 0 || f.out || !f.move || f.move.name !== 'hold_on') letGo(f); else { f.vel.set(0, 0, 0); f.holding.vel.set(0, 0, 0); } }   // (knocked out of it: he's let go)
+      if (f.clearing){ if (!f.move || f.move.name !== f.clearing.move) f.clearing = null; else if (!f.clearing.done && f.t >= CLEARS[f.clearing.kind].at) cleared(f); }   // (over when its move is)
       if (f.thrown > 0){ f.thrown -= fdt; if (f.thrown <= 0){ f.thrown = 0; const by = f.thrownBy; tmp.set(f.pos.x - by.pos.x, 0, f.pos.z - by.pos.z).normalize(); f.vel.addScaledVector(tmp, 6).y = 3; f.air = true; down(f); } }
       if (f.down > 0 && !f.out){ f.down -= fdt; if (f.down <= 0){ f.down = 0; start(f, 'get_up'); f.stun = .9; f.poise = 1; if (f.state && f.state.name === 'ground') f.state = {name:'rising', until:clock.t + RULES.rising}; on('up', {f:f.id}); } }
       // the move
       if (f.move){
-        const d = f.move; f.t += fdt * (d.speed || 1);
+        const d = f.move; if (f.lunge > 0) f.lunge -= fdt; else f.t += fdt * (d.speed || 1);
         if (d.name === 'heavy_wind' || d.name === 'cannon_wind') f.held += fdt;
         if (d.loop && f.t > d.dur) f.t %= d.dur;
         if (d.hold && f.t > d.dur) f.t = d.dur;
@@ -205,7 +274,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   function resolve(){
     if (clock.stop > 0) return;
     for (const f of fighters){
-      const d = f.move; if (!d || !d.hits || !d.hits.length || !f.body) continue;
+      const d = f.move; if (!d || !d.hits || !d.hits.length || !f.body || f.clearing) continue;   // (a clear reaches them itself)
       for (let hi = 0; hi < d.hits.length; hi++){
         const h = d.hits[hi], key = 'w' + hi;
         if (f.t >= h.t0 && !f.struck.has(key)){ f.struck.add(key); f.winAt = clock.t; }
@@ -216,7 +285,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
             on('whiff', {f:f.id, move:d.name}); } }
         if (f.t < h.t0 || f.t > h.t1) continue;
         for (const g of fighters){
-          if (g === f || f.struck.has(hi + ':' + g.id) || !g.body) continue;
+          if (g === f || g.side === f.side || f.struck.has(hi + ':' + g.id) || !g.body) continue;   // (never on its own side)
           f.body.limb(h.limb, tmp);
           const spheres = g.body.hurt(hurt); let part = null;
           for (const s of spheres) if (s && tmp.distanceTo(s.p) < s.r + RULES.reach){ part = s.part; break; }
@@ -248,7 +317,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     }
     // blocked for him: an ordinary blow, most of the time, when he isn't mid-blow himself
     const A = g.autoBlock;
-    if (A && !g.guard && !h.unblockable && !f.rage && !f.move.long && !striking(g) && g.down <= 0 && g.thrown <= 0 && A.roll()){
+    if (A && !g.guard && !h.unblockable && !f.rage && !f.move.long && !striking(g) && g.down <= 0 && g.thrown <= 0 && !(g.heldBy && g.heldBy.length) && A.roll()){
       const name = A.pick(f.move, h, f, g);
       if (name && def(name)){
         start(g, name); g.stun = 0; g.poise -= (h.force || 1) * .02; g.vel.addScaledVector(dir, .5 + (h.force || 1) * .2); stop({force:.5}); A.blocked();
@@ -277,6 +346,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     g.vel.addScaledVector(dir, (h.force || 1) * .7);
     if (h.launch){ g.vel.y += h.launch * 4; g.air = true; on('launch', {f:g.id}); }
     stop(h);
+    if (g.crowd) g.pressure = (g.pressure || 0) + RULES.pressure.hit;
     on('hit', {from:f.id, to:g.id, move:f.move.name, part, point, dir, force:h.force || 1, counter:f.counter > 0, damage:dmg});
     if (g.hp <= 0){
       g.hp = 0;

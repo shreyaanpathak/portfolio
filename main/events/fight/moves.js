@@ -37,6 +37,7 @@ const B = {
   dive:{pitch:2.3, hR:[-.06, 2.0, .1], hL:[.06, 2.0, .1], fL:[.06, 0, -.05], fR:[-.06, 0, -.05], fist:1, lean:0, turn:0, drop:0},
 };
 const P = (base, o = {}) => ({...NEUTRAL, ...(typeof base === 'string' ? B[base] : base), ...o});
+export const LYING = P('lying');   // on his back in the road (the crowd's beaten copies lie so too)
 const mirror = p => { const m = {...p}; for (const [a, b] of [['hL', 'hR'], ['fL', 'fR'], ['fistL', 'fistR'], ['palmL', 'palmR']]){ const x = p[a], y = p[b]; m[a] = Array.isArray(y) ? [-y[0], y[1], y[2]] : y; m[b] = Array.isArray(x) ? [-x[0], x[1], x[2]] : x; }
   ['turn', 'tilt', 'yaw', 'roll'].forEach(k => { if (m[k]) m[k] = -m[k]; }); return m; };
 
@@ -146,6 +147,21 @@ const HAND = {
   hit_head_r:{kind:'react', dur:.55, travel:-.12, keys:[[0, P('stance')], [.08, P('stance', {hL:[.4, 1.25, -.12], hR:[-.38, 1.3, -.1], lean:-.4, turn:.75, tilt:-.2, fist:.4, fR:[-.18, 0, -.34]}), 'out'], [.25, P('stance', {lean:-.3, turn:.65, tilt:-.15, fist:.5})], [.55, P('stance')]]},
   hit_head_back:{kind:'react', dur:.6, travel:-.2, keys:[[0, P('stance')], [.08, P('stance', {lean:-.55, pitch:-.12, hL:[.35, 1.2, -.1], hR:[-.35, 1.2, -.1], fist:.4}), 'out'], [.3, P('stance', {lean:-.35, pitch:-.06})], [.6, P('stance')]]},
   hit_body:{kind:'react', dur:.6, travel:-.15, keys:[[0, P('stance')], [.1, P('stance', {hL:[.12, 1.08, .28], hR:[-.14, 1.06, .26], drop:.18, lean:.65, turn:.1, tilt:-.06, fist:.6}), 'out'], [.35, P('stance', {hL:[.12, 1.12, .28], hR:[-.14, 1.1, .26], drop:.15, lean:.5, fist:.6})], [.6, P('stance')]]},
+  // the brawl's clears (combat.js): spun round with both palms out, throwing them off all round (the spokes)
+  clr_spokes:{kind:'special', does:'clear', dur:.8, keys:[[0, P('stance')], [.14, P('stance', {drop:.22, lean:.2, turn:.6, hL:[.2, 1.2, .25], hR:[-.2, 1.18, .25], fistL:0, fistR:0})],
+    [.38, P('stance', {yaw:3.14, drop:.14, lean:.05, hL:[.62, 1.32, .18], hR:[-.62, 1.32, .18], fistL:0, fistR:0, palmL:[1, 0, 0], palmR:[-1, 0, 0]}), 'lin'],
+    [.6, P('stance', {yaw:6.283, drop:.12, hL:[.6, 1.3, .2], hR:[-.6, 1.3, .2], fistL:0, fistR:0, palmL:[1, 0, 0], palmR:[-1, 0, 0]}), 'out'], [.8, P('stance', {yaw:6.283})]]},
+  // down low, one leg out, a full circle at their ankles
+  clr_sweep:{kind:'special', does:'clear', dur:.8, keys:[[0, P('stance')], [.12, P('stance', {drop:.6, lean:.35, hL:[.25, .7, .35], hR:[-.2, .62, .3], fR:[-.7, .02, .1], fist:.4})],
+    [.36, P('stance', {yaw:3.14, drop:.62, lean:.35, hL:[.25, .7, .35], hR:[-.2, .62, .3], fR:[-.75, .02, .05], fist:.4}), 'lin'],
+    [.58, P('stance', {yaw:6.283, drop:.6, lean:.3, hL:[.25, .72, .35], hR:[-.2, .64, .3], fR:[-.72, .02, .1], fist:.4}), 'lin'], [.8, P('stance', {yaw:6.283}), 'out']]},
+  // up, both legs kicked out to the sides at once (held from both sides)
+  clr_split:{kind:'special', does:'clear', dur:.8, keys:[[0, P('stance')], [.1, P('stance', {drop:.3, lean:.15, hL:[.2, 1.1, .2], hR:[-.2, 1.1, .2]})],
+    [.25, P('stance', {lift:.55, drop:0, lean:0, fL:[.75, .55, .05], fR:[-.75, .55, .05], hL:[.35, 1.55, .15], hR:[-.35, 1.55, .15], fist:1}), 'out'],
+    [.45, P('stance', {lift:.4, fL:[.7, .45, .05], fR:[-.7, .45, .05], hL:[.35, 1.5, .15], hR:[-.35, 1.5, .15], fist:1})], [.8, P('stance', {drop:.2, lean:.1}), 'in']]},
+  // the brawl's grab: both hands locked on you, hauling; and you, held, straining against it
+  hold_on:{kind:'move', loop:true, dur:1, keys:[[0, P('stance', {hL:[.13, 1.3, .48], hR:[-.13, 1.28, .48], fist:.75, lean:.18, drop:.1})], [.5, P('stance', {hL:[.15, 1.27, .44], hR:[-.11, 1.3, .46], fist:.8, lean:.12, drop:.12, turn:.08})], [1, P('stance', {hL:[.13, 1.3, .48], hR:[-.13, 1.28, .48], fist:.75, lean:.18, drop:.1})]]},
+  held:{kind:'react', loop:true, dur:1, keys:[[0, P('stance', {hL:[.32, 1.22, .12], hR:[-.32, 1.2, .1], fist:.8, lean:-.12, drop:.06})], [.5, P('stance', {hL:[.36, 1.18, .08], hR:[-.3, 1.24, .12], fist:.8, lean:-.06, turn:.12, drop:.08})], [1, P('stance', {hL:[.32, 1.22, .12], hR:[-.32, 1.2, .1], fist:.8, lean:-.12, drop:.06})]]},
   // lurching on forward, past where you were (the tai chi roll's)
   stumble:{kind:'react', dur:.9, travel:.9, keys:[[0, P('stance')], [.25, P('stance', {lean:.45, drop:.15, hL:[.42, 1.2, .3], hR:[-.4, 1.26, .2], fist:.3, fL:[.13, .05, .45]}), 'out'],
     [.55, P('stance', {lean:.3, drop:.1, hL:[.36, 1.25, .25], hR:[-.36, 1.28, .18], fist:.3, fR:[-.17, .06, .3], fL:[.13, 0, .1]})], [.9, P('stance'), 'in']]},

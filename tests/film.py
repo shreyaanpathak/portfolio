@@ -98,6 +98,22 @@ CASES = {
       if (A.C.free(A.you) && d < 1.4) A.C.act(A.you, 'punch'); A.step(); }
     const his = A.ev.filter(e => e.type === 'start' && e.f === 'smith' && moves.def(e.move)?.hits?.length && !/^tell_/.test(e.move)).length;
     return {his, blocked:A.ev.filter(e => (e.type === 'block' || e.type === 'parry') && (e.to === 'smith' || e.f === 'smith')).length, landed:A.ev.filter(e => e.type === 'hit' && e.to === 'smith').length, hp:+A.him.hp.toFixed(2), out:!!A.him.out};""",
+  # six of the brawl's Smiths round you, a director giving them turns: over 30 s, how many attack at once, how far the
+  # rest keep off, and how many attacks came
+  'director': """const {makeDirector} = await import('/main/events/fight/director.js'), ais = [], smiths = [];
+    const C = makeCombat({THREE, moves, on:(type, e) => ais.forEach(a => a.hear(type, e))});
+    const you = C.add({id:'you', side:'you', pos:new THREE.Vector3(0, 0, 0), yaw:0, hp:1e9}); you.body = stand(you);
+    for (let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2, f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(Math.sin(a) * 4, 0, Math.cos(a) * 4), yaw:a + Math.PI, hp:1 / 3}); f.body = stand(f);
+      const ai = makeSmithAI({combat:C, him:f, you, moves, rand}); ai.profile('brawl'); smiths.push(f); ais.push(ai); }
+    const D = makeDirector({you, rand, turns:2}), them = smiths.map((f, i) => ({f, ai:ais[i]}));
+    let most = 0, near = 0, off = 0, attacks = 0, was = new Set();
+    for (let k = 0; k < 30 * 60; k++){
+      D.update(1 / 60, them); ais.forEach(a => a.update(1 / 60)); C.update(1 / 60); C.resolve();
+      const on = them.filter(x => x.ai.plan).map(x => x.f.id); most = Math.max(most, on.length);
+      on.forEach(id => { if (!was.has(id)) attacks++; }); was = new Set(on);
+      if (k > 3 * 60) them.forEach(x => { if (x.ai.plan || D.holders.includes(x.f)) return; const d = Math.hypot(x.f.pos.x - you.pos.x, x.f.pos.z - you.pos.z); if (d >= 2.6 && d <= 5.6) near++; else off++; });
+    }
+    return {most, attacks, keep:+(near / Math.max(1, near + off)).toFixed(2)};""",
   # you only stand there: his spinning heel kick lands, and he runs your loop on you (the states on you, in order)
   'loop': """const A = arena('squall', {gap:1.2}); A.ai.attack(['kick_spin_heel']);
     for (let k = 0; k < 8 * 60; k++){ A.you.yaw = Math.atan2(A.him.pos.x - A.you.pos.x, A.him.pos.z - A.you.pos.z); A.step(); }
@@ -119,8 +135,12 @@ def film(b, q='', reduce=False):
 MARK = lambda name: f"() => window.__film.marks.some(m => m.name === '{name}')"
 # a player, in the page: walks in, punches, and throws heavy blows (held, let go), sometimes guarding his
 BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
-  (function bot(){ if (!F.bot) return; requestAnimationFrame(bot); const y = F.you.fighter, h = F.him.fighter, d = Math.hypot(h.pos.x - y.pos.x, h.pos.z - y.pos.z), now = performance.now();
+  (function bot(){ if (!F.bot) return; requestAnimationFrame(bot); const y = F.you.fighter, now = performance.now();
+    // (in the brawl: the nearest of them, looked at)
+    const them = F.brawl ? F.brawl.standing : [], h = them.length ? them.reduce((a, b) => Math.hypot(a.pos.x - y.pos.x, a.pos.z - y.pos.z) <= Math.hypot(b.pos.x - y.pos.x, b.pos.z - y.pos.z) ? a : b) : F.him.fighter;
+    const d = Math.hypot(h.pos.x - y.pos.x, h.pos.z - y.pos.z);
     if (F.cine.active) return;
+    if (them.length) F.you.at(y.pos, Math.atan2(h.pos.x - y.pos.x, h.pos.z - y.pos.z));
     F.controls.held.w = d > 1.2 && !hold;
     if (guard && now > guard){ F.input('guard_off'); guard = 0; }
     if (hold){ if (now - hold > 400){ F.input('punch_release'); hold = 0; } return; }
@@ -172,9 +192,15 @@ with sync_playwright() as p:
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=30000)
         pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; window.__goals = []; setInterval(() => { const g = document.querySelector('.fx-goal'); if (g.classList.contains('on')) window.__goals.push(g.textContent); }, 100); }"); pg.evaluate(BOT)
         won = True
-        try: pg.wait_for_function(MARK('matched'), timeout=120000)
-        except Exception: won = False
+        try:
+            pg.wait_for_function(MARK('crowd'), timeout=120000); time.sleep(4); shot(pg, 'film_ch2_crowd')
+            pg.wait_for_function(MARK('swarm'), timeout=150000); time.sleep(2); shot(pg, 'film_ch2_swarm')
+            pg.wait_for_function(MARK('walkout'), timeout=200000); time.sleep(1); shot(pg, 'film_ch2_walkout')
+            pg.wait_for_function(MARK('matched'), timeout=60000)
+        except Exception as e: won = False; print('   ', str(e)[:160])
         if won: time.sleep(.3); shot(pg, 'film_ch2_matched')
+        br = pg.evaluate("() => ({lying:window.__film.crowd.lying.length, clears:window.__film.events.filter(e => e.type === 'clear').map(e => e.kind), marks:window.__film.marks.map(m => m.name).join(' ')})")
+        check(won and br['lying'] >= 18, f"ch2: the brawl: three, a ring of six, the swarm; every one beaten lies in the road; the real one walks out ({br})", fails)
         g = pg.evaluate("""() => { const F = window.__film; return {goal:[...new Set(window.__goals)].join(' / '), seq:F.events.filter(e => e.type === 'scripted').map(e => e.move.replace(/_m$/, '')),
           finished:F.events.some(e => e.type === 'finished' && e.f === 'smith'), marks:F.marks.map(m => m.name).join(' ')}; }""")
         order = ['cross', 'jab', 'cross', 'hook_r', 'palm', 'cross', 'heavy_hit', 'hook_l', 'jab', 'cross', 'cross', 'kick_round_low']
@@ -379,6 +405,7 @@ with sync_playwright() as p:
         check(len(sq) >= 20 and not bad, f"every attack he starts in the squall is told 0.2 s or more before it lands ({len(sq)} attacks, {len(bad)} short: {bad[:3]})", fails)
         bad = [x for x in c['tells'] if x['told'] is None or x['told'] < .12 - 1e-3]
         check(len(c['tells']) >= 15 and not bad, f"in the crater every attack is told 0.12 s or more before it lands ({len(c['tells'])} attacks, {len(bad)} short: {bad[:3]})", fails)
+        dr = R['director']; check(dr['most'] <= 2 and dr['attacks'] >= 8 and dr['keep'] >= .85, f"the director: never more than two attacking at once, plenty of attacks, the rest kept 3 to 5 m off ({dr})", fails)
         lp = R['loop']; check(lp['states'][:3] == ['open', 'off', 'spun'] and not lp['out'], f"you only standing: his long kick opens you, then his Drive and Turn follow ({lp})", fails)
         pr = R['press']; check(pr['his'] >= 5 and pr['blocked'] >= 3 and not pr['out'], f"you punching nonstop for 20 s: he covers up, gets his own blows in, and isn't finished ({pr})", fails)
         check(a['d'] <= 1.5, f"in the air he closes 6 m within 1.5 s (down to {a['d']:.2f} m)", fails)

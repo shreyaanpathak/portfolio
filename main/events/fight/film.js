@@ -26,6 +26,7 @@ import {makeSmithAI} from './smith-ai.js';
 import {makeControls} from './controls.js';
 import {makeCine} from './cine.js';
 import {makeCrowd} from './crowd.js';
+import {makeBrawl} from './brawl.js';
 import {CHAPTERS as STREET} from './chapters/street.js';
 import {CHAPTERS as AIR} from './chapters/air.js';
 import {CHAPTERS as BUILDING} from './chapters/building.js';
@@ -83,8 +84,8 @@ export async function start({name = 'stranger', from = 1} = {}){
   /* ---------- the two of you, and the fight between you ---------- */
   const moves = await loadMoves(THREE, {smith:smithG, you:youG});
   const events = [], marks = [], ear = [];
-  let ai = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
-  const combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (ai) ai.hear(type, e); react(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
+  let ai = null, brawl = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
+  const combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (ai) ai.hear(type, e); if (brawl) brawl.hear(type, e); react(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
   const controls = makeControls(root, {touch:small});
   const STREETB = f => { f.pos.x = Math.max(-12.5, Math.min(12.5, f.pos.x)); f.pos.z = Math.max(Z0 - 40, Math.min(Z0 + 32, f.pos.z)); if (f.flying) f.pos.y = Math.max(1, Math.min(40, f.pos.y)); };
   const you = makeYou(THREE, scene, youG, moves, combat, {camera, controls, reduce, bounds:f => ctx.bounds && ctx.bounds(f)});
@@ -97,6 +98,9 @@ export async function start({name = 'stranger', from = 1} = {}){
   ai.stop();
   you.lock(him.fighter);
   const cine = makeCine(THREE, camera, {reduce, you, controls});
+  // the brawl's Smiths (chapter 2's crowd): their bodies, their AIs, the director's turns
+  brawl = makeBrawl(THREE, scene, smithG, moves, combat, crowd, {look:out => you.eye(out), you, hp:.05,
+    ai:f => makeSmithAI({combat, him:f, you:you.fighter, moves, on:(type, e) => events.push({type, ...e, t:ft})})});
 
   /* ---------- time: the fight's clock (slowed, for bullet time and the set pieces) and the chapters' waits ---------- */
   let slowK = 1, slowGoal = 1, slowRate = 4, shakeK = 0, pushT = -1;
@@ -138,7 +142,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tmp = V(), up = V(0, 1, 0);
   const towers = ST.towers.children.filter(t => Math.abs(t.position.z - Z0) < 40);
   const shown = {};   // how many times each state's hint has been said
-  function crack(){ const r = Math.min(innerWidth, innerHeight) * .3; H.crack(innerWidth / 2 + (Math.random() * 2 - 1) * r, innerHeight / 2 + (Math.random() * 2 - 1) * r * .7); }
+  function crack(){ if (you.mode !== 'fp') return; const r = Math.min(innerWidth, innerHeight) * .3; H.crack(innerWidth / 2 + (Math.random() * 2 - 1) * r, innerHeight / 2 + (Math.random() * 2 - 1) * r * .7); }
   function react(type, e){
     if (type === 'hit'){
       const p = e.point || him.body.chest(V()), k = Math.sqrt(e.force || 1);
@@ -228,7 +232,7 @@ export async function start({name = 'stranger', from = 1} = {}){
   const bars = {el:$('.fx-bars'), you:$('.fx-bar.you b i'), focus:$('.fx-focus i'), him:$('.fx-bar.him b i')};
   const ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
-    combat, moves, you, him, ai, cine, controls, H, FX, rings, crowd, U, towers,
+    combat, moves, you, him, ai, brawl, cine, controls, H, FX, rings, crowd, U, towers,
     free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,
     sets:{get building(){ return building; }, get sky(){ return sky; }, get crater(){ return crater; }},
     wait, until, input,
@@ -252,6 +256,8 @@ export async function start({name = 'stranger', from = 1} = {}){
       combat.clock.focus = false; combat.clock.focusBy = null; combat.clock.stop = 0; you.fighter.focus = 0;
       U.uSlow.value = 0; U.uRed.value = 0; U.uDark.value = 0; U.uAb.value = 0; slowK = slowGoal = 1; shakeK = 0; trace.clear(); long = null;
       ctx.free = true; ctx.finishes = false; ctx.bounds = STREETB; ctx.goal(null);
+      // (the brawl over: its Smiths gone, the real one back, you back in your own eyes)
+      brawl.clear(); him.fighter.alive = true; him.body.root.visible = true; Object.assign(you.fighter, {crowd:false, pressure:0, heldBy:null, target:null}); if (you.mode === 'over') you.view('fp');
     },
   };
 
@@ -277,11 +283,11 @@ export async function start({name = 'stranger', from = 1} = {}){
       const k = slowK * cine.scale, dt = real * k; ft += dt;
       for (let i = timers.length - 1; i >= 0; i--){ const x = timers[i]; if (x.t && x.t.dead){ timers.splice(i, 1); x.reject(STOP); continue; } if ((x.real ? rt : ft) >= x.at){ timers.splice(i, 1); x.resolve(); } }
       if (running){
-        ai.update(dt);
+        ai.update(dt); brawl.think(dt);
         if (ctx.free) you.update(dt, real);
         combat.update(dt);
         if (ctx.bounds) ctx.bounds(him.fighter);
-        him.pose(dt); you.pose(dt); stepLong();
+        him.pose(dt); brawl.update(dt); you.pose(dt); stepLong();
         combat.resolve();
       }
       tickers.slice().forEach(x => { if (x.t.dead) tickers.splice(tickers.indexOf(x), 1); else x.fn(dt, real); });
@@ -363,7 +369,7 @@ export async function start({name = 'stranger', from = 1} = {}){
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, load:LOAD, events, marks, ctx, you, him, ai, combat, cine, controls, ST, U, crowd, trace, input:press, ready:true};
+    get building(){ return building; }, load:LOAD, events, marks, ctx, you, him, ai, brawl, combat, cine, controls, ST, U, crowd, trace, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won';

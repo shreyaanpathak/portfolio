@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><title>brawl</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="/main/events/fight/fight.css">
+<style>html,body{margin:0;background:#000;overflow:hidden}#root{position:fixed;inset:0}canvas{display:block;width:100vw;height:100vh}</style></head><body><div id="root"><canvas id="c"></canvas></div>
+<script type="module">
+// the brawl on its own: you in the street, the crowd along the pavements, and brawl.js bringing Smiths out of it to
+// fight you (no director, no chapter: the test says who comes and who goes down). ?view=over: the brawl's view.
+// window.BRAWL
+import * as THREE from 'three';
+import {createStreet} from '/main/themes/smith/street.js';
+import {model} from '/main/models/use.js';
+import {loadMoves} from '/main/events/fight/moves.js';
+import {makeCombat} from '/main/events/fight/combat.js';
+import {makeYou} from '/main/events/fight/you.js';
+import {makeControls} from '/main/events/fight/controls.js';
+import {makeCrowd} from '/main/events/fight/crowd.js';
+import {makeBrawl} from '/main/events/fight/brawl.js';
+const q = new URLSearchParams(location.search);
+const ST = createStreet({canvas:document.getElementById('c'), quality:'high', agents:0});
+await Promise.race([ST.ready, new Promise(r => setTimeout(r, 4000))]);
+const Z0 = -26, cam = ST.camera; cam.fov = 70; cam.updateProjectionMatrix();
+const [smithG, youG] = await Promise.all([model('smith'), model('you')]);
+const moves = await loadMoves(THREE, {smith:smithG, you:youG});
+const events = [], combat = makeCombat({THREE, moves, on:(type, e) => events.push({type, ...e})});
+const controls = makeControls(document.getElementById('root'), {touch:false});
+const you = makeYou(THREE, ST.scene, youG, moves, combat, {camera:cam, controls});
+you.at(new THREE.Vector3(0, 0, Z0), Math.PI); if (q.get('view')) you.view(q.get('view'));
+you.fighter.stepIn = true; you.fighter.cats = true;   // (as the film has you: your blows step you in, your choices)
+const crowd = makeCrowd(THREE, ST.scene, smithG, {count:80, towers:ST.towers, W:14, z0:Z0 + 30, z1:Z0 - 56});
+const brawl = makeBrawl(THREE, ST.scene, smithG, moves, combat, crowd, {look:out => you.eye(out), you});
+let last = performance.now(), n = 0;
+function frame(now){
+  const real = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; n++;
+  you.update(real, real); brawl.think(real); combat.update(real); you.pose(real); brawl.update(real); combat.resolve(); crowd.update(real, you.fighter.pos);
+  ST.update(performance.now() / 1000, real, true);
+  window.FRAMES = n; requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.BRAWL = {THREE, ST, you, combat, brawl, crowd, moves, events, Z0}; window.READY = true;
+</script></body></html>

@@ -3,8 +3,10 @@
                     into the road; face to face; his welcome, by your name; your coat opens and you're in your stance
      2 the squall   the first exchange, lightning strobing, water off every blow, as the film has it: his attacks in its
                     order (SQUALL), the moments he only guards while you press; when his part's done (or you've finished
-                    him), the matched punch: both of you at once, time
-                    stops, both thrown back down the street; your back flip, and his landing buckles the road
+                    him), he steps back among the crowd and the pavements empty into the road: the brawl, in third
+                    person (crowd()); then he walks out through the bodies, your view gliding back into your eyes, and
+                    the matched punch: both of you at once, time stops, both thrown back down the street; your back
+                    flip, and his landing buckles the road
      3 the launch   he crouches and fires himself up through the rain; you jump to meet him; click as you meet: the
                     collision clears the rain in a sphere and blows in the towers' glass
    Each: {name, setup(ctx), play(ctx) -> Promise}. setup puts you both where the chapter starts (it's a checkpoint). */
@@ -55,11 +57,43 @@ export const walk = {
   },
 };
 
+// the crowd (Reloaded's brawl, in our street): three, then a ring of six, then the swarm, refilled as they fall (SWARM
+// in all); the beaten stay lying in the rain
+const STAGES = [3, 6], SWARM = 9;
+async function crowd(c){
+  const {you, him, V, combat} = c, yf = you.fighter, hf = him.fighter, B = c.brawl, tmp = V();
+  c.ai.stop(); c.free = false; if (yf.guard) combat.act(yf, 'guard_off');
+  // he backs off to the pavement, and he's one of them again
+  const to = V(Math.sign(hf.pos.x || 1) * 12, 0, hf.pos.z - 2);
+  const away = c.tick(() => { tmp.subVectors(to, hf.pos).setY(0); if (tmp.length() > .3) hf.vel.copy(tmp.normalize().multiplyScalar(2.6)); hf.yaw = turnTo(hf, yf.pos); });
+  await c.until(() => Math.hypot(to.x - hf.pos.x, to.z - hf.pos.z) < .6, {timeout:5}); away();
+  him.body.root.visible = false; hf.alive = false; hf.vel.set(0, 0, 0);
+  // the brawl
+  c.H.cracks(600);   // (the glass cracks are your eyes'; the brawl's seen from behind you)
+  c.mark('crowd'); you.lock(null); you.view('over'); yf.crowd = true; yf.pressure = 0; c.free = true; c.hint('crowd', true);
+  const widen = c.tick(() => { const n = B.standing.length; you.over({back:3.4 + n * .25, up:1.5 + n * .14, fov:60 + n * 1.2}); });   // (the ring grows: the view pulls back)
+  for (const n of STAGES){ await c.until(() => !B.bodies, {timeout:3}); B.enter(n, yf.pos); await c.until(() => !B.standing.length); }   // (each wave whole: the last laid down first)
+  c.mark('swarm');
+  let sent = 0;
+  while (sent < SWARM || B.standing.length){ if (sent < SWARM && B.bodies < 6) sent += B.enter(Math.min(SWARM - sent, 6 - B.bodies), yf.pos).length; await c.wait(.4); }
+  await c.until(() => !B.bodies, {timeout:4});   // (the last of them laid down)
+  widen(); yf.crowd = false; yf.pressure = 0; yf.target = null; c.mark('cleared');
+  // he walks out through the bodies, and your view glides back into your eyes
+  const fw = V(Math.sin(you.yaw), 0, Math.cos(you.yaw)), at = V().copy(yf.pos).addScaledVector(fw, 14); at.x = Math.max(-10, Math.min(10, at.x));
+  hf.alive = true; hf.pos.copy(at); hf.vel.set(0, 0, 0); hf.yaw = turnTo(hf, yf.pos); him.body.root.visible = true; combat.start(hf, 'stance');
+  c.free = false; you.lock(hf); you.over({back:2.2, up:.45, fov:64}); c.mark('walkout');
+  const walk = c.tick(() => { tmp.subVectors(yf.pos, hf.pos).setY(0); hf.yaw = Math.atan2(tmp.x, tmp.z); if (tmp.length() > 2.2) hf.vel.copy(tmp.normalize().multiplyScalar(1.6)); });
+  const near = () => Math.hypot(yf.pos.x - hf.pos.x, yf.pos.z - hf.pos.z);
+  await c.until(() => near() < 5, {timeout:10}); you.view('fp');   // (he's close: your own eyes again)
+  await c.until(() => near() < 2.4, {timeout:6}); walk(); hf.vel.set(0, 0, 0);
+}
+
 export const squall = {
   name:'the squall',
   setup(c){
     const {you, him, V, Z0} = c;
     you.at(V(0, 0, Z0 + 2.4), Math.PI); him.at(V(0, 0, Z0), 0);
+    c.crowd.restore();   // (starting again: the crowd back on the pavements, no one lying in the road)
     c.free = true; c.bars(true); c.ai.profile('squall'); c.ai.go(); you.lock(him.fighter);
     c.ST.storm.level(1);
   },
@@ -74,6 +108,7 @@ export const squall = {
     c.finishes = true; c.ai.script(SQUALL);
     await c.until(() => done);
     c.finishes = false; if (hf.out) combat.revive(hf);
+    await crowd(c);
 
     // the matched punch: squared up, both of you heavy at once
     c.free = false; c.ai.stop();

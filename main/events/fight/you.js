@@ -6,7 +6,9 @@
         pose(), view(mode), lock(target), at(pos, yaw), yaw, pitch, eye(out)}
    update(dt): reads the controls (look, move, flight) into your fighter (combat.js), before combat.update.
    pose(): poses your body to your fighter's move and moment (after combat.update), swings the coat, places the camera.
-   lock(target): a fighter to stay softly turned toward (Tab frees the view); view('fp' | 'tp') whose eyes.
+   lock(target): a fighter to stay softly turned toward (Tab frees the view); view('fp' | 'tp' | 'over') whose eyes:
+   yours, the film's (cine.js places the camera), or the brawl's (behind and above you, looking where you look; pulled
+   back and widened by over({back, up, fov}), eased).
    perceive(k, at): a moment of perception (his long attack winding up, time slowed): your eyes go to the threat (the
    view turns toward `at`, the middle of the path he's about to take, up to about 26 degrees down) and widen, so the
    whole of it is in sight (k 1); easing back after (k 0). With reduced motion, only the widening is left out.
@@ -29,6 +31,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   let yaw = 0, pitch = 0, target = null, free = false, lastLook = -9, mode = 'fp', t = 0, speed = 0;   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
   let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 70, look = {yaw:0, pitch:0};
+  const over = {back:3.6, up:1.6, fov:62, tilt:.3}, overGoal = {...over};   // the brawl's view (and where it's easing to)
   // the blows knocking your view: each a direction and a size, rising at once and dying away
   const knocks = [], knock = {yaw:0, pitch:0, roll:0};
   function stepKnocks(dt){
@@ -104,12 +107,18 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
         const ang = 2 * Math.acos(Math.min(1, Math.abs(turnQ.w)));
         if (ang > .6){ yawQ.identity().slerp(turnQ, .5 * Math.min(1, (ang - .6) * 1.2)); camQ.premultiply(yawQ); } }
       camera.quaternion.copy(camQ);
+    } else if (mode === 'over'){
+      for (const k of ['back', 'up', 'fov']) over[k] += (overGoal[k] - over[k]) * Math.min(1, dt * 2);
+      tmp.set(0, over.up, -over.back).applyAxisAngle(UP, yaw); camera.position.copy(eyeP).add(tmp);
+      e.set(pitch - over.tilt + knock.pitch * .5, yaw + Math.PI + knock.yaw * .5, knock.roll * .5); camera.quaternion.setFromEuler(e);
+      if (Math.abs(camera.fov - over.fov) > .01){ camera.fov = over.fov; camera.updateProjectionMatrix(); }
     }
   }
   return {
     fighter, body, anim, coat, update, pose,
     view(m){ mode = m; if (m === 'fp') camera.layers.disable(2); else camera.layers.enable(2); },
     get mode(){ return mode; },
+    over(o){ Object.assign(overGoal, o); },
     lock(f){ target = f; }, get free(){ return free; },
     get knocked(){ return Math.hypot(knock.yaw, knock.pitch) * 180 / Math.PI; },   // how far a blow has your view now (degrees)
     perceive(k, at = null){ seeingGoal = k; if (at) seeAt = (seeAt || new THREE.Vector3()).copy(at); },

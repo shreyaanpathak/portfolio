@@ -1,17 +1,18 @@
 /* THE FIGHT, him: Agent Smith's body (main/models/smith.glb) as a fighter in the combat (combat.js), posed each frame
    to the move and moment the combat says, his head on your eyes, a step the way he's going when he walks.
-     makeHim(THREE, scene, gltf, moves, combat, {look}) -> {fighter, body, anim, pose(dt), at(pos, yaw), dispose()}
+     makeHim(THREE, scene, gltf, moves, combat, {look, id}) -> {fighter, body, anim, pose(dt), at(pos, yaw), dispose()}
+   id: the fighter's ('smith', the real one, unless it's one of the brawl's)
    look(): where his eyes go (your eyes); pose(dt): after combat.update. */
 import {makeBody} from './body.js';
 import {makeAnimator} from './animator.js';
 
 const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
 
-export function makeHim(THREE, scene, gltf, moves, combat, {look = null} = {}){
+export function makeHim(THREE, scene, gltf, moves, combat, {look = null, id = 'smith'} = {}){
   const body = makeBody(THREE, gltf, {kind:'smith', near:true}); scene.add(body.root);
   const anim = makeAnimator(THREE, body, moves), tmp = new THREE.Vector3(), last = new THREE.Vector3();
   let speed = 0;   // how fast he's going over the ground (m/s, smoothed): what his walk or run is played to
-  const fighter = combat.add({id:'smith', side:'smith', pos:new THREE.Vector3(), yaw:0,
+  const fighter = combat.add({id, side:'smith', pos:new THREE.Vector3(), yaw:0,
     body:{limb:(n, out) => body.bones[LIMB[n]].getWorldPosition(out), hurt:out => body.hurt(out), headPos:out => body.headPos(out)}});
   // standing and moving: the step his feet would take, or flight
   function shown(){

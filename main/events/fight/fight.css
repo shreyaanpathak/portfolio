@@ -58,3 +58,12 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-resume .on-start{background:transparent;color:#dcefe2;border:1px solid rgba(220,239,226,.5)}
 .fx-skip{position:absolute;right:18px;bottom:18px;display:none;z-index:6;font:500 14px "IBM Plex Sans",system-ui,sans-serif;color:#dcefe2;background:rgba(0,18,8,.5);border:1px solid rgba(220,239,226,.4);border-radius:8px;height:38px;padding:0 16px;cursor:pointer}
 .fx-skip.on{display:block}
+/* the category keys: a square each, its key in the middle, three words under; the one used glows; G only while you're asked to taunt */
+.fx-keys{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;z-index:5;pointer-events:none}
+.fx-key{width:74px;display:grid;justify-items:center;gap:6px;font:500 11px/1.25 "IBM Plex Sans",system-ui,sans-serif;color:rgba(220,239,226,.75);text-align:center}
+.fx-key b{display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(220,239,226,.4);border-radius:8px;background:rgba(0,18,8,.5);font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:#dcefe2;transition:background .25s,border-color .25s,box-shadow .25s,color .25s}
+.fx-key[data-cat="snap"] b,.fx-key[data-cat="open"] b,.fx-key[data-cat="lift"] b{font-size:12px}
+.fx-key.on b{background:rgba(156,255,192,.32);border-color:#9CFFC0;box-shadow:0 0 18px rgba(156,255,192,.65);color:#fff}
+.fx-key.fx-taunt{display:none}
+.fx-keys.taunting .fx-taunt{display:grid}
+.fx-keys.taunting .fx-taunt b{border-color:#9CFFC0;box-shadow:0 0 14px rgba(156,255,192,.45)}

@@ -70,7 +70,6 @@ export const counter = {
     const {you, him, V, combat, FX} = c, yf = you.fighter, hf = him.fighter, tmp = V();
     const cr = await c.crater();
     // his rush: guard it, or dodge it
-    c.hint('guard', true);
     let met = null;
     c.on('parry', () => { met = 'parry'; }); c.on('perfect_dodge', () => { met = 'dodge'; }); c.on('block', e => { if (e.to === yf.id) met = met || 'block'; }); c.on('hit', e => { if (e.to === yf.id) met = met || 'hit'; });
     combat.start(hf, 'run');
@@ -88,8 +87,7 @@ export const counter = {
     c.free = true; yf.focus = 1;
     const square = () => { const d = tmp.subVectors(hf.pos, yf.pos).setY(0); if (d.length() > 1.3 || d.length() < 1){ hf.pos.copy(yf.pos).addScaledVector(d.normalize(), 1.15); hf.pos.y = cr.floor(hf.pos); } hf.air = false; hf.flying = false; hf.vel.set(0, 0, 0); hf.yaw = turnTo(hf, yf.pos); you.at(yf.pos, turnTo(yf, hf.pos)); hf.stun = Math.max(hf.stun, 1.2); };
     square();
-    c.hint('focus', true);
-    if (!(await c.input(['focus'], {timeout:12})) || !combat.clock.focus) combat.act(yf, 'focus');
+    if (!combat.clock.focus) combat.act(yf, 'focus');   // (bullet time: the film's, not a key of yours)
     c.hint('cannon', true);
     const keep = c.tick(square);   // (he stays squared up in front of you while you gather it)
     if (!(await c.input(['punch_hold'], {timeout:12})) || yf.special !== 'cannon') combat.act(yf, 'special_cannon');
@@ -142,7 +140,7 @@ export const rage = {
     await c.say(`This is my world, ${c.name}. My world.`, {ms:1200}); c.mark('raging');
     // the battering: a bolt with every flurry; block what you can
     hf.flying = false; yf.scripted = true;
-    c.free = true; c.ai.profile('crater'); c.ai.go(); c.hint('guard', true);
+    c.free = true; c.ai.profile('crater'); c.ai.go();
     let done = false; c.on('script_done', () => { done = true; }); c.ai.script(RAGE);
     let next = .4; c.tick(dt => { next -= dt; if (next <= 0){ next = 1.3 + Math.random() * .6; c.bolt({at:V(hf.pos.x + (Math.random() - .5) * 8, 0, hf.pos.z + (Math.random() - .5) * 8), power:1.3}); } });
     await c.until(() => done); c.mark('battering');

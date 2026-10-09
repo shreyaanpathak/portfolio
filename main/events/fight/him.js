@@ -24,13 +24,18 @@ export function makeHim(THREE, scene, gltf, moves, combat, {look = null, id = 's
     if (Math.abs(f) > Math.abs(r)) return f > 0 ? (f > 7 ? 'run' : f > 3.2 ? 'jog' : 'step_f') : 'step_b';
     return r > 0 ? 'step_r' : 'step_l';
   }
+  // the clip standing in for the stance (a step, a run) is kept at least 0.3 s, so a body moving on a diagonal doesn't
+  // flip between two steps every frame
+  let asNow = null, asFor = 9;
+  const steady = c => { if (fighter.move?.name !== 'stance' || fighter.flying){ asNow = c; asFor = 9; return c; }
+    if (c !== asNow && asFor >= .3){ asNow = c; asFor = 0; } return asNow; };
   return {
     fighter, body, anim,
     pose(dt){
       body.root.position.copy(fighter.pos); body.root.rotation.set(0, fighter.yaw, 0);
       const moved = Math.hypot(fighter.pos.x - last.x, fighter.pos.z - last.z); last.copy(fighter.pos);
       if (dt > 0 && moved < 1) speed += (moved / dt - speed) * Math.min(1, dt * 8);   // (a jump to a new place isn't speed)
-      if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:shown(), speed});
+      asFor += dt; if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:steady(shown()), speed});
       anim.look(look ? look(tmp) : null);
       anim.update(dt);
     },

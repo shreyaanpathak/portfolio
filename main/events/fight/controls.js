@@ -1,84 +1,86 @@
 /* THE FIGHT, your hands on it: the mouse, the keys and the touchscreen turned into what you do, and the one-line hints
    that teach each thing once, the first time it's needed.
      makeControls(root, {touch}) -> {on(fn), held, look:{dx, dy} (since last read), lock(), locked, paused, pause(why),
-                                      resume(), hint(name, force), hide(), dispose()}
-   on(fn) hears: fn(action, detail). Actions: punch, punch_hold, punch_release, kick, kick_W/S/A/D/C, kick_hold, kick_release,
-   both_hold, both_release, guard_on, guard_off, dodge_l, dodge_r, grab, jump, focus, beckon, skip, pause, resume, abort.
-   held: the movement keys down now (w a s d space c shift). hold(on): a cinematic shot is running: input is dropped.
-   Mouse: the pointer's locked (the view stays on him, you.js: moving the mouse turns nothing), left button punches (held, a heavy
-   blow; let go, it lands), right button kicks (with W, S, A or D held: that kick). Keys: Space jump (held in the air:
-   fly), C down, R bullet time, G beckon. Nothing walks you (the game moves you), and there's no dodge, guard or grab
-   key; skipping is the button in the corner.
+                                      resume(), hint(name, force), hide(), glow(cat), taunt(on), dispose()}
+   on(fn) hears: fn(action, detail). Actions: punch (Snap), drive, turn, lift, floor, punch_hold, punch_release, jump,
+   beckon (the taunt), skip, pause, resume, abort.
+   held: space (held down now). hold(on): a cinematic shot is running: input is dropped.
+   One key for each category: the left button Snap (held, then let go, for the set pieces that ask for it), W Drive,
+   A Turn, Space Lift (and a chapter's prompt to leap), S Floor; G the taunt, when he's down and you're asked to. The
+   right button does nothing, nothing walks you (the game moves you), there's no dodge, guard, grab or bullet time of
+   your own; skipping is the button in the corner. The mouse is locked (the view stays on him, you.js).
+   On the screen, a square for each category, always there: its key in the middle, three words for what it does; the
+   one used glows (glow(cat), Open's when it comes by itself). taunt(on): the G square, while you're asked to taunt.
    Losing the pointer lock pauses ("Click to keep fighting"); a click carries on; Escape while paused gives up.
    Touch: tap punches, a two-finger tap kicks, holding guards, a swipe sideways dodges, and two buttons: jump / fly and
    bullet time. Every word on the screen is plain, sentence case. */
 const HINTS = {
-  punch:'Left click to punch. Keep clicking in rhythm for a combination.',
-  heavy:'Hold the left button, then let go: a heavy blow that breaks a guard.',
-  kick:'Right click to follow up. With W: drive him back. A or D: turn him. C: lift him. S: take him down.',
-  st_open:'His guard is broken. Drive him: right click with W.',
-  st_off:'He is off balance. Turn him: right click with A or D.',
-  st_spun:'He is turned round. Lift him: right click with C.',
-  st_air:'He is in the air. Finish it: right click.',
-  st_ground:'He is down. Right click before he rises, or G to let him up.',
+  punch:'Left click to strike. Keep clicking in rhythm for a combination.',
+  kick:'W drives him back. A turns him. Space lifts him. S takes him down.',
+  st_open:'His guard is broken. Drive him: W.',
+  st_off:'He is off balance. Turn him: A.',
+  st_spun:'He is turned round. Lift him: Space.',
+  st_air:'He is in the air. Bring him down: S.',
+  st_ground:'He is down. G to taunt him.',
   crowd:'Your eyes go to whoever comes at you.',
   skip:'You have been here before. The skip button is in the corner.',
   pole:'The pole: the same buttons, and further.',
   jump:'Space to leap up to him.',
-  focus:'R for bullet time, when the bar under you is full enough.',
-  beckon:'G to beckon him on.',
-  barrage:'In bullet time, hold the right button: a barrage of kicks.',
+  beckon:'G to taunt him.',
   cannon:'In bullet time, hold the left button and let go: everything into one punch.',
   ball:'Hold both buttons to gather it, then let go.',
   getup:'Hold Space to get up.',
   mash:'Click as fast as you can to fight him off.',
   meet:'Click as you meet him.',
 };
+// the category keys on the screen: [category, its key, what it does]
+const KEYS = [['snap', 'Click', 'quick chained strikes'], ['open', 'Auto', 'breaks his guard'], ['drive', 'W', 'knocks him back'],
+  ['turn', 'A', 'spins him away'], ['lift', 'Space', 'launches him up'], ['floor', 'S', 'puts him down']];
 const TOUCH_CSS = `.fx-touch{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;padding:0 18px 22px;pointer-events:none}
   .fx-touch button{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:1px solid rgba(207,251,224,.45);background:rgba(0,18,8,.45);color:#cfe;font:500 14px "IBM Plex Mono",monospace}`;
 
 export function makeControls(root, {touch = false} = {}){
-  const fns = [], held = {w:false, a:false, s:false, d:false, space:false, c:false, shift:false}, look = {dx:0, dy:0};
+  const fns = [], held = {space:false}, look = {dx:0, dy:0};
   const emit = (a, d) => fns.forEach(f => f(a, d));
   const seen = new Set();
-  let paused = false, holding = false, lastLock = false, lmb = null, rmb = null, both = false;
+  let paused = false, holding = false, lastLock = false, lmb = null;
   const hintEl = document.createElement('div'); hintEl.className = 'fx-hint'; hintEl.setAttribute('role', 'status'); root.appendChild(hintEl);
   const pauseEl = document.createElement('div'); pauseEl.className = 'fx-pause'; pauseEl.innerHTML = '<span>Click to keep fighting.</span><small>Escape gives up for now.</small>'; root.appendChild(pauseEl);
   let hintT = 0;
+  // the category keys, and the taunt's (shown only while you're asked)
+  const keysEl = document.createElement('div'); keysEl.className = 'fx-keys';
+  keysEl.innerHTML = KEYS.map(([c, k, w]) => `<div class="fx-key" data-cat="${c}"><b>${k}</b><span>${w}</span></div>`).join('') + '<div class="fx-key fx-taunt" data-cat="taunt"><b>G</b><span>taunt him</span></div>';
+  root.appendChild(keysEl);
+  const glowT = {};
+  function glow(cat){ const k = keysEl.querySelector(`.fx-key[data-cat="${cat}"]`); if (!k) return; k.classList.add('on'); clearTimeout(glowT[cat]); glowT[cat] = setTimeout(() => k.classList.remove('on'), 450); }
   function hint(name, force = false){
     if (!HINTS[name] || (seen.has(name) && !force)) return; seen.add(name);
     hintEl.textContent = HINTS[name]; hintEl.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => hintEl.classList.remove('on'), 5200);
   }
-  const KEY = {KeyW:'w', KeyA:'a', KeyS:'s', KeyD:'d', Space:'space', KeyC:'c', ShiftLeft:'shift', ShiftRight:'shift'};
+  const CAT = {KeyW:'drive', KeyA:'turn', Space:'lift', KeyS:'floor'};
   function key(e, down){
-    if (e.repeat && down) { if (KEY[e.code]) e.preventDefault(); return; }
+    if (e.repeat && down){ if (CAT[e.code]) e.preventDefault(); return; }
     if (e.code === 'Escape'){ if (down){ if (paused) emit('abort'); else pause('escape'); } return; }
     if (paused || holding) return;
-    const k = KEY[e.code];
-    if (k){ e.preventDefault(); held[k] = down; if (k === 'space' && down) emit('jump'); return; }
+    if (e.code === 'Space') held.space = down;
     if (!down) return;
-    const a = {KeyR:'focus', KeyG:'beckon'}[e.code];
-    if (a){ e.preventDefault(); emit(a); }
+    if (CAT[e.code]){ e.preventDefault(); if (e.code === 'Space') emit('jump'); emit(CAT[e.code]); glow(CAT[e.code]); return; }   // (Space: a chapter's leap too)
+    if (e.code === 'KeyG'){ e.preventDefault(); emit('beckon'); }
   }
   const onKeyDown = e => key(e, true), onKeyUp = e => key(e, false);
   const onMove = e => { if (paused || holding) return; look.dx += e.movementX || 0; look.dy += e.movementY || 0; };
-  const dirKick = () => held.w ? 'kick_W' : held.s ? 'kick_S' : held.a ? 'kick_A' : held.d ? 'kick_D' : held.c ? 'kick_C' : 'kick';
   function down(e){
     if (paused){ resume(); return; }
     if (e.target.closest && e.target.closest('button')) return;
     e.preventDefault();
     if (holding) return;
     if (!document.pointerLockElement) lock();
-    if (e.button === 0){ lmb = {t:performance.now(), heavy:false}; emit('punch');
-      setTimeout(() => { if (lmb && !lmb.heavy && !rmb){ lmb.heavy = true; emit('punch_hold'); } }, 250); }
-    if (e.button === 2){ rmb = {t:performance.now(), heavy:false}; emit(dirKick());
-      setTimeout(() => { if (rmb && !rmb.heavy && !lmb){ rmb.heavy = true; emit('kick_hold'); } }, 300); }
-    if (lmb && rmb && !both){ both = true; emit('both_hold'); }
+    if (e.button === 0){ lmb = {t:performance.now(), heavy:false}; emit('punch'); glow('snap');
+      setTimeout(() => { if (lmb && !lmb.heavy){ lmb.heavy = true; emit('punch_hold'); } }, 250); }
   }
   function up(e){
     if (holding) return;
-    if (e.button === 0 && lmb){ if (both){ both = false; emit('both_release'); } else if (lmb.heavy) emit('punch_release'); lmb = null; }
-    if (e.button === 2 && rmb){ if (both){ both = false; emit('both_release'); } else if (rmb.heavy) emit('kick_release'); rmb = null; }
+    if (e.button === 0 && lmb){ if (lmb.heavy) emit('punch_release'); lmb = null; }
   }
   const menu = e => e.preventDefault();
   function lock(){ try { const p = root.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } catch (x) {} }
@@ -86,11 +88,10 @@ export function makeControls(root, {touch = false} = {}){
   // a cinematic shot: everything pressed is dropped (not kept for after), and a guard being held is let go
   function hold(on){
     if (on === holding) return; holding = on;
-    if (on && held.shift) emit('guard_off');
-    Object.keys(held).forEach(k => { held[k] = false; }); lmb = rmb = null; both = false;   // and nothing pressed then is still down after
+    Object.keys(held).forEach(k => { held[k] = false; }); lmb = null;   // (nothing pressed then is still down after)
     look.dx = look.dy = 0;
   }
-  function pause(why){ if (paused) return; paused = true; root.classList.add('fx-paused'); Object.keys(held).forEach(k => { held[k] = false; }); lmb = rmb = null; emit('pause', why); }
+  function pause(why){ if (paused) return; paused = true; root.classList.add('fx-paused'); Object.keys(held).forEach(k => { held[k] = false; }); lmb = null; emit('pause', why); }
   function resume(){ if (!paused) return; paused = false; root.classList.remove('fx-paused'); lock(); emit('resume'); }
   addEventListener('keydown', onKeyDown, true); addEventListener('keyup', onKeyUp, true);
   root.addEventListener('mousemove', onMove); root.addEventListener('mousedown', down); addEventListener('mouseup', up); root.addEventListener('contextmenu', menu);
@@ -114,8 +115,9 @@ export function makeControls(root, {touch = false} = {}){
     on(fn){ fns.push(fn); }, held, hint, lock, pause, resume, hold, get holding(){ return holding; },
     get look(){ const l = {dx:look.dx, dy:look.dy}; look.dx = look.dy = 0; return l; },
     get locked(){ return !!document.pointerLockElement; }, get paused(){ return paused; },
-    hide(){ hintEl.classList.remove('on'); },
+    hide(){ hintEl.classList.remove('on'); }, glow,
+    taunt(on){ keysEl.classList.toggle('taunting', !!on); if (on) hint('st_ground', true); },
     dispose(){ removeEventListener('keydown', onKeyDown, true); removeEventListener('keyup', onKeyUp, true); root.removeEventListener('mousemove', onMove); root.removeEventListener('mousedown', down); removeEventListener('mouseup', up);
-      root.removeEventListener('contextmenu', menu); document.removeEventListener('pointerlockchange', onLock); hintEl.remove(); pauseEl.remove(); tEl?.remove(); if (document.pointerLockElement) document.exitPointerLock?.(); },
+      root.removeEventListener('contextmenu', menu); document.removeEventListener('pointerlockchange', onLock); hintEl.remove(); pauseEl.remove(); keysEl.remove(); tEl?.remove(); if (document.pointerLockElement) document.exitPointerLock?.(); },
   };
 }

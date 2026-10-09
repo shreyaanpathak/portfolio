@@ -55,7 +55,7 @@ const quiet = e => { if (e.reason === STOP) e.preventDefault(); };
 // wound-up attacks lands because you didn't get out of its way: never for an ordinary blow, you're too strong for that
 const THROWN = new Set(['knockdown', 'hammer_thrown']), LONG = new Set(['heavy_hit', 'kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_axe', 'cannon_hit', 'ball_slam']);
 // what you press that the combat hears (the rest the chapters or the director take)
-const ACTS = new Set(['punch', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'kick_C', 'focus']);   // (Space only answers a chapter's prompt)
+const ACTS = new Set(['punch', 'kick', 'drive', 'turn', 'lift', 'floor']);
 function css(){ const href = new URL('./fight.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
 
 export async function start({name = 'stranger', from} = {}){   // (from: a chapter to start at; left out, the checkpoint's)
@@ -146,11 +146,11 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     if (a === 'skip'){ if (skipFn) skipFn(); return; }
     if (!ctx.free || !running) return;
     const f = you.fighter, focus = combat.clock.focus && combat.clock.focusBy === f;
-    if (focus && a === 'kick_hold'){ combat.act(f, 'special_barrage'); controls.hint('barrage'); return; }
     if (focus && a === 'punch_hold'){ combat.act(f, 'special_cannon'); return; }
-    if (focus && a === 'both_hold'){ combat.act(f, 'special_ball'); return; }
-    if ((a === 'punch_release' || a === 'both_release') && f.special){ combat.act(f, 'special_release'); return; }
-    if (a === 'beckon'){ combat.beckon(f); return; }
+    if (a === 'punch_release' && f.special){ combat.act(f, 'special_release'); return; }
+    // the taunt: when he's down, the fight waits for it (nothing else you press counts); then he gets up
+    if (taunting){ if (a !== 'beckon') return; taunting = false; controls.taunt(false); const g = him.fighter; g.down = 1.1; g.state = {name:'ground', until:combat.clock.t + 2}; combat.beckon(f); return; }
+    if (a === 'beckon') return;
     if (ACTS.has(a)) combat.act(f, a);
   }
   controls.on(a => press(a));
@@ -159,6 +159,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tmp = V(), up = V(0, 1, 0);
   const towers = ST.towers.children.filter(t => Math.abs(t.position.z - Z0) < 40);
   const shown = {};   // how many times each state's hint has been said
+  let taunting = false;   // he's down, and the fight's waiting for your taunt (G)
   function crack(){ if (you.mode !== 'fp') return; const r = Math.min(innerWidth, innerHeight) * .3; H.crack(innerWidth / 2 + (Math.random() * 2 - 1) * r, innerHeight / 2 + (Math.random() * 2 - 1) * r * .7); }
   function react(type, e){
     if (type === 'hit'){
@@ -171,6 +172,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       const p = e.point || him.body.chest(V()); FX.spray(p, up, small ? 25 : 50);
     } else if (type === 'parry'){ slow(.35, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 520);
     } else if (type === 'guard_break'){ H.flash(.25, 260); if (e.point) rings.ring(e.point, {size:2.2, life:.5}); shake(.3);
+    } else if (type === 'state' && e.f === him.fighter.id && e.name === 'ground' && ctx.free && running){ taunting = true; him.fighter.down = 1e9; controls.taunt(true);   // (down: he stays there till you taunt him)
     } else if (type === 'state' && e.f === him.fighter.id){ const n = 'st_' + e.name; shown[n] = (shown[n] || 0) + 1; if (shown[n] <= 3) controls.hint(n, true);   // the strong next, said three times at most
     } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:1.1, life:.45}); H.flash(.18, 220); slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300);
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);
@@ -178,6 +180,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     } else if (type === 'down'){ const f = e.f === you.fighter.id ? you.fighter : him.fighter; FX.dust(V(f.pos.x, .1, f.pos.z)); FX.spray(V(f.pos.x, .2, f.pos.z), up, 90);
     } else if (type === 'focus_on'){ U.uSlow.value = 1; } else if (type === 'focus_off'){ U.uSlow.value = 0;
     } else if (type === 'start' && e.f === 'you' && THROWN.has(e.move)) crack();   // (by id: this hears your first moves before you exist)
+    if (type === 'start' && e.f === 'you' && /^(heavy_hit|kick_axe|elbow)(_m)?$/.test(e.move)) controls.glow('open');   // (the Open, come by itself)
   }
   // his tell: the rain pushed back from the hand or foot about to come at you
   function tellFX(e){
@@ -304,7 +307,8 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
         if (ctx.free) you.update(dt, real);
         lap('think'); combat.update(dt); lap('combat');
         if (ctx.bounds) ctx.bounds(him.fighter);
-        him.pose(dt); brawl.update(dt); you.pose(dt); stepLong(); lap('pose');
+        const pdt = combat.clock.dt;   // (posed on the fight's own time: frozen in a hit-stop, easing back after it)
+        him.pose(pdt); brawl.update(pdt); you.pose(pdt); stepLong(); lap('pose');
         combat.resolve(); lap('resolve');
       }
       tickers.slice().forEach(x => { if (x.t.dead) tickers.splice(tickers.indexOf(x), 1); else x.fn(dt, real); });

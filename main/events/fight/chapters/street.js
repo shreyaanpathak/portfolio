@@ -71,7 +71,7 @@ async function copyAttempt(c){
   const spread = c.tick(dt => { t += dt; I.uInk.value = Math.min(.7, I.uInk.value + dt * .14); you.body.chest(I.uInkC.value); });   // (up to the jaw, as in the film)
   // (a strain is a press, one at most every 0.18 s, once it's begun to spread; five, and you're free)
   let last = -1;
-  while (strain < 5 && t < 7){ if (await c.input(['punch', 'kick', 'kick_W', 'kick_A', 'kick_S', 'kick_D', 'kick_C', 'grab'], {timeout:.5}) && t > 1.5 && t - last > .18){ strain++; last = t; c.shake(.35); } }
+  while (strain < 5 && t < 7){ if (await c.input(['punch', 'kick', 'drive', 'turn', 'lift', 'floor'], {timeout:.5}) && t > 1.5 && t - last > .18){ strain++; last = t; c.shake(.35); } }
   spread(); c.mark('free');
   const fall = c.tick(dt => { I.uInk.value = Math.max(0, I.uInk.value - dt * 1.5); });
   combat.start(yf, 'palm'); await c.wait(.22);
@@ -161,7 +161,7 @@ async function crowd(c){
   him.body.root.visible = false; hf.alive = false; hf.vel.set(0, 0, 0);
   // the brawl
   c.H.cracks(600);   // (the glass cracks are your eyes'; the brawl's seen from behind you)
-  c.mark('crowd'); you.view('over');   // (your view: on whoever comes at you, brawl.js) yf.crowd = true; yf.pressure = 0; c.free = true; c.hint('crowd', true);
+  c.mark('crowd'); you.view('over'); yf.crowd = true; yf.pressure = 0; c.free = true; c.hint('crowd', true);   // (your view: on whoever comes at you, brawl.js)
   const widen = c.tick(() => { const n = B.standing.length; you.over({back:3.4 + n * .25, up:1.5 + n * .14, fov:60 + n * 1.2}); });   // (the ring grows: the view pulls back)
   await copyAttempt(c);
   for (const [i, n] of STAGES.entries()){
@@ -205,7 +205,6 @@ export const squall = {
     const {you, him, V, combat, FX, rings} = c, yf = you.fighter, hf = him.fighter;
     let done = false, next = 1;
     c.hint('punch');
-    c.on('hit', e => { if (e.to === yf.id) c.hint('guard'); });
     c.on('script_done', () => { done = true; });
     c.on('finished', e => { if (e.f === hf.id) done = true; });   // (finishing him ends it early)
     c.tick(dt => { next -= dt; if (next <= 0){ next = 1.1 + Math.random() * 1.5; c.bolt({power:.7}); } });   // the strobe

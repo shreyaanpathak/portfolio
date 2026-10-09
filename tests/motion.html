@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><title>motion</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script></head><body>
+<script type="module">
+// The animation on its own, stepped at exactly ?hz (default 120) frames a second, with no page, renderer or fight
+// timing in the way: every move played through, then switched into another part way (as a fight does), each through
+// the animator (main/events/fight/animator.js) on a body (body.js). Each frame, every hand's and foot's place in the
+// body's own space (metres). A snap: a frame where one moves 3 cm or more at three times its speed in the frames
+// before and after both. window.MOTION = {snaps:[{move, at, bone, cm}], frames, moves}
+import * as THREE from 'three';
+import {model} from '/main/models/use.js';
+import {loadMoves} from '/main/events/fight/moves.js';
+import {makeBody} from '/main/events/fight/body.js';
+import {makeAnimator} from '/main/events/fight/animator.js';
+const q = new URLSearchParams(location.search), HZ = +(q.get('hz') || 120), DT = 1 / HZ, BONES = ['hand_l', 'hand_r', 'foot_l', 'foot_r'];
+const [smithG, youG] = await Promise.all([model('smith'), model('you')]);
+const moves = await loadMoves(THREE, {smith:smithG, you:youG});
+const names = q.get('names') ? q.get('names').split(',') : moves.names.filter(n => !/_m$/.test(n) && !moves.def(n).loop && moves.def(n).dur < 4);
+const body = makeBody(THREE, youG, {kind:'you', near:true}), anim = makeAnimator(THREE, body, moves), inv = new THREE.Matrix4();
+const snaps = []; let frames = 0;
+// one run: `a` from its start, then, `cut` seconds in, `b` from its start; every frame's limb places
+function run(a, b, cut){
+  const rows = []; let t = 0, name = a, label = a;
+  const da = moves.def(a), total = cut + (b ? moves.def(b).dur : 0);
+  for (let s = 0; s * DT <= (b ? total : da.dur); s++){
+    if (b && name === a && t >= cut){ name = b; t = 0; label = a + '>' + b; }
+    anim.sync(name, t * (moves.def(name).speed || 1)); anim.update(DT);
+    inv.copy(body.root.matrixWorld).invert();
+    rows.push({label, t:+t.toFixed(3), p:BONES.map(k => body.bones[k].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv))});
+    t += DT; frames++;
+  }
+  for (let i = 2; i < rows.length - 1; i++) for (let k = 0; k < BONES.length; k++){
+    const d = (x, y) => rows[x].p[k].distanceTo(rows[y].p[k]), cur = d(i, i - 1), side = Math.max(d(i - 1, i - 2), d(i + 1, i));
+    if (cur >= .03 && cur > 3 * Math.max(side, .002)) snaps.push({move:rows[i].label, at:rows[i].t, bone:BONES[k], cm:+(cur * 100).toFixed(1)});
+  }
+}
+const pick = i => names[(i * 7 + 3) % names.length];
+names.forEach((n, i) => { run(n); run(n, pick(i), moves.def(n).dur * .45); });
+window.MOTION = {snaps, frames, moves:names.length};
+</script></body></html>

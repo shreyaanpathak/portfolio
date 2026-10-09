@@ -4,7 +4,7 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     your guard raised 0.1 s before it lands is a parry: time slows, and he's left open 0.6 s
     raised 0.3 s before, it's only a block
     a dodge 0.15 s before it lands is a perfect dodge, and he misses
-    three punches each inside the last one's chain window: jab, cross, hook; one too late starts again with a jab
+    each punch is a Snap at random (of the Snaps there are), never the same order every time
     a held punch, let go, breaks his guard
     a grab within reach throws him; out of reach, it misses
     in bullet time his clock runs at a quarter, yours at a half
@@ -13,12 +13,13 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     two fighters at the same spot are pushed apart, and nothing is NaN
     an ordinary blow of his is blocked for you about 80% of the time (over 200, seeded), standing; a long one never is;
     one that lands while you're mid-blow isn't
-    after a few quick blows (a random number from 4 to 8, picked again each time), your next is an Open: it breaks his
-    guard (held or not) and leaves him open for 1.2 s
-    from an Open, your choices land strong: Drive leaves him off balance, then Turn spins him, then Lift launches him;
-    Lift from nothing changes nothing; a plain right click does the strong next one
-    on the ground: a right click before he rises finishes him (down for good, his health stays empty); Lift as he
-    rises launches him; the beckon lets him up and fills your focus; his health gone finishes him too
+    after a few Snaps (a random number from 3 to 6, picked again each time), your next is an Open (the heavy hit or the
+    axe kick): it breaks his guard (held or not) and leaves him open for 1.2 s
+    from an Open, your choices land strong: Drive leaves him off balance, then Turn spins him, then Lift launches him,
+    then Floor (a throw, him in the air) brings him down; Lift from nothing changes nothing; a plain kick does the
+    strong next one
+    on the ground: a blow doesn't finish him; Lift as he rises launches him; the beckon (the taunt) lets him up and
+    fills your focus; his health gone finishes him
     a perfect dodge of his long attack is the tai chi roll: you roll him on past you (the way you dodged), open
     his loop on you: his long attack landing opens you; his Drive then leaves you off balance; a dodge breaks you out of
     it; his finish only knocks you down
@@ -105,12 +106,12 @@ SETUP = r"""
 CASES = {
  'block': "run(.2); C.act(you, 'guard_on'); run(.3); const hp = you.hp; C.act(him, 'move:jab'); run(.3); return {ev:kinds(), hp0:hp, hp:you.hp};",
  'late': "run(.2); C.act(you, 'guard_on'); run(.3 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds()};",
- 'chain': "run(.2); const seen = []; C.act(you, 'punch'); seen.push(you.move.name); run(.2); C.act(you, 'punch'); run(.05); seen.push(you.move.name); run(.25); C.act(you, 'punch'); run(.05); seen.push(you.move.name); run(1.2); C.act(you, 'punch'); run(.02); seen.push(you.move.name); return {seen};",
+ 'chain': "run(.2); you.openAt = 99; const seen = []; for (let i = 0; i < 12; i++){ C.act(you, 'punch'); seen.push(you.move.name); run(.6); } return {seen};",
  'guardbreak': "run(.2); C.act(him, 'guard_on'); run(.3); C.act(you, 'punch_hold'); run(.45); C.act(you, 'punch_release'); run(.3); return {ev:kinds(), stun:him.stun, guard:him.guard, move:ev.find(e => e.type === 'block')};",
  'grab': "run(.2); C.act(you, 'grab'); run(.1); const near = kinds().includes('throw'); him.pos.set(0, 0, 3); ev.length = 0; run(1.5); C.act(you, 'grab'); run(.1); return {near, far:kinds()};",
  'bullet': "run(.2); you.focus = 1; C.act(you, 'focus'); C.act(you, 'move:stance'); C.act(him, 'move:stance'); const t0 = you.t, h0 = him.t; run(.4); return {you:(you.t - t0) / .4, him:(him.t - h0) / .4, on:C.clock.focus};",
  'lost': "run(.2); you.hp = .01; C.act(him, 'move:jab'); run(.3); const lost = kinds().includes('lost'); you.hp = .01; you.scripted = true; ev.length = 0; C.act(him, 'move:jab'); run(.3); return {lost, scripted:kinds(), move:you.move && you.move.name};",
- 'buffer': "run(.2); ev.length = 0; C.act(you, 'punch'); run(.08); const stopped = C.clock.stop > 0; C.act(you, 'kick'); C.act(you, 'punch'); const during = you.move.name; run(.6); return {stopped, during, after:ev.filter(e => e.type === 'start' && e.f === 'you').map(e => e.move)};",
+ 'buffer': "run(.2); you.openAt = 99; ev.length = 0; C.act(you, 'punch'); for (let i = 0; i < 60 && !(C.clock.stop > 0); i++) run(1 / 120); const stopped = C.clock.stop > 0; C.act(you, 'kick'); C.act(you, 'punch'); const during = you.move.name; run(.6); return {stopped, during, after:ev.filter(e => e.type === 'start' && e.f === 'you').map(e => e.move)};",
  'overlap': "him.pos.copy(you.pos); run(.2); const d = you.pos.distanceTo(him.pos); return {d, nan:[you.pos.x, you.pos.z, him.pos.x, him.pos.z].some(v => !Number.isFinite(v))};",
 }
 # the automatic block: his jabs at you standing (you whole again after each), counted
@@ -126,9 +127,9 @@ CASES['autolong'] = AUTO.replace('i < 200', 'i < 30') % ('kick_spin_heel', '.6')
 # each, and what the last one did
 OPEN = """run(.2); const counts = []; let n = 0, last = null;
   for (let k = 0; k < 60 && counts.length < 4; k++){
-    you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); him.stun = 0; him.state = null; C.start(him, 'stance'); %s
+    you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); him.stun = 0; him.state = null; him.hp = 1; him.out = false; him.down = 0; C.start(him, 'stance'); %s
     ev.length = 0; C.act(you, 'punch'); const name = you.move.name; run(.5);
-    if (name === 'palm' || name === 'elbow'){ counts.push(n); n = 0; last = {name, ev:kinds(), state:him.state && him.state.name, stun:+him.stun.toFixed(2), guard:him.guard}; } else n++;
+    if (name === 'heavy_hit' || name === 'kick_axe' || name === 'elbow'){ counts.push(n); n = 0; last = {name, ev:kinds(), state:him.state && him.state.name, stun:+him.stun.toFixed(2), guard:him.guard}; } else n++;
     run(.3); if (him.guard) C.act(him, 'guard_off'); }
   return {counts, ...last};"""
 CASES['open'] = OPEN % ''
@@ -140,15 +141,16 @@ CATS = """run(.2); you.cats = true; const at = () => { you.pos.set(0, 0, 0); him
   const go = a => { at(); ev.length = 0; C.act(you, a); played.push(you.move && you.move.name); run(.6); const s = ev.find(e => e.type === 'state'); states.push(s ? s.name : null); };
   %s
   return {states, moves:played};"""
-CASES['cats'] = CATS % "him.state = {name:'open', until:C.clock.t + 1.2}; him.stun = 1.2; go('kick_W'); go('kick_D'); go('kick_C');"
-CASES['weak'] = CATS % "go('kick_C');"
+CASES['cats'] = CATS % "him.state = {name:'open', until:C.clock.t + 1.2}; him.stun = 1.2; go('drive'); go('turn'); go('lift');"
+CASES['weak'] = CATS % "go('lift');"
 CASES['plain'] = CATS % "him.state = {name:'off', until:C.clock.t + 1.2}; him.stun = 1.2; go('kick');"
-# on the ground (Floor from off balance): a plain right click at once; Lift once he's getting up; the beckon; his health
+# on the ground (Floor with him in the air, a throw: brought down): a blow at once; Lift once he's getting up; the
+# beckon; his health
 FLOOR = """run(.2); you.cats = true; const at = () => { you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); };
-  at(); him.state = {name:'off', until:C.clock.t + 1.2}; him.stun = 1.2; C.act(you, 'kick_S'); run(.6); const floored = him.state && him.state.name;
+  at(); him.pos.y = 1.2; him.air = true; him.state = {name:'air', until:C.clock.t + 1.2}; him.stun = 1.2; C.act(you, 'floor'); run(1.4); const floored = him.state && him.state.name;
   ev.length = 0; at(); %s"""
-CASES['finish'] = FLOOR % "C.act(you, 'kick'); run(.6); const fin = kinds().includes('finished'); run(3); return {floored, fin, out:!!him.out, down:him.down > 0, hp:him.hp};"
-CASES['rising'] = FLOOR % "let n = 0; while (him.down > 0 && n++ < 400) run(1 / 120); run(.05); ev.length = 0; at(); C.act(you, 'kick_C'); run(.6); const s = ev.find(e => e.type === 'state'); return {floored, state:s && s.name};"
+CASES['finish'] = FLOOR % "him.hp = 1; C.act(you, 'punch'); run(.6); const fin = kinds().includes('finished'); run(3); return {floored, fin, out:!!him.out, down:him.down > 0, hp:him.hp};"
+CASES['rising'] = FLOOR % "let n = 0; while (him.down > 0 && n++ < 400) run(1 / 120); run(.05); ev.length = 0; at(); C.act(you, 'lift'); run(.6); const s = ev.find(e => e.type === 'state'); return {floored, state:s && s.name};"
 CASES['beckon'] = FLOOR % "you.focus = 0; C.beckon(you); run(.4); return {floored, focus:you.focus, down:him.down, state:him.state && him.state.name};"
 CASES['hp0'] = "run(.2); him.hp = .01; C.act(you, 'punch'); run(.4); const fin = kinds().includes('finished'); run(3); return {fin, out:!!him.out, hp:him.hp, down:him.down > 0};"
 CASES['automid'] = """run(.2); you.autoBlock = auto(1, seeded(3)); C.act(him, 'move:jab'); run(.02); C.act(you, 'punch'); run(.3); return {ev:kinds()};"""
@@ -161,7 +163,7 @@ CASES['taichi_r'] = TAICHI % 'dodge_r'
 # his loop on you (him choosing, as you do): his long kick lands; then his Drive
 THEIRS = """run(.2); him.cats = true; const at = () => { you.pos.set(0, 0, 0); him.pos.set(0, 0, 1); you.vel.set(0, 0, 0); him.vel.set(0, 0, 0); you.pos.y = 0; you.air = false; };
   %s"""
-CASES['theirs'] = THEIRS % "at(); C.act(him, 'move:kick_spin_heel'); run(.6); const s1 = you.state && you.state.name, k1 = kinds(); at(); ev.length = 0; C.act(him, 'kick_W'); run(.6); const s2 = you.state && you.state.name; return {s1, k1, s2};"
+CASES['theirs'] = THEIRS % "at(); C.act(him, 'move:kick_spin_heel'); run(.6); const s1 = you.state && you.state.name, k1 = kinds(); at(); ev.length = 0; C.act(him, 'drive'); run(.6); const s2 = you.state && you.state.name; return {s1, k1, s2};"
 CASES['breakout'] = THEIRS % "at(); you.state = {name:'off', until:C.clock.t + 1.2}; C.start(you, 'stagger'); you.stun = 1.2; C.act(you, 'dodge_l'); run(.05); return {state:you.state && you.state.name, move:you.move && you.move.name};"
 CASES['nofinish'] = THEIRS % "at(); you.state = {name:'air', until:C.clock.t + 1.2}; you.stun = 1.2; C.act(him, 'kick'); run(.6); return {out:!!you.out, hp:you.hp, down:you.down > 0, move:him.move && him.move.name};"
 # you, him a metre in front, another Smith behind him (2 m), a third at his side, jabbing at him
@@ -193,8 +195,8 @@ POLE = """run(.2); you.cats = true; you.weapon = 'pole'; const fw = () => new TH
   you.body.seg = (n, a, b) => { if (n !== 'pole') return false; a.copy(you.pos).addScaledVector(fw(), .3).setY(1.3); b.copy(you.pos).addScaledVector(fw(), 2.5).setY(1.3); return true; };
   %s"""
 CASES['pole'] = POLE % """const moves_ = [], landed = [];
-  for (const a of ['punch', 'kick_W', 'kick_D', 'kick_C', 'kick_S']){ you.pos.set(0, 0, 0); you.vel.set(0, 0, 0); him.pos.set(0, 0, 2.2); him.vel.set(0, 0, 0); him.stun = 0; him.down = 0; him.air = false; him.state = null; C.start(him, 'stance');
-    ev.length = 0; C.act(you, a); moves_.push(you.move && you.move.name); run(.7); landed.push(kinds().includes('hit')); }
+  for (const a of ['punch', 'drive', 'turn', 'lift', 'floor']){ you.pos.set(0, 0, 0); you.vel.set(0, 0, 0); him.pos.set(0, 0, 2.2); him.vel.set(0, 0, 0); him.stun = 0; him.down = 0; him.air = false; him.state = null; C.start(him, 'stance');
+    ev.length = 0; C.act(you, a); moves_.push(you.move && you.move.name); run(1); landed.push(kinds().includes('hit')); }
   return {moves:moves_, landed};"""
 CASES['polewhirl'] = POLE % """C.remove(him); you.crowd = true; const sm = [[2, 0], [-2, 0], [0, 2]].map(([x, z], i) => { const f = C.add({id:'b' + i, side:'smith', pos:new THREE.Vector3(x, 0, z), yaw:Math.atan2(-x, -z), hp:1 / 3}); f.body = stand(f); return f; });
   run(.1); you.pressure = 1.2; ev.length = 0; C.act(you, 'punch'); const move = you.move && you.move.name; run(1.1); const c = ev.find(e => e.type === 'clear');
@@ -254,22 +256,22 @@ with sync_playwright() as p:
     ok('orbitlift', lambda r: r['up'] > 3 and r['you'] > 2, 'Lift in the air: he goes up, and you after him')
     ok('orbitfall', lambda r: 6.5 < r['you'] < 9.5 and 6.5 < r['him'] < 9.5 and r['gap'] <= 1.8, 'the fall: both coming down together, still at fighting distance')
     ok('dodge', lambda r: 'perfect_dodge' in r['ev'] and 'whiff' in r['ev'] and 'hit' not in r['ev'], 'a dodge 0.15 s before is a perfect dodge, and he misses')
-    ok('chain', lambda r: r['seen'][:3] == ['jab', 'cross', 'hook_l'] and r['seen'][3] == 'jab', 'three punches in their chain windows: jab, cross, hook; one too late: a jab again')
+    ok('chain', lambda r: set(r['seen']) <= {'jab', 'cross', 'hook_l', 'hook_r'} and len(set(r['seen'])) >= 3, 'each punch is a Snap at random')
     ok('guardbreak', lambda r: 'guard_break' in r['ev'] and r['stun'] > 0 and not r['guard'], 'a held punch, let go, breaks his guard')
     ok('grab', lambda r: r['near'] and 'whiff' in r['far'] and 'throw' not in r['far'], 'a grab within reach throws him; out of reach it misses')
     ok('bullet', lambda r: r['on'] and abs(r['you'] - .5) < .03 and abs(r['him'] - .25) < .03, 'in bullet time his clock runs at a quarter, yours at a half')
     ok('lost', lambda r: r['lost'] and 'lost' not in r['scripted'] and 'down' in r['scripted'], 'your health gone: you lose; knocked down on purpose: you are down')
-    ok('buffer', lambda r: r['stopped'] and r['during'] == 'jab' and r['after'] == ['jab', 'cross'], 'what you press during a hit-stop waits, and only the last of it plays (the punch, carrying the combo on)')
+    ok('buffer', lambda r: r['stopped'] and len(r['after']) == 2 and r['after'][0] == r['during'] and r['after'][1] in ('jab', 'cross', 'hook_l', 'hook_r'), 'what you press during a hit-stop waits, and only the last of it plays (the punch: another Snap)')
     ok('overlap', lambda r: r['d'] >= .54 and not r['nan'], 'two fighters at one spot are pushed apart, no NaN')
     ok('auto', lambda r: 140 <= r['blocked'] <= 180 and r['blocked'] + r['hit'] == 200, 'an ordinary blow is blocked for you about 80% of the time (70% to 90% of 200)')
     ok('autolong', lambda r: r['blocked'] == 0, 'a long attack is never blocked for you')
-    ok('open', lambda r: len(r['counts']) == 4 and all(4 <= c <= 8 for c in r['counts']) and len(set(r['counts'])) > 1 and 'open' in r['ev'] and r['state'] == 'open' and r['stun'] >= .6,
-       'after a random 4 to 8 quick blows (not the same each time), the next is an Open, and he is open')
-    ok('openguard', lambda r: r.get('name') in ('elbow', 'palm') and 'open' in r['ev'] and not r['guard'], 'the Open breaks a guard he is holding')
+    ok('open', lambda r: len(r['counts']) == 4 and all(3 <= c <= 6 for c in r['counts']) and len(set(r['counts'])) > 1 and 'open' in r['ev'] and r['state'] == 'open' and r['stun'] >= .6,
+       'after a random 3 to 6 Snaps (not the same each time), the next is an Open, and he is open')
+    ok('openguard', lambda r: r.get('name') in ('heavy_hit', 'kick_axe', 'elbow') and 'open' in r['ev'] and not r['guard'], 'the Open breaks a guard he is holding')
     ok('cats', lambda r: r['states'] == ['off', 'spun', 'air'], 'from an Open: Drive leaves him off balance, Turn spins him, Lift launches him')
     ok('weak', lambda r: r['states'] == [None], 'Lift from nothing changes nothing')
-    ok('plain', lambda r: r['moves'][0] in ('kick_round', 'kick_round_m') and r['states'] == ['spun'], 'a plain right click, him off balance: the strong next (Turn)')
-    ok('finish', lambda r: r['floored'] == 'ground' and r['fin'] and r['out'] and r['down'] and r['hp'] <= 0, 'on the ground, a right click finishes him: down for good, his health empty')
+    ok('plain', lambda r: r['moves'][0] in ('kick_round', 'kick_round_m', 'kick_spin_heel', 'kick_jump_spin') and r['states'] == ['spun'], 'a plain kick, him off balance: the strong next (Turn)')
+    ok('finish', lambda r: r['floored'] == 'ground' and not r['fin'] and not r['out'] and r['hp'] > 0, 'Floor brings him down out of the air; on the ground, a blow does not finish him')
     ok('rising', lambda r: r['floored'] == 'ground' and r['state'] == 'air', 'Lift as he gets up launches him')
     ok('beckon', lambda r: r['floored'] == 'ground' and r['focus'] >= .29 and r['down'] <= 0 and r['state'] != 'ground', 'the beckon lets him up and fills your focus')
     ok('hp0', lambda r: r['fin'] and r['out'] and r['hp'] <= 0 and r['down'], 'his health gone finishes him, and it stays empty')

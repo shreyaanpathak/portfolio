@@ -65,7 +65,7 @@ export const inside = {
     combat.start(yf, 'beckon'); c.mark('beckon');
     await c.wait(1.2);
     // the fury: anyone thrown into a wall goes through it
-    c.free = true; c.ai.profile('building'); c.ai.go(); c.hint('grab');
+    c.free = true; c.ai.profile('building'); c.ai.go();
     let done = false; c.on('script_done', () => { done = true; }); c.ai.script(FURY);
     c.tick(() => { for (const f of [yf, hf]){ const m = f.move && f.move.name; if ((f.thrown > 0 || REACT.has(m)) && f.vel.length() > 1.5){ const n = b.smash(tmp.copy(f.pos).add(V(0, 1.1, 0)), f.vel.clone().setY(0).normalize(), 8); if (n){ broken += n; c.shake(.5); } } } });
     await c.until(() => done);

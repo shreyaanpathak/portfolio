@@ -1,8 +1,10 @@
 """You, in first person (main/events/fight/you.js, controls.js), with Smith standing in front of you (tests/arena.html),
 driven by real key presses and clicks:
-    no walking: W, A and D move you nowhere (the game moves you); Q, E, F and Shift do nothing
-    a left click is a jab; a right click a front kick; W and a right click, a jump kick
-    Space, and Space again in the air: you fly; but W flies you nowhere (the game moves you)
+    no walking: D and the arrows move you nowhere (the game moves you); Q, E, F and Shift do nothing
+    one key for each category, each move picked at random from its category: a left click is Snap, W Drive, A Turn,
+    Space Lift, S Floor; a right click does nothing; the category keys on screen, a square each with its key and three
+    words, the one used glowing
+    Space (Lift), pressed and held, never takes you flying (the game moves you)
     your view rises and falls with a back flip; with reduced motion it stays level
     Escape pauses (the one line says how to carry on), a click carries on, and Escape twice gives up
     the view stays locked on his face: the mouse swept about doesn't move it (within 3 degrees)
@@ -56,38 +58,47 @@ with sync_playwright() as p:
         check(not errs, f'lockon: no errors {errs[:2]}', fails); pg.close()
     if want('move'):
         pg, errs = arena(b)
-        # no walking: W, A, D held move you nowhere
+        # no walking: the keys that used to walk you (D, the arrows; W, A, S are the categories now) move you nowhere
         P = "() => { const p = window.ARENA.you.fighter.pos; return [p.x, p.z]; }"
         p0 = pg.evaluate(P)
-        for k in ('KeyW', 'KeyA', 'KeyD'): pg.keyboard.down(k); time.sleep(.5); pg.keyboard.up(k)
+        for k in ('KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'): pg.keyboard.down(k); time.sleep(.4); pg.keyboard.up(k)
         p1 = pg.evaluate(P); moved = ((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2) ** .5
-        check(moved < .05, f'no walking: W, A and D held move you nowhere ({moved:.2f} m)', fails)
+        check(moved < .05, f'no walking: D and the arrows held move you nowhere ({moved:.2f} m)', fails)
         # and the keys that are gone: Q and E (the dodge), F (grab), Shift (the guard)
         n0 = pg.evaluate("() => window.ARENA.events.length")
         for k in ('KeyQ', 'KeyE', 'KeyF'): pg.keyboard.press(k); time.sleep(.3)
         pg.keyboard.down('ShiftLeft'); time.sleep(.3); g = pg.evaluate("() => window.ARENA.you.fighter.guard"); pg.keyboard.up('ShiftLeft')
-        ev = pg.evaluate("() => window.ARENA.events.slice(%d).filter(e => e.f === 'you' && e.type === 'start').map(e => e.move)" % n0)
+        ev = pg.evaluate("() => window.ARENA.events.slice(%d).filter(e => e.f === 'you' && e.type === 'start' && e.move !== 'stance').map(e => e.move)" % n0)
         check(not ev and not g, f'Q, E, F and Shift do nothing (moves started: {ev}, guard {g})', fails)
         check(not errs, f'move: no errors {errs[:2]}', fails); pg.close()
     if want('strikes'):
         pg, errs = arena(b)
-        started = lambda: pg.evaluate("() => window.ARENA.events.filter(e => e.type === 'start' && e.f === 'you').map(e => e.move)")
-        n0 = len(started()); pg.mouse.down(); time.sleep(.03); pg.mouse.up(); time.sleep(1); m1 = started()[n0]
-        n0 = len(started()); pg.mouse.down(button='right'); time.sleep(.03); pg.mouse.up(button='right'); time.sleep(2.2); m2 = started()[n0]
-        n0 = len(started()); pg.keyboard.down('KeyW'); pg.mouse.down(button='right'); time.sleep(.03); pg.mouse.up(button='right'); pg.keyboard.up('KeyW'); m3 = started()[n0]
-        time.sleep(2.2); n0 = len(started()); pg.keyboard.down('KeyC'); pg.mouse.down(button='right'); time.sleep(.03); pg.mouse.up(button='right'); pg.keyboard.up('KeyC'); m4 = started()[n0]
-        time.sleep(.25); shot(pg, 'arena_kick')
-        check(m1 == 'jab' and m2 in ('teep', 'kick_side') and m3 in ('teep', 'kick_side') and m4 in ('uppercut', 'kick_jump_front'),
-              f'a left click jabs; a right click drives (on its own, and with W); with C it lifts ({m1}, {m2}, {m3}, {m4})', fails)
+        CATS = {'snap':['jab', 'cross', 'hook_l', 'hook_r', 'kick_body', 'knee'], 'drive':['palm', 'teep', 'kick_front', 'kick_side', 'kick_back'],
+                'turn':['kick_round', 'kick_spin_heel', 'kick_jump_spin'], 'lift':['uppercut', 'kick_jump_front'],
+                'floor':['sweep', 'kick_round_low', 'takedown', 'takedown_single', 'hip_throw', 'slam']}
+        started = lambda: pg.evaluate("() => window.ARENA.events.filter(e => e.type === 'start' && e.f === 'you').map(e => e.move.replace(/_m$/, ''))")
+        def did(fn, key=None):
+            pg.evaluate("() => { const A = window.ARENA; A.him.pos.set(A.you.fighter.pos.x, 0, A.you.fighter.pos.z - 1.4); A.him.vel.set(0, 0, 0); }")
+            n0 = len(started()); fn(); time.sleep(.12)
+            glow = pg.evaluate(f"() => {{ const k = document.querySelector('.fx-key.on'); return k ? k.dataset.cat : null; }}")
+            time.sleep(2.6); m = started()[n0:]; return (m[0] if m else None), glow
+        click = lambda button='left': (pg.mouse.down(button=button), time.sleep(.03), pg.mouse.up(button=button))
+        got = {'snap':did(click), 'right':did(lambda: click('right')), 'drive':did(lambda: pg.keyboard.press('KeyW')), 'turn':did(lambda: pg.keyboard.press('KeyA')),
+               'lift':did(lambda: pg.keyboard.press('Space')), 'floor':did(lambda: pg.keyboard.press('KeyS'))}
+        ok = all(got[c][0] in CATS[c] and got[c][1] == c for c in CATS) and got['right'][0] is None
+        shot(pg, 'arena_kick')
+        check(ok, f'a left click is Snap, W Drive, A Turn, Space Lift, S Floor (each a move of its category, its key glowing); a right click nothing ({got})', fails)
+        keys = pg.evaluate("() => [...document.querySelectorAll('.fx-keys .fx-key:not(.fx-taunt)')].map(k => [k.dataset.cat, k.querySelector('b').textContent, k.querySelector('span').textContent])")
+        want_keys = [['snap', 'Click', 'quick chained strikes'], ['open', 'Auto', 'breaks his guard'], ['drive', 'W', 'knocks him back'], ['turn', 'A', 'spins him away'],
+                     ['lift', 'Space', 'launches him up'], ['floor', 'S', 'puts him down']]
+        check(keys == want_keys, f'the category keys on screen, each with its key and three words ({keys})', fails)
         check(not errs, f'strikes: no errors {errs[:2]}', fails); pg.close()
     if want('fly'):
         pg, errs = arena(b)
-        pg.keyboard.press('Space'); time.sleep(.25); pg.keyboard.down('Space'); time.sleep(.5); pg.keyboard.up('Space')
-        s1 = pg.evaluate(ST)
-        pg.evaluate("() => { window.ARENA.you.lock(null); window.ARENA.you.pitch = .6; }")
-        pg.keyboard.down('KeyW'); time.sleep(.8); pg.keyboard.up('KeyW'); s2 = pg.evaluate(ST); shot(pg, 'arena_fly')
-        check(s1['flying'], f"Space, and Space held in the air: you fly ({s1['flying']}, {s1['y']:.2f} m up)", fails)
-        check(abs(s2['y'] - s1['y']) < .5, f"no flying of your own: looking up, W takes you nowhere ({s1['y']:.2f} -> {s2['y']:.2f} m)", fails)
+        # Space is Lift now: pressed, then held, it never takes you flying (no flying of your own)
+        pg.keyboard.press('Space'); time.sleep(.25); pg.keyboard.down('Space'); time.sleep(.8); pg.keyboard.up('Space'); time.sleep(1.5)
+        s1 = pg.evaluate(ST); shot(pg, 'arena_fly')
+        check(not s1['flying'] and s1['y'] < .3, f"Space, pressed and held, never takes you flying ({s1['flying']}, {s1['y']:.2f} m up)", fails)
         check(not errs, f'fly: no errors {errs[:2]}', fails); pg.close()
     if want('view'):
         pg, errs = arena(b); time.sleep(1)

@@ -20,7 +20,7 @@
    script's blows is thrown, on('script_done') at the end. While a script runs he counters, trades and grabs nothing
    (and a bolt doesn't set off his flurry).
    His loop on you: he chooses as you do (him.cats): when his long attack has opened you, or his choice has left you
-   off balance, spun round or in the air, he follows at once with the strong next (Drive, Turn, Lift, his finish),
+   off balance, spun round or in the air, he follows at once with the strong next (Drive, Turn, Lift, Floor),
    unless you dodge out of it.
    hold (set by the brawl's director): he's waiting his turn: no attack of his own, kept 3 to 5 m off, circling (he
    still guards, and finishes a combination he's begun). */
@@ -30,8 +30,8 @@ import {mainHit} from './moves.js';
 const COVER = [2, 3], COVER_FOR = [.7, 1.2];   // blows landing running before he covers up; how long before he parries out of it
 // his choices on you: a plan's step by name, the action that makes it (combat.js picks the move), and the move its
 // tell is read from; and which he follows each of your states with
-const CHOICE = {drive:{act:'kick_W', as:'teep'}, turn:{act:'kick_D', as:'kick_round'}, lift:{act:'kick_C', as:'uppercut'}, finish:{act:'kick', as:'kick_jump_spin'}};
-const FOLLOW = {open:'drive', off:'turn', spun:'lift', air:'finish'};
+const CHOICE = {drive:{act:'drive', as:'teep'}, turn:{act:'turn', as:'kick_round'}, lift:{act:'lift', as:'uppercut'}, floor:{act:'floor', as:'sweep'}};
+const FOLLOW = {open:'drive', off:'turn', spun:'lift', air:'floor'};
 
 // tell: seconds he holds the tell before the move starts (the move's own wind-up comes on top); block: his chance to
 // guard a blow, at the start of the fight and at its end; heavy: to guard a heavy blow; interrupt: to cut your wind-up short; combo: blows in a combination; gap: seconds between them;

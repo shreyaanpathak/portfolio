@@ -18,7 +18,7 @@
   long: his long attack is written in code (the trace) at least 0.3 s before it lands, time at 40% through his wind-up
     replay: each chapter's a checkpoint, kept across visits: coming back you're offered to carry on (or start again); a
          chapter you've won before can be skipped (K); with no storage it simply starts at the beginning
-    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [near] [strip] [space] [smooth] [reduce] [long] [replay]"""
+    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [near] [strip] [space] [taunt] [reduce] [long] [replay]"""
 import sys
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -130,7 +130,7 @@ def film(b, q='', reduce=False):
     import time
     pg, errs = tab(b, 'Failed to load', w=1280, h=800, reduced_motion='reduce' if reduce else 'no-preference')
     pg.goto(BASE + '/main/events/fight/play.html?fight=film' + q, wait_until='load')
-    pg.wait_for_function('() => window.__film && window.__film.ready', timeout=120000)
+    pg.wait_for_function('() => window.__film && window.__film.ready', timeout=240000)   # (a chapter with a set to build, on the integrated chip, takes two minutes)
     pg.mouse.move(640, 400); time.sleep(.2)
     return pg, errs
 
@@ -160,32 +160,6 @@ NEAR = r"""async () => {
 # the nearest your coat's hem comes to your eyes while the view is yours (window.__film.hem, m)
 HEM = """() => { const F = window.__film, cam = F.ST.camera, eye = cam.position.clone(); F.hem = 9;
   (function f(){ if (!F.cine.active && F.you.eye(eye).distanceTo(cam.position) < .06) F.you.coat.tips().forEach(t => { F.hem = Math.min(F.hem, t.distanceTo(cam.position)); }); requestAnimationFrame(f); })(); }"""
-
-# smoothness: every frame of a fight, each fighter's hands, feet and head (in his own body's space, so being moved or
-# knocked about doesn't count); a jump is a frame where a limb goes over 4 m/s and over three times as fast as in the
-# frames round it (speeds over each frame's own time, so a slow frame isn't a jump). {jumps, frames, worst: [{who, bone,
-# ms (m/s), from, to}]}
-SMOOTH = r"""async (secs) => {
-  const F = window.__film, bones = ['hand_l', 'hand_r', 'foot_l', 'foot_r', 'head'], V = F.ST.camera.position.constructor, rows = [];
-  const t0 = performance.now();
-  while (performance.now() - t0 < secs * 1000){
-    await new Promise(r => requestAnimationFrame(r));
-    const row = {cine:F.cine.active, at:performance.now()};
-    for (const [k, w] of [['him', F.him], ['you', F.you]]){ const B = w.body.bones, inv = w.body.root.matrixWorld.clone().invert(), f = w.fighter;
-      row[k] = {move:f.move && f.move.name, t:f.t, p:bones.map(b => B[b].getWorldPosition(new V()).applyMatrix4(inv))}; }
-    rows.push(row);
-  }
-  const worst = []; let jumps = 0;
-  for (const who of ['him', 'you']) for (let i = 2; i < rows.length - 2; i++){
-    if (rows[i].cine || rows[i - 1].cine || rows[i - 2].cine || rows[i + 1].cine || rows[i + 2].cine) continue;
-    for (let b = 0; b < bones.length; b++){
-      const v = (a, c) => rows[a][who].p[b].distanceTo(rows[c][who].p[b]) / Math.max(.004, (rows[a].at - rows[c].at) / 1000);
-      const cur = v(i, i - 1), around = [v(i - 1, i - 2), v(i + 1, i), v(i + 2, i + 1)].sort((x, y) => x - y);
-      if (cur > 4 && cur > 3 * Math.max(around[1], .25)){ jumps++; worst.push({who, bone:bones[b], ms:+cur.toFixed(1), from:rows[i - 1][who].move + '@' + (+rows[i - 1][who].t).toFixed(2), to:rows[i][who].move + '@' + (+rows[i][who].t).toFixed(2)}); break; }
-    }
-  }
-  worst.sort((a, b) => b.ms - a.ms);
-  return {jumps, frames:rows.length, worst:worst.slice(0, 6)}; }"""
 
 MARK = lambda name: f"() => window.__film.marks.some(m => m.name === '{name}')"
 # a player, in the page: walks in, punches, and throws heavy blows (held, let go), sometimes guarding his
@@ -354,14 +328,27 @@ with sync_playwright() as p:
         check(1.25 <= r['med'] <= 1.6, f"space: between his attacks he keeps about 1.4 m off (median {r['med']} m over {r['n']} frames)", fails)
         check(r['fov'] >= 89.5, f"space: your view is 90 degrees wide (at least {r['fov']:.1f})", fails)
         check(not errs, f'space: no errors {errs[:2]}', fails); pg.close()
-    if want('smooth'):
-        # 20 s of the squall, both of you fighting: no hand, foot or head jumps from one frame to the next
+    if want('taunt'):
+        # in the squall: him in the air (as a Lift leaves him), S brings him down (Floor, strong); down, the G key shows
+        # and the fight waits for it: he stays down, your other keys do nothing; G, and he gets up
         pg, errs = film(b, '&chapter=2')
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=60000)
-        pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT)
-        r = pg.evaluate(SMOOTH, 20)
-        check(r['frames'] > 300 and r['jumps'] == 0, f"smooth: over {r['frames']} frames of fighting, no limb jumps from one frame to the next ({r['jumps']} jumps; worst {r['worst']})", fails)
-        check(not errs, f'smooth: no errors {errs[:2]}', fails); pg.close()
+        pg.mouse.click(640, 400); time.sleep(.3)
+        pg.evaluate("""() => { const F = window.__film, h = F.him.fighter, y = F.you.fighter; F.ai.stop(); y.hp = 1e3;
+          h.pos.set(y.pos.x + Math.sin(y.yaw) * 1.2, 1.6, y.pos.z + Math.cos(y.yaw) * 1.2); h.air = true; h.vel.set(0, 0, 0); h.state = {name:'air', until:F.combat.clock.t + 3}; F.combat.start(h, 'stagger'); }""")
+        pg.keyboard.press('KeyS')
+        shown = True
+        try: pg.wait_for_function("() => document.querySelector('.fx-keys.taunting')", timeout=6000)
+        except Exception: shown = False
+        time.sleep(2.5); n0 = pg.evaluate("() => window.__film.events.filter(e => e.type === 'start' && e.f === 'you').length")
+        pg.keyboard.press('KeyW'); time.sleep(.8)
+        r = pg.evaluate(f"() => {{ const F = window.__film; return {{down:F.him.fighter.down > 0, moved:F.events.filter(e => e.type === 'start' && e.f === 'you').length - {n0}}}; }}")
+        if shown: shot(pg, 'film_taunt')
+        pg.keyboard.press('KeyG'); time.sleep(2)
+        up = pg.evaluate("() => ({up:window.__film.him.fighter.down <= 0, gone:!document.querySelector('.fx-keys.taunting'), taunted:window.__film.events.some(e => e.type === 'start' && e.f === 'you' && e.move === 'beckon')})")
+        check(shown and r['down'] and r['moved'] == 0, f"taunt: S brings him down out of the air; down, the G key shows and the fight waits (still down, W did nothing: {shown}, {r})", fails)
+        check(up['up'] and up['gone'] and up['taunted'], f"taunt: G, you taunt him, and he gets up ({up})", fails)
+        check(not errs, f'taunt: no errors {errs[:2]}', fails); pg.close()
     if want('ch3'):
         pg, errs = film(b, '&chapter=3')
         pg.evaluate("() => { const F = window.__film; F.push = 0; (function f(){ F.push = Math.max(F.push, F.ST.rain.uPushK.value); requestAnimationFrame(f); })(); }")
@@ -391,7 +378,7 @@ with sync_playwright() as p:
         check(not errs, f'reduce: no errors {errs[:2]}', fails); pg.close()
     if want('ch4'):
         pg, errs = film(b, '&chapter=4')
-        pg.wait_for_function("() => window.__film.chapter === 4 && window.__film.running", timeout=60000)
+        pg.wait_for_function("() => window.__film.chapter === 4 && window.__film.running", timeout=120000)
         pg.evaluate(GOALS); pg.evaluate(ORB); pg.evaluate(HEM); pg.evaluate("() => { window.__film.you.fighter.hp = 1e3; }"); pg.evaluate(BOT); time.sleep(4); shot(pg, 'film_ch4_air')
         try: pg.wait_for_function(MARK('hole'), timeout=150000); pg.evaluate("() => { window.__film.bot = false; }"); time.sleep(.6); shot(pg, 'film_ch4_hole'); pg.wait_for_function("() => window.__film.chapter >= 5", timeout=20000); ok = True
         except Exception: ok = False

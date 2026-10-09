@@ -40,11 +40,11 @@ AIM = r"""async () => {
   const hitsOn = () => B.events.filter(e => e.type === 'hit' || e.type === 'block').map(e => e.to);
   const out = {};
   put(a, .95, -.55); put(b, 0, -2.3); y.fighter.pos.copy(p); await wait(500);
-  B.events.length = 0; B.combat.act(y.fighter, 'punch'); await wait(700);
+  B.events.length = 0; B.combat.act(y.fighter, 'punch'); await wait(1600);   // (a Snap at random: the body kick lands later than a jab)
   out.near = {target:y.fighter.target && y.fighter.target.id, hit:hitsOn(), want:a.id};
   put(a, .95, -.55); put(b, 0, -2.3); y.fighter.pos.copy(p); await wait(300);
   B.combat.act(b, 'move:jab'); await wait(120); const lockedOn = y.fighter.target && y.fighter.target.id;
-  B.events.length = 0; B.combat.act(y.fighter, 'punch'); await wait(700);
+  B.events.length = 0; B.combat.act(y.fighter, 'punch'); await wait(1600);   // (a Snap at random: the body kick lands later than a jab)
   out.far = {target:lockedOn, hit:hitsOn().filter(id => id !== y.fighter.id), want:b.id};
   return out; }"""
 

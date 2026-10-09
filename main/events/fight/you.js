@@ -26,7 +26,7 @@ const EYE = {up:.07, fwd:.1};
 export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, reduce = false, floor = null, bounds = null} = {}){
   const body = makeBody(THREE, gltf, {kind:'you', near:true}); scene.add(body.root);
   body.headMeshes().forEach(m => m.layers.set(2));   // your own head: not drawn for your own eyes
-  body.burn.uNear.value = .28;   // (and what swings within 28 cm of them dissolves: body.js)
+  body.burn.uNear.value = .24;   // (and what swings within 24 cm of them dissolves: body.js)
   const anim = makeAnimator(THREE, body, moves), coat = makeCoat(THREE, body.root);
   const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
   let weapon = null;   // (the pole, in the brawl: pole.js)
@@ -71,12 +71,17 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
     if (Math.hypot(f, r) < .6) return null;
     return Math.abs(f) > Math.abs(r) ? (f > 0 ? 'step_f' : 'step_b') : (r > 0 ? 'step_r' : 'step_l');
   }
+  // the clip standing in for the stance (a step, a run) is kept at least 0.3 s, so a body moving on a diagonal doesn't
+  // flip between two steps every frame
+  let asNow = null, asFor = 9;
+  const steady = c => { if (fighter.move?.name !== 'stance' || fighter.flying){ asNow = c; asFor = 9; return c; }
+    if (c !== asNow && asFor >= .3){ asNow = c; asFor = 0; } return asNow; };
   function pose(dt = 1 / 60){
     if (bounds) bounds(fighter);
     body.root.position.copy(fighter.pos); body.root.rotation.set(0, fighter.yaw, 0);
     const moved = Math.hypot(fighter.pos.x - last.x, fighter.pos.z - last.z); last.copy(fighter.pos);
     if (dt > 0 && moved < 1) speed += (moved / dt - speed) * Math.min(1, dt * 8);   // (a jump to a new place isn't speed)
-    if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:shown(), speed});
+    asFor += dt; if (fighter.move) anim.sync(fighter.move.name, fighter.t, {as:steady(shown()), speed});
     anim.look(target && target.body.headPos ? target.body.headPos(tmp) : null);
     anim.update(dt);
     coat.update(dt); if (weapon) weapon.update();

@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>clip curve</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script></head><body>
+<script type="module">
+// a move's clip sampled finely, outside the fight: each hand's and foot's speed (m/s, in the body's own space) at
+// every step, and the bones that turn most between two steps. ?names=jab,cross&hz=240
+import * as THREE from 'three';
+import {model} from '/main/models/use.js';
+import {loadMoves} from '/main/events/fight/moves.js';
+import {makeBody} from '/main/events/fight/body.js';
+const q = new URLSearchParams(location.search), HZ = +(q.get('hz') || 240);
+const [smithG, youG] = await Promise.all([model('smith'), model('you')]);
+const moves = await loadMoves(THREE, {smith:smithG, you:youG});
+const body = makeBody(THREE, youG, {kind:'you', near:true});
+const out = {};
+for (const n of (q.get('names') || 'jab').split(',')){
+  const d = moves.def(n), mx = new THREE.AnimationMixer(body.root), a = mx.clipAction(moves.clip(n, body)); a.play(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
+  const inv = new THREE.Matrix4(), V = () => new THREE.Vector3(), last = {}, rows = [], lastQ = new Map();
+  for (let i = 0; i <= Math.round(d.dur * HZ); i++){
+    const t = Math.min(d.dur, i / HZ); mx.setTime(t); body.root.updateMatrixWorld(true); inv.copy(body.root.matrixWorld).invert();
+    const row = {t:+t.toFixed(4)};
+    for (const b of ['hand_l', 'hand_r', 'foot_l', 'foot_r']){ const p = body.bones[b].getWorldPosition(V()).applyMatrix4(inv); row[b] = last[b] ? +(p.distanceTo(last[b]) * HZ).toFixed(2) : 0; last[b] = p; }
+    let big = 0, which = '';
+    for (const [k, b] of Object.entries(body.bones)){ if (/^coat_/.test(k)) continue; const p = lastQ.get(k); if (p){ const ang = 2 * Math.acos(Math.min(1, Math.abs(p.dot(b.quaternion)))) * HZ; if (ang > big){ big = ang; which = k; } } lastQ.set(k, b.quaternion.clone()); }
+    row.turn = +big.toFixed(1); row.bone = which; rows.push(row);
+  }
+  a.stop(); mx.uncacheRoot(body.root); body.rest(); out[n] = rows;
+}
+window.CURVE = out;
+</script></body></html>

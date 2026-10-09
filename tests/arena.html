@@ -24,7 +24,7 @@ const [smithG, youG] = await Promise.all([model('smith'), model('you')]);
 const moves = await loadMoves(THREE, {smith:smithG, you:youG});
 const events = [], combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e}); if (type === 'hit' && e.to === 'you' && you) you.kick(e.point, e.force, e.part); }});
 const root = document.getElementById('root'), controls = makeControls(root, {touch:false});
-controls.on((a, d) => { events.push({type:'input', a}); if (['punch', 'kick', 'kick_W', 'kick_S', 'kick_A', 'kick_D', 'kick_C', 'guard_on', 'guard_off', 'dodge_l', 'dodge_r', 'grab', 'jump', 'focus'].includes(a)) combat.act(you.fighter, a); });
+controls.on((a, d) => { events.push({type:'input', a}); if (['punch', 'kick', 'drive', 'turn', 'lift', 'floor'].includes(a)) combat.act(you.fighter, a); });
 var you = makeYou(THREE, ST.scene, youG, moves, combat, {camera:cam, controls, reduce});
 you.fighter.autoBlock = makeAutoBlock({moves, chance:q.get('autoblock') !== null ? +q.get('autoblock') : .8}); you.fighter.stepIn = true; you.fighter.cats = true;
 you.at(new THREE.Vector3(0, 0, Z0 + 3), Math.PI);

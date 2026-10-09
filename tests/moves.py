@@ -3,9 +3,9 @@ tools/moves.py): every move there, every track bound to a bone on both Smith and
 as it plays, and the hips' travel across the ground taken out of the clip (it's in moves.json, for the game to apply).
     a throw lets go of you within 2 s, and is over within 2.5 s
     every move tagged with what it does, his long attacks with their paths, the blocks
-    the block picker: every pick answers the blow, never the same block twice running, the casual one-handed block after
-    five clean blocks, drunken when you're hurt, monkey in a crowd, the arm on the side the blow comes at; every fresh
-    style comes up; the knee and the elbow are close blows
+    the block picker: every pick answers the blow, truly random (the style is the same mix hurt or fresh, alone or in a
+    crowd; the same block twice running is allowed), the arm on the side the blow comes at; every style comes up; the
+    knee and the elbow are close blows
     python tests/moves.py [baked] [library] [tags] [picker]"""
 import sys, json
 from playwright.sync_api import sync_playwright
@@ -82,8 +82,11 @@ DOES = {'snap': ['jab', 'cross', 'hook_l', 'hook_r', 'kick_body', 'knee'], 'open
         'turn': ['kick_round', 'kick_spin_heel'], 'lift': ['uppercut', 'kick_jump_front'], 'floor': ['sweep', 'kick_round_low', 'takedown', 'takedown_single', 'hip_throw'],
         'finish': ['kick_jump_spin', 'kick_axe']}
 LONG = ['kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_axe', 'sweep', 'kick_round_low', 'takedown', 'takedown_single', 'hip_throw', 'slam', 'heavy_hit', 'cannon_hit', 'ball_slam']
-BLOCKS = ['blk_slap', 'blk_turn', 'blk_low', 'blk_wing', 'blk_crane', 'blk_claw', 'blk_hook', 'blk_duck', 'blk_sway', 'blk_casual',
-          'blk_snake', 'blk_dragon', 'blk_eagle', 'blk_cup', 'blk_lean', 'blk_drape', 'blk_slaps', 'blk_pluck', 'blk_cover', 'blk_taichi']
+# the twenty-one blocks, as agreed (crane's wing, one-leg crane, tiger claw, coiling snake, dragon circle, mantis hook,
+# eagle claw grip, tai chi roll, wing chun slap, outward turn and low sweep, drunken holding the cup, the sway, leaning
+# in, draped arm, the drunk fall, monkey duck and come up inside, slaps, pluck, cover, hop and roll)
+BLOCKS = ['blk_wing', 'blk_crane', 'blk_claw', 'blk_snake', 'blk_dragon', 'blk_hook', 'blk_eagle', 'blk_taichi', 'blk_slap', 'blk_turn',
+          'blk_low', 'blk_cup', 'blk_sway', 'blk_lean', 'blk_drape', 'blk_drunkfall', 'blk_duck', 'blk_slaps', 'blk_pluck', 'blk_cover', 'blk_hoproll']
 TAGS = r"""async ([DOES, LONG, BLOCKS]) => {
   const THREE = window.THREE, {model} = await import('/main/models/use.js'), {loadMoves} = await import('/main/events/fight/moves.js'), {makeBody} = await import('/main/events/fight/body.js');
   const smith = await model('smith'), you = await model('you'), M = await loadMoves(THREE, {smith, you}), out = {wrong:[], notLong:[], longOrdinary:[], paths:[], blocks:[]}, {travelAt} = await import('/main/events/fight/moves.js');
@@ -105,8 +108,8 @@ TAGS = r"""async ([DOES, LONG, BLOCKS]) => {
   const P = (o, v = new THREE.Vector3()) => o.getWorldPosition(v);
   const pairs = Object.values(body.bones).filter(b => b.parent && b.parent.isBone && !/^coat_/.test(b.name)).map(b => [b.parent, b, P(b.parent).distanceTo(P(b))]);
   for (const n of BLOCKS){
-    const d = M.def(n); if (!d || d.does !== 'block' || !d.style || (n !== 'blk_taichi' && !(d.answers || []).length)){ out.blocks.push([n, 'def']); continue; }   // (the tai chi roll: a perfect dodge's, not picked)
-    if (!['blk_duck', 'blk_slaps', 'blk_cover', 'blk_lean'].includes(n) && !M.def(n + '_m')){ out.blocks.push([n, 'mirror']); continue; }   // (those cover both sides)
+    const d = M.def(n); if (!d || d.does !== 'block' || !d.style || !(d.answers || []).length){ out.blocks.push([n, 'def']); continue; }
+    if (!['blk_duck', 'blk_slaps', 'blk_cover', 'blk_lean', 'blk_drunkfall'].includes(n) && !M.def(n + '_m')){ out.blocks.push([n, 'mirror']); continue; }   // (those cover both sides)
     const mx = new THREE.AnimationMixer(body.root), a = mx.clipAction(M.clip(n, body)); a.play(); let bad = false;
     for (let i = 0; i <= 10; i++){ mx.setTime(d.dur * i / 10); body.root.updateMatrixWorld(true); pairs.forEach(([x, y, l]) => { const dd = P(x).distanceTo(P(y)); if (!Number.isFinite(dd) || (l > .005 && Math.abs(dd - l) / l > .01)) bad = true; }); }
     a.stop(); mx.uncacheRoot(body.root); body.rest(); if (bad) out.blocks.push([n, 'bones']);
@@ -118,18 +121,17 @@ PICKER = r"""async () => {
   const M = await loadMoves(THREE, {smith:await model('smith'), you:await model('you')});
   const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const KINDS = ['straight', 'hook', 'body', 'low', 'kick', 'close'], out = {wrong:[], twice:0, none:[]};
-  // 300 picks at full health: each answers its blow, never twice running
+  // 300 picks at full health: each answers its blow (the same twice running counted, allowed)
   let B = makeBlocks({moves:M, rand:seeded(11)}), prev = null;
   for (let i = 0; i < 300; i++){ const kind = KINDS[i % KINDS.length], n = B.pick({kind, side:i % 2 ? 'L' : 'R'}, {hp:1, crowd:1, clean:0}); if (!n){ out.none.push(kind); continue; }
     const d = M.def(n); if (!d || !d.answers.includes(kind)) out.wrong.push([kind, n]); if (n === prev) out.twice++; prev = n; }
-  // the style that comes up most in a state
-  const most = (state, kinds) => { const B2 = makeBlocks({moves:M, rand:seeded(5)}), c = {}; for (let i = 0; i < 200; i++){ const n = B2.pick({kind:kinds[i % kinds.length], side:'R'}, state); if (n){ const s = M.def(n).style; c[s] = (c[s] || 0) + 1; } }
-    return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; };
+  // the style mix in a state (the same seed each time: truly random means the state changes nothing)
+  const mix = state => { const B2 = makeBlocks({moves:M, rand:seeded(5)}), c = {}; for (let i = 0; i < 300; i++){ const n = B2.pick({kind:KINDS[i % KINDS.length], side:'R'}, state); if (n){ const s = M.def(n).style; c[s] = (c[s] || 0) + 1; } } return c; };
   // 600 fresh picks: the styles that come up
   const B4 = makeBlocks({moves:M, rand:seeded(9)}), seen = new Set(); for (let i = 0; i < 600; i++){ const n = B4.pick({kind:KINDS[i % KINDS.length], side:i % 2 ? 'L' : 'R'}, {hp:1, crowd:1, clean:0}); if (n) seen.add(M.def(n).style); }
   out.styles = [...seen].sort();
   out.knee = M.def('knee') ? blowOf(M.def('knee'), M.def('knee').hits[0]) : null; out.elbow = M.def('elbow') && M.def('elbow').hits.length ? blowOf(M.def('elbow'), M.def('elbow').hits[0]) : 'close';
-  out.hurt = most({hp:.25, crowd:1, clean:0}, ['straight', 'hook']); out.crowd = most({hp:1, crowd:3, clean:0}, ['hook', 'kick']); out.clean = most({hp:1, crowd:1, clean:6}, ['straight', 'hook', 'body']);
+  const fresh = JSON.stringify(mix({hp:1, crowd:1, clean:0})); out.sameMix = [{hp:.25, crowd:1, clean:0}, {hp:1, crowd:4, clean:0}, {hp:1, crowd:1, clean:6}].every(st => JSON.stringify(mix(st)) === fresh);
   // his left hand's hook comes at your right: the wing block (made for your left arm) comes as its mirror
   const B3 = makeBlocks({moves:M, rand:seeded(2)}), picks = []; for (let i = 0; i < 40; i++) picks.push(B3.pick({kind:'hook', side:'L'}, {hp:1, crowd:1, clean:0}));
   const wings = picks.filter(n => /^blk_wing/.test(n)); out.sides = wings.length > 0 && wings.every(n => n === 'blk_wing_m'); out.sideDetail = wings.slice(0, 4);
@@ -160,18 +162,18 @@ with sync_playwright() as p:
         check(len(r['kick']) >= 1 and r['kick'][0][0][0] == 'f', f"the side kick's hit is found, on a foot ({r['kick']})", fails)
     if want('picker'):
         r = pg.evaluate(PICKER)
-        check(not r['wrong'] and not r['twice'] and not r['none'], f"every pick answers its blow (close ones too), never the same block twice running ({r['wrong'][:3]} {r['twice']} none for {sorted(set(r['none']))})", fails)
-        fresh = ['crane', 'dragon', 'eagle', 'mantis', 'snake', 'tiger', 'wingchun']
-        check(all(x in r['styles'] for x in fresh), f"over 600 fresh picks every fresh style comes up ({r['styles']})", fails)
+        check(not r['wrong'] and not r['none'], f"every pick answers its blow (close ones too) ({r['wrong'][:3]} none for {sorted(set(r['none']))}; {r['twice']} twice running, allowed)", fails)
+        every = ['crane', 'dragon', 'drunken', 'eagle', 'mantis', 'monkey', 'snake', 'tiger', 'wingchun']
+        check(all(x in r['styles'] for x in every) and 'reloaded' not in r['styles'], f"over 600 picks every style comes up, and no Reloaded block ({r['styles']})", fails)
         check(r['knee'] == 'close' and r['elbow'] == 'close', f"the knee and the elbow are close blows ({r['knee']}, {r['elbow']})", fails)
-        check(r['hurt'] == 'drunken' and r['crowd'] == 'monkey' and r['clean'] == 'reloaded', f"hurt: drunken; in a crowd: monkey; five clean: the one-handed block ({r['hurt']}, {r['crowd']}, {r['clean']})", fails)
+        check(r['sameMix'], 'truly random: the style mix is the same hurt, in a crowd or after clean blocks as fresh', fails)
         check(r['sides'], f"a hook from his left gets a block on your right ({r['sideDetail']})", fails)
     if want('tags'):
         r = pg.evaluate(TAGS, [DOES, LONG, BLOCKS])
         check(not r['wrong'], f"every move does what the spec says (snap, open, drive, turn, lift, floor, finish) ({r['wrong'][:4]})", fails)
         check(not r['notLong'] and not r['longOrdinary'], f"his long attacks are long, his ordinary ones aren't ({r['notLong'][:4]} {r['longOrdinary'][:4]})", fails)
         check(not r['paths'], f"a long attack's path ends where its hand or foot lands, within 5 cm ({r['paths'][:4]})", fails)
-        check(not r['blocks'], f"the twenty blocks are there with their mirrors, each with its style and what it answers, and play cleanly ({r['blocks'][:4]})", fails)
+        check(not r['blocks'], f"the twenty-one blocks are there with their mirrors, each with its style and what it answers, and play cleanly ({r['blocks'][:4]})", fails)
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()
 done(fails, 'moves')

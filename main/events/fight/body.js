@@ -184,13 +184,18 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   }
   const basis = (f, p, out) => out.setFromRotationMatrix(bm.makeBasis(f, p, zx.crossVectors(f, p)));
   // the wrist: the hand straight out of the forearm, its palm turned to face `palm` (a world direction); half the
-  // turn is taken along the forearm, the rest at the wrist, so neither twists like a sweet wrapper
+  // turn is taken along the forearm, the rest at the wrist, so neither twists like a sweet wrapper. The turn is kept
+  // continuous from one solve to the next (lastTurn, cleared by rest()): with the palm wanted nearly opposite to where
+  // it faces, it would otherwise flip from a half turn one way to a half turn the other between two frames
+  const lastTurn = {L:null, R:null};
   function wrist(s, palm){
     const x = side(s), lo = bones['lowerarm_' + x], hb = bones['hand_' + x];
     wpos(lo, a); wpos(hb, c); tf.subVectors(c, a).normalize();
     tp.copy(palm).addScaledVector(tf, -palm.dot(tf)); if (tp.lengthSq() < 1e-6) return; tp.normalize();
     handFrame(s, hf, hp); hp.addScaledVector(tf, -hp.dot(tf)); if (hp.lengthSq() < 1e-6) return; hp.normalize();
-    const ang = Math.atan2(tf.dot(zx.crossVectors(hp, tp)), hp.dot(tp));
+    let ang = Math.atan2(tf.dot(zx.crossVectors(hp, tp)), hp.dot(tp));
+    const was = lastTurn[s]; if (was !== null){ while (ang - was > Math.PI) ang -= Math.PI * 2; while (ang - was < -Math.PI) ang += Math.PI * 2; }
+    lastTurn[s] = ang;
     turnWorld(lo, xq.setFromAxisAngle(tf, ang * .5));
     handFrame(s, hf, hp);
     basis(tf, tp, bq); basis(hf, hp, cq);
@@ -205,7 +210,7 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
     fv.copy(headFwd).applyQuaternion(bones.head.getWorldQuaternion(wq)); tq.setFromUnitVectors(fv, look);
     turnWorld(bones.head, rq.identity().slerp(tq, k * .7));
   }
-  function rest(){ restQ.forEach((q, b) => b.quaternion.copy(q)); bones.pelvis.position.copy(pelvisRest); root.updateMatrixWorld(true); }
+  function rest(){ lastTurn.L = lastTurn.R = null; restQ.forEach((q, b) => b.quaternion.copy(q)); bones.pelvis.position.copy(pelvisRest); root.updateMatrixWorld(true); }
 
   // ---------- the pose ----------
   const cur = {}; KEYS.forEach(k => { cur[k] = Array.isArray(NEUTRAL[k]) ? NEUTRAL[k].slice() : NEUTRAL[k]; });
@@ -225,14 +230,15 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
     for (const s of ['L', 'R']){
       const h = cur['h' + s], sx = s === 'L' ? 1 : -1, x = side(s);
       W(h[0], h[1], h[2], hv); W(sx * (.55 + .2 * cur.elbow), .7 + .25 * (1 - cur.elbow), -.35 * cur.elbow + .2, hv2);
-      turnModel(bones['clavicle_' + x], 0, 0, sx * -.08 * (h[1] > 1.45 ? 1 : 0));
+      const up = Math.max(0, Math.min(1, (h[1] - 1.38) / .14));   // (the shoulder rising with a raised hand: eased in, never a step)
+      turnModel(bones['clavicle_' + x], 0, 0, sx * -.08 * up * up * (3 - 2 * up));
       reach(bones['upperarm_' + x], bones['lowerarm_' + x], bones['hand_' + x], hv, hv2);
       // the palm: in toward the middle while the arm is bent, turning down as it reaches out (a punch lands knuckles
       // first, palm down); or the move's own
       const pm = cur['palm' + s];
       if (pm) tmp.set(pm[0], pm[1], pm[2]);
-      else { wpos(bones['upperarm_' + x], a); const ext = Math.min(1, a.distanceTo(hv) / armLen[s]), k = Math.max(0, Math.min(1, (ext - .62) / .32));
-        tmp.set(-sx * (1 - k), -k - .15, .1 * (1 - k)); }
+      else { wpos(bones['upperarm_' + x], a); const ext = Math.min(1, a.distanceTo(hv) / armLen[s]), u = Math.max(0, Math.min(1, (ext - .45) / .52)), k = u * u * (3 - 2 * u);
+        tmp.set(-sx * (1 - k), -k - .15, .1 * (1 - k)); }   // (turning over most of the reach, eased, so a fast punch doesn't wrench the forearm)
       tmp.applyQuaternion(root.getWorldQuaternion(mq)).normalize();
       wrist(s, tmp.clone());
       fist(s, cur['fist' + s] >= 0 ? cur['fist' + s] : cur.fist);

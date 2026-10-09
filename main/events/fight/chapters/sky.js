@@ -65,7 +65,7 @@ export const sky = {
     const follow = c.shot('follow', {target:yf, back:6, up:2.5, dur:3.2, input:true});
     c.hint('mash', true);
     let mashed = 0;
-    (async () => { while (true){ const a = await c.input(['punch', 'kick', 'punch_hold', 'kick_W', 'kick_S', 'kick_A', 'kick_D'], {timeout:4}); if (!a) return; mashed++; FX.spray(yf.pos.clone().add(V(0, 1.4, 0)), V(0, 1, 0), 30); } })().catch(() => {});
+    (async () => { while (true){ const a = await c.input(['punch', 'kick', 'punch_hold', 'drive', 'turn', 'lift', 'floor'], {timeout:4}); if (!a) return; mashed++; FX.spray(yf.pos.clone().add(V(0, 1.4, 0)), V(0, 1, 0), 30); } })().catch(() => {});
     await c.until(() => yf.pos.y < 3, {timeout:6});
     fall(); c.mashed = mashed;
     yf.vel.set(0, 0, 0); hf.vel.set(0, 0, 0); yf.pos.y = 0; c.mark('comet');

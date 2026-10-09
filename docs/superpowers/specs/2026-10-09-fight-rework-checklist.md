@@ -27,7 +27,8 @@ Found by checking the code against the original tables (the block menu and the c
 
 ## 1. Blocks (all twenty-one, as agreed)
 
-Every block must look clearly different from every other one.
+Every block must look clearly different from every other one. (Done: all twenty-one built, posed up in your view and
+checked distinct: `tests/blocks.py`.)
 
 | | Style | Block | What you see | Answers | In the code now |
 |---|---|---|---|---|---|
@@ -53,10 +54,10 @@ Every block must look clearly different from every other one.
 | [ ] | Monkey | Monkey cover | Forearms curled over your head and ears | Flurries | yes |
 | [ ] | Monkey | Hop and roll | A sideways hop or roll out of reach | His long attacks | **no** |
 
-- [ ] The style of each block is truly random every time: no weighting by your state, no style sticking, the same
+- [x] The style of each block is truly random every time: no weighting by your state, no style sticking, the same
       block may come twice in a row.
-- [ ] The casual one-handed Reloaded block is removed.
-- [ ] Every block happens up in your view (first person), so you see it.
+- [x] The casual one-handed Reloaded block is removed.
+- [x] Every block happens up in your view (first person), so you see it.
 
 ## 2. The categories (as agreed)
 
@@ -70,12 +71,14 @@ Every block must look clearly different from every other one.
 | [ ] | Floor | Puts him on the ground | sweep, low roundhouse, both takedowns, hip throw, slam |
 | [ ] | Finisher | Chapter set pieces; costs focus | cannonball, hammer spin, comet, the ball, the throat |
 
-- [ ] The table above is exactly as you sent it: no move added to it, moved or taken out of it.
-- [ ] The Open comes automatically every 3 to 6 Snaps (a new random number after each Open).
+- [x] The table above is exactly as you sent it: no move added to it, moved or taken out of it.
+- [x] The Open comes automatically every 3 to 6 Snaps (a new random number after each Open).
+- [ ] The elbow (Open) can land: its clip keeps the hand in close, and blows land from hands and feet, so it needs a
+      contact point at the elbow; until then the Open picks the heavy hit or the axe kick.
 - [ ] Every move in every category plays its own clearly different animation, happening up in your view.
-- [ ] Every animation is completely smooth: no snapping from pose to pose, every frame in between filled in (the kick
+- [x] Every animation is completely smooth: no snapping from pose to pose, every frame in between filled in (the kick
       sheet showed them jumping between poses).
-- [ ] Finishers are never done automatically.
+- [x] Finishers are never done automatically.
 - [ ] The states stay: Open leaves him guard broken (Drive strong), Drive off balance (Turn strong), Turn spun round (Lift
       strong), Lift in the air (Floor strong: the moves that hit downwards, so he hits the floor), Floor on the ground.
 
@@ -122,7 +125,7 @@ section 14):
 
 ## 4. Controls
 
-- [ ] One key per category, no right click with a direction: Snap left click, Drive W, Turn A, Lift Space, Floor S
+- [x] One key per category, no right click with a direction: Snap left click, Drive W, Turn A, Lift Space, Floor S
       (Finishers are always scripted: no key).
 - [x] No walking at all: no key ever moves you.
 - [x] No dodge: Q and E, the perfect dodge and the dodge's tai chi roll are gone.
@@ -131,17 +134,17 @@ section 14):
 - [x] K skip is replaced by a skip button in a corner of the screen.
 - [ ] The set pieces' prompts stay (leap up to him, click as you meet him, click fast, hold to get up), and each one
       shows the expanding circle wave at the moment you're meant to click.
-- [ ] Bullet time is no longer yours (R goes): it happens every now and then, scripted, at random.
-- [ ] The taunt (G), scripted: when he's down you're asked to press G to taunt, on a key like the category keys, and
+- [ ] Bullet time is no longer yours (R goes, done): it happens every now and then, scripted, at random.
+- [x] The taunt (G), scripted: when he's down you're asked to press G to taunt, on a key like the category keys, and
       the fight waits until you do.
 - [ ] No phone or touch controls: it's not meant for phones (the touch work comes off the pending list).
 
 ## 5. The on-screen keys
 
-- [ ] A square key on screen for every category (Snap, Open, Drive, Turn, Lift, Floor), always there, its letter in the
+- [x] A square key on screen for every category (Snap, Open, Drive, Turn, Lift, Floor), always there, its letter in the
       middle, with a three-word description of its effect: Snap "quick chained strikes", Open "breaks his guard", Drive
       "knocks him back", Turn "spins him away", Lift "launches him up", Floor "puts him down".
-- [ ] The key glows when that category is used (Open's when it comes automatically).
+- [x] The key glows when that category is used (Open's when it comes automatically).
 - [ ] The one-line hints stay.
 
 ## 6. Defence and timing
@@ -283,6 +286,16 @@ section 14):
 - [x] Every vehicle bay is occupied except the one your ship sits on.
 - [x] The ships in the bays are a mix of the current dropships and Nebuchadnezzar-style ships: copies of your ship
       (your answer), each worn a little differently.
+
+## 15a. Code quality (after the checklist)
+
+- [ ] The refactoring plan in `docs/code-quality-report.md` (section 8), done after the rest of this checklist (your
+      answer: checklist first).
+- [x] ESLint installed (dev only: package.json, eslint.config.js; `npm run lint`). Its baseline is the starting point
+      for the refactoring.
+- [x] The crowd fight's swallowed setup line (street.js) fixed: pressure and the automatic clears now run in the film.
+- [ ] Loading: a chapter takes about a minute to start on the integrated chip (two with the building's set);
+      find where the time goes (not the moves' baking: about 1.6 s).
 
 ## 15b. Housekeeping (low priority)
 
@@ -428,3 +441,7 @@ Every message from this discussion, as you wrote it.
 > ok sounds good keep it exactly how it right now your 33 attacks all are approved, don't change them. The beckon you can keep it just as a script. When he is down, ask the user to press G to Taunt (same key design). Don't continue until the user taunts then go ahead. Smith's variety just keep it random if its twice in a row its ok. 4. Yes sure. 5. Strong next after a lift should be the moves which hit downwards so he hits the floor
 
 > also for commits can you fix the previous commits to be from shreyaanpathak-empwrai to be just shreyaanpathak, low priority add it to the checklist
+
+> (asked in a question box) order: Checklist first. ESLint: Yes, install it.
+
+> (asked in a question box, about the motion capture attacks you can't see) Why, it should, does that meant the fov is too low, because in real life it happens. Remember to bring the knee up first then execute the kicks just like how its done properly in martial arts

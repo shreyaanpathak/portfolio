@@ -368,18 +368,15 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function blowAngle(e){ const g = combat.fighters.find(f => f.id === e.from) || him.fighter, y = you.fighter;
     const a = Math.atan2(g.pos.x - y.pos.x, g.pos.z - y.pos.z) - y.yaw; return -Math.atan2(Math.sin(a), Math.cos(a)); }
   function hitArc(e){ H.hitFrom(blowAngle(e), Math.min(1, (e.force || 1) / 3)); }
-  // a blow of his your block turned aside: where on the screen it met you (px) and the side it came from
-  function deflectAt(e){ const p = (e.point ? tmp.copy(e.point) : you.body.chest(tmp)).project(camera);
-    return {x:(p.x + 1) / 2 * innerWidth, y:(1 - p.y) / 2 * innerHeight, angle:blowAngle(e)}; }
-  // what your move did (one on one): landed, a green ring and its name; missed or stopped, red; one of his blows your
-  // block turned aside, its block's name in cyan, apart (HUD's deflect; a block that fails says nothing)
+  // what your move did (one on one): landed, its name in green, popping in; missed or stopped, red, shaking; one of his
+  // blows your block turned aside, its block's name in blue, fading in (a block that fails says nothing)
   function markYours(type, e){
     if (!duel || !duel.on) return;   // (one on one, a fight of your own; and nothing before the fight's begun)
     const show = (how, m) => { const n = moveName(m, moves.def(String(m))); if (n) H.mark(how, n.name, n.style); };
     if (type === 'hit' && e.from === you.fighter.id) show('hit', e.move);
     else if (type === 'whiff' && e.f === you.fighter.id) show('miss', e.move);
     else if (type === 'block' && e.from === you.fighter.id && !e.broken) show('miss', e.move);
-    else if (type === 'block' && e.to === you.fighter.id && e.name){ const n = moveName(e.name, moves.def(String(e.name))); if (n) H.deflect(n.name, n.style, deflectAt(e)); }
+    else if (type === 'block' && e.to === you.fighter.id && e.name) show('block', e.name);
   }
   // the duel and the beat, one on one: the duel's rules on (duel.js), the automatic blocks as they are for the crowd;
   // the beat where the music is

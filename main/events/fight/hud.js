@@ -3,20 +3,16 @@
      makeHUD(root, {reduce}) -> {say(text, {you, ms}), help(text), crack(x, y), cracks(fade), flash(k), red(k),
                                  dram(text), letIn() -> Promise, count(n, of), wave(on),
                                  fade(then) -> Promise,
-                                 combo(keys, at, how), mark(how, name, style), hitFrom(angle, k), deflect(name, style, at)}
+                                 combo(keys, at, how), mark(how, name, style), hitFrom(angle, k)}
    The glass: the whole HUD as if on the inside of his sunglasses: the frame's silhouette round the edge of the view
    (a slim wraparound lens, LENS_PATH: a faint glow where its edge is, faint curves round it, no tint; faint scanlines over the view), the HUD's own
    glow, projected on it.
    hitFrom(angle, k): a blow landed on you: a short red arc flaring on the side it came from, and the whole frame
    flashing red (angle: radians from straight ahead, clockwise; k: how hard, 0..1), fading in
    ARC_MS.
-   mark(how, name, style): what your move did: a ring flashing out from the middle of the screen, green ('hit': it
-   landed) or red ('miss': missed or stopped); its name to the right, in the same green or red, its style small beside
-   it (MARK_MS).
-   deflect(name, style, at): one of his blows your block turned aside, told apart from your own moves, in pale cyan
-   (DEFLECT_MS). Two looks (BLOCK_LOOK, or ?block= in the page's address): 'contact', small at the point where it met
-   your arms (at.x, at.y px), with a spark ring there; 'arc', a short cyan arc on the side it came from (at.angle,
-   radians from straight ahead, clockwise, as hitFrom's) with the name beside it.
+   mark(how, name, style): what your move did, its name to the right of the middle, its style small beside it
+   (MARK_MS): 'hit' (it landed): green, popping in, a green ring flashing out from the middle; 'miss' (missed or
+   stopped): red, shaking, a red ring; 'block' (one of his blows your block turned aside): blue, fading in, no ring.
    combo(keys, at, how): his telegraph's combo, a key at a time, huge across the screen behind everything: the one to
    press now (keys[at]); one put in pops green and the next comes; how: 'done' (the last pops green and it goes),
    'failed' (it shakes red and goes), 'nudge' (a wrong key forgiven: the letter shakes a little and stays), or nothing;
@@ -24,9 +20,7 @@
    wave(on): a set piece waiting for your click: rings rippling out from the middle of the screen, over and over, while on.
    fade(then): the screen fades to black (FADE_MS), then() runs (the view switched), and it fades back. */
 import {UI_FONT} from '../../shared/fonts.js';
-const FADE_MS = 220, COMBO_MS = 450, MARK_MS = 900, ARC_MS = 650, DEFLECT_MS = 600;
-// how a block's text is shown (being compared): 'contact' or 'arc' (deflect, above); the page's ?block= picks one
-const BLOCK_LOOK = new URLSearchParams(location.search).get('block') === 'arc' ? 'arc' : 'contact';
+const FADE_MS = 220, COMBO_MS = 450, MARK_MS = 900, ARC_MS = 650;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // the visor, from inside, as the photo has it (in a 1600 x 900 view, stretched to the screen): a slim wraparound
 // lens, wide and short, pointed at the temples, its top nearly level and its bottom sweeping round; and round the
@@ -63,19 +57,12 @@ export function makeHUD(root, {reduce = false} = {}){
     comboEl.classList.add('on'); if (how) comboT = setTimeout(() => combo(null), COMBO_MS);
   }
   const markEl = document.createElement('div'); markEl.className = 'fx-mark'; markEl.innerHTML = '<i></i><span><b></b><small></small></span>'; root.appendChild(markEl); let markT = 0;
-  function mark(how, name = '', style = ''){ markEl.classList.remove('hit', 'miss', 'on'); void markEl.offsetWidth; const t = markEl.lastChild; t.firstChild.textContent = name; t.lastChild.textContent = style; markEl.classList.add('on', how);   // (void: restarts it on a quick second one)
+  function mark(how, name = '', style = ''){ markEl.classList.remove('hit', 'miss', 'block', 'on'); void markEl.offsetWidth; const t = markEl.lastChild; t.firstChild.textContent = name; t.lastChild.textContent = style; markEl.classList.add('on', how);   // (void: restarts it on a quick second one)
     clearTimeout(markT); markT = setTimeout(() => markEl.classList.remove('on'), MARK_MS); }
   const lensEl = document.createElement('div'); lensEl.className = 'fx-lens'; lensEl.innerHTML = LENS; root.prepend(lensEl);   // (the glass: under the rest of the HUD)
   function hitFrom(angle, k = .5){ const el = document.createElement('div'); el.className = 'fx-arc'; el.style.setProperty('--a', angle + 'rad'); el.style.setProperty('--k', Math.max(.3, Math.min(1, k)));
     el.style.animationDuration = ARC_MS + 'ms'; root.appendChild(el); setTimeout(() => el.remove(), ARC_MS + 50);
     lensEl.classList.remove('hit'); void lensEl.offsetWidth; lensEl.classList.add('hit'); clearTimeout(lensEl.t); lensEl.t = setTimeout(() => lensEl.classList.remove('hit'), ARC_MS); }   // (void: restarts it on a quick second one)
-  function deflect(name, style = '', at = {}){
-    const el = document.createElement('div'); el.className = 'fx-deflect ' + BLOCK_LOOK;
-    el.innerHTML = '<i></i><span><b></b><small></small></span>'; el.querySelector('b').textContent = name; el.querySelector('small').textContent = style;
-    if (BLOCK_LOOK === 'contact'){ el.style.left = (at.x ?? innerWidth / 2) + 'px'; el.style.top = (at.y ?? innerHeight * .62) + 'px'; }
-    else { el.style.setProperty('--a', (at.angle || 0) + 'rad'); el.classList.toggle('left', (at.angle || 0) < 0); }
-    el.style.animationDuration = DEFLECT_MS + 'ms'; root.appendChild(el); setTimeout(() => el.remove(), DEFLECT_MS + 50);
-  }
   const waveEl = document.createElement('div'); waveEl.className = 'fx-wave'; waveEl.innerHTML = '<i></i><i></i>'; root.appendChild(waveEl);
   const wave = on => waveEl.classList.toggle('on', !!on);
   const hud = $('.ff-hud'), sayEl = $('.ff-say'), helpEl = $('.ff-help'), flashEl = $('.ff-flash'), redEl = $('.ff-red'), countEl = $('.ff-count');
@@ -149,6 +136,6 @@ export function makeHUD(root, {reduce = false} = {}){
     setTimeout(() => b.focus({preventScroll:true}), 300);
     return new Promise(r => b.addEventListener('click', e => { e.stopPropagation(); b.disabled = true; b.classList.remove('on'); r(); }, {once:true}));
   }
-  return {say, help, crack, cracks, wave, fade, combo, mark, hitFrom, deflect, flash:(k = 1, ms = 380) => pulse(flashEl, k, ms), red:(k = .8, ms = 500) => pulse(redEl, k, ms), dram, letIn,
+  return {say, help, crack, cracks, wave, fade, combo, mark, hitFrom, flash:(k = 1, ms = 380) => pulse(flashEl, k, ms), red:(k = .8, ms = 500) => pulse(redEl, k, ms), dram, letIn,
     count(n, of){ countEl.textContent = n ? `${n} / ${of}` : ''; }, hide(){ hud.style.opacity = '0'; }, dispose(){ removeEventListener('resize', fit); }};
 }

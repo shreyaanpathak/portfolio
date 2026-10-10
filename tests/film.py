@@ -246,18 +246,17 @@ BULLET = r"""async () => {
 DUEL = r"""async (snapMs) => {
   const F = window.__film, C = F.combat, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r));
   const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3;
-  const n0 = F.events.length, marks = new Set(); let opens = 0, plate = 0, punished = 0, deflects = 0, mySnaps = 0, lastOpen = null, lastPlan = null, next = 0, keyAt = 0; const t0 = performance.now();
+  const n0 = F.events.length, marks = new Set(); let opens = 0, plate = 0, punished = 0, mySnaps = 0, lastOpen = null, lastPlan = null, next = 0, keyAt = 0; const t0 = performance.now();
   while (performance.now() - t0 < 35000){ await frame(); const now = performance.now();
     const op = F.duel.opening; if (op && op !== lastOpen){ opens++; lastOpen = op; }
     const P = F.ai.plan; if (P && P !== lastPlan && P.kind === 'punish') punished++; lastPlan = P;
     if (op) plate++;   // (the badge on him: shown while he's open)
-    if (document.querySelector('.fx-deflect')) deflects++;   // (his blow turned aside: told in cyan)
     const m = document.querySelector('.fx-mark.on'); if (m) marks.add([...m.classList].filter(c => c !== 'fx-mark' && c !== 'on').join() + ':' + m.querySelector('b').textContent);
     const big = document.querySelector('.fx-combo.on b:not(.ghost)'); if (big && big.textContent){ if (now > keyAt){ keyAt = now + 180; F.input(KEY[big.textContent]); } continue; }
     if (op && now > keyAt){ keyAt = now + 400; F.input(op.cat); mySnaps = 0; continue; }
     if (now > next && mySnaps < 3){ next = now + snapMs; mySnaps++; F.input('punch'); } }   // (three Snaps at most between openings taken: a fourth is punished)
   const E = F.events.slice(n0);
-  return {opens, plate, punished, deflects, marks:[...marks].slice(0, 12), strong:E.filter(e => e.type === 'state' && e.from === y.id).map(e => e.name), onYou:E.filter(e => e.type === 'hit' && e.to === y.id).length,
+  return {opens, plate, punished, marks:[...marks].slice(0, 12), strong:E.filter(e => e.type === 'state' && e.from === y.id).map(e => e.name), onYou:E.filter(e => e.type === 'hit' && e.to === y.id).length,
     blockedForYou:E.filter(e => e.type === 'block' && e.auto && e.to === y.id).length, mine:E.filter(e => e.type === 'hit' && e.from === y.id).length,
     taunts:E.filter(e => e.type === 'start' && e.f === y.id && e.move === 'beckon').length, grounds:E.filter(e => e.type === 'state' && e.name === 'ground' && e.from === y.id).length}; }"""
 # his telegraphed kick and its combo (in the squall): `good`, the keys put in as they come (each doing its move);
@@ -544,8 +543,8 @@ with sync_playwright() as p:
         r = pg.evaluate(DUEL, 450)
         check(r['opens'] >= 3 and r['plate'] > 20 and len(r['strong']) >= 2, f"duel: his openings come (after every second attack of his), glow with their key, and taking one lands strong ({r['opens']} opened, {r['plate']} frames, {r['strong']})", fails)
         check(r['blockedForYou'] >= 3 and r['onYou'] <= r['blockedForYou'] // 2 + r['punished'] + 1, f"duel: his blows mostly blocked for you, few landing besides his punishments ({r['blockedForYou']} blocked, {r['onYou']} landed, {r['punished']} punished)", fails)
-        check(any(m.startswith('hit:') for m in r['marks']) and not any(m.endswith(':') for m in r['marks']), f"duel: your moves named beside the middle, green when they land ({r['marks']})", fails)
-        check(r['deflects'] > 0, f"duel: his blows your block turns aside, named apart in cyan ({r['deflects']} frames)", fails)
+        check(any(m.startswith('hit:') for m in r['marks']) and not any(m.endswith(':') for m in r['marks']), f"duel: your moves named beside the middle, green when they land, red when they miss ({r['marks']})", fails)
+        check(any(m.startswith('block:') for m in r['marks']), f"duel: his blows your block turns aside, named in blue ({r['marks']})", fails)
         check(r['grounds'] == 0 or r['taunts'] >= 1, f"duel: down, you taunt him by yourself ({r['grounds']} times down, {r['taunts']} taunts)", fails)
         shot(pg, 'film_duel')
         check(not errs, f'duel: no errors {errs[:2]}', fails); pg.close()

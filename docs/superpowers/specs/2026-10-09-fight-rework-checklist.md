@@ -829,3 +829,5 @@ Every message from this discussion, as you wrote it.
 
 > the smallest glyph size should be the biggest glyph size
 
+> just keep it like before but maybe keep blue text for block and green for attack and also keep the transition in different, like the block a fade in and the attack a pop, and the missed attack a shake
+

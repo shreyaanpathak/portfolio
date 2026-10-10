@@ -90,15 +90,24 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-mark i{position:absolute;left:0;top:0;width:96px;height:96px;transform:translate(-50%,-50%) scale(.4);border:4px solid transparent;border-radius:50%;box-sizing:border-box}
 .fx-mark.on i{animation:fx-mark-ring .45s ease-out forwards}
 .fx-mark.hit i{border-color:#7dffa8;box-shadow:0 0 22px rgba(110,255,160,.85),inset 0 0 12px rgba(110,255,160,.5)}
+.fx-mark.block i{display:none}   /* (a block: no ring) */
 .fx-mark.miss i{border-color:#ff4a3a;box-shadow:0 0 18px rgba(255,74,58,.75)}
 .fx-mark span{position:absolute;left:22vw;top:0;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:8px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.6)}
 .fx-mark span b{font:700 20px var(--term-font);text-shadow:0 0 8px currentColor,0 1px 3px #000}
 .fx-mark span small{font:500 12px var(--term-font);opacity:.75;letter-spacing:.02em}
 .fx-mark.hit span{color:#7dffa8}
+.fx-mark.block span{color:#7cc6ff;filter:drop-shadow(0 0 6px rgba(110,180,255,.3))}
+/* how each comes in: a landed move pops, a block fades in, a missed move shakes (the name's place kept: translate) */
+.fx-mark.on.hit span{animation:fx-mark-pop .32s cubic-bezier(.2,1.6,.4,1)}
+.fx-mark.on.block span{animation:fx-mark-fade .3s ease-out}
+.fx-mark.on.miss span{animation:fx-mark-shake .4s linear}
+@keyframes fx-mark-pop{0%{transform:translate(-50%,-50%) scale(1.45);opacity:.3}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes fx-mark-fade{0%{transform:translate(-50%,-50%) translateY(5px);opacity:0}100%{transform:translate(-50%,-50%);opacity:1}}
+@keyframes fx-mark-shake{0%,100%{transform:translate(-50%,-50%)}20%{transform:translate(calc(-50% - 10px),-50%)}40%{transform:translate(calc(-50% + 9px),-50%)}60%{transform:translate(calc(-50% - 6px),-50%)}80%{transform:translate(calc(-50% + 3px),-50%)}}
 .fx-mark.miss span{color:#ff6a5a}
 @keyframes fx-mark-ring{from{transform:translate(-50%,-50%) scale(.4);opacity:1}to{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
 @keyframes fx-mark-out{0%,70%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.fx-mark.on i{animation:none}}
+@media (prefers-reduced-motion:reduce){.fx-mark.on i,.fx-mark.on span{animation:none}}
 /* his telegraph's combo: a key at a time, huge across the screen behind everything; put in, it pops green; wrong, it
    shakes red; small marks under it count them off */
 .fx-combo{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2;opacity:0;transition:opacity .12s}
@@ -215,21 +224,4 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 
 /* the HUD off while a shot runs, and while a chapter keeps it off (the walk): the visor, the bars, the vitals, the keys,
    the cracks, the marks; his lines and the hints stay */
-.ff.ff-cut :is(.fx-lens,.fx-bars,.fx-vitals,.fx-keys,.ff-crack,.fx-mark,.fx-combo,.fx-arc,.fx-deflect){opacity:0 !important;transition:opacity .35s}   /* (fading out; back in on each one's own) */
-/* one of his blows your block turned aside (hud.js deflect): pale cyan, told apart from your moves; two looks compared,
-   'contact' (small, where it met your arms, a spark ring there) and 'arc' (a short cyan arc on its side, the name by it) */
-.fx-deflect{position:absolute;pointer-events:none;z-index:6;animation:fx-deflect-out linear forwards}
-@keyframes fx-deflect-out{0%,60%{opacity:1}100%{opacity:0}}
-.fx-deflect span{display:flex;align-items:baseline;gap:6px;white-space:nowrap;color:#bff6ff;text-shadow:0 0 8px rgba(143,240,255,.8),0 1px 3px #000}
-.fx-deflect b{font:700 15px var(--term-font)}
-.fx-deflect small{font:500 11px var(--term-font);opacity:.75}
-.fx-deflect.contact{width:0;height:0}
-.fx-deflect.contact i{position:absolute;left:0;top:0;width:44px;height:44px;border:2px solid #9ff3ff;border-radius:50%;box-shadow:0 0 12px rgba(143,240,255,.8);transform:translate(-50%,-50%) scale(.3);animation:fx-deflect-ring .35s ease-out forwards}
-.fx-deflect.contact span{position:absolute;left:20px;top:-20px;transform:translateY(-50%)}   /* (up and to the right of the point) */
-@keyframes fx-deflect-ring{to{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
-.fx-deflect.arc{left:50%;top:50%;width:0;height:0}
-.fx-deflect.arc i{position:absolute;left:0;top:0;width:min(34vw,34vh);height:min(34vw,34vh);border-radius:50%;border:7px solid transparent;border-top-color:#8ff0ff;
-  -webkit-mask:conic-gradient(from -35deg,#000 0deg 70deg,transparent 70deg);mask:conic-gradient(from -35deg,#000 0deg 70deg,transparent 70deg);
-  filter:blur(1px) drop-shadow(0 0 10px rgba(143,240,255,.9));transform:translate(-50%,-50%) rotate(var(--a))}
-.fx-deflect.arc span{position:absolute;left:0;top:0;transform:rotate(var(--a)) translateY(calc(-1 * min(17vw,17vh) - 28px)) rotate(calc(-1 * var(--a))) translate(-50%,-50%)}   /* (beside the arc, on its side, upright) */
-@media (prefers-reduced-motion:reduce){.fx-deflect.contact i{animation:none;opacity:0}}
+.ff.ff-cut :is(.fx-lens,.fx-bars,.fx-vitals,.fx-keys,.ff-crack,.fx-mark,.fx-combo,.fx-arc){opacity:0 !important;transition:opacity .35s}   /* (fading out; back in on each one's own) */

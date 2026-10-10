@@ -62,7 +62,7 @@ async function start({name = 'stranger'} = {}){
   // everyone gets the siege, phones too (even where it can't be flown well); without WebGL, the crew flies you out
   if (!webgl()){
     const m = document.createElement('div'); m.className = 'sg-phone'; m.setAttribute('role', 'alert');
-    m.innerHTML = `<b>The siege</b><p>'The machines are in the dock, and this machine can’t draw it (no WebGL).'</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
+    m.innerHTML = `<b>The siege</b><p>The machines are in the dock, and this machine can’t draw it (no WebGL).</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
     document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
     await wait(5200); m.classList.remove('on'); await wait(600); m.remove();
     return 'skipped';

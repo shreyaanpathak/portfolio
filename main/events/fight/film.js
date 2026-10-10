@@ -363,7 +363,6 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     if (duel.combo){ yf.scale = 1 / Math.max(.05, slowK * paceTell); return; }
     comboSlow = false; yf.scale = 1; if (!broken && !bullet.on) slow(1, 10);
   }
-  // where a blow on you came from, against where you look (the arc at the edge of the view)
   // where a blow on you came from: radians from your straight ahead, clockwise (the HUD's arcs)
   function blowAngle(e){ const g = combat.fighters.find(f => f.id === e.from) || him.fighter, y = you.fighter;
     const a = Math.atan2(g.pos.x - y.pos.x, g.pos.z - y.pos.z) - y.yaw; return -Math.atan2(Math.sin(a), Math.cos(a)); }

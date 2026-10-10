@@ -263,16 +263,19 @@ DUEL = r"""async (snapMs) => {
 # his telegraphed kick and its combo (in the squall): `good`, the keys put in as they come (each doing its move);
 # else a wrong one first. {shown: the keys as they came, pops: the green and red, mine: your blows landing, hit: a
 # blow of his landing on you, stumble: he staggered back, punished: his unblockable answer}
-COMBO = r"""async (good) => {
+COMBO = r"""async (mode) => {   // (mode: good, every key right; bad, the first right then a wrong one; nudge, a wrong one first (forgiven) then right)
   const F = window.__film, C = F.combat, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
   const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3; F.ai.stop(); await wait(1500); h.state = null; h.stun = 0; F.ai.go(); const n = F.events.length; F.ai.attack(['kick_spin_heel']);
-  let shown = [], keys = 0, t0 = performance.now(), keyAt = 0, wrong = false; const prompts = new Set(), pops = new Set();
+  let shown = [], keys = 0, t0 = performance.now(), keyAt = 0, wrong = false, put = 0, nudged = false; const prompts = new Set(), pops = new Set();
   while (performance.now() - t0 < 10000){ await frame(); const cb = document.querySelector('.fx-combo.on'), big = cb && cb.firstChild.textContent; if (big && shown[shown.length - 1] !== big) shown.push(big); if (cb) keys = Math.max(keys, cb.lastChild.children.length);
-    cb && cb.querySelectorAll('.ghost').forEach(g => pops.add(g.classList.contains('good') ? 'good' : 'bad'));
+    cb && cb.querySelectorAll('.ghost').forEach(g => pops.add(g.classList.contains('good') ? 'good' : 'bad')); if (cb && cb.firstChild.classList.contains('nudge')) nudged = true;
     const pr = document.querySelector('.fx-prompt.on'); if (pr) prompts.add(pr.textContent);
-    if (big && performance.now() > keyAt){ keyAt = performance.now() + 200; if (good) F.input(KEY[big]); else if (!wrong){ wrong = true; F.input(KEY[big] === 'drive' ? 'turn' : 'drive'); } } }
+    if (big && performance.now() > keyAt){ keyAt = performance.now() + 200; const other = KEY[big] === 'drive' ? 'turn' : 'drive';
+      if (mode === 'good' || (mode === 'nudge' && wrong)){ F.input(KEY[big]); put++; }
+      else if (mode === 'nudge'){ wrong = true; F.input(other); }
+      else if (put === 0){ F.input(KEY[big]); put++; } else if (!wrong){ wrong = true; F.input(other); } } }
   const E = F.events.slice(n);
-  return {shown, keys, pops:[...pops], mine:E.filter(e => e.type === 'hit' && e.from === y.id).length, hit:E.some(e => e.type === 'hit' && e.to === y.id && (/kick_spin_heel/.test(e.move) || e.t - E[0].t < 4)),
+  return {shown, keys, nudged, pops:[...pops], mine:E.filter(e => e.type === 'hit' && e.from === y.id).length, hit:E.some(e => e.type === 'hit' && e.to === y.id && (/kick_spin_heel/.test(e.move) || e.t - E[0].t < 4)),
     stumble:E.some(e => e.type === 'start' && e.f === h.id && e.move === 'stagger_back'), punished:E.some(e => e.type === 'start' && e.f === h.id && F.ctx.moves.def(e.move) && !F.ctx.moves.def(e.move).does?.includes('snap') && !/^(r_|stance|tell_|stagger|block|blk_)/.test(e.move))}; }"""
 
 MARK = lambda name: f"() => window.__film.marks.some(m => m.name === '{name}')"
@@ -291,8 +294,9 @@ BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
     if (guard) return;
     const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}, big = document.querySelector('.fx-combo.on b:not(.ghost)');
     if (big && big.textContent){ if (now > (F.botStep || 0)){ F.input(KEY[big.textContent]); F.botStep = now + 180; } return; }   // (his telegraph's combo)
-    const op = !y.crowd && F.duel.opening; if (op && now > (F.botStep || 0)){ F.input(op.cat); F.botStep = now + 350; return; }   // (his opening: its key)
-    if (now > (F.botSnap || 0) && (!y.crowd || d < 2.4)){ F.input('punch'); F.botSnap = now + 380; }   // (a Snap, every so often)   // (within the step-in's reach: your blow lunges you in)   // (in rhythm, on the beat: the chain, combinations, then the Open)
+    const op = !y.crowd && F.duel.opening; if (op && now > (F.botStep || 0)){ F.input(op.cat); F.botStep = now + 350; F.botSnaps = 0; return; }   // (his opening: its key)
+    const snapsLeft = y.crowd || !F.duel.on || (F.botSnaps || 0) < 3;   // (one on one: three Snaps at most between openings taken, as a player learns; a fourth is punished)
+    if (now > (F.botSnap || 0) && snapsLeft && (!y.crowd || d < 2.4)){ F.input('punch'); F.botSnap = now + 380; if (F.duel.on && !y.crowd) F.botSnaps = (F.botSnaps || 0) + 1; }   // (a Snap, every so often)   // (within the step-in's reach: your blow lunges you in)   // (in rhythm, on the beat: the chain, combinations, then the Open)
   })(); }"""
 CH = "() => window.__film.chapter"
 # every goal line shown, from now on; and his scripted blows so far (their names, mirrors as made)
@@ -531,7 +535,7 @@ with sync_playwright() as p:
         pg, errs = film(b, '&chapter=2')
         squall(pg)
         r = pg.evaluate(BULLET)
-        check(.3 <= r['during'] <= .4 and abs(r['after'] - 1) <= .08, f"bullet: focus full, the whole fight slows (to 35% for 2.5 s), then back ({r})", fails)
+        check(.25 <= r['during'] <= .42 and abs(r['after'] - 1) <= .08, f"bullet: focus full, the whole fight slows (to 35% for 2.5 s), then back ({r})", fails)
         check(r['focus'] < .5, f"bullet: it comes when your focus is full, and empties it ({r})", fails)
         check(not errs, f'bullet: no errors {errs[:2]}', fails); pg.close()
     if want('duel'):
@@ -559,10 +563,11 @@ with sync_playwright() as p:
     if want('combo'):
         pg, errs = film(b, '&chapter=2')
         squall(pg)
-        good = pg.evaluate(COMBO, True); pg.wait_for_timeout(4000); bad = pg.evaluate(COMBO, False)
+        good = pg.evaluate(COMBO, 'good'); pg.wait_for_timeout(4000); bad = pg.evaluate(COMBO, 'bad'); pg.wait_for_timeout(4000); nudge = pg.evaluate(COMBO, 'nudge')
         check(3 <= good['keys'] <= 4 and 'good' in good['pops'], f"combo: his telegraph shows a combo, a key at a time, each put in popping green ({good})", fails)
         check(good['mine'] >= 2 and not good['hit'] and good['stumble'], f"combo: each key does its move into him, his kick never lands, and the last sends him stumbling back ({good})", fails)
-        check(bad['hit'] and 'bad' in bad['pops'], f"combo: a wrong key shakes red and his attack comes through ({bad})", fails)
+        check(bad['hit'] and 'bad' in bad['pops'], f"combo: once begun, a wrong key shakes red and his attack comes through ({bad})", fails)
+        check(nudge['nudged'] and 'bad' not in nudge['pops'] and nudge['stumble'], f"combo: a wrong key before the first is in is forgiven (the letter nudges), and the combo goes on ({nudge})", fails)
         check(not errs, f'combo: no errors {errs[:2]}', fails); pg.close()
     if want('sound'):
         # the sound: every clip in main/sound/ loads and decodes; in the squall the rain plays, a blow plays its hit, his

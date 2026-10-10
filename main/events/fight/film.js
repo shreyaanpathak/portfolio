@@ -20,7 +20,7 @@ import {makeAutoBlock} from './blocks.js';
 import {makeTrace} from './trace.js';
 import {store} from '../../matrix/visitor.js';
 import {mainHit} from './moves.js';
-import {beatPhase, isOnBeat} from './beat.js';
+import {BEAT, beatPhase, isOnBeat} from './beat.js';
 import {createTurns} from './turn.js';
 import {LIMB_BONES} from './body.js';
 import {makeSound} from '../../shared/sound.js';
@@ -109,7 +109,8 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const SND = makeSound({base:new URL('../../sound/', import.meta.url).href});
   const MARK_SOUNDS = {copy:'slime', burst:'burst', pole:'tear', wall:'masonry', thrown:'fall', landed:'boom', collision:'boom', hole:'masonry', blast:'masonry',
     window:'glass', crater:'boom', comet:'boom', tackle:'fall', buried:'masonry', battering:'masonry', kick:'kick', punch:'punch_heavy', uppercut:'punch_heavy', snap:'kick', skyward:'kick'};
-  let rainLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastFlash = 0, lastBeat = -1;
+  let rainLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastBeat = -1;
+  ST.onThunder(th => { if (running) SND.play('thunder', {vol:.3 + .5 * th.strength}); });   // (one clap a strike, as late and as loud as it's near: storm.js)
   // the sonic boom (there's no recording of one free to use): a low boom, an explosion slowed down, and the air rushing
   const SONIC = new Set(['leap', 'dive', 'rush']);
   function sonic(){ SND.play('boom', {vol:1}); SND.play('explode', {vol:.7, rate:.55}); SND.play('wind', {vol:.8, rate:1.4}); }
@@ -303,8 +304,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const k = controls.paused ? 1 : slowK * (long && !long.struck ? tellPace(Math.min(1, long.rt / TELL.real)) : 1) * cine.scale;
     SND.pace(k); SND.mute(controls.paused);
     if (running){ rainLoop ??= SND.loop('rain', {vol:.5}); rainLoop.set({vol:.5 * ST.rain.uAlpha.value}); }   // (none indoors)
-    const fl = ST.flash ? ST.flash() : 0; if (fl > .5 && lastFlash <= .5) SND.play('thunder', {vol:.9, delay:.3 + Math.random() * .9}); lastFlash = fl;
-    const b = Math.floor(combat.clock.t / .5); if (running && ctx.free && b !== lastBeat){ lastBeat = b; SND.play('tick', {vol:.25}); }   // (the beat, softly)
+    const b = Math.floor(combat.clock.t / BEAT.period); if (running && ctx.free && b !== lastBeat){ lastBeat = b; SND.play('tick', {vol:.25}); }   // (the beat, softly)
     if (running) stepFeet(controls.paused ? 0 : 1 / 60);
     const air = running && chapter === 4; if (air && !windLoop) windLoop = SND.loop('wind', {vol:.6}); else if (!air && windLoop){ windLoop.stop(.6); windLoop = null; }
   }

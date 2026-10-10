@@ -1,8 +1,8 @@
 /* AGENT SMITH, the storm (the script's sky: green-black, spitting lightning from every cloud like snakes' tongues):
    bolts that fork on their way down (three r150's LightningStrike, vendored in main/vendor/lightning), sheet flashes
    in the cloud with no bolt to see, and every flash lighting the street, the Smiths, and what the glasses and puddles
-   reflect. Thunder comes after its flash, as late as the bolt is far (sound travels 340 m a second); there's no sound
-   yet (docs/sound-effects.md), so onThunder lets the fight shake the view instead.
+   reflect. Thunder comes after its flash, as late as the bolt is far (sound travels 340 m a second): onThunder(fn) hears
+   each strike's once, with its strength (the fight plays its clap).
      makeStorm(THREE, scene, {HQ, camera, hemi, hemiBase, light, fogBase}) -> {update(t, dt), strike(opts) -> bolt, level(k),
                                                                  onThunder(fn), flash, bolts}
    strike({at: where it comes down (default: over the towers either side), from (default: high above it),

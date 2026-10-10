@@ -211,5 +211,5 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
   }
   function setCamera(x, y, z, tx, ty, tz){ camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); }
   function dispose(){ renderer.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ [].concat(o.material).forEach(m => { Object.values(m).forEach(v => v && v.isTexture && v.dispose()); m.dispose(); }); } }); }
-  return {renderer, scene, camera, update, strike, resize, dispose, agents:people, setCamera, ready, flash:() => flash, rain:rainMat.uniforms, towers, lamps, splash, road, reflector:road.reflector, bolt, storm, code, far};
+  return {renderer, scene, camera, update, strike, onThunder:fn => storm.onThunder(fn), resize, dispose, agents:people, setCamera, ready, flash:() => flash, rain:rainMat.uniforms, towers, lamps, splash, road, reflector:road.reflector, bolt, storm, code, far};
 }

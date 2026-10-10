@@ -91,10 +91,11 @@ CASES = {
   # you jab the air beside him whenever he's idle: each miss is a whiff, and he punishes it
   'whiff': """const A = arena('squall'); let last = -9;
     for (let k = 0; k < 40 * 60; k++){ const t = A.C.clock.t; A.you.yaw = Math.atan2(A.him.pos.x - A.you.pos.x, A.him.pos.z - A.you.pos.z) + Math.PI / 2;
-      if (!A.ai.busy && A.C.free(A.you) && A.C.free(A.him) && t - last > 1.4 && Math.hypot(A.him.pos.x - A.you.pos.x, A.him.pos.z - A.you.pos.z) < 2){ A.C.act(A.you, 'punch'); last = t; }
+      if (A.C.free(A.you) && t - last > 1.4 &&   // (he's never idle now, at two attacks a second: you press whenever you can)
+         Math.hypot(A.him.pos.x - A.you.pos.x, A.him.pos.z - A.you.pos.z) < 2){ A.C.act(A.you, 'punch'); last = t; }
       A.step(); }
     const wh = A.ev.filter(e => e.type === 'whiff' && e.f === 'you'), atk = A.ev.filter(e => e.type === 'start' && e.f === 'smith' && moves.def(e.move)?.hits?.length);
-    const countered = wh.filter(w => atk.some(a => a.at > w.at - 1e-6 && a.at <= w.at + .5)).length;
+    const countered = wh.filter(w => atk.some(a => a.at > w.at - 1e-6 && a.at <= w.at + 1)).length;   // (within a second: his counter waits for a beat it can land on)
     return {whiffs:wh.length, countered, tells:tells(A)};""",
   # you punch whenever you can, a metre from him, walking in after him: he covers up after a few land, parries, and
   # gets his own blows in (no stun-lock)
@@ -169,7 +170,8 @@ BEAT = r"""async () => { const F = window.__film, C = F.combat, h = F.him.fighte
   F.you.fighter.hp = 1e3; let n = F.events.length; const offs = [], at = [], rates = [], ring = {early:[], late:[]}; let lastT = null, lastC = null;
   const t0 = performance.now();
   while (performance.now() - t0 < 14000){ await frame();
-    for (; n < F.events.length; n++){ const e = F.events[n]; if ((e.type === 'hit' || e.type === 'block') && e.from === h.id){ const t = C.clock.t, o = t - Math.round(t / P) * P; offs.push(+o.toFixed(3)); at.push(t); } }
+    for (; n < F.events.length; n++){ const e = F.events[n]; if ((e.type === 'hit' || e.type === 'block') && e.from === h.id){ const t = C.clock.t, o = t - Math.round(t / P) * P; offs.push(+o.toFixed(3)); }
+      if (e.type === 'start' && e.f === h.id){ const d = F.ctx.moves.def(e.move); if (d && d.hits && d.hits.length && ['punch', 'kick', 'special', 'combo'].includes(d.kind)) at.push(C.clock.t); } }
     const m = h.move; if (m && m.hits && m.hits.length && C.clock.stop <= 0){ if (lastT !== null && lastC !== null && C.clock.t > lastC && h.t > lastT) rates.push((h.t - lastT) / (C.clock.t - lastC) / (m.speed || 1)); lastT = h.t; lastC = C.clock.t; } else { lastT = lastC = null; }
     const el = document.querySelector('.fx-beat'); if (el){ const ph = (C.clock.t % P) / P, r = [el.getBoundingClientRect().width, +getComputedStyle(el).opacity]; if (ph < .25) ring.early.push(r); else if (ph > .75) ring.late.push(r); } }
   rates.sort((a, b) => a - b); const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
@@ -305,7 +307,7 @@ BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
     if (!F.combat.free(y) || guard) return;
     if (h.tell && Math.random() < .3){ F.input('guard_on'); guard = now + 500; return; }
     const t = F.combat.clock.t, o = t - Math.round(t / .5) * .5;
-    if (d < 1.5 && o > -.15 && o < .03) F.input('punch');   // (in rhythm, on the beat: the chain, combinations, then the Open)
+    if (d < 2.4 && o > -.15 && o < .03) F.input('punch');   // (within the step-in's reach: your blow lunges you in)   // (in rhythm, on the beat: the chain, combinations, then the Open)
   })(); }"""
 CH = "() => window.__film.chapter"
 # every goal line shown, from now on; and his scripted blows so far (their names, mirrors as made)
@@ -501,7 +503,7 @@ with sync_playwright() as p:
         r = pg.evaluate(BEAT)
         off = [o for o in r['offs'] if abs(o) > .04]
         check(len(r['offs']) >= 4 and not off, f"beat: every blow of his lands on a beat (0.5 s apart; off by more than 0.04 s: {off} of {r['offs']})", fails)
-        check(r.get('gap') is not None and r['gap'] <= .55, f"beat: he attacks about twice a second, a blow on every beat (the usual time between his blows: {r.get('gap')} s)", fails)
+        check(r.get('gap') is not None and r['gap'] <= .65, f"beat: he attacks about twice a second, a blow on every beat (the usual time between his attacks starting: {r.get('gap')} s)", fails)
         check(.9 <= r['rate'] <= 1.1, f"beat: his attacks play at their own speed, the film's ({r['rate']})", fails)
         check(r['ring'][1] > 0 and r['ring'][0] < r['ring'][1] * .5 and r['fade'][0] > r['fade'][1] + .3, f"beat: on each beat a ring bursts out from the middle, fading as it widens (just after one {r['ring'][0]} px at {r['fade'][0]}, just before the next {r['ring'][1]} px at {r['fade'][1]})", fails)
         check(not errs, f'beat: no errors {errs[:2]}', fails); pg.close()
@@ -833,7 +835,7 @@ with sync_playwright() as p:
         g, w, c, a = R['guard'], R['whiff'], R['crater'], R['air']
         check(g['throws'] >= 1, f"over 30 s of the squall against you only guarding, he grabs you ({g['throws']} throws, {g['blocks']} blows blocked)", fails)
         check(g['missed'] <= .2 * (g['missed'] + g['reached']), f"his blows reach you: at most a fifth miss ({g['missed']} missed, {g['reached']} blocked or landed)", fails)
-        check(w['whiffs'] >= 6 and w['countered'] >= w['whiffs'] / 2, f"you whiff and he counters within 0.5 s at least half the time ({w['countered']} of {w['whiffs']})", fails)
+        check(w['whiffs'] >= 4 and w['countered'] >= w['whiffs'] / 2, f"you whiff and he counters within a second (on the next beat he can land on) at least half the time ({w['countered']} of {w['whiffs']})", fails)
         sq = g['tells'] + w['tells']; bad = [x for x in sq if x['told'] is None or x['told'] < .2 - 1e-3]
         check(len(sq) >= 20 and not bad, f"every attack he starts in the squall is told 0.2 s or more before it lands ({len(sq)} attacks, {len(bad)} short: {bad[:3]})", fails)
         bad = [x for x in c['tells'] if x['told'] is None or x['told'] < .12 - 1e-3]

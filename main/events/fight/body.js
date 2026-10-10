@@ -36,18 +36,19 @@ const NOISE = `
   float bF(vec3 p){ return .5 * bN(p) + .25 * bN(p * 2.03) + .125 * bN(p * 4.01) + .0625 * bN(p * 8.07); }`;
 export function burnable(m, U, look = null, {instanced = false} = {}){
   // instanced (the crowd): each copy's burn and glow come from its own attribute, and its chest from its own matrix
+  const LU = {uLookDesat:{value:look ? look.desat : 0}, uLookTint:{value:look ? look.tint.slice() : [1, 1, 1]}};   // (this part's own look; the program is shared)
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, LU);
     sh.vertexShader = (instanced ? 'attribute vec2 aBurn; varying vec2 vBurnI; varying vec3 vCoreI;' + String.fromCharCode(10) : 'uniform vec4 uRipple; uniform float uRippleT;' + String.fromCharCode(10)) + `varying vec3 vBurnP;
 ` + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
   vBurnP = (modelMatrix * ${instanced ? 'instanceMatrix * ' : ''}vec4(transformed, 1.0)).xyz;${instanced ? '' : `
   { float rd = distance(vBurnP, uRipple.xyz); transformed += objectNormal * uRipple.w * exp(-rd * rd * 14.) * sin(rd * 46. - uRippleT * 34.) * .045; }`}${instanced ? `
   vBurnI = aBurn; vCoreI = (modelMatrix * instanceMatrix * vec4(0., 1.3, 0., 1.)).xyz;` : ''}`);
-    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed, uInk; uniform vec3 uCore, uInkC; varying vec3 vBurnP;${instanced ? ' varying vec2 vBurnI; varying vec3 vCoreI;' : ' uniform float uNear; uniform vec3 uEye;'}
+    sh.fragmentShader = `uniform float uBurn, uGlow, uSeed, uInk, uLookDesat; uniform vec3 uCore, uInkC, uLookTint; varying vec3 vBurnP;${instanced ? ' varying vec2 vBurnI; varying vec3 vCoreI;' : ' uniform float uNear; uniform vec3 uEye;'}
 ${NOISE}
 ` + sh.fragmentShader
-      .replace('#include <map_fragment>', (look ? `#include <map_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(${look.tint.map(v => v.toFixed(3)).join(', ')}), ${look.desat.toFixed(2)});` : '#include <map_fragment>') + INK)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * uLookTint, uLookDesat);` + INK)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, .06, inkK);`)   // (the ink: a liquid's sheen)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
@@ -66,7 +67,7 @@ ${NOISE}
         if (burnK > 0.){ float d = bv - bth; gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1., .5, .1) * 9., 1. - smoothstep(0., .07, d)); gl_FragColor.rgb += vec3(1., .62, .22) * 3. * (1. - smoothstep(0., .3, d)); }
         #include <tonemapping_fragment>`);
   };
-  m.customProgramCacheKey = () => 'fight-burn' + (instanced ? '-i' : '') + (look ? JSON.stringify(look) : '');
+  m.customProgramCacheKey = () => 'fight-burn' + (instanced ? '-i' : '');   // (the look is a uniform: one program for every part of a kind)
 }
 // how each figure's parts are dressed: [pattern, {material props}, look]
 // the ink (his copy attempt): black spreading over you from a point (uInkC), uInk 0 none to 1 (about 0.9 m round it)

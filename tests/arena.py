@@ -103,7 +103,7 @@ with sync_playwright() as p:
         # it); a moment after, the view is back on his face; and through a jump kick, his face never leaves the view
         pg, errs = arena(b); got = {}
         for mv in ('kick_front', 'kick_side', 'kick_back', 'kick_round', 'kick_spin_heel', 'kick_jump_spin', 'kick_jump_front', 'kick_body', 'kick_round_low', 'kick_axe', 'sweep', 'knee', 'teep'):
-            r = pg.evaluate("""async (mv) => { const A = window.ARENA, f = A.you.fighter, d = A.moves.def(mv), h = d.hits.reduce((a, x) => (x.reach ?? 0) > (a.reach ?? 0) ? x : a, d.hits[0]), foot = {fL:'foot_l', fR:'foot_r', hL:'hand_l', hR:'hand_r'}[h.limb];
+            r = pg.evaluate("""async (mv) => { const A = window.ARENA, f = A.you.fighter, d = A.moves.def(mv), h = d.hits.reduce((a, x) => (x.reach ?? 0) > (a.reach ?? 0) ? x : a, d.hits[0]), foot = {fL:'foot_l', fR:'foot_r', hL:'hand_l', hR:'hand_r', kL:'calf_l', kR:'calf_r', eL:'lowerarm_l', eR:'lowerarm_r'}[h.limb];
               A.him.pos.set(f.pos.x, 0, f.pos.z - 1.4); A.combat.start(f, mv); let best = 9, frames = 0, face = 0;
               while (f.move && f.move.name === mv && f.t < h.t1 + .05){ await new Promise(r => requestAnimationFrame(r)); frames++;
                 const hp = A.him.body.headPos(new A.THREE.Vector3()).project(A.cam); if (hp.z < 1 && Math.abs(hp.x) <= .95 && Math.abs(hp.y) <= .95) face++;

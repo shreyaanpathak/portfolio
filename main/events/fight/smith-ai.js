@@ -36,6 +36,7 @@ const SPEED = 1;   // his blows play at this much their own speed (the film's: c
 // the next beat it can land on, and a combination's end leads straight into the next (a long one still telegraphs)
 const WIND = .35;   // seconds: a long attack's wind-up where there's no telegraph (the crowd's)
 const WIDE = .5, LONG_WEIGHT = 2, VARY = .5;   // his picks: the share from your whole move set, how much more often a long (telegraphed) one; his scripts: the share of quick blows varied
+const MIN_TOLD = .21;   // seconds: the least between his tell showing and its blow landing (readable, at two a second)
 const SPACE = 1.4;   // metres: how far off he stands to begin an attack (his tell settles him in to his reach; a telegraph holds him there)
 // his choices on you: a plan's step by name, the action that makes it (combat.js picks the move), and the move its
 // tell is read from; and which he follows each of your states with
@@ -119,7 +120,9 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     // its blow lands on a beat (beat.js): the tell lasts at least `least`, then to the strike that puts the blow on the next one
     if (long && plan.choice && pd === d) plan.choice.at = m.from;   // (a long one picked plays from its path's start too, as the trace shows it)
     plan.lead = m && d ? (m.land - (long ? m.from : 0)) / ((d.speed || 1) * (him.attackSpeed || 1)) : 0;   // (fight seconds from the strike to its blow; a long one plays from its path's start)
-    plan.strikeAt = beatAfter(combat.clock.t, least + plan.lead) - plan.lead; plan.dur = plan.strikeAt - combat.clock.t;
+    const opens = m && d ? (m.h.t0 - (long ? m.from : 0)) / ((d.speed || 1) * (him.attackSpeed || 1)) : 0;   // (fight seconds from the strike to its blow's window opening)
+    const told = long ? least : Math.max(least, MIN_TOLD - opens);   // (every blow told at least MIN_TOLD before its window opens)
+    plan.strikeAt = beatAfter(combat.clock.t, told + plan.lead) - plan.lead; plan.dur = plan.strikeAt - combat.clock.t;
     plan.beatHit = m && d ? {move:d.name, i:d.hits.indexOf(m.h)} : null;   // (of a move with more than one blow, the one on the beat)
     // the telegraph runs its whole length: what the beat leaves over, he holds (squared up, settling in) before it starts
     plan.told = {move:limbOverride ? null : plan.choice && plan.choice.pick || n, limb:n === 'grab' && !limbOverride ? 'both' : limb, height, feint:!!limbOverride, long, first:plan.i === 0 || !!limbOverride};

@@ -26,6 +26,8 @@ import {makeSound} from '../../shared/sound.js';
 import {useSatoshi} from '../../shared/fonts.js';
 // the kinds of move that are blows (their swing is heard as they start)
 const ATTACK_KINDS = new Set(['punch', 'kick', 'special', 'combo']);
+// the street's lamps that light the bodies: those round where the fight is (z, m; the others keep their glow)
+const LIT = [-42, -12];
 import {TELL, tellPace} from './telegraph.js';
 import {makeYou} from './you.js';
 import {makeHim} from './him.js';
@@ -68,6 +70,8 @@ function css(){ useSatoshi(); const href = new URL('./fight.css', import.meta.ur
 export async function start({name = 'stranger', from} = {}){   // (from: a chapter to start at; left out, the checkpoint's)
   addEventListener('unhandledrejection', quiet);
   css();
+  // start-up, timed: each step's milliseconds (BOOT.steps: [name, ms]), for the tests and for finding what's slow
+  const BOOT = {t0:performance.now(), last:performance.now(), steps:[]}, boot = name => { const n = performance.now(); BOOT.steps.push([name, Math.round(n - BOOT.last)]); BOOT.last = n; };
   const small = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
   const root = document.createElement('div'); root.className = 'ff'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The fight with Agent Smith.');
   root.innerHTML = `<canvas class="ff-cv"></canvas><canvas class="ff-crack"></canvas><canvas class="ff-burn"></canvas><i class="ff-red"></i><i class="ff-flash"></i>
@@ -88,13 +92,16 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   let smithG = null, youG = null;
   if (webgl()){ try { const {model} = await import('../../models/use.js'); [smithG, youG] = await Promise.all([model('smith'), model('you')]); } catch (e){ console.warn('fight: no models', e); } }
   if (!smithG || !youG) return plain(root, H, NAME);
+  boot('models');
 
   /* ---------- the street, the post, the crowd ---------- */
   const {createStreet} = await import('../../themes/smith/street.js'), {makeCodeRing} = await import('../../themes/smith/code.js'), {gpu} = await import('../siege/budget.js');
-  const ST = createStreet({canvas:$('.ff-cv'), quality:small ? 'low' : 'high', agents:0});
+  const ST = createStreet({canvas:$('.ff-cv'), quality:small ? 'low' : 'high', agents:0, lit:LIT});
   const {renderer, scene, camera} = ST;
   camera.fov = 90; camera.far = 300; camera.updateProjectionMatrix();   // (your eyes: you.js)
+  boot('street');
   await Promise.race([ST.ready, new Promise(r => setTimeout(r, 3000))]);
+  boot('street ready');
   const post = makePost(THREE, renderer, scene, camera), U = post.U;
   // the sound (shared/sound.js: main/sound/'s clips): the rain always, the blows and the set pieces' moments as they come;
   // every sound slows with the fight's slowdowns and muffles along his telegraph's bell
@@ -130,7 +137,9 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const crowd = makeCrowd(THREE, scene, smithG, {count:small ? 90 : G.integrated ? 140 : 360, towers:ST.towers, W:14, z0:Z0 + 30, z1:Z0 - 56});
 
   /* ---------- the two of you, and the fight between you ---------- */
+  boot('crowd');
   const moves = await loadMoves(THREE, {smith:smithG, you:youG});
+  boot('moves');
   const events = [], marks = [], ear = [];
   let ai = null, brawl = null, orbit = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
   const W0 = performance.now() / 1000; let wLast = 0;   // (the street, the rain with it, runs on the fight's clock: it slows with it)
@@ -455,7 +464,9 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     }
     camera.layers.disable(2); camera.position.copy(p0); camera.quaternion.copy(q0);
   }
+  boot('set up');
   await warm();
+  boot('warm');
   requestAnimationFrame(frame);
 
   /* ---------- the chapters, one after another ---------- */
@@ -487,7 +498,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const t = token = {dead:false, n, ears:[]}; chapter = n; runs++; running = false;
     { const v = saved.load(); if (n > v.reached){ v.reached = n; saved.put(v); } }
     ctx.reset(); cine.cut();
-    await ch.setup(ctx);
+    await ch.setup(ctx); boot('chapter ' + n);
     running = true;
     let lostR; const lost = new Promise(r => { lostR = r; });
     ctx.on('lost', () => lostR('lost'));
@@ -520,7 +531,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, get gold(){ return gold; }, get rt(){ return rt; }, bullet, load:LOAD, prof:PROF, post, rings, hud:H, events, marks, ctx, you, him, ai, brawl, combat, cine, controls, ST, U, crowd, trace, sound:SND, input:press, ready:true};
+    get building(){ return building; }, get gold(){ return gold; }, get rt(){ return rt; }, bullet, boot:BOOT, load:LOAD, prof:PROF, post, rings, hud:H, events, marks, ctx, you, him, ai, brawl, combat, cine, controls, ST, U, crowd, trace, sound:SND, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won'; if (!live) SND.mute(true);   // (the film's over: its sound with it)

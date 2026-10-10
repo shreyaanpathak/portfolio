@@ -381,7 +381,8 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
             if (g && g.dodgeT >= (f.winAt ?? clock.t) - RULES.perfectDodge && g.dodgeT <= clock.t) perfect(f, g);
             on('whiff', {f:f.id, move:d.name}); } }
         if (f.t < h.t0 || f.t > h.t1) continue;
-        const onBeat = !!f.beatHit && f.beatHit.move === d.name && f.beatHit.i === hi && f.t >= (h.t0 + h.t1) / 2;   // (his blow timed to the beat, at its beat)
+        const mid = f.t >= (h.t0 + h.t1) / 2, onBeat = !!f.beatHit && f.beatHit.move === d.name && f.beatHit.i === hi && mid;   // (his blow timed to the beat, at its beat)
+        const yours = f.side === 'you' && !f.crowd && mid;   // (yours, one on one: it reaches him; your timing says what it does)
         for (const g of fighters){
           if (g === f || g.side === f.side || f.struck.has(hi + ':' + g.id) || !g.body) continue;   // (never on its own side)
           const along = f.body.seg && f.body.seg(h.limb, segA, segB);   // (a weapon: anywhere along it, and anywhere it swept through since the last frame)
@@ -390,7 +391,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
           if (along){ part = swept(f, spheres); }
           else for (const s of spheres){ if (!s) continue; if (tmp.distanceTo(s.p) < s.r + RULES.reach){ part = s.part; break; } }
           if (!part){   // (on its beat, in reach or near it, it lands then: a telegraphed one from further)
-            if (!onBeat || g !== other(f) || Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) > (h.reach ?? 1) + (f.due && f.due.move === d.name ? .8 : .3)) continue;
+            if (!(onBeat || yours) || g !== other(f) || Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) > (h.reach ?? 1) + (f.due && f.due.move === d.name ? .8 : yours ? .5 : .3)) continue;
             part = 'body'; tmp.copy(g.body.hurt(hurt)[1].p);
           }
           f.struck.add(hi + ':' + g.id);
@@ -464,8 +465,8 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
       down(g); return;
     }
     if (opening){ open(g, f); return; }
+    if (f.cats && f.catDoes && (sure && f.move.name === f.catMove || f.catFor && (STRONG[f.catFor] || []).includes(f.catDoes)) && into(g, f, f.catDoes, dir)){ f.catFor = null; return; }   // (a strong follow-up first: its state, not a fresh open)
     if (f.cats && f.side !== 'you' && g.side === 'you' && f.move.long && f.move.does !== 'floor'){ open(g, f); return; }   // (his loop on you)
-    if (f.cats && f.catDoes && (sure && f.move.name === f.catMove || f.catFor && (STRONG[f.catFor] || []).includes(f.catDoes)) && into(g, f, f.catDoes, dir)){ f.catFor = null; return; }
     if (g.poise <= 0){ g.poise = 1; knock(g, 'stagger', .9); on('stagger', {f:g.id}); return; }
     const r = reactionFor(f.move.name, h.limb);   // (his own way of taking this blow; else the plain ones)
     if (def(r)) knock(g, r, Math.min(.6, def(r).dur * .45));

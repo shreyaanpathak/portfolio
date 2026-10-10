@@ -15,7 +15,6 @@
 (() => {
   const SKIN = window.SKIN = window.SKIN || {};
   const mod = name => import('./lastcity/' + name + '.js');
-  const hx = (n, w) => n.toString(16).toUpperCase().padStart(w, '0');
   SKIN.id = 'lastcity';
   SKIN.sentinels = false;   // (they come only in the siege: lastcity/siege.js)
 
@@ -146,7 +145,7 @@
   };
 
   /* ---------- skills: a cross-section of the city, three levels underground ---------- */
-  SKIN.cistern = function section({L1, L2, L3, chain}){
+  SKIN.cistern = function section({L1, L3, chain}){
     let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
     const w1 = (L1.x1 - L1.x0) / L1.blocks.length;
     const hangers = L1.blocks.map((_, b) => [.28, .72].map(f => chain(+(L1.x0 + b * w1 + w1 * f).toFixed(1), 80, L1.y0)).join('')).join('');

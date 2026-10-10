@@ -82,10 +82,23 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-x::before,.fx-x::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:4px;margin:-2px 0 0 -13px;border-radius:2px;background:#ff3b30;box-shadow:0 0 8px rgba(255,59,48,.7)}
 .fx-x::before{transform:rotate(45deg)}.fx-x::after{transform:rotate(-45deg)}
 @keyframes fx-x-fade{0%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
-/* the beat: a ring bursting out from the middle of the screen on each beat, fading as it widens */
+/* the beat: a ring growing out from the middle of the screen to its edge, touching it on the beat */
 .fx-beat{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid rgba(222,245,230,.85);border-radius:50%;pointer-events:none;z-index:4;opacity:0;box-sizing:border-box;
   box-shadow:0 0 10px rgba(150,235,180,.45),inset 0 0 8px rgba(150,235,180,.3);will-change:width,height,opacity}
 .fx-beat.on{opacity:var(--beat-a,1)}
+/* the edge the beat's ring grows to: it touches it on the beat */
+.fx-beat-edge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1.5px solid rgba(222,245,230,.35);border-radius:50%;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s;box-sizing:border-box}
+.fx-beat-edge.on{opacity:1}
+/* what to press now: the key big in the middle of the screen, its word under it, faint, pulsing on the beat */
+.fx-prompt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;pointer-events:none;z-index:3;opacity:0;transition:opacity .15s;color:rgba(222,245,230,.9);font-family:var(--ui-font);animation:fx-prompt-pulse .25s ease-in-out infinite alternate;animation-play-state:paused}
+.fx-prompt.on{opacity:.22;animation-play-state:running}
+.fx-prompt b{font-size:min(34vw,34vh);line-height:1;font-weight:700}
+.fx-prompt span{font-size:min(6vw,6vh);letter-spacing:.04em}
+@keyframes fx-prompt-pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.fx-prompt{animation:none}}
+/* V: the view switching under a quick fade to black */
+.fx-fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6;transition-property:opacity;transition-timing-function:ease-in-out}
+.fx-fade.on{opacity:1}
 /* your press against the beat: on it, a bright flash swelling out; off it, red and a shake */
 .fx-beat.on.good{opacity:1;border-color:#eafff0;box-shadow:0 0 22px rgba(170,255,200,.9),inset 0 0 14px rgba(170,255,200,.6);animation:fx-beat-good .32s ease-out}
 .fx-beat.on.bad{opacity:1;border-color:#ff4a3a;box-shadow:0 0 16px rgba(255,74,58,.7);animation:fx-beat-bad .32s linear}

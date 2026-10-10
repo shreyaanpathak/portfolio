@@ -3,7 +3,7 @@
    the chip it is passing powers on and drives signals into its section's traces.
    Narrow screens get the same bus across the top, under the nav.
    init() receives the page's shared context from page/main.js. */
-export default function init({$, reduce, hx, fnv, C, SKIN, SITE}){
+export default function init({$, reduce, hx, fnv, SITE}){
   const railMQ = matchMedia('(min-width: 1200px)'), busPkt = $('#busPkt');
   const secs = [...document.querySelectorAll('main > section[data-chip]')];
   // Wiring inside a die (52 x 48): bond pads around the edge, a few functional blocks (one drawn as a

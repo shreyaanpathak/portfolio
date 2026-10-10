@@ -40,7 +40,6 @@
   const current = window.THEME_ID || ST.current();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
-  const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;'}[c]));
 
   /* ---------- the button in the nav: it opens the navigation chart (chart.js) ---------- */
   function navButton(){

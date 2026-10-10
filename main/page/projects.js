@@ -1,7 +1,7 @@
 /* PROJECTS: research leads. Each research thread is its own card, a photo above and the work below; a theme can
    replace the photo (SKIN.card) or treat it (SKIN.photo), and a takeover can redraw them all (SITE.projects.draw).
    init() receives the page's shared context from page/main.js. */
-export default function init({$, pic, once, esc, C, SKIN, SITE}){
+export default function init({$, pic, esc, C, SKIN, SITE}){
   // research leads: each research thread is its own card (shared with the terminal and the résumé: shared/data.js)
   function drawProjects(list, shown = false){
     $('#bento').innerHTML = list.map((p, i) => `

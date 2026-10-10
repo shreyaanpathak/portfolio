@@ -15,7 +15,7 @@ export const end = {
     c.ST.storm.level(.4);
   },
   async play(c){
-    const {you, him, V, combat, H, combat:{clock}} = c, yf = you.fighter, hf = him.fighter;
+    const {you, him, combat, H} = c, yf = you.fighter, hf = him.fighter;
     // he stands over you; you get up to meet him, and he freezes
     await c.wait(1.2);
     combat.start(yf, 'get_up'); await c.wait(1.05); combat.start(yf, 'stance'); you.pitch = 0; you.at(yf.pos, turnTo(yf, hf.pos));

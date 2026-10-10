@@ -25,7 +25,7 @@ function dress(sec){
   let html = '';
   if (sec.id === 'hero') html += '<div class="lc-dome" aria-hidden="true"></div>';
   else html += `<div class="lc-level" aria-hidden="true" data-label="${sec.dataset.bay || ''} · ${sec.dataset.chip}"></div>`;
-  (LAMPS[sec.id] || [[.6, 36]]).forEach(([x, drop], k) => {
+  (LAMPS[sec.id] || [[.6, 36]]).forEach(([x, drop]) => {
     html += `<div class="lc-lamp" aria-hidden="true" style="left:${(x * 100).toFixed(1)}%;--drop:${drop}px;${sec.id === 'hero' ? 'top:0;' : ''}"><i></i><b></b></div>`;
   });
   if (sec.id === 'contact') html += '<div class="lc-core" aria-hidden="true"></div>';

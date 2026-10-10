@@ -1,5 +1,5 @@
 """Group 7.2: the siege, in the Last City. After root (Smith's act 2 or later) the Last City sounds the alarm a few
-seconds in and the siege starts. Winning (or a phone skipping it) marks it won, unlocks 01 Machine City and takes you
+seconds in and the siege starts, on any device (a phone too). Winning (or no WebGL, skipping it) marks it won, unlocks 01 Machine City and takes you
 there; losing leaves you in the Last City, and the alarm sounds again next time. Before root, nothing happens."""
 import sys, time, json
 from playwright.sync_api import sync_playwright
@@ -77,14 +77,11 @@ with sync_playwright() as p:
         check(not errs, f'laptop: no errors {errs[:3]}', fails)
         pg.close()
     if want('phone'):
+        # a phone: the siege too, whether or not it can be played well there
         pg, errs = visit(b, 2, w=390, mobile=True)
-        check(appears(pg, '.sg-phone', 40), 'a phone gets the message instead', fails)
-        try:
-            pg.wait_for_function("() => STATE.themes.current() === 'city'", timeout=30000); went = True
-        except Exception:
-            went = False
-        s = pg.evaluate(STATE)
-        check(went and s['siege'] == 'won' and 'city' in s['unlocked'], f'and it counts as won: on to 01 Machine City ({s})', fails)
+        go = started(pg)
+        check(go and not pg.query_selector('.sg-phone'), 'a phone gets the siege too', fails)
+        check(not errs, f'phone: no errors {errs[:3]}', fails)
         pg.close()
     b.close()
 done(fails, 'lastcity siege')

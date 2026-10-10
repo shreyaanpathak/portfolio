@@ -23,7 +23,7 @@ export default function init({$, once, sleep, esc, C, SITE}){
     simd:[['vmovdqu64', 'zmm1, [learning]'], ['vmovdqu64', 'zmm2, [building]'], ['vpaddq', 'zmm0, zmm1, zmm2'], ['vmovdqu64', '[shipping], zmm0']],
     scalar:[['.loop:'], ['mov', 'rax, [learning+rcx*8]'], ['add', 'rax, [building+rcx*8]'], ['mov', '[shipping+rcx*8], rax'], ['inc', 'rcx'], ['cmp', 'rcx, 4'], ['jne', '.loop']],
   };
-  let mode = 'simd', running = false, runId = 0;
+  let mode = 'simd', runId = 0;
   function drawAsm(){
     let n = 0;
     $('#asm').innerHTML = ASM[mode].map(([k, ops]) => ops === undefined ? `<div class="l lbl"><span></span>${k}</div>` : `<div class="l"><span class="n">${++n}</span><span><span class="k">${k.padEnd(10)}</span>${ops}</span></div>`).join('');
@@ -33,7 +33,7 @@ export default function init({$, once, sleep, esc, C, SITE}){
   function setLane(r, i, full){ const el = laneEl(r, i); el.classList.toggle('full', full); el.querySelector('code').textContent = full ? hex64(VALS[r][i]) : '00000000 00000000'; }
   const fire = (els, on) => els.forEach(e => e.classList.toggle('fire', on));
   async function run(){
-    const id = ++runId; running = true;
+    const id = ++runId;
     const alive = () => id === runId;
     for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) setLane(r, i, false);
     let retired = 0;
@@ -56,15 +56,15 @@ export default function init({$, once, sleep, esc, C, SITE}){
       }
       if (alive()) $('#cycles').innerHTML = '<b>24</b> instructions retired · 1 lane per add. SIMD did it in 4.';
     }
-    pcTo(-1); if (alive()) running = false;
+    pcTo(-1);
   }
   document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
     if (mode === b.dataset.m) return;
     mode = b.dataset.m; document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
-    runId++; running = false; drawAsm(); run();
+    runId++; drawAsm(); run();
   }));
   drawAsm();
-  SITE.simd = {load(fields, learning, building, shipping){ FIELDS = fields; DATA = [learning, building, shipping]; runId++; running = false; loadLanes(); }, run};
+  SITE.simd = {load(fields, learning, building, shipping){ FIELDS = fields; DATA = [learning, building, shipping]; runId++; loadLanes(); }, run};
   $('#run').addEventListener('click', run);
   once($('#simd'), () => setTimeout(run, 400), .5);
 }

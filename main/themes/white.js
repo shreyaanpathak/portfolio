@@ -167,7 +167,7 @@
   // with its chains. The page lays its cages, bins, keys and chains over the same coordinates.
   SKIN.cisternBubbles = false;
   SKIN.levels = {l1:['Level 1', 'front yard · 5 blocks × 4 slots'], l2:['Level 2', 'backyard · two choices, emptier bin'], l3:['Level 3', 'chained buckets · rare']};
-  SKIN.cistern = function model({L1, L2, L3, chain, w1}){
+  SKIN.cistern = function model({L1, L2, L3, chain}){
     const f = v => v.toFixed(1);
     // the tip: an irregular faceted peak, lit evenly from the room, the faces told apart by soft greys
     const TIP = [[330, 150], [372, 104], [420, 92], [462, 58], [505, 40], [548, 62], [586, 70], [628, 108], [690, 150]];
@@ -296,7 +296,7 @@
       const d = 'M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L');
       dark += `<path d="${d}" stroke-width="${w.toFixed(2)}"/>`;
       lite += `<path d="${d}" stroke-width="${(w * .7).toFixed(2)}" transform="translate(.7 .8)"/>`;
-      if (depth < 2) pts.slice(2).forEach((p, k) => { if (Math.random() < .32) branch(p[0], p[1], aa + rand(-1, 1), len * rand(.3, .55), w * .6, depth + 1); });
+      if (depth < 2) pts.slice(2).forEach(p => { if (Math.random() < .32) branch(p[0], p[1], aa + rand(-1, 1), len * rand(.3, .55), w * .6, depth + 1); });
     };
     const n = 6 + (Math.random() * 4 | 0);
     for (let i = 0; i < n; i++) branch(cx, cy, i / n * Math.PI * 2 + rand(-.3, .3), S * rand(.24, .48), rand(1, 1.6), 0);

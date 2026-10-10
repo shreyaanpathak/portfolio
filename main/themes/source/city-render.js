@@ -165,7 +165,7 @@ export function createCity(ctx, opt){
   const ember = init => ({x:Math.random() * W, y:init ? Math.random() * H : H * (.7 + Math.random() * .35), vy:-(7 + Math.random() * 20), vx:(Math.random() - .5) * 5,
     ph:Math.random() * 6.28, life:init ? Math.random() * 6 : 0, max:5 + Math.random() * 9, r:.7 + Math.random() * 1.1, a:.35 + Math.random() * .55});
   // the page reads on top of this: the city stays behind a dimmer veil down the middle, where the words are
-  function veil(cam){
+  function veil(){
     const g = ctx.createLinearGradient(0, 0, W, 0), k = W < 700 ? .52 : .46;
     g.addColorStop(0, 'rgba(6,3,2,.05)'); g.addColorStop(.2, `rgba(6,3,2,${k})`); g.addColorStop(.8, `rgba(6,3,2,${k})`); g.addColorStop(1, 'rgba(6,3,2,.05)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);

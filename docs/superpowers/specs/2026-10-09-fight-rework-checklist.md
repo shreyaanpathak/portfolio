@@ -466,6 +466,29 @@ The fight:
 12. The pole: the lamp post torn out (metal shriek, concrete cracking), its whoosh, clangs on the Smiths.
 13. The air and the crater: wind, the sonic boom, the impact.
 
+## 15f. The seventh round (2026-10-10)
+
+- [x] The beat: the click is due when the growing circle reaches its edge (not as it starts); an outer circle shows the
+      edge it grows to. (hud.js: the ring grows from the middle to a fixed outer circle, brightening, reaching it on the beat)
+- [x] The heal three times slower. (6.7% a second)
+- [x] Your turn, now and then: most of the time every blow of his is blocked for you; every 1 to 10 blocks you get a
+      chance to attack (no automatic blocks then), the circle showing for 1 to 5 beats; then Drive and the whole combo
+      sequence light up, your chance to do all of it. (turn.js: the ring shows only in your turn, or with his telegraphed
+      blow coming; the combo a random run of Drive, Turn, Lift, Floor from the start, one to four steps)
+- [x] A full-screen prompt for what to press (the keys lighting up isn't enough). (the key big, its word under it, faint, pulsing on the beat)
+- [x] V fades between first and third person. (a quick fade to black and back)
+- [x] The siege for everyone, phones too, even if it doesn't work there. (only a browser with no WebGL gets the message)
+- [x] Orphaned code removed. (Smith's old surge act, the unused lightning storm, the WASD kicks, and every unused
+      name the linter found)
+- [x] Smith attacking four times a second. (a beat every 0.25 s)
+
+Answered (2026-10-10): **the tempo doubles** (240 a minute: a beat every 0.25 s; his blows on every beat, your clicks on
+the faster beat). **In your turn, your blows on the beat land; off it he blocks and counters; if you don't attack, he
+attacks you, and his blows aren't blocked for you then.** **Outside your turn, a press is blocked and countered.** The
+prompt: **a big key and its word** in the middle of the screen, faint, pulsing in time, gone when you press. The combo:
+**random, but ones that make sense** (each step the one that lands strong on the state the last left him in). **One on
+one only** (the crowd as it is). **His telegraphed attacks stay.**
+
 ## 16. Your feedback, line by line, against this list
 
 | What you said | Where |
@@ -659,3 +682,7 @@ Every message from this discussion, as you wrote it.
 > for the refactor architect the whole system so it will be maintainable and minimizes cognitive load and extendible
 
 > wait first do the commits one and the other one, save the architect for the last
+
+> The rhythm circle should be expected to clicked when the circle hits the edge not from the beginning. There should be an outer circle which shows how far the circle extends. The heal heals too fast making it 3x slower. Also the circles showing up all the time makes the user want to keep hitting attack, so maybe it should only comes every now and then that he can attack, so the rest of the time it auto blocks 100% for him then every 1-10 blocks you get a chance to attack and you don't block automatically here, the circle appears for 1-5 times to attack, then the drive and that whole combo sequence lights up you get the chance to do the whole thing. Right now just the keys highlighting the thing isn't enough to remind them, so there should be a full screen recommendation thing. There should be a V to switch to first person fade in and out. For the siege the thing of things with a mouse shouldn't be able to do it isn't working, I say you just enable it for mobile and everything even if it doesn't work. Remove orphaned code. Also make it 4 attacks per second rate of smith.
+
+> (asked in question boxes) 4 a second: Double the tempo. Your turn: He attacks if you don't attack, but otherwise if you attack he blocks. Off turn: he counters it. Prompt: Big key and word. Turn blows: On the beat land. Combo: Make it some random combos but which make sense. Crowd: One on one only. Telegraphs: Keep them.

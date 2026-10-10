@@ -16,7 +16,7 @@ const LOOKS = {react:.25, special:.6}, EASE = .18, FOLLOW = .02;
 export function makeAnimator(THREE, body, moves){
   const mixer = new THREE.AnimationMixer(body.root), actions = {};
   let cur = null, curDef = null, lookAt = null, flinchT = 0, flinchPart = null, flinchSide = 1, lastTravel = [0, 0];
-  const tmp = new THREE.Vector3(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
   // the carried-over difference: for every animated bone (the coat swings by itself), its last pose and the offset
   const B = Object.values(body.bones).filter(b => !/^coat_/.test(b.name)), lastQ = B.map(b => b.quaternion.clone()), offQ = B.map(() => new THREE.Quaternion());
   const pelvis = body.bones.pelvis, lastP = pelvis.position.clone(), offP = V(0, 0, 0), qI = new THREE.Quaternion(), qa = new THREE.Quaternion();

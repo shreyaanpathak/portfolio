@@ -127,7 +127,7 @@ function cistern(){
       const x = 500 + (p.x - 500) * cs + (p.z - .5) * 380 * sn, size = (7 + (1 - p.z) * 5) * S;
       if ((t * p.r * 3 | 0) % 9 === 0 && Math.random() < .2) p.g = Math.random() * 64 | 0;
       c.globalAlpha = .35 + (1 - p.z) * .65;
-      R3.put(c, sh, p.g, p.z < .25 ? 1 : 0, ...P(x, p.y).map((v, i) => v - size / 2), size);
+      R3.put(c, sh, p.g, p.z < .25 ? 1 : 0, ...P(x, p.y).map(v => v - size / 2), size);
     });
     // the skills are bright clusters
     c.globalCompositeOperation = 'lighter';

@@ -83,7 +83,7 @@ async function pulse(fromId, toId){
 }
 async function infect(id, {quietly = false, ms} = {}){
   const prev = takenHere().slice(-1)[0];
-  save(v => { const l = v.worlds[WORLD] = [...new Set([...(v.worlds[WORLD] || []), id])]; v.act = Math.max(typeof v.act === 'number' ? v.act : 2, actFor(Object.values(v.worlds).reduce((n, x) => n + x.length, 0))); v.clock = 0; v.next = gap(); });
+  save(v => { v.worlds[WORLD] = [...new Set([...(v.worlds[WORLD] || []), id])]; v.act = Math.max(typeof v.act === 'number' ? v.act : 2, actFor(Object.values(v.worlds).reduce((n, x) => n + x.length, 0))); v.clock = 0; v.next = gap(); });
   const el = sec(id); if (!el) return;
   const r = el.getBoundingClientRect(), seen = r.bottom > 60 && r.top < innerHeight - 60;
   if (seen && !quietly){ await pulse(prev, id); await copyWave(el, {mid:() => copySection(el), ms}); }

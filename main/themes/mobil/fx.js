@@ -10,7 +10,7 @@
      strip       a torn scrap of another poster pasted onto the wrong wall, like the collage
      arrival     you arrive in the dark, in code, and the station's lights strike and hide it
    The rabbit is unchanged: the one thing that follows you between worlds. */
-import {tubeOver, flicker} from './station.js';
+import {tubeOver} from './station.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.random() * a.length | 0];
@@ -115,7 +115,6 @@ export function chooseSwap(cands){
   return behind.length && Math.random() < .75 ? pick(behind) : null;
 }
 // MOBIL -> LIMBO: the same five letters, each sliding to its new place
-const TO = {MOBIL:'LIMBO', LIMBO:'MOBIL'};
 export function rearrange(el, word){
   const now = el.textContent.trim(); if (now === word) return;
   if (!el.querySelector('i')) el.innerHTML = [...now].map(ch => `<i>${ch}</i>`).join('');

@@ -54,7 +54,7 @@ export function makeCrater(THREE, scene, road, physics, {at = new THREE.Vector3(
         const out = new THREE.Vector3(p.x - at.x, 0, p.z - at.z).normalize().multiplyScalar(-rnd(6, 14)); out.y = rnd(4, 11);
         physics.box(m, {half:[.35 * m.scale.x, .35 * m.scale.x, .35 * m.scale.x], mass:6, vel:out, spin:new THREE.Vector3(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6))}); }
     },
-    update(dt, t){
+    update(dt){
       if (!opened) return;
       level = Math.min(.6, level + dt * .02); pool.position.y = -DEPTH + .1 + level; pool.scale.setScalar(1 + level * .9);
       sparkT -= dt; if (sparkT <= 0 && fx){ sparkT = rnd(.15, .9); const c = ends.filter(x => !x.pipe)[Math.floor(Math.random() * 3)]; if (c) fx.sparks(c.tip.clone().add(at), new THREE.Vector3(rnd(-1, 1), rnd(0, 1), rnd(-1, 1)), 10); }

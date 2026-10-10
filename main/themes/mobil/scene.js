@@ -76,7 +76,7 @@ function tiledBay(W, H){
 }
 
 // the strip lights: three to a bay, drawn for three bays so they can wrap
-function tubes(W, H){
+function tubes(W){
   let s = '';
   const top = HOUSING + 5, ks = [.12, .42, .72];
   for (let b = 0; b < 3; b++) ks.forEach(k => { s += `<i class="mb-tube" style="left:${(b * W + W * k).toFixed(0)}px;top:${top.toFixed(0)}px;width:${(W * .16).toFixed(0)}px"></i>`; });

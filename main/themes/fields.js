@@ -17,7 +17,6 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const DIR = 'themes/fields/';                     // from main/index.html
   const RINGS = {hero:'crown', now:'ring 01', projects:'ring 02', skills:'ring 03', experience:'ring 04', writing:'ring 05', faq:'ring 06', contact:'base'};
-  const rand = (a, b) => a + Math.random() * (b - a);
   const seeded = seed => { let h = seed >>> 0 || 1; return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; }; };
   const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const f1 = v => (+v).toFixed(1);
@@ -114,7 +113,7 @@
   // each frame, between the pods and the glass: the harvester riding the sweep, the claw at the cursor, and the
   // world's lights (a Sentinel dims them, the harvest flares then drains them, an EMP cuts them)
   function podOver(c, st){
-    const {W, H, gut, cell, cols, rows, TOP, row, refreshing, ptr} = st, lvl = FIELDS.level * FIELDS.lamp;
+    const {W, gut, cell, cols, rows, TOP, row, refreshing, ptr} = st, lvl = FIELDS.level * FIELDS.lamp;
     if (lvl < .999){ c.fillStyle = `rgba(4,2,7,${Math.min(.92, (1 - lvl) * .95).toFixed(3)})`; c.fillRect(gut, TOP, cols * cell, rows * cell); }
     else if (lvl > 1.001){ c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,70,40,${Math.min(.35, (lvl - 1) * .3).toFixed(3)})`; c.fillRect(gut, TOP, cols * cell, rows * cell); c.globalCompositeOperation = 'source-over'; }
     if (refreshing && !reduce){
@@ -192,7 +191,7 @@
   };
 
   /* ---------- projects: pods set into the tower wall, the photo behind curved red-lit glass ---------- */
-  SKIN.card = (p, i) => {
+  SKIN.card = p => {
     const big = p.cls === 'a', src = `https://picsum.photos/seed/${encodeURIComponent(p.seed)}/${big ? 900 : 800}/${big ? 1000 : 520}`;
     return `<img src="${src}" alt="" loading="lazy" crossorigin="anonymous"><i class="fl-occ" aria-hidden="true"></i><i class="fl-glass" aria-hidden="true"></i>`;
   };
@@ -219,7 +218,7 @@
   /* ---------- skills: the tower in cross-section. Fog fills it instead of water ---------- */
   const podSym = `<symbol id="flPod" viewBox="-10 -14 20 28"><ellipse rx="9" ry="13" fill="url(#flPodG)"/><path d="M-1.5-9.5c-2.6 0-3.6 2.4-3 4.4-2.3 1.6-3.2 5-1.8 8.2 1.6 3.4 5.7 4.2 8 1.8 1.9-2 1.5-5.4-.2-7.2.9-1.8.3-4.6-1.6-5.6-.4-.9-.8-1.6-1.4-1.6z" fill="#1A0306" opacity=".62"/><ellipse rx="9" ry="13" fill="none" stroke="rgba(255,210,195,.28)" stroke-width=".7"/><path d="M-6.5-6A9 13 0 0 1 0-12.6" fill="none" stroke="rgba(255,236,228,.45)" stroke-width=".8"/></symbol>`;
   const podGrad = '<radialGradient id="flPodG" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#FFB08C"/><stop offset=".35" stop-color="#E8462C"/><stop offset=".8" stop-color="#7A1416"/><stop offset="1" stop-color="#2A0508"/></radialGradient>';
-  function cistern({L1, L2, L3, w1}){
+  function cistern({L1, L3, w1}){
     const r = seeded(303);
     const BASIN = [[150, 150], [850, 150], [850, 392], [690, 392], [690, 505], [600, 505], [600, 700], [410, 700], [410, 505], [320, 505], [320, 392], [150, 392]];
     const cavity = 'M' + BASIN.map(p => p.join(' ')).join('L') + 'Z';

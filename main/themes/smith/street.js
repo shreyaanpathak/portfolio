@@ -179,7 +179,6 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
     fragmentShader:`uniform float uA; varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(vec3(.75, .9, .8) * uA * vA * (1. - d * 2.), 1.); }`}));
   splash.frustumCulled = false; splash.layers.set(1);
   scene.add(splash);
-  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), v3 = new THREE.Vector3(), sc3 = new THREE.Vector3();
 
   /* ---------- the agents ---------- */
   const people = [];

@@ -32,11 +32,11 @@ import {TELL_FIGHT} from './telegraph.js';
 
 const COVER = [2, 3], COVER_FOR = [.7, 1.2];   // blows landing running before he covers up; how long before he parries out of it
 const SPEED = 1;   // his blows play at this much their own speed (the film's: combat.js's attackSpeed)
-// his rate: about two attacks a second, one on every beat (beat.js: every 0.5 s). An ordinary blow waits for nothing but
+// his rate: about four attacks a second, one on every beat (beat.js: every 0.25 s). An ordinary blow waits for nothing but
 // the next beat it can land on, and a combination's end leads straight into the next (a long one still telegraphs)
 const WIND = .35;   // seconds: a long attack's wind-up where there's no telegraph (the crowd's)
 const WIDE = .5, LONG_WEIGHT = 2, VARY = .5;   // his picks: the share from your whole move set, how much more often a long (telegraphed) one; his scripts: the share of quick blows varied
-const MIN_TOLD = .21;   // seconds: the least between his tell showing and its blow landing (readable, at two a second)
+const MIN_TOLD = .12;   // seconds: the least between his tell showing and its blow's window (at four a second)
 const SPACE = 1.4;   // metres: how far off he stands to begin an attack (his tell settles him in to his reach; a telegraph holds him there)
 // his choices on you: a plan's step by name, the action that makes it (combat.js picks the move), and the move its
 // tell is read from; and which he follows each of your states with
@@ -86,7 +86,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     const d = Math.hypot(dx, dy, dz) || 1e-6; dir.x = dx / d; dir.y = dy / d; dir.z = dz / d; return d;
   }
   function face(rate){ let k = Math.atan2(you.pos.x - him.pos.x, you.pos.z - him.pos.z) - him.yaw; k = Math.atan2(Math.sin(k), Math.cos(k)); him.yaw += Math.sign(k) * Math.min(Math.abs(k), rate); }
-  function go(speed, dt){ if (him.flying){ him.vel.x = dir.x * speed; him.vel.y = dir.y * speed; him.vel.z = dir.z * speed; } else { him.vel.x = dir.x * speed; him.vel.z = dir.z * speed; } }
+  function go(speed){ if (him.flying){ him.vel.x = dir.x * speed; him.vel.y = dir.y * speed; him.vel.z = dir.z * speed; } else { him.vel.x = dir.x * speed; him.vel.z = dir.z * speed; } }
   const reach = n => n === 'grab' ? RULES.grab - .25 : (P.range + (def(n)?.kind === 'kick' ? .25 : 0));
   // a blow from his profile's mix, by weight (only the ones he has, and not the same one twice running)
   him.blocks = makeAutoBlock({moves, rand});   // (his blocks: yours, kung fu, the kind that fits the blow)

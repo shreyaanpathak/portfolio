@@ -64,7 +64,7 @@
    good: f.out, his health stays empty, on('finished', {f, by}); revive(f) stands him up again (a chapter's). The
    finishers are the chapters' own. */
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
-  sure:2, heal:{after:2, rate:.2}, offBeat:.5, stop:{light:.05, heavy:.11, finisher:.2}, resume:.08, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,   // (resume: how long time takes to come back up to speed after a hit-stop)
+  sure:2, heal:{after:2, rate:.2 / 3}, offBeat:.5, stop:{light:.05, heavy:.11, finisher:.2}, resume:.08, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,   // (resume: how long time takes to come back up to speed after a hit-stop)
   damage:{you:.045, smith:.022}, snapDamage:.5, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[3, 6], openFor:1.2, stateFor:1.2, rising:.35,
   skyward:25,   // (m/s straight up: about 17 m, nearly three seconds there and back, tumbling, nothing steering him)
   pressure:{near:2, rate:.15, swing:.3, hit:.15, grab:.3, drop:.25, fall:.06, at:.65}};   // (at: the clears come sooner, and so more often)
@@ -75,7 +75,6 @@ import {STYLE_CATS} from './styles.js';
 // the kinds of move that are blows (a fighter's attackSpeed plays them faster)
 const ATTACKS = new Set(['punch', 'kick', 'special', 'combo', 'throw']);
 const KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
-const DIRKICK = {kick_W:'kick_jump_front', kick_S:'sweep', kick_A:'kick_side_m', kick_D:'kick_side'};
 // your choices: the category each kick action is, the strong next ones for each state he's in, the state each puts him in
 const CAT = {drive:'drive', turn:'turn', lift:'lift', floor:'floor'};
 export const STRONG = {open:['drive'], off:['turn'], spun:['lift'], air:['floor'], rising:['lift']};
@@ -154,16 +153,17 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   const able = g => g.stun <= 0 && g.down <= 0 && g.thrown <= 0 && !g.state && !g.air && !g.out && !striking(g);
   function timing(f, g){
     if (f.side !== 'you' || f.crowd || g.side === 'you' || f.pressOff == null || f.sure > clock.t) return null;
-    const o = f.pressOff, on = o >= -BEAT.before && o <= BEAT.after, edge = o < 0 ? BEAT.before : BEAT.after;
+    const o = f.pressOff, on = f.pressTurn !== false && o >= -BEAT.before && o <= BEAT.after, edge = o < 0 ? BEAT.before : BEAT.after;   // (not your turn: as if off the beat)
     const k = on ? 1 : 1 - (1 - RULES.offBeat) * Math.min(1, (Math.abs(o) - edge) / (BEAT.period / 2 - edge));
-    return {on, blocked:!on && able(g), k};
+    const off = f.pressTurn === false && g.down <= 0 && g.thrown <= 0 && !g.air && !g.out;   // (not your turn: he blocks it, even mid-blow)
+    return {on, blocked:!on && (able(g) || off), k};
   }
   const meets = (f, g) => !!g && !!g.answered && g.answered === f.due && f.move && f.move.name === f.due.move;
 
   function act(f, action, c){
     if (clock.stop > 0){ f.queue = action; return; }   // a hit-stop: it waits (only the last press)
     if (action === 'punch' && answering(f) && answer(f)) return;   // (on the beat of his telegraphed blow, the click is the block)
-    if (f.side === 'you' && (action === 'punch' || action === 'kick' || CAT[action])) f.pressOff = beatOffset(clock.t);   // (your timing, for the blow this starts)
+    if (f.side === 'you' && (action === 'punch' || action === 'kick' || CAT[action])){ f.pressOff = beatOffset(clock.t); f.pressTurn = f.turn !== false; }   // (your timing, and whether it was your turn, for the blow this starts)
     const now = clock.t;
     if (action === 'guard_on'){ if (f.guard) return; f.guard = true; f.guardT = now; if (!busy(f) || inChain(f)) start(f, f.air ? 'air_guard' : 'block_high'); return; }
     if (action === 'guard_off'){ f.guard = false; if (f.move && f.move.kind === 'block') idle(f); return; }
@@ -196,7 +196,6 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (action === 'punch_release'){ const held = f.move && f.move.name === 'heavy_wind' ? f.held : 0; start(f, held >= RULES.hold ? 'heavy_hit' : 'jab'); return; }
     if (f.cats && (action === 'kick' || CAT[action])){ choose(f, action, c); return; }
     if (action === 'kick'){ const i = f.move && inChain(f) ? KICKS.indexOf(f.move.name) : -1; start(f, KICKS[(i + 1) % KICKS.length]); return; }
-    if (DIRKICK[action]){ start(f, DIRKICK[action]); return; }
     if (action === 'grab'){
       const g = other(f), d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 99;
       if (g && d <= RULES.grab && !g.air && !g.down && g.iframes <= 0 && f.holds){

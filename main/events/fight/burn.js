@@ -63,9 +63,9 @@ export async function burn(ctx){
     return;
   }
   // the black breaks away from the cracks, and behind it the street is burning gold
-  const {U, ST, FX, ALL, scene, B} = ctx;
+  const {U, ST, FX, ALL, B} = ctx;
   U.uDark.value = 0; U.uGold.value = .55; ST.rain.uAlpha.value = 1; ST.rain.uGold.value = 1;
-  ALL.forEach((e, i) => { e.burnAt = .25 + (Math.hypot(e.pos.x - ctx.me.pos.x, e.pos.z - ctx.me.pos.z) * .18) + Math.random() * .4; e.s.burn.uGlow.value = 0; });
+  ALL.forEach(e => { e.burnAt = .25 + (Math.hypot(e.pos.x - ctx.me.pos.x, e.pos.z - ctx.me.pos.z) * .18) + Math.random() * .4; e.s.burn.uGlow.value = 0; });
   let bt = 0;
   B.burnFrame = dt => {
     bt += dt;

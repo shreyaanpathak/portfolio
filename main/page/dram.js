@@ -3,7 +3,7 @@
    write head: what it writes outside the picture lights only faintly, and fades back to the picture in 3 s. By default it's one of the
    operator's green CRTs; a theme can swap the cells (SKIN.dram.cells), the glass, the inks and the words.
    init() receives the page's shared context from page/main.js. */
-export default function init({$, reduce, once, hx, C, SKIN, SITE}){
+export default function init({$, reduce, hx, C, SKIN, SITE}){
   // Phosphor dots, pre-drawn: L brightness levels of a lit cell (two cells wide, for the bloom), then a dead cell
   // (charge gone, a faint afterglow) and an empty socket. Painting is then one drawImage per cell.
   function phosphor(cell, dpr, L){

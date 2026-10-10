@@ -40,7 +40,7 @@ function makeRain(){
 
 /* ---------- the suits in the margins ---------- */
 const SPOTS = [[.965, 150], [.03, 170], [.93, 132], [.07, 140], [.985, 120], [.012, 128], [.905, 160], [.045, 118]];
-export function setSuits(n, {burst} = {}){
+export function setSuits(n){
   while (suits.length < n){
     const k = suits.length, [fx, h] = SPOTS[k % SPOTS.length], el = document.createElement('div');
     el.className = 'sm-suit'; el.setAttribute('aria-hidden', 'true');
@@ -51,12 +51,6 @@ export function setSuits(n, {burst} = {}){
   }
   while (suits.length > n){ const el = suits.pop(); el.remove(); }
   return suits;
-}
-// the surge: each suit bursts into light, one at a time
-export async function burstSuits(gap = 260){
-  for (const el of [...suits].reverse()){ el.classList.add('burst'); await new Promise(r => setTimeout(r, reduce ? 0 : gap)); }
-  await new Promise(r => setTimeout(r, 700));
-  suits.forEach(el => el.remove()); suits = [];
 }
 
 /* ---------- his sunglasses, reflected in a panel's glass ---------- */

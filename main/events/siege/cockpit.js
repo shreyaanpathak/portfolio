@@ -108,7 +108,7 @@ export function buildCockpit(THREE, {tex, reduce = false} = {}){
 
   /* ---------- the screens ---------- */
   const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ0123456789';
-  const code = screens.find(s => s.kind === 'code'), cols = Array.from({length:22}, () => ({y:Math.random() * 30, v:4 + Math.random() * 8}));
+  const cols = Array.from({length:22}, () => ({y:Math.random() * 30, v:4 + Math.random() * 8}));
   let acc = 0, sweep = 0;
   let turn = 0;
   function draw(t, st){

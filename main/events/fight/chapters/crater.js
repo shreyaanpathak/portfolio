@@ -31,7 +31,7 @@ export const fallen = {
     c.ST.storm.level(.6);
   },
   async play(c){
-    const {you, him, V, combat} = c, yf = you.fighter, hf = him.fighter;
+    const {you, him, combat} = c, yf = you.fighter, hf = him.fighter;
     // coming to, on your back, the Smiths looking down at you from the rim
     c.U.uDark.value = 1; c.mark('crater');
     c.tick(dt => { c.U.uDark.value = Math.max(0, c.U.uDark.value - dt * .45); });
@@ -59,7 +59,7 @@ const RAGE = [{attack:['hook_r', 'cross', 'hook_l']}, {attack:['uppercut']}, {at
 export const counter = {
   name:'the counterattack',
   async setup(c){
-    const {you, him, V, Z0, combat} = c, yf = you.fighter, hf = him.fighter;
+    const {you, him, V, Z0} = c, yf = you.fighter, hf = him.fighter;
     const cr = await inCrater(c);
     c.crowd.gather(cr.rim(18), V(0, 0, Z0));
     you.at(V(0, 0, Z0 + .5), Math.PI); yf.pos.y = cr.floor(yf.pos);
@@ -130,7 +130,7 @@ export const rage = {
     c.wallAt = wall; c.free = false; c.bars(true); c.ai.stop(); you.lock(hf);
   },
   async play(c){
-    const {you, him, V, combat, FX, Z0} = c, yf = you.fighter, hf = him.fighter, tmp = V();
+    const {you, him, V, combat, FX} = c, yf = you.fighter, hf = him.fighter;
     const cr = await c.crater(), wall = c.wallAt;
     // the ground rumbles; the wall bursts
     c.shake(.4); await c.wait(.5); c.shake(.6); FX.dust(wall.clone()); await c.wait(.6); c.shake(.9);

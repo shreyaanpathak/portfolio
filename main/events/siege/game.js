@@ -7,7 +7,7 @@
      kills have charged it. W / S: faster / slower. A / D: slide sideways. V: first or third person. Esc: pause.
    In first person they only come at you from in front. How many come at once follows the machine (budget.js).
      window.SIEGE = {preload(), start({name}) -> Promise<'won' | 'lost' | 'aborted' | 'skipped'>, release()}
-   A mouse or trackpad needed: on a touch-only device, or without WebGL, the crew gets you out and it resolves 'skipped'.
+   For everyone, phones too; without WebGL the crew gets you out and it resolves 'skipped'.
    Credits: the Nebuchadnezzar by 863jsarts (Thingiverse, CC BY); the Sentinel by DuduOliveira, the APUs, emplacements,
    gunships and dropships from Sketchfab (main/models/manifest.json, CC BY 4.0); textures ambientCG, Poly Haven (CC0). */
 import {HOLE} from './zion.js';
@@ -54,16 +54,15 @@ async function preload(){
   })().catch(e => { kit = null; throw e; });
 }
 
-const desktop = () => matchMedia('(any-pointer: fine)').matches;   // (any size, with a mouse or trackpad: only a touch-only device is turned away)
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
 
 async function start({name = 'stranger'} = {}){
   css();
   // a phone, or a machine that can't draw the dock: the crew flies you out, and the story goes on
-  const small = !desktop();
-  if (small || !webgl()){
+  // everyone gets the siege, phones too (even where it can't be flown well); without WebGL, the crew flies you out
+  if (!webgl()){
     const m = document.createElement('div'); m.className = 'sg-phone'; m.setAttribute('role', 'alert');
-    m.innerHTML = `<b>The siege</b><p>${small ? 'The machines are in the dock. Flying out of it takes a mouse or a trackpad.' : 'The machines are in the dock, and this machine can’t draw it (no WebGL).'}</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
+    m.innerHTML = `<b>The siege</b><p>'The machines are in the dock, and this machine can’t draw it (no WebGL).'</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
     document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
     await wait(5200); m.classList.remove('on'); await wait(600); m.remove();
     return 'skipped';

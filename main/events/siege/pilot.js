@@ -24,7 +24,7 @@ export function buildPilot(THREE, {tex, neb = null, reduce = false} = {}){
   let yaw = 0, pitch = 0, tyaw = 0, tpitch = 0, roll = 0, spinT = 0, spinDir = 1;   // spin: a hard roll, all the way round
   let view = 'fp';
   const tpOff = new THREE.Vector3(0, 6.5, 21), tpLook = new THREE.Vector3(0, 2.2, -24);
-  const camPos = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3(), lookAt = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const camPos = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3(), lookAt = new THREE.Vector3(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
 
   function setView(v){

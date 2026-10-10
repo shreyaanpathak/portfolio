@@ -8,11 +8,11 @@
    The active world can replace any effect (SKIN.fx.<name>(api)), recolour the code (SKIN.fx.code) and add its own
    events (SKIN.events = [{name, every:[min, max] seconds, run(api)}]); see docs/superpowers/specs/theme-contract.md.
    What the rest of the site can use is window.MATRIX. */
-import {$, reduce, rand, wait, pick, FX, mx, fx, skin, scene} from './state.js';
+import {reduce, rand, wait, pick, FX, mx, fx, skin, scene} from './state.js';
 import * as code from './code.js';
 import {over, onScreen, inertClone, holdStill} from './dom.js';
 import {me, save, tag, trackDeepest} from './visitor.js';
-import {arrive, codeGrid, uncover} from './grid.js';
+import {arrive, codeGrid} from './grid.js';
 import {glitch} from './glitch.js';
 import {impossible, tribar} from './impossible.js';
 import {wrongPanel} from './wrong-panel.js';

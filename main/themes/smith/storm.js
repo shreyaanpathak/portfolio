@@ -53,7 +53,7 @@ export function makeStorm(THREE, scene, {HQ = true, camera, hemi, hemiBase = nul
   const api = {
     flash:0, bolts,
     strike, level(x){ k = Math.max(0, Math.min(1, x)); }, onThunder(fn){ listeners.push(fn); },
-    update(t, dt){
+    update(t){
       now = t;
       // on its own: bolts, and sheet flashes in between (often, when the storm's at its height)
       if (now > nextBolt){ nextBolt = now + (8 - 7 * k) * (.5 + Math.random()); strike({power:.5 + Math.random() * .5}); }

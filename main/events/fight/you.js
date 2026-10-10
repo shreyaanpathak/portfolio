@@ -26,7 +26,7 @@ import {mainHit} from './moves.js';
 
 const EYE = {up:.07, fwd:.1};
 
-export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, reduce = false, floor = null, bounds = null} = {}){
+export function makeYou(THREE, scene, gltf, moves, combat, {camera, reduce = false, floor = null, bounds = null} = {}){
   const body = makeBody(THREE, gltf, {kind:'you', near:true}); scene.add(body.root);
   body.headMeshes().forEach(m => m.layers.set(2));   // your own head: not drawn for your own eyes
   body.burn.uNear.value = .24;   // (and what swings within 24 cm of them dissolves: body.js)
@@ -36,7 +36,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   const fighter = combat.add({id:'you', side:'you', pos:new THREE.Vector3(), yaw:0, floor,
     body:{limb:(n, out) => n === 'pole' ? (weapon ? weapon.tip(out) : body.bones.hand_r.getWorldPosition(out)) : body.bones[LIMB[n]].getWorldPosition(out),
       seg:(n, a, b) => n === 'pole' && !!weapon && weapon.ends(a, b), hurt:out => body.hurt(out)}});
-  let yaw = 0, pitch = 0, target = null, mode = 'fp', chosen = 'fp', t = 0, speed = 0;   // (chosen: the view you picked with V)   // speed: over the ground (m/s, smoothed), for the walk
+  let yaw = 0, pitch = 0, target = null, mode = 'fp', chosen = 'fp', speed = 0;   // (chosen: the view you picked with V)   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
   let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 90, look = {yaw:0, pitch:0};
   // the glance: during a kick, a knee or a throw of yours, your eyes go to the striking foot (or hand), keeping it
@@ -74,7 +74,6 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, controls, re
   body.rest(); const headRest = body.bones.head.getWorldQuaternion(new THREE.Quaternion()), turnQ = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
   function update(dt, real = dt){
-    t += real;
     // your view: on his face, always (the mouse doesn't move it)
     if (target){
       const at = target.body && target.body.headPos ? target.body.headPos(tmp) : tmp.set(target.pos.x, target.pos.y + 1.6, target.pos.z);

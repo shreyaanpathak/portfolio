@@ -4,14 +4,13 @@
 // character, which reacts to how they browse (Observed); now and then one changes channel. The SIMD lanes become four
 // monitors, the WAL's records versions, the contact section two doors under a small monitor with the phone on it,
 // the bus a seam drawn like the Architect's blueprints (dimension lines on the lanes) and the DiskANN hops measured.
-import {reduce, rand, pick, wait, visitor, tagOf, paint, onScreen, frame} from './screens.js';
+import {reduce, rand, pick, visitor, tagOf, paint, frame} from './screens.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;'}[c]));
 const secs = () => [...document.querySelectorAll('main > section[data-chip]')];
 const within = (el, root) => { let x = 0, y = 0; for (let n = el; n && n !== root; n = n.offsetParent){ x += n.offsetLeft; y += n.offsetTop; } return {x, y}; };
 const quiet = () => document.hidden || (window.MATRIX && MATRIX.state && MATRIX.state.roomOpen);
-const NARROW = matchMedia('(max-width: 860px)');
 
 export function mount(){
   for (const fn of [heroRow, banks, simdLanes, versions, doors, labels, busMarks, annMeasure, floors, observe, projectsLook, channels]){

@@ -9,7 +9,6 @@
 import {rng, canvas, LOOK, spec, tower, farStrip, farTile, frameTile, goldify} from './towers.js';
 import * as fore from './fore.js';
 
-const TAU = Math.PI * 2;
 const K = {far:.07, cloud:.16, mid:.17, near:.36, frame:.62};   // parallax: screen px moved per px scrolled
 const FLASH = [[0, 1], [.05, .32], [.09, .95], [.14, .28], [.21, .72], [.33, .14], [.62, 0]];   // a strike's light over time (s)
 const flashAt = (u, F = FLASH) => { if (u <= 0 || u >= F[F.length - 1][0]) return 0; for (let i = 1; i < F.length; i++) if (u < F[i][0]){ const [a, va] = F[i - 1], [b, vb] = F[i]; return va + (vb - va) * (u - a) / (b - a); } return 0; };

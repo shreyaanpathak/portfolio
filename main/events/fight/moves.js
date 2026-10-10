@@ -424,7 +424,7 @@ function chamber(THREE, body, clip, hit){
   return new THREE.AnimationClip(clip.name, clip.duration, tracks);
 }
 
-export async function loadMoves(THREE, {smith, you}){
+export async function loadMoves(THREE, {you}){
   const {model} = await import('../../models/use.js');
   const [glb, info] = await Promise.all([model('moves'), fetch(new URL('../../models/moves.json', import.meta.url)).then(r => r.json())]);
   const scratch = makeBody(THREE, you, {kind:'you', near:false}), bakeRest = scratch.pelvisRest.clone();

@@ -140,7 +140,7 @@
      level 3 the dark alcoves under the lip (the cut ground around them hatched, like a section drawing) ---------- */
   SKIN.cisternBubbles = false;
   SKIN.levels = {l1:['Platform', 'level 1 · 5 bays × 4 seats'], l2:['Track bed', 'level 2 · two choices, the emptier siding'], l3:['Under the lip', 'level 3 · the dark alcoves · rare']};
-  SKIN.cistern = ({L1, L2, L3, chain, w1}) => {
+  SKIN.cistern = ({L1, L3, chain, w1}) => {
     const T = 'themes/mobil/tex/';
     let pillars = '', bays = '', alcoves = '', sleepers = '', chains = '', lights = '';
     for (let k = 0; k <= L1.blocks.length; k++){   // a pillar at every bay boundary, the strip's light pooling between them
@@ -254,7 +254,7 @@
   /* ---------- after the page is built: the plaques, the timetable's platforms, the board's header row ---------- */
   SKIN.built = SITE => {
     try {
-      SITE.sections.forEach((sec, i) => {
+      SITE.sections.forEach(sec => {
         const b = sec._chip && sec._chip.querySelector('.mark b'), sm = sec._chip && sec._chip.querySelector('.mark small');
         if (!b) return;
         b.innerHTML = '<span class="mb-name">MOBIL</span> AVE';

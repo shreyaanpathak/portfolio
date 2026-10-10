@@ -7,7 +7,6 @@
    targets: [{pos:Vector3, alive}], hit(target): called when a defender's round strikes it.
    The pads: every one has a ship on it but yours (Z.docks[mine]), dropships and hovercraft like yours (neb(): a new
    Nebuchadnezzar, neb.js) in turn; docked: [{group, kind:'dropship' | 'neb', dock}]. */
-const DEG = Math.PI / 180;
 
 // fit a loaded model to a size: centred on x/z, its feet at y = 0, scaled so its biggest side is `size` metres
 function fit(THREE, scene, size){

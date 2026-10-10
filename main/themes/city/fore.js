@@ -25,7 +25,7 @@ export function glowFor(tw, dpr){
 
 /* ---------- the cable masses ---------- */
 const bez = (p, t) => { const u = 1 - t; return [u * u * u * p[0][0] + 3 * u * u * t * p[1][0] + 3 * u * t * t * p[2][0] + t * t * t * p[3][0], u * u * u * p[0][1] + 3 * u * u * t * p[1][1] + 3 * u * t * t * p[2][1] + t * t * t * p[3][1]]; };
-function hose(x, p, th, lightX, r){
+function hose(x, p, th, lightX){
   // the body: dark, a little lighter down its middle
   const path = () => { x.beginPath(); x.moveTo(...p[0]); x.bezierCurveTo(...p[1], ...p[2], ...p[3]); };
   x.lineCap = 'round';

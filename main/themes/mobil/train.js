@@ -7,8 +7,6 @@
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const railMQ = matchMedia('(min-width: 1200px)');
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const busx = () => parseFloat(document.documentElement.style.getPropertyValue('--busx')) || 44;
 
 export function track(){
   const pkt = document.getElementById('busPkt'); if (!pkt || pkt.querySelector('.mb-car')) return;
@@ -25,11 +23,11 @@ export function track(){
     const secs = [...document.querySelectorAll('main > section[data-chip]')];
     if (railMQ.matches){
       // the station nearest the train, and the next one it's heading for
-      const ty = innerHeight * .45; let near = null, nd = Infinity, ahead = null, ad = Infinity;
+      const ty = innerHeight * .45; let nd = Infinity, ahead = null, ad = Infinity;
       secs.forEach(s => {
         const c = s._chip; if (!c) return;
         const r = c.getBoundingClientRect(), cy = r.top + r.height / 2 - ty;
-        if (Math.abs(cy) < Math.abs(nd)){ nd = cy; near = s; }
+        if (Math.abs(cy) < Math.abs(nd)){ nd = cy; }
         if (cy * dir > 24 && Math.abs(cy) < ad){ ad = Math.abs(cy); ahead = s; }
       });
       // drawn toward a nearby station: in page terms it moves at under half speed past the plaque, then catches up

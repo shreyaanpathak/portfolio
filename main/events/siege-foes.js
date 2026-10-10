@@ -7,7 +7,7 @@
    hands: false merges the hinged fingers and claws too (for Sentinels seen from far off, as in the dock). */
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {rand, clamp} from './siege-fx.js';
+import {rand} from './siege-fx.js';
 
 const nm = o => (o.userData && o.userData.name) || o.name;   // the loader tidies names; the originals are kept in userData
 
@@ -154,7 +154,7 @@ export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size =
     proxy.scale.set(T.len * .26, T.len * .24, T.len * .36); proxy.position.set(0, 0, -T.len * .12); body.add(proxy);
 
     const pos = new THREE.Vector3(), vel = new THREE.Vector3(), tgt = new THREE.Vector3(), home = new THREE.Vector3(), spin = new THREE.Vector3();
-    const look = new THREE.Object3D(), q = new THREE.Quaternion(), tq = new THREE.Quaternion(), lookAt = new THREE.Vector3();
+    const look = new THREE.Object3D(), tq = new THREE.Quaternion(), lookAt = new THREE.Vector3();
     const f = {
       id, rig, body, proxy, U, hp:3, max:3, state:'off', breach:null, eyeLevel:1, fury:0, furyTo:0, k2:3, crackle:0, stunUntil:0, t0:0, grip:{amp:.6, speed:3}, spinning:false, fallV:null,
       // in through its breach: from outside the hull, through the hole, to a place to hover in the deck

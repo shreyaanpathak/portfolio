@@ -5,7 +5,7 @@
      makeBlocks({moves, rand}) -> {pick(blow) -> name}
        blow: {kind (a blowOf kind, or 'long'), side: 'L' | 'R' (his hand or foot that's coming)}
      makeAutoBlock({moves, rand, chance}) -> what combat.js reads off a fighter (f.autoBlock): {chance, roll(),
-       pick(def, hit) -> name, answer(limb) -> name (the block for his long attack coming with that hand or foot)}
+       pick(def, hit) -> name}
    The pick is truly random: a style at random of those with a block for this kind of blow, then one of its blocks
    at random (nothing about the fight weighs on it, and the same block may come twice running). A block is made for
    one arm: a blow at your other side gets its mirror (_m). Seeded (`rand`), so a fight replays the same. */
@@ -34,9 +34,8 @@ export function makeBlocks({moves, rand = Math.random}){
 export function makeAutoBlock({moves, rand = Math.random, chance = .8}){
   const B = makeBlocks({moves, rand});
   return {
-    chance, rand,
-    roll(){ return rand() < this.chance; },
+    chance, rand, every:0, count:0,   // (every: set, the every'th lands instead, counted (the duel's); count: since the last that did)
+    roll(){ if (!this.every) return rand() < this.chance; if (++this.count >= this.every){ this.count = 0; return false; } return true; },
     pick(d, h){ return B.pick({kind:blowOf(d, h), side:h.limb.endsWith('L') ? 'L' : 'R'}); },
-    answer(limb){ return B.pick({kind:'long', side:limb.endsWith('L') ? 'L' : 'R'}); },
   };
 }

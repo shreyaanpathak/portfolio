@@ -24,3 +24,6 @@ tools/.anim-raw/
 MatrixFightScenes/
 Matrix Fight Scenes/
 tools/.sounds-raw/
+
+# the music before its beat map was cut (tools/beatmap.py reads it)
+tools/.music-raw/

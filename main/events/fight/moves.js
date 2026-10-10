@@ -273,6 +273,11 @@ const HAND = {
   land:{kind:'move', dur:.5, keys:[[0, P('stance', {lift:.2, fL:[.13, .1, .2], fR:[-.17, .1, -.2]})], [.12, P('stance', {drop:.4, lean:.35, hL:[.25, .8, .3], hR:[-.25, .85, .3]}), 'out'], [.5, P('stance')]]},
 };
 // a block made for one arm (covers 'L' or 'R': the side of you it guards) gets its mirror, for the other
+// the blocks held in front of the face (in your view they're right in front of your eyes): a hand raised past the
+// chest is brought in toward you (to within FACE.near of its reach, metres forward), toward the middle (FACE.centre of
+// how far out to the side it was) and up toward the eyes (FACE.lift of the way to FACE.eye, metres up)
+const FACE = {above:1.2, near:.26, keep:.4, centre:.55, eye:1.58, lift:.4};
+for (const d of Object.values(HAND)) if (d.kind === 'block') for (const [, pose] of d.keys.slice(1, -1)) for (const k of ['hL', 'hR']){ const h = pose[k]; if (h && h[1] > FACE.above) pose[k] = [h[0] * FACE.centre, h[1] + (FACE.eye - h[1]) * FACE.lift, h[2] > FACE.near ? FACE.near + (h[2] - FACE.near) * FACE.keep : h[2]]; }   // (a new one: poses share their arrays)
 for (const n of Object.keys(HAND)) if (HAND[n].kind === 'block' && HAND[n].covers && HAND[n].covers !== 'both') HAND[n + '_m'] = {...HAND[n], covers:HAND[n].covers === 'L' ? 'R' : 'L', keys:HAND[n].keys.map(([t, p, e]) => [t, mirror(p), e])};
 // his reaction to each of your attacks (reactions.js), and each one's mirror, for a blow from your left
 // the styles' own attacks (styles.js), each mirrored for the other hand or foot, and his reactions to them

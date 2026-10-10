@@ -1,6 +1,6 @@
 /* THE FIGHT, the film's fifth and sixth chapters, at the building (film.js runs them; ctx is its world):
      5 inside   you get up; he follows you in through the hole and tackles you, the two of you skidding across the
-                floor into the back wall (it craters); his taunt; you beckon him on (G, taught); the fury, as the film
+                floor into the back wall (it craters); his taunt; you beckon him on; the fury, as the film
                 has it (FURY): walls break when either of you is thrown into them; then your straight punch, his snarl,
                 and your spinning back kick blasts him out through a window, the glass bursting out round him
      6 return   he stops in the rain and looks back at you in the hole, lit by a bolt; he comes back, you dive out to
@@ -62,8 +62,7 @@ export const inside = {
     you.at(yf.pos, turnTo(yf, hf.pos)); hf.yaw = turnTo(hf, yf.pos); combat.start(yf, 'stance');
     await c.say(`Get up, ${c.name}. I'm not finished with you.`, {ms:1000});
     // you beckon him on
-    c.hint('beckon', true);
-    await c.input(['beckon'], {timeout:12});
+    await c.wait(.8);
     combat.start(yf, 'beckon'); c.mark('beckon');
     await c.wait(1.2);
     // the fury: anyone thrown into a wall goes through it

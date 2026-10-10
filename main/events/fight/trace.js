@@ -1,8 +1,10 @@
 /* THE FIGHT, the code trace: before one of his long attacks, the path his hand or foot is about to take, written in
    his world's code, so you see it coming and which way it goes (the way you start to see the code).
-     makeTrace(THREE, scene, {reduce}) -> {show(points, {grow, life, bold}) -> trace, update(dt), clear(), dispose()}
+     makeTrace(THREE, scene, {reduce}) -> {show(points, {grow, life, bold, follow}) -> trace, update(dt), clear(), dispose()}
+   follow: it trails the limb instead (a streak behind it, FOLLOW of the path long): trace.follow(p) each frame with
+   where the limb is; nothing shows ahead of it, and once it's through, consume(dur) lets it fade after dur.
    bold: his telegraph's: twice as wide, its code brighter and its glow stronger (BOLD), to be seen at a glance.
-     trace: {consume(dur), fade(dur), done}
+     trace: {consume(dur), fade(dur), follow(p), done}
    points: the path in the world, from where the limb is now to where it lands (moves.js samples it from the move
    itself, so his limb goes on to sweep through it). The path is smoothed and evenly spaced, then drawn as a ribbon that
    always faces the camera, fine where it leaves the limb, soft at its edges, its head always round: a column of glyphs flowing toward
@@ -17,7 +19,7 @@ const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆ�
 // his world's code (main/themes/smith.js): a darker, regimented green; the head near white
 const INK = {head:[.86, 1, .9], body:[.31, .75, .43], glow:[.24, .54, .34]};
 const N = 120;   // points along a trace
-const STREAK = .7, HELD = .5;   // the streak's length (of the path) while it grows; how much of it fades while he holds
+const STREAK = .7, HELD = .5, FOLLOW = .4;   // the streak's length (of the path) while it grows; how much of it fades while he holds
 const BOLD = {width:2, cell:1.5, gain:1.9, glow:2.6, flow:.5, near:[.12, .4]};   // a bold trace against a plain one: its width, its glyphs' size, its brightness, its glow,
 // its glyphs' flow (slower: steadier), and the distance (m) from your eyes it fades over; held whole, never fading as he holds
 
@@ -102,7 +104,7 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
     mpos.set([p.x, p.y, p.z], i * 3); mg[i] = Math.random() * 64 | 0; ma[i] = .9; mLive = true;
   }
 
-  function show(points, {grow = .35, life = 3, bold = false} = {}){
+  function show(points, {grow = .35, life = 3, bold = false, follow = false} = {}){
     // smoothed (centripetal, so it never loops or overshoots) and evenly spaced
     const curve = new THREE.CatmullRomCurve3(points.map(p => p.clone()), false, 'centripetal');
     const P = curve.getSpacedPoints(N - 1), len = curve.getLength();
@@ -122,8 +124,9 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
     // and again, faint, through whatever's in front of it (his own body, when the path runs behind him): you see the code
     mesh.add(new THREE.Mesh(geo, mat({ghost:.32, depth:false})));
     mesh.children[0].frustumCulled = false; mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.children[0].renderOrder = 4; scene.add(mesh);
-    const tr = {mesh, U, P, t:0, grow, life, bold, cut:null, fadeOut:null, done:false, shed:0,
-      consume(dur = .25){ if (!tr.cut) tr.cut = {t:0, dur:Math.max(.05, dur)}; },
+    const tr = {mesh, U, P, t:0, grow, life, bold, follow, head:0, cut:null, fadeOut:null, done:false, shed:0,
+      consume(dur = .25){ if (follow){ tr.ending ??= Math.max(.05, dur); return; } if (!tr.cut) tr.cut = {t:0, dur:Math.max(.05, dur)}; },
+      follow(p){ let best = 0, bd = Infinity; for (let i = 0; i < N; i++){ const d = P[i].distanceToSquared(p); if (d < bd){ bd = d; best = i; } } tr.head = Math.max(tr.head, best / (N - 1)); },
       fade(dur = .25){ if (!tr.fadeOut) tr.fadeOut = {t:0, dur:Math.max(.05, dur)}; }};
     live.push(tr);
     return tr;
@@ -135,9 +138,10 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
       const tr = live[i], U = tr.U; tr.t += dt; U.uTime.value += dt;
       // the head runs out along the path; the tail follows it, fading, a streak's length behind; held, the fading goes
       // on from the limb's end (up to half way), so where the blow lands stays brightest; the blow fades the rest
-      U.uHead.value = ease(tr.t / tr.grow);
-      let tail = tr.bold ? 0 : Math.max(0, U.uHead.value - STREAK);   // (bold: whole, from his limb to where it lands, till the blow)
-      if (tr.t > tr.grow && !tr.bold) tail = Math.min(HELD, tail + (tr.t - tr.grow) * .45);
+      U.uHead.value = tr.follow ? tr.head : ease(tr.t / tr.grow);
+      let tail = tr.follow ? Math.max(0, tr.head - FOLLOW) : tr.bold ? 0 : Math.max(0, U.uHead.value - STREAK);   // (bold: whole, from his limb to where it lands, till the blow; following: just behind the limb)
+      if (tr.ending != null && (tr.ending -= dt) <= 0){ tr.ending = null; tr.fade(.3); }
+      if (tr.t > tr.grow && !tr.bold && !tr.follow) tail = Math.min(HELD, tail + (tr.t - tr.grow) * .45);
       if (tr.cut){ tr.cut.t += dt; tr.cutFrom ??= U.uTail.value; tail = tr.cutFrom + (1.02 - tr.cutFrom) * Math.min(1, tr.cut.t / tr.cut.dur); if (tail >= 1.02) tr.done = true; }
       U.uTail.value = Math.max(U.uTail.value, tail);
       if (tr.fadeOut){ tr.fadeOut.t += dt; U.uAlpha.value = 1 - tr.fadeOut.t / tr.fadeOut.dur; if (U.uAlpha.value <= 0) tr.done = true; }

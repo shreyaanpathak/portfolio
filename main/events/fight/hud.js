@@ -1,42 +1,68 @@
 /* THE FIGHT, on the glass: his lines and yours, the prompts, the cracks his blows leave in your view, the flashes, and
    at the end the DRAM's dot matrix spelling out what he's come to say, with the one button under it.
      makeHUD(root, {reduce}) -> {say(text, {you, ms}), help(text), crack(x, y), cracks(fade), flash(k), red(k),
-                                 dram(text), letIn() -> Promise, count(n, of), beat(phase, shown), beatMark(on), blocked(x, y), wave(on),
-                                 prompt(key, word), fade(then) -> Promise}
-   beatMark(on): your press, against the beat: on it, the ring flashes bright and swells; off it, it flashes red and
-   shakes (MARK_MS).
+                                 dram(text), letIn() -> Promise, count(n, of), wave(on),
+                                 fade(then) -> Promise,
+                                 combo(keys, at, how), mark(how, name, style), hitFrom(angle, k)}
+   The glass: the whole HUD as if on the inside of his sunglasses: the frame's silhouette round the edge of the view
+   (a slim wraparound lens, LENS_PATH: a faint glow where its edge is, faint curves round it, no tint; faint scanlines over the view), the HUD's own
+   glow, projected on it.
+   hitFrom(angle, k): a blow landed on you: a short red arc flaring on the side it came from, and the whole frame
+   flashing red (angle: radians from straight ahead, clockwise; k: how hard, 0..1), fading in
+   ARC_MS.
+   mark(how, name, style): what your move did: a ring flashing out from the middle of the screen, green ('hit': it
+   landed) or red ('miss': missed or stopped), or none ('block': one of your blocks, held); its name to the right, in
+   the same green or red, its style small beside it (MARK_MS).
+   combo(keys, at, how): his telegraph's combo, a key at a time, huge across the screen behind everything: the one to
+   press now (keys[at]); one put in pops green and the next comes; how: 'done' (the last pops green and it goes),
+   'failed' (it shakes red and goes), or nothing; small marks under it count them off. combo(null) hides it.
    wave(on): a set piece waiting for your click: rings rippling out from the middle of the screen, over and over, while on.
-   blocked(x, y): a small red X at that point of the screen (px), where your blow was stopped, fading in X_FADE ms.
-   beat(phase, shown): the beat's ring, growing out from the middle of the screen (his face) to its edge (a fixed
-   outer circle, BEAT_RING.to px across): from BEAT_RING.from as a beat goes by (phase 0..1, beat.js), it reaches
-   the edge on the next beat, brightening as it comes (that's when to click); shown or not.
-   prompt(key, word): what to press now, across the whole screen: the key big in the middle and its word under it,
-   faint, pulsing on the beat; prompt(null) takes it away.
    fade(then): the screen fades to black (FADE_MS), then() runs (the view switched), and it fades back. */
 import {UI_FONT} from '../../shared/fonts.js';
-import {BEAT} from './beat.js';
-const BEAT_RING = {from:10, to:170};
-const X_FADE = 500, MARK_MS = 320, FADE_MS = 220;
+const FADE_MS = 220, COMBO_MS = 450, MARK_MS = 900, ARC_MS = 650;
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// the visor, from inside, as the photo has it (in a 1600 x 900 view, stretched to the screen): a slim wraparound
+// lens, wide and short, pointed at the temples, its top nearly level and its bottom sweeping round; and round the
+// edges of the screen, a heads-up display's faint frame in two pieces, the top and the bottom (each a rail the screen's
+// width, its ends chamfered down toward the sides), with dots and a striped block
+const LENS_PATH = 'M 90 470 Q 260 268 800 254 Q 1340 268 1510 470 Q 1390 640 800 652 Q 210 640 90 470 Z';
+const DETAILS = ['M 40 70 L 90 22 L 640 22 L 660 34 L 940 34 L 960 22 L 1510 22 L 1560 70', 'M 40 830 L 90 878 L 640 878 L 660 866 L 940 866 L 960 878 L 1510 878 L 1560 830'];   // (the top, the bottom)
+const SOLID = '<rect x="1300" y="10" width="150" height="8" fill="url(#fx-stripes)"/>'   // (the striped block)
+  + [180, 200, 220].map(x => `<circle cx="${x}" cy="22" r="3"/>`).join('') + [1380, 1400, 1420].map(x => `<circle cx="${x}" cy="878" r="3"/>`).join('');   // (the dots)
+const LENS = '<svg viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">'
+  + '<defs><filter id="fx-lens-glow" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>'
+  + '<pattern id="fx-stripes" width="6" height="10" patternUnits="userSpaceOnUse"><rect width="3" height="10" fill="rgba(170,255,205,.16)"/></pattern></defs>'
+  + '<path d="' + LENS_PATH + '" fill="none" stroke="rgba(150,255,190,.08)" stroke-width="12" filter="url(#fx-lens-glow)"/>'
+  + DETAILS.map(d => '<path class="fx-frame" d="' + d + '" fill="none" stroke-width="1" vector-effect="non-scaling-stroke"/>').join('')   // (the frame: it flashes red when a blow lands)
+  + '<g fill="rgba(170,255,205,.12)">' + SOLID + '</g></svg>';
 
 export function makeHUD(root, {reduce = false} = {}){
   const $ = s => root.querySelector(s);
-  const beatEl = document.createElement('div'); beatEl.className = 'fx-beat'; root.appendChild(beatEl);
-  const edgeEl = document.createElement('div'); edgeEl.className = 'fx-beat-edge'; edgeEl.style.width = edgeEl.style.height = BEAT_RING.to + 'px'; root.appendChild(edgeEl);
-  const promptEl = document.createElement('div'); promptEl.className = 'fx-prompt'; promptEl.innerHTML = '<b></b><span></span>'; promptEl.style.animationDuration = BEAT.period + 's'; root.appendChild(promptEl);
   const fadeEl = document.createElement('div'); fadeEl.className = 'fx-fade'; fadeEl.style.transitionDuration = FADE_MS + 'ms'; root.appendChild(fadeEl);
-  function prompt(key, word){ promptEl.classList.toggle('on', !!key); if (key){ promptEl.firstChild.textContent = key; promptEl.lastChild.textContent = word; } }
   async function fade(then){ fadeEl.classList.add('on'); await wait(FADE_MS); then(); fadeEl.classList.remove('on'); await wait(FADE_MS); }
-  const waveEl = document.createElement('div'); waveEl.className = 'fx-wave'; waveEl.innerHTML = '<i></i><i></i>'; root.appendChild(waveEl);
-  let markT = 0;
-  function beatMark(on){ beatEl.classList.remove('good', 'bad'); void beatEl.offsetWidth; beatEl.classList.add(on ? 'good' : 'bad'); clearTimeout(markT); markT = setTimeout(() => beatEl.classList.remove('good', 'bad'), MARK_MS); }   // (void: restarts the flash on a quick second press)
-  const wave = on => waveEl.classList.toggle('on', !!on);
-  function blocked(x, y){ const el = document.createElement('div'); el.className = 'fx-x'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.animationDuration = X_FADE + 'ms'; root.appendChild(el); setTimeout(() => el.remove(), X_FADE + 100); }
-  function beat(phase, shown){
-    beatEl.classList.toggle('on', shown); edgeEl.classList.toggle('on', shown); if (!shown) return;
-    const d = BEAT_RING.from + (BEAT_RING.to - BEAT_RING.from) * phase;   // (steady, so its arrival at the edge can be read)
-    beatEl.style.width = beatEl.style.height = d.toFixed(1) + 'px'; beatEl.style.setProperty('--beat-a', (.25 + .75 * phase ** 2).toFixed(3));
+  const comboEl = document.createElement('div'); comboEl.className = 'fx-combo'; comboEl.innerHTML = '<b></b><i></i>'; root.appendChild(comboEl);
+  let comboT = 0, comboKeys = '', comboAt = 0;
+  function pop(text, how){ const g = document.createElement('b'); g.className = 'ghost ' + how + (text.length > 1 ? ' word' : ''); g.textContent = text; comboEl.appendChild(g); setTimeout(() => g.remove(), COMBO_MS); }   // (the key just pressed, popping green or shaking red as the next comes)
+  function combo(keys, at = 0, how = null){
+    clearTimeout(comboT);
+    if (!keys){ comboEl.classList.remove('on'); comboKeys = ''; return; }
+    const fresh = comboKeys !== keys.join(); if (fresh){ comboKeys = keys.join(); comboAt = 0; comboEl.lastChild.innerHTML = keys.map(() => '<s></s>').join(''); }
+    const big = comboEl.firstChild;
+    if (!fresh && at > comboAt) pop(keys[at - 1], 'good');   // (put in: it pops green)
+    if (how === 'failed') pop(keys[at], 'bad');   // (wrong: it shakes red)
+    comboAt = at; big.textContent = how ? '' : keys[at]; big.classList.toggle('word', big.textContent.length > 1); big.style.animation = 'none'; void big.offsetWidth; big.style.animation = '';   // (each key comes in afresh)
+    [...comboEl.lastChild.children].forEach((d, i) => d.classList.toggle('in', i < at));
+    comboEl.classList.add('on'); if (how) comboT = setTimeout(() => combo(null), COMBO_MS);
   }
+  const markEl = document.createElement('div'); markEl.className = 'fx-mark'; markEl.innerHTML = '<i></i><span><b></b><small></small></span>'; root.appendChild(markEl); let markT = 0;
+  function mark(how, name = '', style = ''){ markEl.classList.remove('hit', 'miss', 'block', 'on'); void markEl.offsetWidth; const t = markEl.lastChild; t.firstChild.textContent = name; t.lastChild.textContent = style; markEl.classList.add('on', how);   // (void: restarts it on a quick second one)
+    clearTimeout(markT); markT = setTimeout(() => markEl.classList.remove('on'), MARK_MS); }
+  const lensEl = document.createElement('div'); lensEl.className = 'fx-lens'; lensEl.innerHTML = LENS; root.prepend(lensEl);   // (the glass: under the rest of the HUD)
+  function hitFrom(angle, k = .5){ const el = document.createElement('div'); el.className = 'fx-arc'; el.style.setProperty('--a', angle + 'rad'); el.style.setProperty('--k', Math.max(.3, Math.min(1, k)));
+    el.style.animationDuration = ARC_MS + 'ms'; root.appendChild(el); setTimeout(() => el.remove(), ARC_MS + 50);
+    lensEl.classList.remove('hit'); void lensEl.offsetWidth; lensEl.classList.add('hit'); clearTimeout(lensEl.t); lensEl.t = setTimeout(() => lensEl.classList.remove('hit'), ARC_MS); }   // (void: restarts it on a quick second one)
+  const waveEl = document.createElement('div'); waveEl.className = 'fx-wave'; waveEl.innerHTML = '<i></i><i></i>'; root.appendChild(waveEl);
+  const wave = on => waveEl.classList.toggle('on', !!on);
   const hud = $('.ff-hud'), sayEl = $('.ff-say'), helpEl = $('.ff-help'), flashEl = $('.ff-flash'), redEl = $('.ff-red'), countEl = $('.ff-count');
   let sayN = 0;
   async function say(text, {you = false, ms = 2600} = {}){
@@ -108,6 +134,6 @@ export function makeHUD(root, {reduce = false} = {}){
     setTimeout(() => b.focus({preventScroll:true}), 300);
     return new Promise(r => b.addEventListener('click', e => { e.stopPropagation(); b.disabled = true; b.classList.remove('on'); r(); }, {once:true}));
   }
-  return {say, help, crack, cracks, beat, beatMark, blocked, wave, prompt, fade, flash:(k = 1, ms = 380) => pulse(flashEl, k, ms), red:(k = .8, ms = 500) => pulse(redEl, k, ms), dram, letIn,
+  return {say, help, crack, cracks, wave, fade, combo, mark, hitFrom, flash:(k = 1, ms = 380) => pulse(flashEl, k, ms), red:(k = .8, ms = 500) => pulse(redEl, k, ms), dram, letIn,
     count(n, of){ countEl.textContent = n ? `${n} / ${of}` : ''; }, hide(){ hud.style.opacity = '0'; }, dispose(){ removeEventListener('resize', fit); }};
 }

@@ -1,34 +1,31 @@
 /* THE FIGHT, your hands on it: the mouse, the keys and the touchscreen turned into what you do, and the one-line hints
    that teach each thing once, the first time it's needed.
      makeControls(root, {touch}) -> {on(fn), held, look:{dx, dy} (since last read), lock(), locked, paused, pause(why),
-                                      resume(), hint(name, force), hide(), glow(cat), suggest(cat), taunt(on), dispose()}
+                                      resume(), hint(name, force), hide(), glow(cat), suggest(cat), dispose()}
    on(fn) hears: fn(action, detail). Actions: punch (Snap), drive, turn, lift, floor, punch_hold, punch_release, jump, view,
-   beckon (the taunt), skip, pause, resume, abort.
+   skip, pause, resume, abort.
    held: space (held down now). hold(on): a cinematic shot is running: input is dropped.
    One key for each category: the left button Snap (held, then let go, for the set pieces that ask for it), W Drive,
    A Turn, S Floor, D Lift; Space only a chapter's prompt to leap (or to get up); V your eyes or behind and above you
-   ('view'); G the taunt, when he's down and you're asked to. The
+   ('view'). The taunt comes by itself, when he's down. The
    right button does nothing, nothing walks you (the game moves you), there's no dodge, guard, grab or bullet time of
    your own; skipping is the button in the corner. The mouse is locked (the view stays on him, you.js).
    On the screen, a square for each category, always there: its key in the middle, three words for what it does; the
    one used glows (glow(cat)); the one that lands strong on him now pulses (suggest(cat), null for none). The Open
-   has no square: it comes by itself. taunt(on): the G square, while you're asked
-   to taunt.
+   has no square: it comes by itself.
    Losing the pointer lock pauses ("Click to keep fighting"); a click carries on; Escape while paused gives up.
    Touch: tap punches, a two-finger tap kicks, holding guards, a swipe sideways dodges; no buttons on the screen. Every word on the screen is plain, sentence case. */
 const HINTS = {
-  punch:'Left click to strike. Keep clicking in rhythm for a combination.',
+  punch:'Left click to strike between his attacks. The gold key takes the opening.',
   kick:'W drives him back. A turns him. S takes him down. D lifts him.',
   st_open:'His guard is broken. Drive him: W.',
   st_off:'He is off balance. Turn him: A.',
   st_spun:'He is turned round. Lift him: D.',
   st_air:'He is in the air. Bring him down: S.',
-  st_ground:'He is down. G to taunt him.',
   crowd:'Your eyes go to whoever comes at you.',
   skip:'You have been here before. The skip button is in the corner.',
   pole:'The pole: the same buttons, and further.',
   jump:'Space to leap up to him.',
-  beckon:'G to taunt him.',
   cannon:'In bullet time, hold the left button and let go: everything into one punch.',
   ball:'Hold both buttons to gather it, then let go.',
   getup:'Hold Space to get up.',
@@ -47,9 +44,9 @@ export function makeControls(root, {touch = false} = {}){
   const hintEl = document.createElement('div'); hintEl.className = 'fx-hint'; hintEl.setAttribute('role', 'status'); root.appendChild(hintEl);
   const pauseEl = document.createElement('div'); pauseEl.className = 'fx-pause'; pauseEl.innerHTML = '<span>Click to keep fighting.</span><small>Escape gives up for now.</small>'; root.appendChild(pauseEl);
   let hintT = 0;
-  // the category keys, and the taunt's (shown only while you're asked)
-  const keysEl = document.createElement('div'); keysEl.className = 'fx-keys';
-  keysEl.innerHTML = KEYS.map(([c, k, w]) => `<div class="fx-key" data-cat="${c}"><b>${k}</b><span>${w}</span></div>`).join('') + '<div class="fx-key fx-taunt" data-cat="taunt"><b>G</b><span>taunt him</span></div>';
+  // the category keys
+  const keysEl = document.createElement('div'); keysEl.className = 'fx-keys'; keysEl.dataset.look = 'lens';
+  keysEl.innerHTML = KEYS.map(([c, k, w]) => `<div class="fx-key" data-cat="${c}"><b>${k}</b><span>${w}</span></div>`).join('');
   root.appendChild(keysEl);
   const glowT = {};
   function glow(cat){ const k = keysEl.querySelector(`.fx-key[data-cat="${cat}"]`); if (!k) return; k.classList.add('on'); clearTimeout(glowT[cat]); glowT[cat] = setTimeout(() => k.classList.remove('on'), 450); }
@@ -68,7 +65,6 @@ export function makeControls(root, {touch = false} = {}){
     if (!down) return;
     if (CAT[e.code]){ e.preventDefault(); emit(CAT[e.code]); glow(CAT[e.code]); return; }
     if (e.code === 'Space'){ e.preventDefault(); emit('jump'); return; }   // (Space: a chapter's leap, nothing in the fight)
-    if (e.code === 'KeyG'){ e.preventDefault(); emit('beckon'); }
     if (e.code === 'KeyV'){ e.preventDefault(); emit('view'); }   // (your eyes, or behind and above you)
   }
   const onKeyDown = e => key(e, true), onKeyUp = e => key(e, false);
@@ -116,7 +112,6 @@ export function makeControls(root, {touch = false} = {}){
     get look(){ const l = {dx:look.dx, dy:look.dy}; look.dx = look.dy = 0; return l; },
     get locked(){ return !!document.pointerLockElement; }, get paused(){ return paused; },
     hide(){ hintEl.classList.remove('on'); }, glow, suggest,
-    taunt(on){ keysEl.classList.toggle('taunting', !!on); if (on) hint('st_ground', true); },
     dispose(){ removeEventListener('keydown', onKeyDown, true); removeEventListener('keyup', onKeyUp, true); root.removeEventListener('mousemove', onMove); root.removeEventListener('mousedown', down); removeEventListener('mouseup', up);
       root.removeEventListener('contextmenu', menu); document.removeEventListener('pointerlockchange', onLock); hintEl.remove(); pauseEl.remove(); keysEl.remove(); if (document.pointerLockElement) document.exitPointerLock?.(); },
   };

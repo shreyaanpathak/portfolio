@@ -5,16 +5,13 @@
                                         free(f) (can act now), busy(f) (mid-move), choice(f, action) -> {cat, pick}}
    choice(f, action): what a category press would throw now, decided ahead (a move at random); act(f, action, c) then
    throws that one. f.beatHit = {move, i}: of that move's blows, only blow i lands (his, timed to the beat).
-   His telegraphed blow, answered: g.due = {at, move, limb} (fight seconds: the beat it lands on). Your left click
-   ('punch') from BEAT.before ahead of that beat to BEAT.after past it is the block that fits a long attack
-   (on('answer', {f, from, name})), and his blow is met by it (on('block', {..., beat:true})); then for RULES.sure
-   seconds your blows land for sure, at full strength: through his guard, and a category's strong (on('hit', {..., sure:true})).
+   His telegraphed blow: g.due = {at, move, limb, long} (fight seconds: when it lands; the duel's combo is put in
+   against it, duel.js).
+   His punishment (f.unblockable, smith-ai.js): his blows go through every block and guard.
    The heal: once RULES.heal.after of the other side's blows in a row haven't landed on you (blocked for you, met,
    guarded or missed: f.spared counts them), and you're fighting back (f.fought: one of yours has landed since one of
    theirs did), your health comes back at RULES.heal.rate a second, till one lands.
-   Your timing, one on one (f.pressOff: seconds off the nearest beat as you pressed): off the beat, he blocks it if he
-   can and counters (on('block', {..., mistimed:true})); on the beat it lands through his guard; when he can't block,
-   it lands either way, doing less the further off the beat it was (down to RULES.offBeat at a quarter second off).
+   Yours, one on one, reach him at the middle of their window, a little out of reach or not (within 0.5 m).
    His blow timed to the beat lands on it, in reach or near it (within 0.3 m; his telegraphed one, unanswered, within 0.8 m).
    update(dt) moves every fighter on (their moves, their travel, falling, flying, being thrown); then pose the bodies;
    then resolve() finds the blows that land and what they do. on(type, e) hears about it all: start, hit, block, parry,
@@ -64,14 +61,15 @@
    good: f.out, his health stays empty, on('finished', {f, by}); revive(f) stands him up again (a chapter's). The
    finishers are the chapters' own. */
 export const RULES = {parry:.15, perfectDodge:.2, open:.6, counter:2, hold:.25, reach:.18, grab:1.15, apart:.55, apartAir:.7,
-  sure:2, heal:{after:2, rate:.2 / 3}, offBeat:.5, stop:{light:.05, heavy:.11, finisher:.2}, resume:.08, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,   // (resume: how long time takes to come back up to speed after a hit-stop)
+  heal:{after:2, rate:.2 / 3}, stop:{light:.05, heavy:.11, finisher:.2}, resume:.08, bullet:{you:.5, smith:.25}, focusGain:{parry:.25, dodge:.2, hit:.05}, focusSpend:.12,   // (resume: how long time takes to come back up to speed after a hit-stop)
   damage:{you:.045, smith:.022}, snapDamage:.5, gravity:18, jump:6.8, autoBlock:.8, openSnaps:[3, 6], openFor:1.2, stateFor:1.2, rising:.35,
   skyward:25,   // (m/s straight up: about 17 m, nearly three seconds there and back, tumbling, nothing steering him)
+  revive:.5,   // (the share of his whole health revive() stands him up with: a part of the film that doesn't finish him goes on, his next blow taken not finishing him again)
   pressure:{near:2, rate:.15, swing:.3, hit:.15, grab:.3, drop:.25, fall:.06, at:.65}};   // (at: the clears come sooner, and so more often)
 import {travelAt} from './moves.js';   // how far a move has carried its body
-import {BEAT, beatOffset} from './beat.js';
 import {reactionFor} from './reactions.js';
 import {STYLE_CATS} from './styles.js';
+import {AS_STATE} from './openings.js';
 // the kinds of move that are blows (a fighter's attackSpeed plays them faster)
 const ATTACKS = new Set(['punch', 'kick', 'special', 'combo', 'throw']);
 const KICKS = ['kick_front', 'kick_round', 'kick_spin_heel'];
@@ -136,34 +134,12 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   // in the middle of a blow of his own: an attack that hasn't thrown its last hit yet
   const striking = f => { const d = f.move; return !!d && d.hits && d.hits.length > 0 && ATTACKS.has(d.kind) && f.t <= d.hits[d.hits.length - 1].t1; };
 
-  // his telegraphed blow due on the beat now, for you to answer
-  const answering = f => { const g = other(f); return !!g && !!g.due && !f.down && f.thrown <= 0 && clock.t >= g.due.at - BEAT.before && clock.t <= g.due.at + BEAT.after; };
-  function answer(f){
-    const g = other(f), A = f.autoBlock, name = A && A.answer && A.answer(g.due.limb);
-    if (!name || !def(name)) return false;
-    start(f, name); f.stun = 0; f.guard = false; f.answered = g.due; on('answer', {f:f.id, from:g.id, name}); return true;
-  }
-  // his telegraphed blow met by your answer (it touched you, or it missed as you rolled with it)
   const spared = g => { if (g && g.side === 'you') g.spared = (g.spared || 0) + 1; };   // (a blow of theirs that didn't land on you)
-  function met(f, g, point){ spared(g); g.answered = null; f.due = null; g.sure = clock.t + RULES.sure; stop({force:.5}); on('block', {from:f.id, to:g.id, move:f.move.name, point, beat:true, name:g.move && g.move.name}); }
-  // your timing against him, one on one: {on (on the beat), blocked (off it, and him able to block), k (its damage)}, or
-  // null (the crowd, a blow for sure, or his)
   // the block he answers a blow with: one of yours, the kind that fits it (g.blocks: blocks.js's), else his plain one
   const blockFor = (g, f, h) => { const n = g.blocks && g.blocks.pick(f.move, h); return n && def(n) ? n : def('block_high') ? 'block_high' : 'stance'; };
-  const able = g => g.stun <= 0 && g.down <= 0 && g.thrown <= 0 && !g.state && !g.air && !g.out && !striking(g);
-  function timing(f, g){
-    if (f.side !== 'you' || f.crowd || g.side === 'you' || f.pressOff == null || f.sure > clock.t) return null;
-    const o = f.pressOff, on = f.pressTurn !== false && o >= -BEAT.before && o <= BEAT.after, edge = o < 0 ? BEAT.before : BEAT.after;   // (not your turn: as if off the beat)
-    const k = on ? 1 : 1 - (1 - RULES.offBeat) * Math.min(1, (Math.abs(o) - edge) / (BEAT.period / 2 - edge));
-    const off = f.pressTurn === false && g.down <= 0 && g.thrown <= 0 && !g.air && !g.out;   // (not your turn: he blocks it, even mid-blow)
-    return {on, blocked:!on && (able(g) || off), k};
-  }
-  const meets = (f, g) => !!g && !!g.answered && g.answered === f.due && f.move && f.move.name === f.due.move;
 
   function act(f, action, c){
     if (clock.stop > 0){ f.queue = action; return; }   // a hit-stop: it waits (only the last press)
-    if (action === 'punch' && answering(f) && answer(f)) return;   // (on the beat of his telegraphed blow, the click is the block)
-    if (f.side === 'you' && (action === 'punch' || action === 'kick' || CAT[action])){ f.pressOff = beatOffset(clock.t); f.pressTurn = f.turn !== false; }   // (your timing, and whether it was your turn, for the blow this starts)
     const now = clock.t;
     if (action === 'guard_on'){ if (f.guard) return; f.guard = true; f.guardT = now; if (!busy(f) || inChain(f)) start(f, f.air ? 'air_guard' : 'block_high'); return; }
     if (action === 'guard_off'){ f.guard = false; if (f.move && f.move.kind === 'block') idle(f); return; }
@@ -223,10 +199,12 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     start(f, name); const th = def(name); g.thrown = (th?.release ?? th?.dur ?? 1.2) / (th?.speed || 1); g.thrownBy = f; g.guard = false; g.groundAfter = strong;
     start(g, def('hammer_thrown') ? 'hammer_thrown' : 'stagger'); on('throw', {from:f.id, to:g.id, move:name}); on('thrown', {f:g.id});
   }
+  // the state he's in, or the one his opening (g.exposed, the duel's) counts as (openings.js: a category taking it lands strong)
+  const stateOf = g => { if (!g) return null; const o = g.exposed && clock.t < g.exposed.until ? AS_STATE[g.exposed.cat] : null; return g.openingsOnly ? o : g.state ? g.state.name : o; };   // (the duel: only an opening shown counts)
   // your choice: the category (a plain one: the strong next for his state, or Drive), and a move in it at random (with
   // him in the air, Floor is a throw: he's taken out of it and brought down)
   function choice(f, action){
-    const g = other(f), st = g && g.state && g.state.name;
+    const g = other(f), st = stateOf(g);
     const cat = CAT[action] || (st && STRONG[st] ? STRONG[st][0] : 'drive');
     const W = f.weapon && WEAPONS[f.weapon];
     const list = W ? [W[cat]] : (cat === 'floor' && g && g.air ? THROWS : CATS[cat]).filter(n => def(n));
@@ -234,7 +212,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   }
   function choose(f, action, {cat, pick, at = 0} = choice(f, action)){   // (at: where in the move to start, seconds: a long one from its path's start)
     if (!pick) return;
-    const g = other(f), st = g && g.state && g.state.name, d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 9;
+    const g = other(f), st = stateOf(g), d = g ? Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) : 9;
     const W = f.weapon && WEAPONS[f.weapon], base = pick.replace(/_m$/, '');
     stepIn(f, W ? W.reach : THROWS.includes(base) ? .8 : base === 'uppercut' ? .85 : 1, st ? 4.5 : W ? 2.6 : 2.4);   // (following him up: a dash in, if it has to be)
     const strong = !!st && (STRONG[st] || []).includes(cat);
@@ -288,7 +266,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   function letGo(h){ const g = h.holding; h.holding = null; if (g && g.heldBy){ g.heldBy = g.heldBy.filter(x => x !== h); if (!g.heldBy.length){ g.heldBy = null; if (g.move && g.move.name === 'held') idle(g); } } }
   function escape(f){ for (const h of [...(f.heldBy || [])]){ letGo(h); knock(h, 'stagger', .5); const d = dist(f, h) || 1; h.vel.x += (h.pos.x - f.pos.x) / d * 3; h.vel.z += (h.pos.z - f.pos.z) / d * 3; } f.heldBy = null; idle(f); on('escape', {f:f.id}); }
   function finish(g, by){ if (by && by.crowd) by.pressure = Math.max(0, (by.pressure || 0) - RULES.pressure.drop); g.hp = 0; g.state = null; g.guard = false; down(g); g.down = 1e9; g.out = true; on('finished', {f:g.id, by:by ? by.id : null}); }
-  function revive(g){ g.out = false; g.down = 0; g.state = null; g.hp = Math.max(g.hp, .01); start(g, 'get_up'); g.stun = .9; }
+  function revive(g){ g.out = false; g.down = 0; g.state = null; g.hp = Math.max(g.hp, RULES.revive * (g.maxHp ?? 1)); start(g, 'get_up'); g.stun = .9; }
   // the beckon: he's let up at once, and you're the stronger for it
   function beckon(f){ const g = other(f); if (g && g.state && g.state.name === 'ground'){ g.down = Math.min(g.down, .05); g.state = null; f.focus = Math.min(1, f.focus + .3); } if (free(f)) start(f, 'beckon'); }
   // freeflow: your blow steps you in to where it reaches him (a fighter with f.stepIn; within `max`), a quick lunge
@@ -374,14 +352,12 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
         // the window shut and nothing was struck: a miss (a perfect dodge, if the one it was meant for dodged just before)
         if (f.t > h.t1 && !f.struck.has(key + 'x')){ f.struck.add(key + 'x');
           if (![...f.struck].some(x => x.startsWith(hi + ':'))){ const g = other(f);
-            if (meets(f, g)){ met(f, g, null); continue; }
             if (g && g.side !== f.side) spared(g);
-            if (g && g.body && f.sure > clock.t && Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z) <= (h.reach ?? 1) + .8){ f.struck.add(hi + ':' + g.id); strike(f, g, h, 'body', g.body.hurt(hurt)[1].p.clone()); continue; }   // (lands for sure, your blow after a block: a little out of reach, or too close, it lands anyway)
             if (g && g.dodgeT >= (f.winAt ?? clock.t) - RULES.perfectDodge && g.dodgeT <= clock.t) perfect(f, g);
             on('whiff', {f:f.id, move:d.name}); } }
         if (f.t < h.t0 || f.t > h.t1) continue;
         const mid = f.t >= (h.t0 + h.t1) / 2, onBeat = !!f.beatHit && f.beatHit.move === d.name && f.beatHit.i === hi && mid;   // (his blow timed to the beat, at its beat)
-        const yours = f.side === 'you' && !f.crowd && mid;   // (yours, one on one: it reaches him; your timing says what it does)
+        const yours = f.side === 'you' && !f.crowd && mid;   // (yours, one on one: it reaches him)
         for (const g of fighters){
           if (g === f || g.side === f.side || f.struck.has(hi + ':' + g.id) || !g.body) continue;   // (never on its own side)
           const along = f.body.seg && f.body.seg(h.limb, segA, segB);   // (a weapon: anywhere along it, and anywhere it swept through since the last frame)
@@ -412,19 +388,16 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     f.stun = RULES.open;
   }
   function strike(f, g, h, part, point){
-    const now = clock.t, dir = tmp2.set(g.pos.x - f.pos.x, 0, g.pos.z - f.pos.z).normalize().clone(), sure = f.sure > now;
-    if (meets(f, g)){ met(f, g, point); return; }
-    const timed = timing(f, g);
-    if (timed && timed.blocked){ start(g, blockFor(g, f, h)); stop({force:.5}); on('block', {from:f.id, to:g.id, move:f.move.name, point, mistimed:true}); return; }
+    const now = clock.t, dir = tmp2.set(g.pos.x - f.pos.x, 0, g.pos.z - f.pos.z).normalize().clone();
     // dodged
-    if (g.iframes > 0 && !sure){
+    if (g.iframes > 0){
       const name = f.move.name; f.struck.add(f.move.hits.indexOf(h) + ':' + g.id);
       if (now - g.dodgeT <= RULES.perfectDodge) perfect(f, g);
       on('whiff', {f:f.id, move:name}); return;
     }
     // blocked for him: an ordinary blow, most of the time, when he isn't mid-blow himself
     const A = g.autoBlock;
-    if (A && !g.guard && !h.unblockable && !f.rage && !f.move.long && !striking(g) && g.down <= 0 && g.thrown <= 0 && !(g.heldBy && g.heldBy.length) && A.roll()){
+    if (A && !g.guard && !h.unblockable && !f.unblockable && !f.rage && !f.move.long && (!striking(g) || A.every) && g.down <= 0 && g.thrown <= 0 && !(g.heldBy && g.heldBy.length) && A.roll()){
       const name = A.pick(f.move, h, f, g);
       if (name && def(name)){
         start(g, name); g.stun = 0; g.poise -= (h.force || 1) * .02; g.vel.addScaledVector(dir, .5 + (h.force || 1) * .2); stop({force:.5});
@@ -437,7 +410,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     const opening = f.opening && f.opening === f.move.name; if (opening) f.opening = null;
     if (opening && g.guard){ stop(h); open(g, f, def('stagger_back') ? 'stagger_back' : 'stagger'); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
     // guarded
-    if (g.guard && !h.unblockable && !f.rage && !sure && !(timed && timed.on)){   // (f.rage: his flurries in the crater go through a guard)
+    if (g.guard && !h.unblockable && !f.unblockable && !f.rage){   // (f.rage: his flurries in the crater go through a guard)
       if (h.guardBreak){ g.guard = false; knock(g, def('stagger_back') ? 'stagger_back' : 'stagger', .5); g.vel.addScaledVector(dir, 1);   // (the stagger back carries him back itself)
         stop(h); on('guard_break', {from:f.id, to:g.id, move:f.move.name, point}); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
       if (now - g.guardT <= RULES.parry){ f.stun = RULES.open; g.counter = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.parry); start(g, h.limb === 'hL' || h.limb === 'fL' ? 'parry_r' : 'parry_l');
@@ -448,7 +421,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     // it lands
 
     const dmg = (h.force || 1) * RULES.damage[g.side === 'you' ? 'you' : 'smith'] * (f.counter > 0 ? RULES.counter : 1) * (clock.focusBy === f ? 1.2 : 1)
-      * (g.side !== 'you' && f.move.does === 'snap' && !sure ? RULES.snapDamage : 1) * (timed ? timed.k : 1);   // (your snaps are the setting up: the Open and your choices hurt him)
+      * (g.side !== 'you' && f.move.does === 'snap' ? RULES.snapDamage : 1);   // (your snaps are the setting up: the Open and your choices hurt him)
     g.hp -= dmg; g.spared = 0; g.fought = false; if (f.side === 'you') f.fought = true; g.poise -= (h.force || 1) * .11; g.guard = false;
     f.focus = Math.min(1, f.focus + RULES.focusGain.hit);
     g.vel.addScaledVector(dir, (h.force || 1) * .7);
@@ -456,15 +429,16 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     stop(h);
     if (g.crowd) g.pressure = (g.pressure || 0) + RULES.pressure.hit;
     if (f.skyward && g.side !== 'you'){ f.skyward = false; g.state = null; g.guard = false; g.holding = null; start(g, def('hammer_thrown') ? 'hammer_thrown' : 'stagger'); g.vel.set(0, RULES.skyward, 0); g.air = true; g.skyward = true; g.stun = 2 * RULES.skyward / RULES.gravity + .5; on('skyward', {f:g.id, by:f.id, at:[g.pos.x, g.pos.z]}); on('hit', {from:f.id, to:g.id, move:f.move.name, part, point, dir, force:h.force || 1, damage:dmg}); return; }
-    on('hit', {from:f.id, to:g.id, move:f.move.name, part, point, dir, force:h.force || 1, counter:f.counter > 0, damage:dmg, sure});
+    on('hit', {from:f.id, to:g.id, move:f.move.name, part, point, dir, force:h.force || 1, counter:f.counter > 0, damage:dmg});
     if (g.hp <= 0){
       g.hp = 0;
       if (g.side === 'you' && !g.scripted){ down(g); on('lost', {f:g.id}); return; }
       if (g.side !== 'you'){ finish(g, f); return; }   // (his health gone: the knockdown that counts)
       down(g); return;
     }
+    if (g.unblockable && striking(g)) return;   // (his punishment, smith-ai.js: your blow hurts him but doesn't knock him out of it)
     if (opening){ open(g, f); return; }
-    if (f.cats && f.catDoes && (sure && f.move.name === f.catMove || f.catFor && (STRONG[f.catFor] || []).includes(f.catDoes)) && into(g, f, f.catDoes, dir)){ f.catFor = null; return; }   // (a strong follow-up first: its state, not a fresh open)
+    if (f.cats && f.catDoes && f.catFor && (STRONG[f.catFor] || []).includes(f.catDoes) && into(g, f, f.catDoes, dir)){ f.catFor = null; return; }   // (a strong follow-up first: its state, not a fresh open)
     if (f.cats && f.side !== 'you' && g.side === 'you' && f.move.long && f.move.does !== 'floor'){ open(g, f); return; }   // (his loop on you)
     if (g.poise <= 0){ g.poise = 1; knock(g, 'stagger', .9); on('stagger', {f:g.id}); return; }
     const r = reactionFor(f.move.name, h.limb);   // (his own way of taking this blow; else the plain ones)
@@ -478,6 +452,6 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     add(f){ Object.assign(f, {vel:f.vel || V(), hp:f.hp ?? 1, maxHp:f.hp ?? 1, poise:1, focus:f.focus ?? 0, guard:false, guardT:-9, dodgeT:-9, move:null, t:0, stun:0, down:0, iframes:0, thrown:0, counter:0, queue:null, air:false, flying:false, scale:1, struck:new Set(), lastTravel:[0, 0], held:0});
       fighters.push(f); start(f, 'stance'); return f; },
     remove(f){ const i = fighters.indexOf(f); if (i >= 0) fighters.splice(i, 1); },
-    act, choice, update, resolve, start:(f, n, o) => start(f, n, o), down, free, busy, finish, revive, beckon,
+    act, choice, update, resolve, cut:f => { f.move = null; f.queue = null; f.lunge = 0; }, start:(f, n, o) => start(f, n, o), down, free, busy, finish, revive, beckon,
   };
 }

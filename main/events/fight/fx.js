@@ -2,7 +2,10 @@
    through the rain, sparks and a scored groove where a body skids across the asphalt, glass shards from windows the
    midair clash blows in, the crater and its dust, and (for the burn) embers and ash.
      makeFX(THREE, scene, {reduce}) -> {spray(at, dir, n), ring(at, {flat, size, color}), sparks(at, dir, n), gouge(from, to),
-       shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), update(dt, cam), clear()} */
+       shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), badge(at, key, word, dt), update(dt, cam), clear()}
+   badge(at, key, word, dt, left): his opening, on him: the key that takes it on a gold plate, its word under it, its
+   gold glow behind it, one piece, standing just off his body at that point (BADGE.off toward you, BADGE.size across),
+   pulsing; a thin ring round it draining as the opening runs out (left: 1 to 0); badge(null) hides it. */
 const VERT = `
   attribute float aSize, aAlpha; attribute vec3 aColor; varying vec3 vC; varying float vA; uniform float uPx;
   void main(){ vC = aColor; vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = min(aSize * uPx / max(.3, -mv.z), 260.); }`;
@@ -106,7 +109,39 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
     scene.add(g); craterG = g; return g;
   }
 
+  // his opening, on him (a sprite in the scene: it scales with him, catches the bloom, and his own limbs pass in front of it)
+  const BADGE = {size:.36, off:.2, pulse:7}, badgeTex = {};
+  const round = (x, l, t, w, h, r) => { x.beginPath(); x.roundRect(l, t, w, h, r); };
+  function badgeTexture(key, word){
+    if (badgeTex[key]) return badgeTex[key];
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), glow = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+    glow.addColorStop(0, 'rgba(255,215,110,.6)'); glow.addColorStop(.55, 'rgba(255,180,50,.22)'); glow.addColorStop(1, 'rgba(255,160,30,0)'); x.fillStyle = glow; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = 'rgba(14,9,0,.6)'; round(x, 66, 54, 124, 150, 20); x.fill();
+    const gold = x.createLinearGradient(0, 66, 0, 152); gold.addColorStop(0, '#ffd970'); gold.addColorStop(1, '#f2b62c'); x.fillStyle = gold; round(x, 82, 66, 92, 86, 14); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(96, 68, 64, 3);   // (the keycaps' top light)
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#1a1200'; x.font = '800 60px "IBM Plex Mono", monospace'; x.fillText(key, 128, 111);
+    x.fillStyle = '#ffd36b'; x.font = '700 26px "IBM Plex Mono", monospace'; x.fillText(word, 128, 180);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return badgeTex[key] = t;
+  }
+  const badgeS = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false, fog:false})); badgeS.visible = false; badgeS.renderOrder = 6; scene.add(badgeS);
+  const ringC = document.createElement('canvas'); ringC.width = ringC.height = 128; const ringX = ringC.getContext('2d'), ringT = new THREE.CanvasTexture(ringC); ringT.colorSpace = THREE.SRGBColorSpace;
+  const ringS = new THREE.Sprite(new THREE.SpriteMaterial({map:ringT, transparent:true, depthWrite:false, fog:false})); ringS.visible = false; ringS.renderOrder = 7; scene.add(ringS);
+  let badgeT = 0, eye = null, ringLeft = -1;
+  function drawRing(left){   // (the time left, as an arc from the top, clockwise)
+    ringX.clearRect(0, 0, 128, 128); ringX.lineWidth = 4; ringX.strokeStyle = 'rgba(255,215,110,.25)'; ringX.beginPath(); ringX.arc(64, 64, 56, 0, Math.PI * 2); ringX.stroke();
+    ringX.strokeStyle = '#ffd36b'; ringX.shadowBlur = 6; ringX.shadowColor = 'rgba(255,200,80,.9)'; ringX.beginPath(); ringX.arc(64, 64, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ringX.stroke(); ringX.shadowBlur = 0;
+    ringT.needsUpdate = true; ringLeft = left;
+  }
   return {
+    badge(at, key, word, dt = 0, left = 1){
+      if (!at){ badgeS.visible = ringS.visible = false; return; }
+      const map = badgeTexture(key, word); if (badgeS.material.map !== map){ badgeS.material.map = map; badgeS.material.needsUpdate = true; }
+      badgeT += dt; const k = reduce ? 1 : .95 + .05 * Math.sin(badgeT * BADGE.pulse);
+      badgeS.position.copy(at); if (eye) badgeS.position.add(tmp.subVectors(eye, at).normalize().multiplyScalar(BADGE.off));   // (just off his body, toward you)
+      badgeS.scale.setScalar(BADGE.size * k); badgeS.visible = true;
+      left = Math.max(0, Math.min(1, left)); if (Math.abs(left - ringLeft) > .01) drawRing(left);
+      ringS.position.copy(badgeS.position); ringS.scale.setScalar(BADGE.size * .62); ringS.visible = true;
+    },
     spray(at, dir, n = 120){
       for (let i = 0; i < (reduce ? n / 3 : n); i++){ cone(dir, .85, v); water.emit(at, v.multiplyScalar(rnd(2, 7.5)), {life:rnd(.45, 1.1), size:rnd(.012, .03), color:[.7, .86, .78], alpha:.9, fade:1.5}); }
       for (let i = 0; i < 14; i++){ cone(dir, 1.2, v); mist.emit(at, v.multiplyScalar(rnd(.4, 1.6)), {life:rnd(.6, 1.4), size:rnd(.3, .7), color:[.32, .42, .38], alpha:.16, fade:1, grow:1.2}); }
@@ -124,6 +159,7 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
       for (let i = 0; i < n; i++){ tmp.set(rnd(-.35, .35), rnd(0, 1.8), rnd(-.35, .35)).add(at); v.set(rnd(-.5, .5), rnd(.3, 1.4), rnd(-.5, .5)); ashP.emit(tmp, v, {life:rnd(2, 4.5), size:rnd(.02, .05), color:[.05, .05, .045], alpha:.85, fade:.6}); }
     },
     update(dt, cam){
+      if (cam) eye = cam.position;
       water.update(dt); mist.update(dt); sparkP.update(dt); ember.update(dt); ashP.update(dt);
       for (let i = rings.length - 1; i >= 0; i--){
         const r = rings[i]; r.t += dt; const u = r.t / r.life;

@@ -15,13 +15,16 @@ import {makePost} from './post.js';
 import {makeHUD} from './hud.js';
 import {makeFX} from './fx.js';
 import {loadMoves} from './moves.js';
-import {makeCombat, RULES, STRONG} from './combat.js';
+import {makeCombat, RULES} from './combat.js';
 import {makeAutoBlock} from './blocks.js';
 import {makeTrace} from './trace.js';
 import {store} from '../../matrix/visitor.js';
 import {mainHit} from './moves.js';
-import {BEAT, beatPhase, isOnBeat} from './beat.js';
-import {createTurns} from './turn.js';
+import {beatIndex, resetTempo, stepTempo, lockBeats, syncBeats} from './beat.js';
+import {createDuel} from './duel.js';
+import {moveName} from './names.js';
+import {makeCodeBar} from './bars.js';
+import {makeVitals} from './vitals.js';
 import {LIMB_BONES} from './body.js';
 import {makeSound} from '../../shared/sound.js';
 import {useSatoshi} from '../../shared/fonts.js';
@@ -78,7 +81,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   root.innerHTML = `<canvas class="ff-cv"></canvas><canvas class="ff-crack"></canvas><canvas class="ff-burn"></canvas><i class="ff-red"></i><i class="ff-flash"></i>
     <div class="ff-hud"><div class="ff-help" role="status"></div><div class="ff-count" aria-hidden="true"></div><canvas class="ff-dram" role="img"></canvas><div class="ff-say" role="status" aria-live="polite"></div>
     <button type="button" class="ff-let" disabled>Let him in</button></div>
-    <div class="fx-bars" aria-hidden="true"><div class="fx-bar you"><span></span><b><i></i></b><b class="fx-focus"><i></i></b></div><div class="fx-bar him"><span>Smith</span><b><i></i></b></div></div>
+    <div class="fx-bars" aria-hidden="true"><div class="fx-bar you"><svg class="fx-panel" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M 5 0 L 100 0 L 100 32 L 95 40 L 0 40 L 0 8 Z"/></svg><em class="fx-pct">100</em><div class="fx-bar-in"><span></span><canvas class="fx-code"></canvas></div></div><div class="fx-bar him"><svg class="fx-panel" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M 0 0 L 95 0 L 100 8 L 100 40 L 5 40 L 0 32 Z"/></svg><div class="fx-bar-in"><span>Smith</span><canvas class="fx-code"></canvas></div><em class="fx-pct">100</em></div></div>
     <p class="fx-goal" role="status"></p>
     <div class="fx-lost" role="alertdialog" aria-label="You lost this round"><p>He beat you this time.</p><button type="button">Try again</button></div>
     <div class="fx-lost fx-resume" role="dialog" aria-label="Carry on"><p></p><div><button type="button" class="on-carry">Carry on</button> <button type="button" class="on-start">From the start</button></div></div>
@@ -86,9 +89,10 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   document.body.appendChild(root); document.documentElement.classList.add('ff-on');
   requestAnimationFrame(() => root.classList.add('on'));
   const H = makeHUD(root, {reduce});
+  const vitals = makeVitals(root);   // (your body in the chair, bottom left: vitals.js)
   // you: the visitor, by the name the site gave them (passed in; or as this browser keeps it; or a stranger)
   const NAME = name !== 'stranger' ? name : ((store.load() || {}).name || 'stranger');
-  root.querySelector('.fx-bar.you span').textContent = NAME;
+  root.querySelector('.fx-bar.you span').textContent = NAME.toUpperCase();   // (your name in capitals)
   const $ = s => root.querySelector(s);
   let smithG = null, youG = null;
   if (webgl()){ try { const {model} = await import('../../models/use.js'); [smithG, youG] = await Promise.all([model('smith'), model('you')]); } catch (e){ console.warn('fight: no models', e); } }
@@ -107,6 +111,11 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // the sound (shared/sound.js: main/sound/'s clips): the rain always, the blows and the set pieces' moments as they come;
   // every sound slows with the fight's slowdowns and muffles along his telegraph's bell
   const SND = makeSound({base:new URL('../../sound/', import.meta.url).href});
+  // the music, the whole film through (looping), from when the scene's loaded and the film begins; the beat locked to
+  // its beat map (tools/beatmap.py)
+  const MUSIC = new URL('../../sound/music/neodammerung', import.meta.url).href;
+  let music = null;
+  fetch(MUSIC + '.json').then(r => r.json()).then(m => lockBeats(m.beats, m.dur)).catch(() => {});   // (none: the beat keeps its own tempo)
   const MARK_SOUNDS = {copy:'slime', burst:'burst', pole:'tear', wall:'masonry', thrown:'fall', landed:'boom', collision:'boom', hole:'masonry', blast:'masonry',
     window:'glass', crater:'boom', comet:'boom', tackle:'fall', buried:'masonry', battering:'masonry', kick:'kick', punch:'punch_heavy', uppercut:'punch_heavy', snap:'kick', skyward:'kick'};
   let rainLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastBeat = -1;
@@ -143,18 +152,19 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const moves = await loadMoves(THREE, {smith:smithG, you:youG});
   boot('moves');
   const events = [], marks = [], ear = [];
-  let ai = null, brawl = null, orbit = null, turns = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
+  let ai = null, brawl = null, orbit = null, duel = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
   const W0 = performance.now() / 1000; let wLast = 0;   // (the street, the rain with it, runs on the fight's clock: it slows with it)
-  const combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (ai) ai.hear(type, e); if (brawl) brawl.hear(type, e); if (orbit) orbit.hear(type, e); if (turns) turns.hear(type, e); react(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
+  const combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (ai) ai.hear(type, e); if (brawl) brawl.hear(type, e); if (orbit) orbit.hear(type, e); if (duel) duel.hear(type, e); react(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
   const controls = makeControls(root, {touch:small});
   const STREETB = f => { f.pos.x = Math.max(-12.5, Math.min(12.5, f.pos.x)); f.pos.z = Math.max(Z0 - 40, Math.min(Z0 + 32, f.pos.z)); if (f.flying) f.pos.y = Math.max(1, Math.min(40, f.pos.y)); };
   const you = makeYou(THREE, scene, youG, moves, combat, {camera, controls, reduce, bounds:f => ctx.bounds && ctx.bounds(f)});
   you.fighter.autoBlock = makeAutoBlock({moves, chance:RULES.autoBlock});   // most of his ordinary blows, blocked for you (kung fu)
   you.fighter.stepIn = true;   // and your blows step you in to him (freeflow)
   you.fighter.cats = true;     // and a right click is your choice: drive, turn, lift, take him down
-  turns = createTurns({you:you.fighter, hud:H, usual:RULES.autoBlock});   // (one on one: his blows all blocked, and every so often your turn)
+  resetTempo();   // (the beat's own tempo, till the music's beat map is in)
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
-  ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
+  ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); if (duel) duel.hear(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
+  duel = createDuel({you:you.fighter, him:him.fighter, combat, ai, hud:H, moves});   // (one on one: Snaps, openings, the one in five, his telegraph's combo)
   const trace = makeTrace(THREE, scene, {reduce});
   ai.stop();
   you.lock(him.fighter);
@@ -197,10 +207,9 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const f = you.fighter, focus = combat.clock.focus && combat.clock.focusBy === f;
     if (focus && a === 'punch_hold'){ combat.act(f, 'special_cannon'); return; }
     if (a === 'punch_release' && f.special){ combat.act(f, 'special_release'); return; }
-    // the taunt: when he's down, the fight waits for it (nothing else you press counts); then he gets up
-    if (taunting){ if (a !== 'beckon') return; taunting = false; controls.taunt(false); const g = him.fighter; g.down = 1.1; g.state = {name:'ground', until:combat.clock.t + 2}; combat.beckon(f); return; }
-    if (a === 'beckon') return;
-    if (ACTS.has(a)){ H.beatMark(isOnBeat(combat.clock.t) && f.turn !== false); turns.press(a); combat.act(f, a); }   // (the ring tells you how your press sat against the beat)
+    if (taunting) return;   // (him down: you taunt him yourself, a moment on; nothing else counts till then)
+    if (duel.press(a)) return;   // (his telegraph's combo)
+    if (ACTS.has(a)) combat.act(f, a);
   }
   controls.on(a => press(a));
 
@@ -208,11 +217,24 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tmp = V(), up = V(0, 1, 0);
   const towers = ST.towers.children.filter(t => Math.abs(t.position.z - Z0) < 40);
   const shown = {};   // how many times each state's hint has been said
-  let taunting = false;   // he's down, and the fight's waiting for your taunt (G)
+  let taunting = 0;   // he's down: when (real seconds) you taunt him, by yourself (TAUNT_AFTER on)
+  const TAUNT_AFTER = .9;
+  // a blow landing on him in slow motion: his body takes it at its own speed for a moment (IMPACT.real seconds), then
+  // the rest of it carries on slowed, easing back over IMPACT.ease (only while time's slowed past IMPACT.below)
+  const IMPACT = {real:.16, ease:.25, below:.8};
+  let impact = null, paceNow = 1, paceTell = 1;   // (the real second the blow landed; the fight's pace this frame, every slowdown in it)
+  function stepImpact(){
+    if (impact === null) return;
+    const hf = him.fighter, since = rt - impact, full = 1 / Math.max(.05, paceNow);
+    if (since > IMPACT.real + IMPACT.ease){ hf.scale = 1; impact = null; return; }
+    const u = since <= IMPACT.real ? 0 : (since - IMPACT.real) / IMPACT.ease; hf.scale = full + (1 - full) * u * u;
+  }
+  function stepTaunt(){ if (!taunting || rt < taunting) return; taunting = 0; const g = him.fighter; g.down = 1.1; g.state = {name:'ground', until:combat.clock.t + 2}; combat.beckon(you.fighter); }
   function crack(){ if (you.mode !== 'fp') return; const r = Math.min(innerWidth, innerHeight) * .3; H.crack(innerWidth / 2 + (Math.random() * 2 - 1) * r, innerHeight / 2 + (Math.random() * 2 - 1) * r * .7); }
   // what each blow sounds like: a hit by its kind and weight, a block, a parry, yours stopped, the beat's answer, a miss
   function hear(type, e){
-    if (type === 'hit'){ const m = moves.def(String(e.move)), heavy = (e.force || 1) >= 2; SND.play(m && m.kind === 'kick' ? 'kick' : heavy ? 'punch_heavy' : 'punch', {vol:heavy ? 1 : .8, rate:.95 + Math.random() * .1}); }
+    if (type === 'hit'){ const m = moves.def(String(e.move)), heavy = (e.force || 1) >= 2, onYou = e.to === you.fighter.id;   // (his landing on you: the getting-hit ones; heavy, the heavy)
+      SND.play(onYou ? (heavy ? 'punch_heavy' : 'hurt') : m && m.kind === 'kick' ? 'kick' : heavy ? 'punch_heavy' : 'punch', {vol:heavy || onYou ? 1 : .85, rate:.93 + Math.random() * .14}); }
     else if (type === 'block'){ SND.play(e.beat ? 'deflect' : e.broken ? 'guard_break' : e.from === 'you' ? 'blocked' : 'block', {vol:.8}); if (e.broken) SND.play('shimmer', {vol:.6}); }
     else if (type === 'parry') SND.play('parry');
     else if (type === 'guard_break'){ SND.play('guard_break'); SND.play('shimmer', {vol:.6}); }
@@ -223,18 +245,20 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   }
   function react(type, e){
     hear(type, e);
+    markYours(type, e);
+    if (type === 'start' && e.f === 'you') vitals.strike();   // (your breath quickens; by id, as the sounds do: this can hear you before you exist)
     if (type === 'hit'){
+      if (e.to === him.fighter.id && paceNow < IMPACT.below) impact = rt;   // (in slow motion: he takes it at full speed a moment)
       const p = e.point || him.body.chest(V()), k = Math.sqrt(e.force || 1);
       FX.spray(p, tmp.copy(e.dir || up).add(V(0, .45, 0)).normalize(), Math.round((small ? 60 : 120) * k));
-      if (e.to === you.fighter.id){ H.red(Math.min(1, .45 + k * .25), 520); U.uAb.value = Math.max(U.uAb.value, .8 + k * .3); shake(.5 + k * .3); you.kick(e.point, e.force, e.part);
+      if (e.to === you.fighter.id){ hitArc(e); vitals.hurt(k); H.red(Math.min(1, .45 + k * .25), 520); U.uAb.value = Math.max(U.uAb.value, .8 + k * .3); shake(.5 + k * .3); you.kick(e.point, e.force, e.part);
         if (LONG.has(String(e.move).replace(/_m$/, ''))) crack(); }
       else { U.uAb.value = Math.max(U.uAb.value, .35 * k); shake(.15 * k); }
     } else if (type === 'block'){
       const p = e.point || him.body.chest(V()); FX.spray(p, up, small ? 25 : 50); if (e.broken) guardBroken(e);
-      if (e.from === you.fighter.id && !e.broken && !cine.active){ const q = tmp.copy(p).project(camera); if (q.z < 1) H.blocked((q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight); }   // (your blow stopped: the red X where it was)
     } else if (type === 'parry'){ slow(.35, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 520);
     } else if (type === 'guard_break'){ guardBroken(e);
-    } else if (type === 'state' && e.f === him.fighter.id && e.name === 'ground' && ctx.free && running){ taunting = true; him.fighter.down = 1e9; controls.taunt(true);   // (down: he stays there till you taunt him)
+    } else if (type === 'state' && e.f === him.fighter.id && e.name === 'ground' && ctx.free && running){ taunting = rt + TAUNT_AFTER; him.fighter.down = 1e9;   // (down: he stays there till you taunt him)
     } else if (type === 'state' && e.f === him.fighter.id){ if (e.from === you.fighter.id) special(); const n = 'st_' + e.name; shown[n] = (shown[n] || 0) + 1; if (shown[n] <= 3) controls.hint(n, true);   // the strong next, said three times at most
     } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:1.1, life:.45}); H.flash(.18, 220); if (!broken){ slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300); }   // (a guard broken has its own slowdown, after the stagger)
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);
@@ -255,7 +279,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     if (long) endLong(.15);
     const p = e.move && moves.path(e.move, him.body), b = him.body.bones[LIMB[e.limb]];
     let tr = null;
-    if (p){ him.body.root.updateMatrixWorld(true); const pts = p.points.map(q => q.clone().applyMatrix4(him.body.root.matrixWorld)); if (b) pts.unshift(b.getWorldPosition(V())); tr = trace.show(pts, {grow:e.dur * .85, life:e.dur + 3, bold:true}); him.body.root.attach(tr.mesh); }   // (on him: it turns as he does)
+    if (p){ him.body.root.updateMatrixWorld(true); const pts = p.points.map(q => q.clone().applyMatrix4(him.body.root.matrixWorld)); if (b) pts.unshift(b.getWorldPosition(V())); tr = trace.show(pts, {grow:e.dur * .85, life:e.dur + 3, bold:true, follow:true}); him.body.root.attach(tr.mesh); }   // (on him: it turns as he does)
     long = {tr, move:e.move, struck:false, rt:0, bone:b};
     SND.play('slow_in'); droneLoop ??= SND.loop('drone', {vol:.6}); warbleLoop ??= SND.loop('warble', {vol:.35});   // (its sound: the whoomp into slow motion, a drone and the warp's warble through it)   // (rt: real seconds into its telegraph; the frame slows time to its pace and gives it its look)
     // your eyes go to it: between the middle of its path and his chest, so he stays in sight too
@@ -264,6 +288,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function endLong(fade = .25){ if (!long) return; if (long.tr) long.tr.fade(fade); long = null; you.perceive(0); }
   function stepLong(){
     if (!long) return;
+    if (long.struck && long.tr && long.bone) long.tr.follow(long.bone.getWorldPosition(tmp));   // (the trail, behind his limb as it comes)
     const hm = him.fighter.move;
     if (!long.struck && hm && hm.name === long.move){ long.struck = true; you.perceive(0); const d = moves.def(long.move), m = mainHit(d); if (long.tr && m) long.tr.consume(Math.max(.1, (m.land - m.from) / (d.speed || 1) * .8)); }
     else if (!long.struck && !him.fighter.tell) endLong(.25);   // cut short (hit, thrown, or a grab that's now a throw)
@@ -294,7 +319,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // motion (mild: SPECIAL), while the move itself knocks him back
   const SPECIAL = {ripple:.55, for:.45, pace:.5};
   let ripple = 0;
-  function special(){ ripple = 1; slow(SPECIAL.pace, 14); setTimeout(() => { if (!bullet.on && !broken) slow(1, 8); }, SPECIAL.for * 1000); }
+  function special(){ ripple = 1; if (broken) return; slow(SPECIAL.pace, 14); setTimeout(() => { if (!bullet.on && !broken) slow(1, 8); }, SPECIAL.for * 1000); }
   function stepRipple(real){
     if (ripple <= 0 || looked) return;
     ripple = Math.max(0, ripple - real / SPECIAL.ripple); U.uWarp.value = ripple * .8 * (reduce ? .3 : 1); U.uWarpT.value += real;
@@ -304,7 +329,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const k = controls.paused ? 1 : slowK * (long && !long.struck ? tellPace(Math.min(1, long.rt / TELL.real)) : 1) * cine.scale;
     SND.pace(k); SND.mute(controls.paused);
     if (running){ rainLoop ??= SND.loop('rain', {vol:.5}); rainLoop.set({vol:.5 * ST.rain.uAlpha.value}); }   // (none indoors)
-    const b = Math.floor(combat.clock.t / BEAT.period); if (running && ctx.free && b !== lastBeat){ lastBeat = b; SND.play('tick', {vol:.25}); }   // (the beat, softly)
+    const b = beatIndex(combat.clock.t); if (running && ctx.free && b !== lastBeat){ lastBeat = b; SND.play('heartbeat', {vol:.6}); }   // (the beat: a heartbeat, on every one)
     if (running) stepFeet(controls.paused ? 0 : 1 / 60);
     const air = running && chapter === 4; if (air && !windLoop) windLoop = SND.loop('wind', {vol:.6}); else if (!air && windLoop){ windLoop.stop(.6); windLoop = null; }
   }
@@ -312,6 +337,47 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     if (!broken) return;
     if (broken.phase === 'stagger'){ const m = him.fighter.move; if (!m || m.name !== 'stagger_back'){ broken.phase = 'slow'; broken.until = rt + BROKEN.for; slow(BROKEN.pace, 30); } }
     else if (rt >= broken.until){ slow(1, 10); broken = null; }
+  }
+  // the keys of his opening's plate
+  const KEY = {drive:['W', 'Drive'], turn:['A', 'Turn'], lift:['D', 'Lift'], floor:['S', 'Floor']};
+  // the duel's combo under way (duel.js): the fight held slowed (COMBO_PACE) and you at your own pace in it, each move of
+  // yours landing in slow motion (his body taking it at full speed a moment: the impact)
+  const COMBO_PACE = .3;
+  let comboSlow = false;
+  function stepCombo(){
+    const yf = you.fighter;
+    if (duel.combo && !comboSlow){ comboSlow = true; slow(COMBO_PACE, 30); }
+    if (!comboSlow) return;
+    if (duel.combo){ yf.scale = 1 / Math.max(.05, slowK * paceTell); return; }
+    comboSlow = false; yf.scale = 1; if (!broken && !bullet.on) slow(1, 10);
+  }
+  // where a blow on you came from, against where you look (the arc at the edge of the view)
+  function hitArc(e){ const g = combat.fighters.find(f => f.id === e.from) || him.fighter, y = you.fighter;
+    let a = Math.atan2(g.pos.x - y.pos.x, g.pos.z - y.pos.z) - y.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); H.hitFrom(-a, Math.min(1, (e.force || 1) / 3)); }
+  // what your move did (one on one): landed, a green ring and its name; missed or stopped, red; one of your blocks,
+  // its name in green (a block that fails says nothing)
+  function markYours(type, e){
+    if (!duel || !duel.on) return;   // (one on one, a fight of your own; and nothing before the fight's begun)
+    const show = (how, m) => { const n = moveName(m, moves.def(String(m))); if (n) H.mark(how, n.name, n.style); };
+    if (type === 'hit' && e.from === you.fighter.id) show('hit', e.move);
+    else if (type === 'whiff' && e.f === you.fighter.id) show('miss', e.move);
+    else if (type === 'block' && e.from === you.fighter.id && !e.broken) show('miss', e.move);
+    else if (type === 'block' && e.to === you.fighter.id && e.name) show('block', e.name);
+  }
+  // the duel and the beat, one on one: the duel's rules on (duel.js), the automatic blocks as they are for the crowd;
+  // the beat where the music is
+  function stepDuel(){
+    const one = running && ctx.free && !you.fighter.crowd && !cine.active, yf = you.fighter;
+    duel.on = one; if (yf.autoBlock) yf.autoBlock.chance = RULES.autoBlock; duel.update();
+    if (one) stepTempo(combat.clock.t);
+    if (running && !music) music = SND.music(MUSIC + '.m4a');   // (the film begun: its music)
+    if (music && !music.el.paused) syncBeats(combat.clock.t, music.time);   // (the beat, where the music is)
+  }
+  // his opening (the duel's): on him, the key that takes it on a gold plate, glowing (fx.js's badge)
+  function stepOpening(real){
+    const open = duel.opening, b = open && him.body.bones[open.bone];
+    if (!b){ FX.badge(null); return null; }
+    FX.badge(b.getWorldPosition(tmp), ...KEY[open.cat], real, (open.until - combat.clock.t) / Math.max(.01, open.until - open.from)); return open;
   }
   // his telegraph's look, along its bell (tk: the pace it's set): the colour drained and the picture dimmed as time
   // slows, and the air warping round his fist or foot all through it
@@ -361,7 +427,10 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   root.addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; });
 
   /* ---------- the chapters' world ---------- */
-  const bars = {el:$('.fx-bars'), you:$('.fx-bar.you b i'), focus:$('.fx-focus i'), him:$('.fx-bar.him b i')};
+  const bars = {el:$('.fx-bars'), you:makeCodeBar($('.fx-bar.you canvas'), {ink:[150, 255, 190]}), him:makeCodeBar($('.fx-bar.him canvas'), {ink:[90, 200, 130], rtl:true}),   // (the health in code, bars.js)
+    pct:{you:$('.fx-bar.you .fx-pct'), him:$('.fx-bar.him .fx-pct')}};   // (each health as a number)
+  // a health's number, ticking down with it (a flash as it drops)
+  function readout(el, frac){ const n = Math.max(0, Math.round(frac * 100)); if (+el.textContent === n) return; if (n < +el.textContent){ el.classList.remove('drop'); void el.offsetWidth; el.classList.add('drop'); } el.textContent = n; }
   const ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
     combat, moves, you, him, ai, brawl, pole, orbit, cine, controls, H, FX, rings, crowd, U, towers,
@@ -376,7 +445,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     say(text, o){ alive(token); const t = token; return H.say(text, o).then(() => alive(t)); },
     hint:(n, force) => controls.hint(n, force),
     goal(text){ const g = $('.fx-goal'); g.textContent = text || ''; g.classList.toggle('on', !!text); },
-    bars(on){ bars.el.classList.toggle('on', on); },
+    bars(on){ bars.el.classList.toggle('on', on); vitals.show(on); },
     slow, shake, push, bolt,
     flash:(k, ms) => H.flash(k, ms),
     // both of you whole again, standing, nothing in hand
@@ -417,7 +486,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       rt += real; pace(real);
       slowK += (slowGoal - slowK) * Math.min(1, real * slowRate * (reduce ? 3 : 1));
       const tk = long && !long.struck ? tellPace(Math.min(1, (long.rt += real) / TELL.real)) : 1;   // (his telegraph: time eased down and back)
-      stepBroken(); stepBullet(); const k = slowK * tk * cine.scale, dt = real * k; ft += dt; tellLook(tk, real); stepRipple(real);
+      stepBroken(); stepBullet(); const k = slowK * tk * cine.scale, dt = real * k; paceNow = k; paceTell = tk; ft += dt; tellLook(tk, real); stepRipple(real);
       for (let i = timers.length - 1; i >= 0; i--){ const x = timers[i]; if (x.t && x.t.dead){ timers.splice(i, 1); x.reject(STOP); continue; } if ((x.real ? rt : ft) >= x.at){ timers.splice(i, 1); x.resolve(); } }
       if (running){
         ai.update(dt); brawl.think(dt); orbit.update(dt);
@@ -441,13 +510,13 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       { const inside = building && building.inside(camera.position) ? 0 : 1; ST.rain.uAlpha.value += (inside - ST.rain.uAlpha.value) * Math.min(1, real * 8); }   // no rain indoors
       FX.update(dt || real * .02, camera); rings.update(real); crowd.update(real, camera.position); trace.update(dt);
       // the bars
-      if (bars.el.classList.contains('on')){ bars.you.style.width = Math.max(0, you.fighter.hp) * 100 + '%'; bars.him.style.width = Math.max(0, him.fighter.hp / (him.fighter.maxHp || 1)) * 100 + '%'; bars.focus.style.width = you.fighter.focus * 100 + '%'; }
+      if (bars.el.classList.contains('on')){ bars.you.set(you.fighter.hp); bars.him.set(him.fighter.hp / (him.fighter.maxHp || 1)); bars.you.update(real); bars.him.update(real);
+        readout(bars.pct.you, Math.min(1, you.fighter.hp)); readout(bars.pct.him, Math.min(1, him.fighter.hp / (him.fighter.maxHp || 1)));
+        vitals.update(real, {hp:you.fighter.hp, focus:you.fighter.focus, slow:1 - Math.min(1, paceNow)}); }
     }
-    turns.update(real, running && ctx.free && !you.fighter.crowd && !cine.active);
-    { const due = him.fighter.due, near = !!due && combat.clock.t >= due.at - 1;   // (his telegraphed blow on its way)
-      H.beat(beatPhase(combat.clock.t), running && ctx.free && (you.mode === 'fp' || you.mode === 'over') && !cine.active && (you.fighter.crowd || turns.active || near)); }   // (the beat's ring: in a fight of your own, when there's something to time)
+    stepDuel(); stepCombo(); stepTaunt(); stepImpact();
     H.wave(running && !ctx.free && !cine.active && waiters.some(w => w.names.has('punch') || w.names.has('punch_hold')));   // (a set piece waiting for your click: the rings)
-    { const st = him.fighter.state && him.fighter.state.name; controls.suggest(running && ctx.free && st && STRONG[st] ? STRONG[st][0] : null); }   // (the key that lands strong on him now, pulsing)
+    { const open = stepOpening(real); controls.suggest(open ? open.cat : null); }   // (the key that lands strong on him now, pulsing)
     lap('world');
     ST.update(W0 + ft, ft - wLast, false); wLast = ft; lap('street');
     stepSound();
@@ -536,12 +605,12 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, get gold(){ return gold; }, get rt(){ return rt; }, bullet, boot:BOOT, load:LOAD, prof:PROF, post, rings, hud:H, events, marks, ctx, you, him, ai, brawl, turns, combat, cine, controls, ST, U, crowd, trace, sound:SND, input:press, ready:true};
+    get building(){ return building; }, get gold(){ return gold; }, get rt(){ return rt; }, bullet, boot:BOOT, load:LOAD, prof:PROF, post, rings, hud:H, vitals, events, marks, ctx, you, him, ai, brawl, duel, combat, cine, controls, ST, U, crowd, trace, sound:SND, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
-  live = out === 'won'; if (!live) SND.mute(true);   // (the film's over: its sound with it)
+  live = out === 'won'; if (!live){ SND.mute(true); if (music) music.stop(); }   // (the film's over: its sound with it)
   removeEventListener('resize', resize); removeEventListener('unhandledrejection', quiet);
-  start.cleanup = () => { live = false; try { controls.dispose(); crowd.dispose(); you.dispose(); him.dispose(); post.dispose(); ST.dispose(); H.dispose(); } catch (e) {} root.remove(); document.documentElement.classList.remove('ff-on'); };
+  start.cleanup = () => { live = false; if (music) music.stop(); try { controls.dispose(); crowd.dispose(); you.dispose(); him.dispose(); post.dispose(); ST.dispose(); H.dispose(); } catch (e) {} root.remove(); document.documentElement.classList.remove('ff-on'); };
   if (out !== 'won') start.cleanup();
   return out;
 }

@@ -1,5 +1,13 @@
-The sounds here are cut from CC0 (public domain) recordings; no credit is required, but here they are.
+The sounds here are cut from CC0 (public domain) recordings, and the blows from Pixabay's (the Pixabay Content
+License, free to use); no credit is required, but here they are.
 Built by tools/sounds.py from the downloads it lists.
+
+Pixabay (pixabay.com/sound-effects), Pixabay Content License: the blows (punch, punch_heavy, hurt, kick):
+  Classic Punch Impact, Universfield         https://pixabay.com/sound-effects/film-special-effects-classic-punch-impact-352711/
+  Hard Punch SFX, DRAGON-STUDIO              https://pixabay.com/sound-effects/film-special-effects-hard-punch-sfx-515251/
+  Power Punch, Universfield                  https://pixabay.com/sound-effects/film-special-effects-power-punch-192118/
+  Punch Knuckle Blunt Medium, Khoamthanh     https://pixabay.com/sound-effects/film-special-effects-punch-knuckle-blunt-medium-503895/
+  Fist Punch or kick, freesound_community    https://pixabay.com/sound-effects/film-special-effects-fist-punch-or-kick-7171/
 
 Kenney (kenney.nl), CC0:
   Impact Sounds    https://kenney.nl/assets/impact-sounds

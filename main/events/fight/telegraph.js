@@ -8,6 +8,6 @@
                                     between TELL.slowest and 1) */
 import {bump} from './geom.js';
 
-export const TELL = {real:3.5, bell:.8, slowest:.15};
+export const TELL = {real:3, bell:.8, slowest:.15};
 export const tellPace = u => 1 - (1 - TELL.slowest) * bump(u / TELL.bell, 0, .5, 1);
 export const TELL_FIGHT = TELL.real * (TELL.bell * (1 + TELL.slowest) / 2 + 1 - TELL.bell);

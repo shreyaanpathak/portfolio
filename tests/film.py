@@ -18,7 +18,7 @@
   long: his long attack is written in code (the trace) at least 0.3 s before it lands, time at 40% through his wind-up
     replay: each chapter's a checkpoint, kept across visits: coming back you're offered to carry on (or start again); a
          chapter you've won before can be skipped (K); with no storage it simply starts at the beginning
-    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [near] [strip] [space] [taunt] [beat] [answer] [blocked] [pulse] [broken] [heal] [view] [timing] [bullet] [mark] [turns] [sound] [reduce] [long] [replay]"""
+    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [near] [strip] [space] [taunt] [beat] [pulse] [broken] [heal] [view] [bullet] [duel] [combo] [sound] [reduce] [long] [replay]"""
 import sys
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -131,10 +131,9 @@ CASES = {
     for (let k = 0; k < 90; k++){ A.step(); d = Math.min(d, A.him.pos.distanceTo(A.you.pos)); }
     return {d};""",
 }
-def squall(pg, turns=False):
-    # the squall under way; unless `turns`, your turns held (his blows blocked for you as usual, your timing your own)
+def squall(pg):
+    # the squall under way
     pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=150000)
-    if not turns: pg.evaluate("() => { window.__film.turns.hold = true; }"); pg.wait_for_timeout(100)
 
 def film(b, q='', reduce=False):
     import time
@@ -168,58 +167,19 @@ NEAR = r"""async () => {
   return {max, seen, by}; }"""
 
 # the beat, in the squall (you doing nothing): every blow of his that reaches you (a hit or a block) lands on a beat of
-# the fight's clock; his attacks play at their own speed (the film's); the ring round the middle tightens toward each beat.
+# the fight's clock; his attacks play at their own speed (the film's).
 # {offs: seconds off the nearest beat, each blow; rate: his attack's clock over the fight's, over its own speed; ring:
-# [radius just after a beat, just before the next], while it shows (in your turns)}
-BEAT = r"""async () => { const F = window.__film, C = F.combat, h = F.him.fighter, P = .25, frame = () => new Promise(r => requestAnimationFrame(r));
-  F.you.fighter.hp = 1e3; let n = F.events.length; const offs = [], at = [], rates = [], ring = {early:[], late:[]}; let lastT = null, lastC = null;
+# gap: the usual time between his attacks starting}
+BEAT = r"""async () => { const F = window.__film, C = F.combat, h = F.him.fighter, B = await import('/main/events/fight/beat.js'), frame = () => new Promise(r => requestAnimationFrame(r));
+  F.you.fighter.hp = 1e3; let n = F.events.length; const offs = [], at = [], rates = []; let lastT = null, lastC = null;
   const t0 = performance.now();
   while (performance.now() - t0 < 14000){ await frame();
-    for (; n < F.events.length; n++){ const e = F.events[n]; if ((e.type === 'hit' || e.type === 'block') && e.from === h.id){ const t = C.clock.t, o = t - Math.round(t / P) * P; offs.push(+o.toFixed(3)); }
+    for (; n < F.events.length; n++){ const e = F.events[n]; if ((e.type === 'hit' || e.type === 'block') && e.from === h.id && !e.long){ const t = C.clock.t, a = B.beatAfter(t - .3), b = B.beatAfter(t); offs.push(+Math.min(Math.abs(t - a), Math.abs(b - t)).toFixed(3)); }
       if (e.type === 'start' && e.f === h.id){ const d = F.ctx.moves.def(e.move); if (d && d.hits && d.hits.length && ['punch', 'kick', 'special', 'combo'].includes(d.kind)) at.push(C.clock.t); } }
-    const m = h.move; if (m && m.hits && m.hits.length && C.clock.stop <= 0){ if (lastT !== null && lastC !== null && C.clock.t > lastC && h.t > lastT) rates.push((h.t - lastT) / (C.clock.t - lastC) / (m.speed || 1)); lastT = h.t; lastC = C.clock.t; } else { lastT = lastC = null; }
-    const el = document.querySelector('.fx-beat'); if (el && el.classList.contains('on')){ const ph = (C.clock.t % P) / P, r = [el.getBoundingClientRect().width, +getComputedStyle(el).opacity]; if (ph < .25) ring.early.push(r); else if (ph > .75) ring.late.push(r); } }
+    const m = h.move; if (m && m.hits && m.hits.length && C.clock.stop <= 0){ if (lastT !== null && lastC !== null && C.clock.t > lastC && h.t > lastT) rates.push((h.t - lastT) / (C.clock.t - lastC) / (m.speed || 1)); lastT = h.t; lastC = C.clock.t; } else { lastT = lastC = null; } }
   rates.sort((a, b) => a - b); const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const gaps = at.slice(1).map((t, i) => t - at[i]).sort((a, b) => a - b);
-  return {offs, gap:gaps.length ? +gaps[gaps.length >> 1].toFixed(2) : null, rate:rates.length ? +rates[rates.length >> 1].toFixed(2) : 0, ring:[+avg(ring.early.map(x => x[0])).toFixed(1), +avg(ring.late.map(x => x[0])).toFixed(1)], fade:[+avg(ring.early.map(x => x[1])).toFixed(2), +avg(ring.late.map(x => x[1])).toFixed(2)]}; }"""
-
-# his telegraphed blow, answered (in the squall): a spinning heel kick is thrown at you, and you press the left click
-# (the film's 'punch') at `ahead` seconds before the beat it's due on (negative: after it), `combo` times a beat (0.5 s)
-# apart (0.25 s). Then, if `drive`, Drive at
-# once with his guard up. {due: when it was due, your move after the press, its does and answers, beat: his blow met on
-# the beat, hit: his blow landed on you, thrown: his kick came at all, landed: your blow hit him, sure, state: the
-# state your Drive put him in}
-ANSWER = r"""async ([ahead, drive, combo]) => {
-  const F = window.__film, C = F.combat, hm = F.him.fighter, y = F.you.fighter, M = F.ctx.moves, frame = () => new Promise(r => requestAnimationFrame(r));
-  y.hp = 1e3; F.ai.attack(['kick_spin_heel']); let t0 = performance.now();
-  while (!hm.due && performance.now() - t0 < 8000) await frame();
-  if (!hm.due) return {due:null};
-  const due = hm.due.at, n = F.events.length;
-  while (C.clock.t < due - ahead && performance.now() - t0 < 12000) await frame();
-  F.input('punch'); const mv = y.move && y.move.name, d = mv && M.def(mv);
-  for (let k = 1; k < combo; k++){ const at = C.clock.t + .25; while (C.clock.t < at) await frame(); F.input('punch'); }   // (the rest of a combination, a beat apart)
-  const out = {due:+due.toFixed(3), pressed:+(C.clock.t - due).toFixed(3), move:mv, does:d && d.does, answers:d && d.answers || []};
-  t0 = performance.now(); while (C.clock.t < due + .4 && performance.now() - t0 < 4000) await frame();
-  if (drive){ C.act(hm, 'guard_on'); hm.guard = true; F.input('drive'); t0 = performance.now(); while (performance.now() - t0 < 1200) await frame(); }
-  const E = F.events.slice(n), mine = e => e.from === y.id && e.to === hm.id;
-  Object.assign(out, {beat:E.some(e => e.type === 'block' && e.beat && e.from === hm.id), hit:E.some(e => e.type === 'hit' && e.from === hm.id && /kick_spin_heel/.test(e.move)),
-    thrown:E.some(e => e.type === 'start' && e.f === hm.id && /kick_spin_heel/.test(e.move)), landed:E.some(e => e.type === 'hit' && mine(e)),
-    sure:E.some(e => e.type === 'hit' && mine(e) && e.sure), state:(E.find(e => e.type === 'state' && e.f === hm.id && e.from === y.id) || {}).name || null,
-    apart:+Math.hypot(hm.pos.x - y.pos.x, hm.pos.z - y.pos.z).toFixed(2), ev:E.filter(e => ['hit', 'block', 'whiff', 'start', 'answer'].includes(e.type)).map(e => e.type + ':' + (e.f || e.from) + ':' + (e.move || e.name || '')).slice(0, 24)});
-  F.ai.stop(); return out; }"""
-
-# your blow stopped (in the squall, him held and guarding): a small red X where it was stopped, fading in half a second.
-# {x: [opacity, px from where it was stopped] a moment after, then [opacity] 0.8 s on}
-BLOCKED = r"""async () => {
-  const F = window.__film, C = F.combat, hm = F.him.fighter, y = F.you.fighter, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
-  F.ai.stop(); y.hp = 1e3; await wait(1500); hm.pos.set(y.pos.x + Math.sin(y.yaw) * 1.1, 0, y.pos.z + Math.cos(y.yaw) * 1.1); hm.vel.set(0, 0, 0); C.act(hm, 'guard_on'); hm.guard = true; await wait(400); const n = F.events.length; F.input('punch');   // (a moment after: straight away would be a parry)
-  let e = null; const t0 = performance.now(); while (!e && performance.now() - t0 < 3000){ await frame(); e = F.events.slice(n).find(x => x.type === 'block' && x.from === y.id); }
-  if (!e) return {blocked:false};
-  const p = (e.point ? e.point.clone() : hm.body.chest(F.you.body.root.position.clone())).project(F.ST.camera);   // (where it was stopped, on the screen then)
-  await wait(120); const el = document.querySelector('.fx-x'); if (!el) return {blocked:true, x:null};
-  const b = el.getBoundingClientRect();
-  const off = Math.hypot(b.left + b.width / 2 - (p.x + 1) / 2 * innerWidth, b.top + b.height / 2 - (1 - p.y) / 2 * innerHeight), a0 = +getComputedStyle(el).opacity;
-  await wait(800); const a1 = +getComputedStyle(el).opacity; return {blocked:true, x:[+a0.toFixed(2), Math.round(off)], after:+a1.toFixed(2)}; }"""
+  return {offs, gap:gaps.length ? +gaps[gaps.length >> 1].toFixed(2) : null, rate:rates.length ? +rates[rates.length >> 1].toFixed(2) : 0}; }"""
 
 # the strong key pulsing: with him in each state, the key of the category that lands strong on it (and only that one);
 # none with him in no state. {state: [the keys pulsing]}
@@ -254,7 +214,7 @@ BROKEN = r"""async () => {
 # it began rising, rate: health a second while rising, full: back to full, after: health over the second after a hit}
 HEAL = r"""async () => {
   const F = window.__film, C = F.combat, y = F.you.fighter, A = y.autoBlock, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
-  const c0 = A.chance; A.chance = 1; y.hp = .5; y.spared = 0; y.fought = false; let t0 = performance.now();
+  const c0 = A.chance, e0 = A.every; A.every = 0; A.chance = 1; y.hp = .5; y.spared = 0; y.fought = false; let t0 = performance.now();
   while (performance.now() - t0 < 4000) await frame(); const idle = +y.hp.toFixed(3);   // (doing nothing: no heal)
   let n = F.events.length, mine = null; t0 = performance.now(); y.hp = .5;
   while (!mine && performance.now() - t0 < 6000){ await frame(); if (C.free(y)) C.start(y, 'cross'); mine = F.events.slice(n).find(e => e.type === 'hit' && e.from === y.id); }   // (one of yours landed: you're fighting back)
@@ -266,27 +226,8 @@ HEAL = r"""async () => {
   const full = y.hp >= .999; A.chance = 0; n = F.events.length; let hit = null; t0 = performance.now();
   while (!hit && performance.now() - t0 < 8000){ await frame(); hit = F.events.slice(n).find(e => e.type === 'hit' && e.to === y.id); }
   let after = null; if (hit){ const h0 = y.hp; await wait(1000); after = [+h0.toFixed(3), +y.hp.toFixed(3)]; }
-  A.chance = c0; y.hp = 1e3;
+  A.chance = c0; A.every = e0; y.hp = 1e3;
   return {idle, landed:!!mine, spared:rose, rate:rate === null ? null : +rate.toFixed(3), full, after}; }"""
-
-# your timing (in the squall, him in front: 1.3 m, at his own distance, if he's able; 1 m if not): a Snap pressed `off` seconds from a beat. `able`: him standing ready
-# (his guard up if `guard`), or `stagger`: him staggered, unable to block. {blocked: his block of it, mistimed: marked so,
-# landed: it hit, per: its damage per unit of force, countered: an attack of his began within 1.5 s}
-TIMING = r"""async ([off, how, guard]) => {
-  const F = window.__film, C = F.combat, hm = F.him.fighter, y = F.you.fighter, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
-  F.ai.stop(); y.hp = 1e3; hm.hp = hm.maxHp || 1; await wait(600);
-  const D = how === 'able' ? 1.3 : 1;   // (able, he's listening: at his own distance, or he'd step back to it; your Snap steps you in)
-  hm.pos.set(y.pos.x + Math.sin(y.yaw) * D, 0, y.pos.z + Math.cos(y.yaw) * D); hm.vel.set(0, 0, 0); y.vel.set(0, 0, 0); hm.state = null; hm.stun = 0; C.start(hm, 'stance');
-  if (guard){ C.act(hm, 'guard_on'); hm.guard = true; } else { C.act(hm, 'guard_off'); hm.guard = false; }
-  await wait(450);
-  const P = .25, at = () => { const t = C.clock.t; return t - Math.round(t / P) * P; };
-  let t0 = performance.now(); while (Math.abs(at() - off) > .012 && performance.now() - t0 < 3000) await frame();
-  if (how === 'stagger') hm.stun = 1.2;   // (stunned where he stands: a stagger's own step back would take him out of reach)
-  const n = F.events.length, pressed = +at().toFixed(3); if (how === 'able') F.ai.go(); F.input('punch');   // (him listening from now: earlier, he'd step back out to his distance)
-  t0 = performance.now(); let e = null; while (!e && performance.now() - t0 < 1500){ await frame(); e = F.events.slice(n).find(x => (x.type === 'hit' || x.type === 'block' || x.type === 'parry') && x.from === y.id); }
-  let countered = false; if (e && e.type === 'block'){ const n2 = F.events.length; t0 = performance.now(); while (!countered && performance.now() - t0 < 1500){ await frame(); countered = F.events.slice(n2).some(x => x.type === 'tell' && x.f === hm.id); } }
-  F.ai.stop(); hm.hp = hm.maxHp || 1;
-  return {pressed, blocked:!!e && e.type === 'block', mistimed:!!(e && e.mistimed), landed:!!e && e.type === 'hit', per:e && e.type === 'hit' ? +(e.damage / (e.force || 1)).toFixed(4) : null, countered, kind:e && e.type, ev:F.events.slice(n).filter(x => ['start', 'hit', 'block', 'whiff', 'parry', 'tell'].includes(x.type)).map(x => x.type + ':' + (x.f || x.from) + ':' + (x.move || x.name || '')).slice(0, 10), apart:+Math.hypot(hm.pos.x - y.pos.x, hm.pos.z - y.pos.z).toFixed(2)}; }"""
 
 # the bullet time, scripted (in the squall): brought forward to now, then the clock's pace through it and after, and when
 # the next one is due. {during, after: the clock's pace over real time; next: seconds (real) to the next one}
@@ -297,40 +238,45 @@ BULLET = r"""async () => {
   const during = await pace(1000); await wait(1800); const after = await pace(600);
   return {during, after, next:+(F.bullet.next - F.rt).toFixed(1)}; }"""
 
-# your turn (in the squall, one on one, you doing nothing till it comes): his blows all blocked for you; then after 1 to
-# 10 of them your turn: the blocks off, the ring and the prompt (Click, Snap) on; Snaps on the beat land; then the combo
-# lit up a key at a time; done, the blocks back. Then, outside a turn, a press on the beat is blocked and countered;
-# and in a turn left alone his blows get through. {blocks, hits: his before the turn; ringOff: frames the ring showed
-# outside it (no blow of his due); first: the prompt; snaps: your hits in the Snaps; combo: the prompts pressed;
-# after: [active, prompt, block chance]; off: the press outside a turn; idle: his hits in a turn left alone}
-TURNS = r"""async () => {
-  const F = window.__film, C = F.combat, T = F.turns, y = F.you.fighter, h = F.him.fighter, P = .25, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
-  y.hp = 1e3; const at = () => { const t = C.clock.t; return t - Math.round(t / P) * P; };
-  const prompt = () => { const p = document.querySelector('.fx-prompt'); return p && p.classList.contains('on') ? [p.firstChild.textContent, p.lastChild.textContent] : null; };
-  const ring = () => document.querySelector('.fx-beat').classList.contains('on');
-  const near = () => { h.pos.set(y.pos.x + Math.sin(y.yaw) * 1.1, 0, y.pos.z + Math.cos(y.yaw) * 1.1); h.vel.set(0, 0, 0); };   // (in reach for your blow)
-  let n = F.events.length, t0 = performance.now(), ringOff = 0;
-  while (!T.active && performance.now() - t0 < 20000){ await frame(); if (!h.due && !T.active && ring()) ringOff++; }
-  const E0 = F.events.slice(n), out = {blocks:E0.filter(e => e.type === 'block' && e.auto && e.to === y.id).length, hits:E0.filter(e => e.type === 'hit' && e.to === y.id).length, ringOff};
-  if (!T.active) return out;
-  Object.assign(out, {first:prompt(), ring:ring(), chance:y.autoBlock.chance}); n = F.events.length;
-  while (T.active && T.want === 'punch' && performance.now() - t0 < 40000){
-    while (Math.abs(at() + .03) > .012) await frame(); near(); F.input('punch'); await wait(150); }
-  await wait(400); out.snaps = F.events.slice(n).filter(e => e.type === 'hit' && e.from === y.id).length; out.snapEv = F.events.slice(n).filter(x => ['start', 'hit', 'block', 'whiff'].includes(x.type) && (x.f || x.from) === y.id).map(x => x.type + ':' + (x.move || '')).slice(0, 10); out.combo = [];
-  while (T.active && performance.now() - t0 < 50000){ out.combo.push([T.want, prompt()]); F.input(T.want); await wait(350); }
-  out.after = [T.active, prompt(), y.autoBlock.chance];
-  await wait(300); while (Math.abs(at() + .03) > .012) await frame(); n = F.events.length;
-  if (!T.active){ out.offTurn = y.turn; near(); F.input('punch'); let e = null; t0 = performance.now(); while (!e && performance.now() - t0 < 1500){ await frame(); e = F.events.slice(n).find(x => (x.type === 'hit' || x.type === 'block') && x.from === y.id); }
-    let countered = false; if (e && e.type === 'block'){ const n2 = F.events.length, t1 = performance.now(); while (!countered && performance.now() - t1 < 1500){ await frame(); countered = F.events.slice(n2).some(x => x.type === 'tell' && x.f === h.id); } }
-    out.off = {kind:e && e.type, mistimed:!!(e && e.mistimed), countered, ev:F.events.slice(n).filter(x => ['start', 'hit', 'block', 'whiff', 'tell'].includes(x.type)).map(x => x.type + ':' + (x.f || x.from) + ':' + (x.move || x.name || '')).slice(0, 8)}; }
-  t0 = performance.now(); while (T.active && performance.now() - t0 < 10000) await frame();   // (a fresh turn, from its start)
-  while (!T.active && performance.now() - t0 < 30000) await frame();
-  n = F.events.length; while (T.active) await frame();
-  out.idle = F.events.slice(n).filter(e => e.type === 'hit' && e.to === y.id).length;
-  return out; }"""
+# the duel (in the squall, a player Snapping between his attacks, taking openings with their keys, putting in his
+# telegraph's combos): every third of yours that lands opens him (a gold glow, its key on a plate), taking one lands
+# strong; his blows mostly blocked for you, one in five landing (none while you keep landing two between his
+# attacks); four Snaps without taking an opening and he punishes; down, you taunt him by yourself; your moves named
+# beside the middle, green landed, red missed. {opens, plate, strong, punished, onYou, blockedForYou, mine, marks, taunts}
+DUEL = r"""async (snapMs) => {
+  const F = window.__film, C = F.combat, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r));
+  const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3;
+  const n0 = F.events.length, marks = new Set(); let opens = 0, plate = 0, punished = 0, lastOpen = null, lastPlan = null, next = 0, keyAt = 0; const t0 = performance.now();
+  while (performance.now() - t0 < 35000){ await frame(); const now = performance.now();
+    const op = F.duel.opening; if (op && op !== lastOpen){ opens++; lastOpen = op; }
+    const P = F.ai.plan; if (P && P !== lastPlan && P.kind === 'punish') punished++; lastPlan = P;
+    if (op) plate++;   // (the badge on him: shown while he's open)
+    const m = document.querySelector('.fx-mark.on'); if (m) marks.add([...m.classList].filter(c => c !== 'fx-mark' && c !== 'on').join() + ':' + m.querySelector('b').textContent);
+    const big = document.querySelector('.fx-combo.on b:not(.ghost)'); if (big && big.textContent){ if (now > keyAt){ keyAt = now + 180; F.input(KEY[big.textContent]); } continue; }
+    if (op && now > keyAt){ keyAt = now + 400; F.input(op.cat); continue; }
+    if (now > next){ next = now + snapMs; F.input('punch'); } }
+  const E = F.events.slice(n0);
+  return {opens, plate, punished, marks:[...marks].slice(0, 12), strong:E.filter(e => e.type === 'state' && e.from === y.id).map(e => e.name), onYou:E.filter(e => e.type === 'hit' && e.to === y.id).length,
+    blockedForYou:E.filter(e => e.type === 'block' && e.auto && e.to === y.id).length, mine:E.filter(e => e.type === 'hit' && e.from === y.id).length,
+    taunts:E.filter(e => e.type === 'start' && e.f === y.id && e.move === 'beckon').length, grounds:E.filter(e => e.type === 'state' && e.name === 'ground' && e.from === y.id).length}; }"""
+# his telegraphed kick and its combo (in the squall): `good`, the keys put in as they come (each doing its move);
+# else a wrong one first. {shown: the keys as they came, pops: the green and red, mine: your blows landing, hit: a
+# blow of his landing on you, stumble: he staggered back, punished: his unblockable answer}
+COMBO = r"""async (good) => {
+  const F = window.__film, C = F.combat, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
+  const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3; F.ai.stop(); await wait(1500); h.state = null; h.stun = 0; F.ai.go(); const n = F.events.length; F.ai.attack(['kick_spin_heel']);
+  let shown = [], keys = 0, t0 = performance.now(), keyAt = 0, wrong = false; const prompts = new Set(), pops = new Set();
+  while (performance.now() - t0 < 10000){ await frame(); const cb = document.querySelector('.fx-combo.on'), big = cb && cb.firstChild.textContent; if (big && shown[shown.length - 1] !== big) shown.push(big); if (cb) keys = Math.max(keys, cb.lastChild.children.length);
+    cb && cb.querySelectorAll('.ghost').forEach(g => pops.add(g.classList.contains('good') ? 'good' : 'bad'));
+    const pr = document.querySelector('.fx-prompt.on'); if (pr) prompts.add(pr.textContent);
+    if (big && performance.now() > keyAt){ keyAt = performance.now() + 200; if (good) F.input(KEY[big]); else if (!wrong){ wrong = true; F.input(KEY[big] === 'drive' ? 'turn' : 'drive'); } } }
+  const E = F.events.slice(n);
+  return {shown, keys, pops:[...pops], mine:E.filter(e => e.type === 'hit' && e.from === y.id).length, hit:E.some(e => e.type === 'hit' && e.to === y.id && (/kick_spin_heel/.test(e.move) || e.t - E[0].t < 4)),
+    stumble:E.some(e => e.type === 'start' && e.f === h.id && e.move === 'stagger_back'), punished:E.some(e => e.type === 'start' && e.f === h.id && F.ctx.moves.def(e.move) && !F.ctx.moves.def(e.move).does?.includes('snap') && !/^(r_|stance|tell_|stagger|block|blk_)/.test(e.move))}; }"""
 
 MARK = lambda name: f"() => window.__film.marks.some(m => m.name === '{name}')"
-# a player, in the page: walks in, punches on the beat (one on one, in your turns, then the combo lit up), and throws heavy blows (held, let go), sometimes guarding his
+# a player, in the page: walks in, Snaps (a click) every so often, takes his openings with their keys, puts in his telegraph's
+# combos, and in the brawl clicks at whoever's near
 BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
   (function bot(){ if (!F.bot) return; requestAnimationFrame(bot); const y = F.you.fighter, now = performance.now();
     // (in the brawl: the nearest of them, looked at)
@@ -341,11 +287,11 @@ BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
     F.controls.held.w = d > 1.2 && !hold;
     if (guard && now > guard){ F.input('guard_off'); guard = 0; }
     if (hold){ if (now - hold > 400){ F.input('punch_release'); hold = 0; } return; }
-    if (!F.combat.free(y) || guard) return;
-    if (h.tell && Math.random() < .3){ F.input('guard_on'); guard = now + 500; return; }
-    const t = F.combat.clock.t, o = t - Math.round(t / .25) * .25, T = F.turns, crowd = y.crowd;
-    if (!crowd && T.active && T.want !== 'punch'){ if (now > (F.botStep || 0)){ F.input(T.want); F.botStep = now + 300; } return; }   // (the combo lit up: its next key)
-    if ((crowd || T.active) && d < 2.4 && o > -.08 && o < .02 && now > (F.botStep || 0)){ F.input('punch'); F.botStep = now + 120; }   // (within the step-in's reach: your blow lunges you in)   // (in rhythm, on the beat: the chain, combinations, then the Open)
+    if (guard) return;
+    const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}, big = document.querySelector('.fx-combo.on b:not(.ghost)');
+    if (big && big.textContent){ if (now > (F.botStep || 0)){ F.input(KEY[big.textContent]); F.botStep = now + 180; } return; }   // (his telegraph's combo)
+    const op = !y.crowd && F.duel.opening; if (op && now > (F.botStep || 0)){ F.input(op.cat); F.botStep = now + 350; return; }   // (his opening: its key)
+    if (now > (F.botSnap || 0) && (!y.crowd || d < 2.4)){ F.input('punch'); F.botSnap = now + 380; }   // (a Snap, every so often)   // (within the step-in's reach: your blow lunges you in)   // (in rhythm, on the beat: the chain, combinations, then the Open)
   })(); }"""
 CH = "() => window.__film.chapter"
 # every goal line shown, from now on; and his scripted blows so far (their names, mirrors as made)
@@ -515,59 +461,26 @@ with sync_playwright() as p:
         check(r['fov'] >= 89.5, f"space: your view is 90 degrees wide (at least {r['fov']:.1f})", fails)
         check(not errs, f'space: no errors {errs[:2]}', fails); pg.close()
     if want('taunt'):
-        # in the squall: him in the air (as a Lift leaves him), S brings him down (Floor, strong); down, the G key shows
-        # and the fight waits for it: he stays down, your other keys do nothing; G, and he gets up
+        # in the squall: him in the air (as a Lift leaves him), S brings him down (Floor, strong); down, you taunt him by
+        # yourself a moment on (no key), and he gets up
         pg, errs = film(b, '&chapter=2')
         squall(pg)
         pg.mouse.click(640, 400); time.sleep(.3)
         pg.evaluate("""() => { const F = window.__film, h = F.him.fighter, y = F.you.fighter; F.ai.stop(); y.hp = 1e3;
-          h.pos.set(y.pos.x + Math.sin(y.yaw) * 1.2, 1.6, y.pos.z + Math.cos(y.yaw) * 1.2); h.air = true; h.vel.set(0, 0, 0); h.state = {name:'air', until:F.combat.clock.t + 3}; F.combat.start(h, 'stagger'); }""")
-        pg.keyboard.press('KeyS')
-        shown = True
-        try: pg.wait_for_function("() => document.querySelector('.fx-keys.taunting')", timeout=6000)
-        except Exception: shown = False
-        time.sleep(2.5); n0 = pg.evaluate("() => window.__film.events.filter(e => e.type === 'start' && e.f === 'you').length")
-        pg.keyboard.press('KeyW'); time.sleep(.8)
-        r = pg.evaluate(f"() => {{ const F = window.__film; return {{down:F.him.fighter.down > 0, moved:F.events.filter(e => e.type === 'start' && e.f === 'you').length - {n0}}}; }}")
-        if shown: shot(pg, 'film_taunt')
-        pg.keyboard.press('KeyG'); time.sleep(2)
-        up = pg.evaluate("() => ({up:window.__film.him.fighter.down <= 0, gone:!document.querySelector('.fx-keys.taunting'), taunted:window.__film.events.some(e => e.type === 'start' && e.f === 'you' && e.move === 'beckon')})")
-        check(shown and r['down'] and r['moved'] == 0, f"taunt: S brings him down out of the air; down, the G key shows and the fight waits (still down, W did nothing: {shown}, {r})", fails)
-        check(up['up'] and up['gone'] and up['taunted'], f"taunt: G, you taunt him, and he gets up ({up})", fails)
+          h.pos.set(y.pos.x + Math.sin(y.yaw) * 1.2, 1.6, y.pos.z + Math.cos(y.yaw) * 1.2); h.air = true; h.vel.set(0, 0, 0); h.exposed = {cat:'floor', bone:'calf_l', until:F.combat.clock.t + 3}; F.combat.start(h, 'stagger'); }""")
+        pg.keyboard.press('KeyS'); time.sleep(7)
+        up = pg.evaluate("() => ({down:window.__film.events.some(e => e.type === 'state' && e.name === 'ground'), taunted:window.__film.events.some(e => e.type === 'start' && e.f === 'you' && e.move === 'beckon'), up:window.__film.him.fighter.down <= 0})")
+        check(up['down'] and up['taunted'] and up['up'], f"taunt: S brings him down out of the air; you taunt him by yourself, and he gets up ({up})", fails)
         check(not errs, f'taunt: no errors {errs[:2]}', fails); pg.close()
     if want('beat'):
         pg, errs = film(b, '&chapter=2')
-        squall(pg, turns=True)
+        squall(pg)
         r = pg.evaluate(BEAT)
         off = [o for o in r['offs'] if abs(o) > .04]
-        check(len(r['offs']) >= 4 and not off, f"beat: every blow of his lands on a beat (0.25 s apart; off by more than 0.04 s: {off} of {r['offs']})", fails)
-        check(r.get('gap') is not None and r['gap'] <= .35, f"beat: he attacks about four times a second, a blow on every beat (the usual time between his attacks starting: {r.get('gap')} s)", fails)
+        check(len(r['offs']) >= 4 and not off, f"beat: every blow of his lands on a beat (0.33 to 0.5 s apart; off by more than 0.04 s: {off} of {r['offs']})", fails)
+        check(r.get('gap') is not None and r['gap'] <= .8, f"beat: he attacks as the tempo goes, two to three a second, a blow on every beat (the usual time between his attacks starting: {r.get('gap')} s)", fails)
         check(.9 <= r['rate'] <= 1.1, f"beat: his attacks play at their own speed, the film's ({r['rate']})", fails)
-        check(r['ring'][1] > 0 and r['ring'][0] < r['ring'][1] * .5 and r['fade'][1] > r['fade'][0] + .3, f"beat: on each beat a ring grows out from the middle to its edge, brightening as it comes (just after one {r['ring'][0]} px at {r['fade'][0]}, just before the next {r['ring'][1]} px at {r['fade'][1]})", fails)
         check(not errs, f'beat: no errors {errs[:2]}', fails); pg.close()
-    if want('answer'):
-        pg, errs = film(b, '&chapter=2')
-        squall(pg)
-        for name, ahead, drive, combo in (('on', .1, True, 1), ('late', -.15, False, 1), ('early', .75, False, 1), ('first', 1.55, False, 3)):
-            pg.evaluate("() => { const F = window.__film, y = F.you.fighter, h = F.him.fighter; F.ai.go(); h.due = null; h.state = null; h.stun = 0; h.guard = false; F.combat.act(h, 'guard_off'); h.pos.set(y.pos.x + Math.sin(y.yaw) * 1.4, 0, y.pos.z + Math.cos(y.yaw) * 1.4); h.vel.set(0, 0, 0); }"); pg.wait_for_timeout(1500)
-            r = pg.evaluate(ANSWER, [ahead, drive, combo])
-            if name == 'on':
-                check(r.get('does') == 'block' and 'long' in r.get('answers', []), f"answer: a click on the beat of his telegraphed blow is the block that fits a long attack ({r})", fails)
-                check(r.get('beat') and not r.get('hit'), f"answer: and his blow is met by it ({r})", fails)
-                check(r.get('sure') and r.get('state') == 'off', f"answer: then a Drive through his guard lands for sure, at full strength (it drives him off) ({r})", fails)
-            elif name == 'late':
-                check(not r.get('beat') and r.get('hit'), f"answer: late, he goes through with it and you're hit ({r})", fails)
-            elif name == 'early':
-                check(r.get('due') is not None and r.get('move') and r.get('does') != 'block' and not r.get('beat'), f"answer: earlier, the click is a Snap, not the block ({r})", fails)
-            else:
-                check(r.get('landed') and not r.get('thrown'), f"answer: your blow landing first stops his telegraphed one ({r})", fails)
-        check(not errs, f'answer: no errors {errs[:2]}', fails); pg.close()
-    if want('blocked'):
-        pg, errs = film(b, '&chapter=2')
-        squall(pg)
-        r = pg.evaluate(BLOCKED)
-        check(r.get('x') and r['x'][0] > .5 and r['x'][1] <= 60 and r.get('after', 1) < .05, f"blocked: your blow stopped shows a small red X where it was stopped, fading in half a second ({r})", fails)
-        check(not errs, f'blocked: no errors {errs[:2]}', fails); pg.close()
     if want('pulse'):
         pg, errs = film(b, '&chapter=2')
         squall(pg)
@@ -610,18 +523,6 @@ with sync_playwright() as p:
         check(v2['mode'] == 'over', f"view: a chapter putting the view back to your eyes keeps to the one you chose ({v2})", fails)
         check(v3['mode'] == 'fp', f"view: V again, and it's your own eyes ({v3})", fails)
         check(not errs, f'view: no errors {errs[:2]}', fails); pg.close()
-    if want('timing'):
-        pg, errs = film(b, '&chapter=2')
-        squall(pg)
-        off = pg.evaluate(TIMING, [.125, 'able', False])
-        on = pg.evaluate(TIMING, [-.08, 'able', True])
-        s_on = pg.evaluate(TIMING, [-.05, 'stagger', False])
-        s_off = pg.evaluate(TIMING, [.125, 'stagger', False])
-        check(off['blocked'] and off['mistimed'] and off['countered'], f"timing: a blow off the beat, he blocks it and counters ({off})", fails)
-        check(on['landed'], f"timing: on the beat it lands, through his guard ({on})", fails)
-        ratio = s_off['per'] / s_on['per'] if s_on.get('per') and s_off.get('per') else None
-        check(s_on['landed'] and s_off['landed'] and ratio is not None and .4 <= ratio <= .6, f"timing: him unable to block, it lands either way, the furthest from the beat doing half the damage (on {s_on}, off {s_off}, ratio {ratio})", fails)
-        check(not errs, f'timing: no errors {errs[:2]}', fails); pg.close()
     if want('bullet'):
         pg, errs = film(b, '&chapter=2')
         squall(pg)
@@ -629,32 +530,33 @@ with sync_playwright() as p:
         check(.3 <= r['during'] <= .4 and abs(r['after'] - 1) <= .08, f"bullet: now and then the whole fight slows (to 35% for 2.5 s), then back ({r})", fails)
         check(20 <= r['next'] <= 46, f"bullet: and the next comes 25 to 45 s later ({r})", fails)
         check(not errs, f'bullet: no errors {errs[:2]}', fails); pg.close()
-    if want('mark'):
-        # the ring against your press: on the beat it flashes bright, off it red
+    if want('duel'):
         pg, errs = film(b, '&chapter=2')
         squall(pg)
-        MK = """async off => { const F = window.__film, C = F.combat, frame = () => new Promise(r => requestAnimationFrame(r)); F.ai.hold = true; F.you.fighter.hp = 1e3;
-          const at = () => { const t = C.clock.t; return t - Math.round(t / .25) * .25; }; const t0 = performance.now();
-          while (Math.abs(at() - off) > .015 && performance.now() - t0 < 3000) await frame();
-          F.input('punch'); await frame(); const el = document.querySelector('.fx-beat'); return [...el.classList].filter(c => c === 'good' || c === 'bad'); }"""
-        on = pg.evaluate(MK, -.05); pg.wait_for_timeout(600); off = pg.evaluate(MK, .125)
-        check(on == ['good'] and off == ['bad'], f"mark: a press on the beat lights the ring; one off it turns it red ({on}, {off})", fails)
-        check(not errs, f'mark: no errors {errs[:2]}', fails); pg.close()
-    if want('turns'):
+        r = pg.evaluate(DUEL, 450)
+        check(r['opens'] >= 3 and r['plate'] > 20 and len(r['strong']) >= 2, f"duel: his openings come (every third of yours landing), glow with their key, and taking one lands strong ({r['opens']} opened, {r['plate']} frames, {r['strong']})", fails)
+        check(r['blockedForYou'] >= 3 and r['onYou'] <= r['blockedForYou'] // 2 + r['punished'] + 1, f"duel: his blows mostly blocked for you, few landing besides his punishments ({r['blockedForYou']} blocked, {r['onYou']} landed, {r['punished']} punished)", fails)
+        check(any(m.startswith('hit:') for m in r['marks']) and not any(m.endswith(':') for m in r['marks']), f"duel: your moves named beside the middle, green when they land ({r['marks']})", fails)
+        check(r['grounds'] == 0 or r['taunts'] >= 1, f"duel: down, you taunt him by yourself ({r['grounds']} times down, {r['taunts']} taunts)", fails)
+        shot(pg, 'film_duel')
+        check(not errs, f'duel: no errors {errs[:2]}', fails); pg.close()
+        # four Snaps without taking an opening: punished
         pg, errs = film(b, '&chapter=2')
-        squall(pg, turns=True)
-        r = pg.evaluate(TURNS)
-        check(1 <= r.get('blocks', 0) <= 10 and r.get('hits') == 0 and r.get('first') == ['Click', 'Snap'], f"turns: his blows all blocked for you, then after 1 to 10 of them your turn, the prompt across the screen (Click, Snap) ({r})", fails)
-        check(r.get('ring') and r.get('ringOff') == 0 and r.get('chance') == 0, f"turns: the ring shows in your turn (and not outside it), the blocks off ({r})", fails)
-        steps = r.get('combo') or []
-        names = {'drive': ['W', 'Drive'], 'turn': ['A', 'Turn'], 'lift': ['D', 'Lift'], 'floor': ['S', 'Floor']}
-        check(r.get('snaps', 0) >= 1 and 1 <= len(steps) <= 4 and [k for k, _ in steps] == ['drive', 'turn', 'lift', 'floor'][:len(steps)] and all(p == names[k] for k, p in steps),
-              f"turns: Snaps on the beat land, then the combo lights up a key at a time (Drive, Turn, Lift, Floor from the start) ({r})", fails)
-        check(r.get('after') == [False, None, 1], f"turns: done, the prompt gone and his blows blocked again ({r.get('after')})", fails)
-        check(r.get('off') and r['off']['kind'] == 'block' and r['off']['mistimed'] and r['off']['countered'], f"turns: outside your turn a press is blocked and countered ({r.get('off')})", fails)
-        check(r.get('idle', 0) >= 1, f"turns: in your turn, doing nothing, his blows get through ({r.get('idle')})", fails)
-        shot(pg, 'film_turns')
-        check(not errs, f'turns: no errors {errs[:2]}', fails); pg.close()
+        squall(pg)
+        r = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = ms => new Promise(r => setTimeout(r, ms)); y.hp = 1e3; F.ai.stop(); await wait(800); F.ai.go(); y.exposed = null;
+          const n = F.events.length; for (let i = 0; i < 4; i++){ F.him.fighter.exposed = null; F.input('punch'); await wait(260); }
+          await wait(1500); const E = F.events.slice(n), p = E.find(e => e.type === 'punish');
+          return {punished:!!p, landed:!!p && E.some(e => e.type === 'hit' && e.to === y.id && e.move.replace(/_m$/, '') === p.move.replace(/_m$/, ''))}; }""")
+        check(r['punished'] and r['landed'], f"duel: four Snaps without taking an opening, and he punishes: it lands ({r})", fails)
+        check(not errs, f'duel: no errors {errs[:2]}', fails); pg.close()
+    if want('combo'):
+        pg, errs = film(b, '&chapter=2')
+        squall(pg)
+        good = pg.evaluate(COMBO, True); pg.wait_for_timeout(4000); bad = pg.evaluate(COMBO, False)
+        check(3 <= good['keys'] <= 4 and 'good' in good['pops'], f"combo: his telegraph shows a combo, a key at a time, each put in popping green ({good})", fails)
+        check(good['mine'] >= 2 and not good['hit'] and good['stumble'], f"combo: each key does its move into him, his kick never lands, and the last sends him stumbling back ({good})", fails)
+        check(bad['hit'] and 'bad' in bad['pops'], f"combo: a wrong key shakes red and his attack comes through ({bad})", fails)
+        check(not errs, f'combo: no errors {errs[:2]}', fails); pg.close()
     if want('sound'):
         # the sound: every clip in main/sound/ loads and decodes; in the squall the rain plays, a blow plays its hit, his
         # telegraph its slow motion, and the sound muffles along its bell
@@ -668,8 +570,8 @@ with sync_playwright() as p:
           while (performance.now() - t0 < 9000){ await frame(); }
           return {loaded:S.loaded, want, heard:[...new Set(heard)]}; }""")
         check(r['loaded'] == r['want'], f"sound: every clip loads ({r['loaded']} of {r['want']})", fails)
-        need = ['slow_in', 'loop:drone', 'loop:warble', 'tick', 'step']
-        check(all(k in r['heard'] for k in need) and any(k in r['heard'] for k in ('punch', 'punch_heavy', 'kick', 'block', 'blocked', 'deflect')), f"sound: his telegraph, the beat, footsteps and the blows are heard ({r['heard']})", fails)
+        need = ['slow_in', 'loop:drone', 'loop:warble', 'heartbeat', 'step']
+        check(all(k in r['heard'] for k in need) and any(k in r['heard'] for k in ('punch', 'punch_heavy', 'kick', 'hurt', 'block', 'blocked', 'deflect')), f"sound: his telegraph, the beat, footsteps and the blows are heard ({r['heard']})", fails)
         check(not errs, f'sound: no errors {errs[:2]}', fails); pg.close()
     if want('ch3'):
         pg, errs = film(b, '&chapter=3')

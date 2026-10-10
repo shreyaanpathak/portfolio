@@ -489,6 +489,90 @@ prompt: **a big key and its word** in the middle of the screen, faint, pulsing i
 **random, but ones that make sense** (each step the one that lands strong on the state the last left him in). **One on
 one only** (the crowd as it is). **His telegraphed attacks stay.**
 
+## 15g. The eighth round (2026-10-10)
+
+Your words:
+
+> Firstly the trail is it in front of the attack or behind the attack. Secondly the slowdown should say click to block. The slowdown make it 1.5s. There will be a circle which you have to click to block in random timing (so the timing gets switched up) but it will be much slower. Then it makes him stumble and then  another slow down (with counter text and then hint text for which allows you to do the wads full combo in a row during the slowdown). You will be always able to click but the rate of attacks will keep changing every now and then so you have to keep switching the rhythm. Clicking will do attacking or blocking (randomly in a sequence of every), it has to be close to exact little bit before or a little bit after is ok (unlike little bit before only). As he does his moves, figure out which moves of smith will leave which areas open. The areas open then should have a very visible gold sparkle and a small hint next to it which key (category) to press which is the proper attack to take advantage of that opening and then hints for combos. Answer the question first then implement
+
+Answered: the trail is in front of his attack (the path his limb is about to take, to where it lands; it fades just
+ahead of the limb as the blow comes through). Smith's, not yours.
+
+- [x] His slowdown says Click to block, and lasts 1.5 s.
+- [x] In it, a much slower circle to click to block, at a random moment (the timing switched up). (his blow waits up to
+      half a second past the slowdown, at random; the ring grows to it)
+- [x] Blocked: he stumbles; then a second slowdown with Counter, and a hint for the whole WASD combo in a row. (3 s;
+      you at your own pace through it, him slowed; W Drive, A Turn, D Lift, S Floor, a key at a time)
+- [x] You can always click; his rate of attack changes every now and then, so the rhythm keeps switching. (every 5 to
+      10 s; 2 to 3 a second, after "Slower top tempo")
+- [x] A click attacks or blocks (in a random sequence). (runs.js; in his script, his combinations a block run, his
+      guarding an attack run)
+- [x] The timing: close to exact, a little before or a little after both fine. (0.08 s either side)
+- [x] Which of his moves leave which areas open: those areas sparkle gold, very visible, with the key (category) to
+      press next to it; then hints for combos. (openings.js: a quick hand, the flank (Turn); a heavy blow, the chest
+      (Drive); a rising one or his guard, the chin (Lift); a kick, his standing leg (Floor); taken, the next one shows)
+- [x] The trail follows his limb, behind it, not in front (your words: "also make the trail follow the limb behind not
+      in front").
+- [x] The dialogue and the rest of the text (not the controls) in the terminal font (IBM Plex Mono); in the top
+      corner, in it, the move you just did, by its kung fu name.
+
+Answered (2026-10-10): **a click attacks or blocks in random runs, "random runs but longer runs": 4 to 8 blocks, 3 to
+6 attacks**; nothing on screen tells the runs apart ("the user will not know any difference from a gameplay pov").
+**Turns and the automatic blocks both gone**: you block his blows yourself by clicking on time; missed, they land.
+**He only attacks in block runs**: in an attack run your on-time clicks land, a mistimed one he blocks and counters.
+**His rate changes every 5 to 10 s, between 2 and 4 attacks a second.** **The counter slowdown: 3 seconds** for the
+whole WASD combo. **The window: 0.08 s either side** of the beat.
+
+More of your words, the same day:
+
+> the green highlight of the circle should only happen when the circle reaches the end. Also the slow motion. Also I do
+> not like the design of the way you did the gold sparkle, also the text is too small. Also last priority, make the
+> blocks be closer to the face.
+
+Answered: the ring "Both but also the ring should not glow, when it reaches it should glow and also become thicker";
+the slow motion's ring the same; the opening a **gold glow on the body part**; his rate a **slower top tempo**.
+
+> only the outer circle should glow why does the inner circle also glow which already started, also there should not
+> be an inner circle I am guessing its because its so fast that before the outer circle reaches another inner circle
+> appears. So you should shrink the circle so there is only 1 circle at a time, to match the speed
+
+> no that is a bad sound effect, there should be a sound effect of getting a hit, or getting hit get some different
+> ones from here: https://pixabay.com/sound-effects/search/punch/ (you can use them for kicks as well) just have diversity
+
+> can you put a heartbeat sound synced to the beat
+
+- [x] The ring plain as it grows; at the edge it's gone and the edge alone glows green, thicker; one ring at a time,
+      smaller (110 px). Your click green only on the beat, red off it. His slowdown's ring the same.
+- [x] His opening: a soft gold glow on the open part of him, pulsing; the key and its word beside it, bigger.
+- [x] The tempo 2 to 3 a second.
+- [x] The blocks held closer to your face.
+- [x] The blows' sounds from Pixabay (five, downloaded by you): your blows, heavy ones, his landing on you (their own),
+      kicks, each a mix of them.
+- [x] A heartbeat on every beat (made, not recorded), in place of the tick.
+- [x] Thunder once a strike (it was three a flash, burying the blows).
+
+## 15h. The ninth round (2026-10-10)
+
+Your words:
+
+> Also this like circle beat type attack feels janky but this gold opening one seems janky. So what I propose instead is that we get rid of the circle completely, in between his attack we can click to do a snap but if we do more than 3 he punishes with a special attack (unblockable). If we hit the gold opening, its not always guaranteed to show a follow up opening. If we snap its guaranteed to show a gold opening, so we could technically infinite combo them and we bring back autoblock. Make the text for the gold opening more visible (high priority). For slowdown make a random combo for them to execute quickly. Make taunt scripted so you don't have to press G. Also afterwards later priority make the blocks look more infront of your face.
+
+- [ ] The circle gone completely.
+- [ ] Between his attacks a click is a Snap; more than 3 and he punishes with a special attack (unblockable).
+- [ ] A Snap always shows a gold opening; taking an opening doesn't always show a follow up (so you could combo
+      forever).
+- [ ] The automatic block back.
+- [ ] The gold opening's text more visible (high priority).
+- [ ] In the slowdown, a random combo to put in quickly.
+- [ ] The taunt scripted (no G).
+- [ ] Later: the blocks more in front of your face.
+
+Answered (2026-10-10): **the runs and the beat timing both gone** (a click any time between his attacks is a Snap; the
+music and the heartbeat stay). The automatic block: "one in 5 lands, but doing any 2 attacks before resets it. So you
+could take 0 damage. The snap you have to do in between his attack and his next attack" (any 2 of yours that land).
+The punishment: **4 Snaps without taking an opening**, with "any non snap" of his, unblockable. A follow-up opening
+**half the time**. The opening's text: **a big gold plate**. The slowdown: **his telegraph, a random combo to counter it**.
+
 ## 16. Your feedback, line by line, against this list
 
 | What you said | Where |
@@ -686,3 +770,32 @@ Every message from this discussion, as you wrote it.
 > The rhythm circle should be expected to clicked when the circle hits the edge not from the beginning. There should be an outer circle which shows how far the circle extends. The heal heals too fast making it 3x slower. Also the circles showing up all the time makes the user want to keep hitting attack, so maybe it should only comes every now and then that he can attack, so the rest of the time it auto blocks 100% for him then every 1-10 blocks you get a chance to attack and you don't block automatically here, the circle appears for 1-5 times to attack, then the drive and that whole combo sequence lights up you get the chance to do the whole thing. Right now just the keys highlighting the thing isn't enough to remind them, so there should be a full screen recommendation thing. There should be a V to switch to first person fade in and out. For the siege the thing of things with a mouse shouldn't be able to do it isn't working, I say you just enable it for mobile and everything even if it doesn't work. Remove orphaned code. Also make it 4 attacks per second rate of smith.
 
 > (asked in question boxes) 4 a second: Double the tempo. Your turn: He attacks if you don't attack, but otherwise if you attack he blocks. Off turn: he counters it. Prompt: Big key and word. Turn blows: On the beat land. Combo: Make it some random combos but which make sense. Crowd: One on one only. Telegraphs: Keep them.
+
+> The green frame make it not one piece and 4 disconnected pieces instead, actually only have the top and bottom piece
+
+> Do not make the border glow only have the arc for hit but also make the arc smaller and less long
+
+> actually make the whole red frame flash not just part of it instead
+
+> make the arc more curved and also more strongly colored like before
+
+> put the heart beat on a separate panel to the side with a dial with bpm and vitals panel
+
+> (asked in question boxes) Placement: Bottom left corner. BPM: Your heart rate. Vitals: "what would likely the vitals that morpheus and stuff be monitoring likely be"; then Brain activity (EEG), Breathing, Blood pressure, Blood oxygen. Style: Like the health panels.
+
+> put the ekg there too, but right now the ekg looks weird because its compressed so make the lines thinner i think would fix it
+
+> Make it a very detailed vitals panel
+
+> Break it up into multiple panels because its too cramped right now
+
+> it shouldnt overlap with the visor
+
+> also make the background of it instead of a transparent green more like a slight green tint
+
+> I actually liked the intermediate one where there wasn't any background panel for the heart, blood and stuff. Also see if you can stack the heart panel and brain panel on top of each other. Then get rid of breath. Also align click button with the rest
+
+> the heart component and the blood component the glowing green text and parts should flash red when hit
+
+> Make the heart and brain be on bottom left and focus just make it a small bar below brain waves
+

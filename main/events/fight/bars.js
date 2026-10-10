@@ -4,7 +4,7 @@
    from the right).
      makeCodeBar(canvas, {ink, rtl}) -> {set(frac), update(dt)}
        ink: [r, g, b] the fill; rtl: filled from the right; set: 0..1, each frame; update: dt seconds (real), each frame */
-const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789';
+export const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789';
 // the bar (px: its height, the glyphs' size and spacing, their drift a second), the knocked-loose glyphs (gravity
 // px/s², their life s), the flash (s)
 export const BAR = {h:16, glyph:12, step:10, drift:14, gravity:420, life:[.5, 1], flash:.25, flicker:2};

@@ -1,15 +1,18 @@
 /* THE FIGHT, the vitals: your body in the chair, as the crew would watch it (the films' operators keep an eye on the
-   heart monitor of whoever is jacked in): readouts with no panel behind them, outside the visor: the brain (its EEG)
-   and your focus over the heart (a dial with its rate, and its EKG) in the bottom left corner; the blood (its pressure and oxygen) in
-   the bottom right. Each trace sweeps across as a monitor's does. Each follows the fight: blows you take raise the
-   rate and the pressure (a jolt through every reading at once, the traces and the numbers flashing red), your strikes quicken the heart, your focus and slow
-   motion sharpen the brain's waves and race the heart, and your health running out lifts it all and lowers the
-   oxygen.
+   heart monitor of whoever is jacked in). Readouts with no panel behind them, outside the visor: the brain over the
+   heart in the bottom left corner, the blood in the bottom right.
+   - The brain: its EEG, which is also your focus's meter: sharper and brighter as focus fills, gold near full (when
+     it's full, bullet time comes: film.js); its band and your focus in words under it.
+   - The heart: a dial with its rate, and its EKG; the blood: its pressure and oxygen.
+   Each trace sweeps across as a monitor's does. Each follows the fight: blows you take raise the rate and the pressure
+   (a jolt through every reading at once, the traces and the numbers flashing red); your strikes quicken the heart;
+   your focus and slow motion sharpen the brain's waves and race the heart; your health running out lifts it all and
+   lowers the oxygen.
      makeVitals(root) -> {el, show(on), update(dt, body), hurt(k), strike()}
        body: {hp, focus, slow}, each 0..1 (slow: how far the fight is slowed); dt: real seconds, each frame
-       hurt(k): a blow landed on you (k: how hard, about 1): a jolt (the heart's rate and its EKG spike, the brain's waves
-       burst, the pressure jumps, the oxygen dips), and the traces, the numbers and the parts flash red, not the labels; strike(): you threw one (the
-       heart quickens a little) */
+       hurt(k): a blow landed on you (k: how hard, about 1): a jolt (the heart's rate and its EKG spike, the brain's
+       waves burst, the pressure jumps, the oxygen dips); the traces, the numbers and the parts flash red, never the
+       labels. strike(): you threw one (the heart quickens a little) */
 
 // the body (rates a minute, pressures in mmHg, oxygen in %): at rest, how far each thing moves it, and how long it
 // takes to settle (s). low: the rise (or fall) as your health runs out; slow: in full slow motion
@@ -34,8 +37,12 @@ const wordFor = (name, v) => WORDS[name].find(([from]) => v >= from)[1];
 // (squeezed together as the rate climbs, as a real one is)
 const EKG = [[.08, .022, .12], [.165, .01, -.14], [.185, .011, 1], [.205, .011, -.3], [.38, .045, .26]];
 const SWEEP = 64, GAP = 10, GRID = [8, 40];   // (the traces' sweep, px a second; the erased gap ahead of the write head, px; the grid's fine and bold spacing, px)
-const GREEN = [156, 255, 192], RED = [255, 58, 42], CYAN = [143, 240, 255];   // (the traces' colours: the heart's, a blow's, the brain's)
-const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+const GREEN = [156, 255, 192], RED = [255, 58, 42], CYAN = [143, 240, 255], GOLD = [255, 211, 107];   // (the traces' colours: the heart's, a blow's, the brain's, focus near full)
+// your focus on the brain's wave: gold from FOCUS_GOLD of the way full (bullet time comes when it's full: film.js)
+const FOCUS_GOLD = .6;
+const focusGold = f => clamp((f - FOCUS_GOLD) / (1 - FOCUS_GOLD));
+const mix3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);   // (a colour between two, as [r, g, b])
+const mix = (a, b, k) => `rgb(${mix3(a, b, k).map(Math.round).join(',')})`;
 const SHOW_EVERY = .25;   // (the numbers' refresh, s: steady enough to read)
 const DIAL = {sweep:270, from:135, r:40};   // (the dial's arc: degrees round, its start, clockwise from 3 o'clock; radius in its 100 x 100 view)
 
@@ -64,8 +71,7 @@ function dialFace(){
 const panel = (name, title, aside, body) => `<section class="fx-v-panel ${name}"><header><b>${title}</b>${aside}</header>${body}</section>`;
 const trace = name => `<canvas class="fx-v-trace ${name}"></canvas>`;
 const footer = '<footer><small class="word"></small><small class="more"></small></footer>';   // (what the reading means; a detail of it)
-const focusBar = '<footer><small class="word"></small><span class="fx-v-focus"><small>Focus</small><i><u></u></i></span></footer>';   // (the brain's: what its waves mean; your focus)
-const MARKUP = '<div class="fx-v-stack">' + panel('brain', 'Brain', '<b class="val"></b>', trace('brain') + focusBar)
+const MARKUP = '<div class="fx-v-stack">' + panel('brain', 'Brain', '<b class="val"></b>', trace('brain') + footer)
   + panel('heart', 'Heart', '<span><i></i><time>00:00</time></span>', `<div class="fx-v-row"><div class="fx-v-dial">${dialFace()}<em>72</em><small>bpm</small></div>${trace('heart')}</div>${footer}`) + '</div>'
   + panel('blood', 'Blood', '', '<div class="fx-v-cells"><div class="pressure"><span>Pressure</span><b>116/76</b><small>mmHg</small><i><u></u></i></div>'
     + '<div class="oxygen"><span>Oxygen</span><b>98</b><small>%</small><i><u></u></i></div></div>');
@@ -101,14 +107,14 @@ export function makeVitals(root){
   el.style.setProperty('--v-flash', VITALS.flash.s + 's');   // (the CSS's flash, as long as the traces')
   const part = (name, s) => $(`.fx-v-panel.${name} ${s}`);
   const out = {bpm:$('.fx-v-dial em'), dial:$('.fx-v-dial'), val:$('.fx-v-dial .val'), needle:$('.fx-v-dial .needle'), time:$('header time'),
-    heart:{word:part('heart', '.word'), more:part('heart', '.more')}, brain:{val:part('brain', '.val'), word:part('brain', '.word'), focus:part('brain', '.fx-v-focus u')}, hit:[$('.fx-v-panel.heart'), $('.fx-v-panel.blood')],
+    heart:{word:part('heart', '.word'), more:part('heart', '.more')}, brain:{panel:$('.fx-v-panel.brain'), val:part('brain', '.val'), word:part('brain', '.word'), more:part('brain', '.more')}, hit:[$('.fx-v-panel.heart'), $('.fx-v-panel.blood')],
     pressure:$('.pressure'), sys:$('.pressure b'), sysBar:$('.pressure u'), oxygen:$('.oxygen'), spo2:$('.oxygen b'), pleth:$('.oxygen u')};
   // the body's state: its heart rate (bpm) and the time into the current beat (s); the stress of blows taken and
   // strikes thrown (added bpm, fading); the brain's wave phase and noise; the clock since it showed (s); the columns
   // still to sweep; when the numbers last refreshed; when the last blow landed (s, on the clock); its jolt now (0..1+,
   // fading) and the current beat's (its height, kept for the whole beat)
   const st = {hr:VITALS.heart.rest, since:0, stress:0, brainPh:0, noise:0, clock:0, cols:0, shown:0, hitAt:-Infinity, jolt:0, beatJolt:0, on:false};
-  let now = {hr:st.hr, hz:VITALS.brain.hz[0], sys:VITALS.pressure.sys, dia:VITALS.pressure.dia, spo2:VITALS.oxygen.rest, wave:VITALS.brain.wave[0], amp:.35};
+  let now = {focus:0, hr:st.hr, hz:VITALS.brain.hz[0], sys:VITALS.pressure.sys, dia:VITALS.pressure.dia, spo2:VITALS.oxygen.rest, wave:VITALS.brain.wave[0], amp:.35};
 
   function beat(){ out.dial.classList.remove('beat'); void out.dial.offsetWidth; out.dial.classList.add('beat'); }   // (void: restarts its pulse)
   // the body this frame, from the fight (rates, pressures and oxygen, eased toward where the fight puts them)
@@ -117,7 +123,7 @@ export function makeVitals(root){
     st.stress *= Math.exp(-dt / H.calm);
     st.hr += (Math.min(H.max, H.rest + low * H.low + st.stress + slow * H.slow) - st.hr) * settle(dt, H.settle);
     const J = VITALS.jolt, j = st.jolt *= Math.exp(-dt / J.s);
-    now = {hr:Math.min(H.max, st.hr + j * J.hr), hz:VITALS.brain.hz[0] + (VITALS.brain.hz[1] - VITALS.brain.hz[0]) * sharp, wave:VITALS.brain.wave[0] + (VITALS.brain.wave[1] - VITALS.brain.wave[0]) * clamp(sharp + j), amp:(.35 + .5 * sharp) * (1 + j * J.brain),
+    now = {focus, hr:Math.min(H.max, st.hr + j * J.hr), hz:VITALS.brain.hz[0] + (VITALS.brain.hz[1] - VITALS.brain.hz[0]) * sharp, wave:VITALS.brain.wave[0] + (VITALS.brain.wave[1] - VITALS.brain.wave[0]) * clamp(sharp + j), amp:(.35 + .5 * sharp) * (1 + j * J.brain),
       sys:P.sys + low * P.low[0] + st.stress * P.stress[0] + j * J.sys, dia:P.dia + low * P.low[1] + st.stress * P.stress[1] + j * J.dia, spo2:O.rest - Math.max(0, (O.below - clamp(hp)) / O.below) * O.low - j * J.spo2};
   }
   // one column of each trace (1 / SWEEP s of the body)
@@ -137,6 +143,7 @@ export function makeVitals(root){
     out.heart.word.textContent = wordFor('heart', hr); out.heart.more.textContent = 'a beat every ' + (60 / now.hr).toFixed(2) + ' s';
     const hz = Math.round(now.hz);
     out.brain.val.textContent = hz + ' Hz'; out.brain.word.textContent = wordFor('brain', hz);
+    out.brain.more.textContent = 'focus ' + Math.round(clamp(now.focus) * 100) + '%'; out.brain.panel.classList.toggle('gold', now.focus >= FOCUS_GOLD);
     out.sys.textContent = Math.round(now.sys) + '/' + Math.round(now.dia); out.sysBar.style.width = clamp((now.sys - P.range[0]) / (P.range[1] - P.range[0])) * 100 + '%';
     const o = Math.round(now.spo2); out.spo2.textContent = o; out.oxygen.classList.toggle('low', o < VITALS.oxygen.warn);
     out.time.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -149,8 +156,7 @@ export function makeVitals(root){
       if (!st.on) return;
       st.clock += dt; body(dt, fight);
       st.cols = Math.min(st.cols + dt * SWEEP, 400); while (st.cols >= 1){ st.cols--; column(); }   // (a long frame: at most a sweep's worth)
-      out.brain.focus.style.width = clamp(fight.focus) * 100 + '%';
-      const red = clamp((1 - (st.clock - st.hitAt) / VITALS.flash.s) / (1 - VITALS.flash.hold)); traces.heart.draw(mix(GREEN, RED, red)); traces.brain.draw(mix(CYAN, RED, red));
+      const red = clamp((1 - (st.clock - st.hitAt) / VITALS.flash.s) / (1 - VITALS.flash.hold)); traces.heart.draw(mix(GREEN, RED, red)); traces.brain.draw(mix(mix3(CYAN, GOLD, focusGold(fight.focus)), RED, red));
       out.pleth.style.width = (18 + 82 * Math.exp(-(((st.since - .22) / .12) ** 2))).toFixed(0) + '%';   // (the pulse reaching the finger, each beat)
       if (st.clock - st.shown >= SHOW_EVERY){ st.shown = st.clock; readouts(); }
     },

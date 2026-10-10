@@ -163,8 +163,8 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   you.fighter.cats = true;     // and a right click is your choice: drive, turn, lift, take him down
   resetTempo();   // (the beat's own tempo, till the music's beat map is in)
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
-  ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); if (duel) duel.hear(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
-  duel = createDuel({you:you.fighter, him:him.fighter, combat, ai, hud:H, moves});   // (one on one: Snaps, openings, the one in five, his telegraph's combo)
+  ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); if (type === 'punish') sayPunish(e.why); if (duel) duel.hear(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
+  duel = createDuel({you:you.fighter, him:him.fighter, combat, ai, hud:H, moves, onTaken:() => FX.badgePop()});   // (one on one: Snaps, openings, the one in five, his telegraph's combo)
   const trace = makeTrace(THREE, scene, {reduce});
   ai.stop();
   you.lock(him.fighter);
@@ -217,6 +217,17 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tmp = V(), up = V(0, 1, 0);
   const towers = ST.towers.children.filter(t => Math.abs(t.position.z - Z0) < 40);
   const shown = {};   // how many times each state's hint has been said
+  // his punishment, explained in his voice: what he says when he punishes your Snapping on and on, or a combo you
+  // fumbled (the lines taken in turn; the first always said, then at most one every PUNISH_SAY.gap real seconds, never
+  // over a cinematic)
+  const PUNISH_SAY = {gap:10, ms:1500, lines:{
+    snaps:[`You're predictable, ${NAME}.`, 'Again? I saw that one coming.', 'The same blow, over and over. How human.'],
+    combo:['Too slow.', `Hesitation, ${NAME}.`, 'You had me. And you let go.']}};
+  const punishSaid = {at:-Infinity, n:{snaps:0, combo:0}};
+  function sayPunish(why = 'snaps'){
+    const lines = PUNISH_SAY.lines[why]; if (!lines || cine.active || rt - punishSaid.at < PUNISH_SAY.gap) return;
+    punishSaid.at = rt; H.say(lines[punishSaid.n[why]++ % lines.length], {ms:PUNISH_SAY.ms});
+  }
   let taunting = 0;   // he's down: when (real seconds) you taunt him, by yourself (TAUNT_AFTER on)
   const TAUNT_AFTER = .9;
   // a blow landing on him in slow motion: his body takes it at its own speed for a moment (IMPACT.real seconds), then
@@ -306,14 +317,15 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     FX.sparks(p, tmp.copy(up), small ? 40 : 90); shake(.25);
     broken = {at:combat.clock.t, phase:'stagger', until:0};
   }
-  // bullet time, scripted (never yours to call): now and then, in a fight of your own, the whole fight slows for a moment
-  // (everything together, so the beat, the rain and the ring keep in step); BULLET.every: seconds (real) between them
-  const BULLET = {every:[25, 45], for:2.5, pace:.35};
-  const bullet = {next:BULLET.every[0] + Math.random() * (BULLET.every[1] - BULLET.every[0]), until:0, on:false};
+  // bullet time, charged by your focus (never yours to call): your blows, parries and dodges fill it (combat.js's
+  // focusGain); once it's full, the next quiet moment of a fight of your own slows the whole fight (everything together,
+  // so the beat, the rain and the ring keep in step) for BULLET.for real seconds, and it empties
+  const BULLET = {for:2.5, pace:.35};
+  const bullet = {until:0, on:false};
   function stepBullet(){
-    if (bullet.on){ if (rt >= bullet.until){ bullet.on = false; slow(1, 8); U.uSlow.value = 0; bullet.next = rt + BULLET.every[0] + Math.random() * (BULLET.every[1] - BULLET.every[0]); } return; }
-    if (rt < bullet.next || !running || !ctx.free || cine.active || long || broken) return;   // (due: it waits for a quiet moment)
-    bullet.on = true; bullet.until = rt + BULLET.for; slow(BULLET.pace, 12); U.uSlow.value = 1;
+    if (bullet.on){ if (rt >= bullet.until){ bullet.on = false; slow(1, 8); U.uSlow.value = 0; } return; }
+    if (you.fighter.focus < 1 || !running || !ctx.free || cine.active || long || broken) return;   // (full: it waits for a quiet moment)
+    bullet.on = true; bullet.until = rt + BULLET.for; slow(BULLET.pace, 12); U.uSlow.value = 1; you.fighter.focus = 0;
   }
   // a special landed (a category, strong: him into its state): a ripple through the air from him, and a moment of slow
   // motion (mild: SPECIAL), while the move itself knocks him back
@@ -352,17 +364,22 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     comboSlow = false; yf.scale = 1; if (!broken && !bullet.on) slow(1, 10);
   }
   // where a blow on you came from, against where you look (the arc at the edge of the view)
-  function hitArc(e){ const g = combat.fighters.find(f => f.id === e.from) || him.fighter, y = you.fighter;
-    let a = Math.atan2(g.pos.x - y.pos.x, g.pos.z - y.pos.z) - y.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); H.hitFrom(-a, Math.min(1, (e.force || 1) / 3)); }
-  // what your move did (one on one): landed, a green ring and its name; missed or stopped, red; one of your blocks,
-  // its name in green (a block that fails says nothing)
+  // where a blow on you came from: radians from your straight ahead, clockwise (the HUD's arcs)
+  function blowAngle(e){ const g = combat.fighters.find(f => f.id === e.from) || him.fighter, y = you.fighter;
+    const a = Math.atan2(g.pos.x - y.pos.x, g.pos.z - y.pos.z) - y.yaw; return -Math.atan2(Math.sin(a), Math.cos(a)); }
+  function hitArc(e){ H.hitFrom(blowAngle(e), Math.min(1, (e.force || 1) / 3)); }
+  // a blow of his your block turned aside: where on the screen it met you (px) and the side it came from
+  function deflectAt(e){ const p = (e.point ? tmp.copy(e.point) : you.body.chest(tmp)).project(camera);
+    return {x:(p.x + 1) / 2 * innerWidth, y:(1 - p.y) / 2 * innerHeight, angle:blowAngle(e)}; }
+  // what your move did (one on one): landed, a green ring and its name; missed or stopped, red; one of his blows your
+  // block turned aside, its block's name in cyan, apart (HUD's deflect; a block that fails says nothing)
   function markYours(type, e){
     if (!duel || !duel.on) return;   // (one on one, a fight of your own; and nothing before the fight's begun)
     const show = (how, m) => { const n = moveName(m, moves.def(String(m))); if (n) H.mark(how, n.name, n.style); };
     if (type === 'hit' && e.from === you.fighter.id) show('hit', e.move);
     else if (type === 'whiff' && e.f === you.fighter.id) show('miss', e.move);
     else if (type === 'block' && e.from === you.fighter.id && !e.broken) show('miss', e.move);
-    else if (type === 'block' && e.to === you.fighter.id && e.name) show('block', e.name);
+    else if (type === 'block' && e.to === you.fighter.id && e.name){ const n = moveName(e.name, moves.def(String(e.name))); if (n) H.deflect(n.name, n.style, deflectAt(e)); }
   }
   // the duel and the beat, one on one: the duel's rules on (duel.js), the automatic blocks as they are for the crowd;
   // the beat where the music is
@@ -434,7 +451,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
     combat, moves, you, him, ai, brawl, pole, orbit, cine, controls, H, FX, rings, crowd, U, towers,
-    free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,
+    free:true, hud:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,
     sets:{get building(){ return building; }, get sky(){ return sky; }, get crater(){ return crater; }},
     wait, until, input,
     real:s => wait(s, {real:true}),
@@ -514,6 +531,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
         readout(bars.pct.you, Math.min(1, you.fighter.hp)); readout(bars.pct.him, Math.min(1, him.fighter.hp / (him.fighter.maxHp || 1)));
         vitals.update(real, {hp:you.fighter.hp, focus:you.fighter.focus, slow:1 - Math.min(1, paceNow)}); }
     }
+    root.classList.toggle('ff-cut', cine.active || !ctx.hud);   // (the HUD off: a shot running, or a chapter keeping it off)
     stepDuel(); stepCombo(); stepTaunt(); stepImpact();
     H.wave(running && !ctx.free && !cine.active && waiters.some(w => w.names.has('punch') || w.names.has('punch_hold')));   // (a set piece waiting for your click: the rings)
     { const open = stepOpening(real); controls.suggest(open ? open.cat : null); }   // (the key that lands strong on him now, pulsing)
@@ -572,7 +590,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const t = token = {dead:false, n, ears:[]}; chapter = n; runs++; running = false;
     { const v = saved.load(); if (n > v.reached){ v.reached = n; saved.put(v); } }
     ctx.reset(); cine.cut();
-    await ch.setup(ctx); boot('chapter ' + n);
+    ctx.hud = true; await ch.setup(ctx); boot('chapter ' + n);   // (hud: a chapter may keep the HUD off, as the walk does)
     running = true;
     let lostR; const lost = new Promise(r => { lostR = r; });
     ctx.on('lost', () => lostR('lost'));

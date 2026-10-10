@@ -91,11 +91,10 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-mark.on i{animation:fx-mark-ring .45s ease-out forwards}
 .fx-mark.hit i{border-color:#7dffa8;box-shadow:0 0 22px rgba(110,255,160,.85),inset 0 0 12px rgba(110,255,160,.5)}
 .fx-mark.miss i{border-color:#ff4a3a;box-shadow:0 0 18px rgba(255,74,58,.75)}
-.fx-mark.block i{display:none}
 .fx-mark span{position:absolute;left:22vw;top:0;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:8px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.6)}
 .fx-mark span b{font:700 20px var(--term-font);text-shadow:0 0 8px currentColor,0 1px 3px #000}
 .fx-mark span small{font:500 12px var(--term-font);opacity:.75;letter-spacing:.02em}
-.fx-mark.hit span,.fx-mark.block span{color:#7dffa8}
+.fx-mark.hit span{color:#7dffa8}
 .fx-mark.miss span{color:#ff6a5a}
 @keyframes fx-mark-ring{from{transform:translate(-50%,-50%) scale(.4);opacity:1}to{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
 @keyframes fx-mark-out{0%,70%{opacity:1}100%{opacity:0}}
@@ -115,6 +114,9 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 @keyframes fx-combo-in{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes fx-combo-pop{from{transform:scale(1);opacity:1}to{transform:scale(1.5);opacity:0}}
 @keyframes fx-combo-shake{0%,100%{transform:translateX(0);opacity:1}20%{transform:translateX(-24px)}40%{transform:translateX(24px)}60%{transform:translateX(-14px)}80%{transform:translateX(10px);opacity:.8}100%{opacity:0}}
+/* a wrong key forgiven (before the combo's first is in): the letter shakes a little, a red tinge, and stays */
+.fx-combo b.nudge{animation:fx-combo-nudge .3s linear}
+@keyframes fx-combo-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px);color:rgba(255,120,100,.4)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
 @media (prefers-reduced-motion:reduce){.fx-combo b{animation:none}}
 /* the glass: the visor's edge as a faint glow, and faint scanlines (no tint) */
 .fx-lens{position:absolute;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,rgba(150,255,190,.025) 0 1px,transparent 1px 3px)}
@@ -127,22 +129,20 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-vitals{position:absolute;inset:0;opacity:0;transition:opacity .5s;pointer-events:none;z-index:4;font:500 11px/1.2 var(--term-font);color:rgba(170,255,200,.62)}
 .fx-vitals.on{opacity:1}
 .fx-v-panel{filter:drop-shadow(0 0 6px rgba(120,255,170,.18));text-shadow:0 1px 2px rgba(0,0,0,.85)}
-.fx-v-stack{position:absolute;left:4.5vw;bottom:7vh;width:min(230px,18vw);display:grid;gap:8px}   /* (under the visor's lower edge, right of the frame's corner) */
+.fx-v-stack{position:absolute;left:4.5vw;bottom:7vh;width:min(230px,18vw);display:grid;gap:2px}   /* (under the visor's lower edge, right of the frame's corner) */
 .fx-v-panel.blood{position:absolute;right:4.5vw;bottom:7vh;width:min(250px,20vw)}
 .fx-v-panel header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid rgba(150,255,190,.16)}
 .fx-v-panel header b{font:600 12px var(--term-font);color:rgba(216,255,228,.9)}
 .fx-v-panel header b.val{font-weight:700;color:#d8ffe4;text-shadow:0 0 8px rgba(150,255,190,.5)}
-.fx-v-panel.brain header b.val{color:#b8f6ff}
+.fx-v-panel.brain header b.val{color:#b8f6ff;transition:color .4s}
+/* focus near full (the brain's wave is its meter: vitals.js): gold, as the wave turns */
+.fx-v-panel.brain.gold header b.val,.fx-v-panel.brain.gold footer .more{color:#ffe08a;text-shadow:0 0 8px rgba(255,200,90,.6),0 1px 2px #000;opacity:1}
 .fx-v-panel header span{display:flex;align-items:center;gap:6px}
 .fx-v-panel header i{width:6px;height:6px;border-radius:50%;background:#9cffc0;box-shadow:0 0 6px #9cffc0;animation:fx-v-live 1.6s ease-in-out infinite}   /* (live) */
 @keyframes fx-v-live{50%{opacity:.25}}
 .ff .fx-v-trace{position:static;inset:auto;display:block;width:100%;height:24px;border:1px solid rgba(150,255,190,.14);border-radius:2px;background:rgba(120,255,170,.035)}
 .ff .fx-v-trace.heart{height:46px;min-width:0}
 .fx-v-panel footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px}
-/* your focus, under the brain's waves: a small bar */
-.fx-v-focus{display:flex;align-items:center;gap:6px}
-.fx-v-focus i{position:relative;display:block;width:70px;height:4px;background:rgba(150,255,190,.14);border-radius:1px}
-.fx-v-focus u{position:absolute;left:0;top:0;bottom:0;display:block;width:0;background:#8ff0ff;box-shadow:0 0 4px rgba(143,240,255,.8);transition:width .2s}
 .fx-v-panel footer .word{color:rgba(216,255,228,.85)}
 .fx-v-panel footer .more{opacity:.7}
 .fx-v-row{display:grid;grid-template-columns:62px minmax(0,1fr);gap:9px;align-items:center}
@@ -212,3 +212,24 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-keys[data-look=lens] .fx-key:nth-child(5){transform:rotate(9deg) translateY(4px)}
 .fx-keys{transition:opacity .3s}
 .fx-keys.held{opacity:0}
+
+/* the HUD off while a shot runs, and while a chapter keeps it off (the walk): the visor, the bars, the vitals, the keys,
+   the cracks, the marks; his lines and the hints stay */
+.ff.ff-cut :is(.fx-lens,.fx-bars,.fx-vitals,.fx-keys,.ff-crack,.fx-mark,.fx-combo,.fx-arc,.fx-deflect){opacity:0 !important;transition:opacity .35s}   /* (fading out; back in on each one's own) */
+/* one of his blows your block turned aside (hud.js deflect): pale cyan, told apart from your moves; two looks compared,
+   'contact' (small, where it met your arms, a spark ring there) and 'arc' (a short cyan arc on its side, the name by it) */
+.fx-deflect{position:absolute;pointer-events:none;z-index:6;animation:fx-deflect-out linear forwards}
+@keyframes fx-deflect-out{0%,60%{opacity:1}100%{opacity:0}}
+.fx-deflect span{display:flex;align-items:baseline;gap:6px;white-space:nowrap;color:#bff6ff;text-shadow:0 0 8px rgba(143,240,255,.8),0 1px 3px #000}
+.fx-deflect b{font:700 15px var(--term-font)}
+.fx-deflect small{font:500 11px var(--term-font);opacity:.75}
+.fx-deflect.contact{width:0;height:0}
+.fx-deflect.contact i{position:absolute;left:0;top:0;width:44px;height:44px;border:2px solid #9ff3ff;border-radius:50%;box-shadow:0 0 12px rgba(143,240,255,.8);transform:translate(-50%,-50%) scale(.3);animation:fx-deflect-ring .35s ease-out forwards}
+.fx-deflect.contact span{position:absolute;left:20px;top:-20px;transform:translateY(-50%)}   /* (up and to the right of the point) */
+@keyframes fx-deflect-ring{to{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
+.fx-deflect.arc{left:50%;top:50%;width:0;height:0}
+.fx-deflect.arc i{position:absolute;left:0;top:0;width:min(34vw,34vh);height:min(34vw,34vh);border-radius:50%;border:7px solid transparent;border-top-color:#8ff0ff;
+  -webkit-mask:conic-gradient(from -35deg,#000 0deg 70deg,transparent 70deg);mask:conic-gradient(from -35deg,#000 0deg 70deg,transparent 70deg);
+  filter:blur(1px) drop-shadow(0 0 10px rgba(143,240,255,.9));transform:translate(-50%,-50%) rotate(var(--a))}
+.fx-deflect.arc span{position:absolute;left:0;top:0;transform:rotate(var(--a)) translateY(calc(-1 * min(17vw,17vh) - 28px)) rotate(calc(-1 * var(--a))) translate(-50%,-50%)}   /* (beside the arc, on its side, upright) */
+@media (prefers-reduced-motion:reduce){.fx-deflect.contact i{animation:none;opacity:0}}

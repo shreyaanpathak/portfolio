@@ -799,3 +799,31 @@ Every message from this discussion, as you wrote it.
 
 > Make the heart and brain be on bottom left and focus just make it a small bar below brain waves
 
+> Then push to remote immediately and tell me once done. Also make the brain waves, heart rate, ekg, blood pressure and oxygen, spike upwards/downwards whatever makes sense when getting hit. I don't want you to make the text like Blood or Pressure or Oxygen or Racing or a beat every 0.47s Heart or the seconds meter flash red, make the brain waves flash red. Then ONLY for models, textures, sound effects, assets etc. you have permission to download them without needing my sign off for which one to choose, only for this part because I am going to bed. Just overall also improve the graphics and dialogue of the whole event to match the actual movie scenes better and look very polished and high quality, which are in one of the folders. Feel free to download high quality textures, better sound effects, 3d assets, etc. anything to improve it. I will not be at the computer so do not ask any design questions to me and just continue. Also improve documentation significantly make sure every part of code is documented well and easy to pick up quickly and understand, separate styles from core logic etc, good design patterns like that. DRY principles, SOLID principles do a whole audit and refactor the code base, architecting the whole codebase and modules to make it easily extendible and modular. Do not ask me any questions until I message you again. Do not change any functionality, the current HUD/UI, or do not add or remove or change core gameplay, changing scripted parts are ok.
+
+> Getting punished how can we explain that to the user. Also for the opening do we have to click it in time of after smith attacks
+
+> (asked in question boxes) Punishment: Smith says it. Opening: "So what is the system right now for it"
+
+> If you press the gold key then it should have that popping like animation to acknowledge you did. Also what are some possible ways to make the autoblock text different. Also the focus meter needs a rework.
+
+> (asked in question boxes) Block text: "lets compare these two, At the contact point, A deflect arc". Focus: The brain wave is the meter; then: It triggers bullet time.
+
+> Also the hud shouldn't appear in the beginning cutscene
+
+> Also push down the brain meter more to be closer with the heart panel so it doesn't overlap with the visor
+
+> Can you make it so that when you press the popping buttons, small gold matrix code particles pop out
+
+> make the glyph thinner, bigger but less glyphs
+
+> Make the W drive key smaller but keep the gold halo the same size, get rid of that gray box surrounding it.
+
+> the katakana should be of varying sizes
+
+> Make it a bit less obvious the gold also make it appear every two instead. Make sure the combo doesn't appear
+
+> (asked in question boxes) Combo: Never with an opening. Gold: "Make it so that there is more of a generosity of pressing the wrong key for the first letter in the combo sequence. Stop background agents immediately", The halo, The pulse, The ring.
+
+> push after every change now until my usage limit ends
+

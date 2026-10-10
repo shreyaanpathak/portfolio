@@ -82,12 +82,13 @@ export const inside = {
     // out through a window, not the hole: the glass bursts out round him and he flies away backward into the rain
     const pane = V(R.inX, F + 1.3, b.hole.at.z + 3.6);
     if (!b.inside(V(R.inX + s * .6, F + 1, pane.z))) pane.z = b.hole.at.z - 3.6;
-    const exit = pane.clone().addScaledVector(deeper, -6);
+    const exit = pane.clone().addScaledVector(deeper, -6), front = pane.clone().addScaledVector(deeper, 1);   // (front: a metre in from the window)
     hf.air = true; hf.flying = true; combat.start(hf, 'spin_away'); c.bounds = x => x === yf && x.pos.copy(b.collide(x.pos, .35));
-    const through = () => (hf.pos.x - (R.inX + s * .2)) * s <= 0;   // (he's reached the facade: on out from the window, never by the hole)
-    const blast = c.tick(() => { hf.vel.copy(tmp.subVectors(through() ? exit : pane, hf.pos).normalize().multiplyScalar(20)); });
+    let lined = false;   // (he's been carried to the window's front first, wherever the fury left him: by the hole, he'd go out by it)
+    const through = () => lined && (hf.pos.x - (R.inX + s * .2)) * s <= 0;   // (he's reached the facade: on out from the window, never by the hole)
+    const blast = c.tick(() => { if (!lined && hf.pos.distanceTo(front) < .6) lined = true; hf.vel.copy(tmp.subVectors(through() ? exit : lined ? pane : front, hf.pos).normalize().multiplyScalar(20)); });
     const replay = c.shot('replay', {at:hf.pos.clone().add(V(0, 1.2, 0)), dur:1.4}); c.mark('blast');
-    await c.until(() => (hf.pos.x - (R.inX + s * .2)) * s <= 0, {timeout:3});
+    await c.until(through, {timeout:3});
     c.outAt = hf.pos.clone();   // (where he went through the facade)
     FX.shards(pane, c.small ? 70 : 160, deeper.clone().negate()); FX.spray(pane.clone(), deeper.clone().negate(), 200); c.flash(.35, 260); c.mark('window');
     await c.until(() => (hf.pos.x - (R.inX - s * 3)) * s <= 0, {timeout:3});

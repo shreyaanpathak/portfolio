@@ -22,7 +22,7 @@ export const walk = {
   name:'the walk',
   setup(c){
     const {you, him, V, Z0, combat} = c;
-    c.free = false; c.bars(false); c.ai.stop();
+    c.free = false; c.bars(false); c.ai.stop(); c.hud = false;   // (the opening's a film: no HUD until your stance)
     you.at(V(0, 0, Z0 + 15), Math.PI); you.pitch = 0;
     him.at(V(-8.5, 0, Z0 - .4), Math.PI / 2);
     combat.start(you.fighter, 'walk'); combat.start(him.fighter, 'idle');
@@ -53,7 +53,7 @@ export const walk = {
     // your coat opens, and you're in your stance
     combat.start(yf, 'coat_open'); combat.start(hf, 'stance');
     await c.shot('over', {him:hf, you:yf, dur:2.2});
-    combat.start(yf, 'stance'); c.mark('stance');
+    combat.start(yf, 'stance'); c.mark('stance'); c.hud = true;
     await c.wait(.3);
   },
 };

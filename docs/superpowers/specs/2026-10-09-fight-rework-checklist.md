@@ -326,7 +326,10 @@ section 14):
 - [x] ESLint installed (dev only: package.json, eslint.config.js; `npm run lint`). Its baseline is the starting point
       for the refactoring.
 - [x] The crowd fight's swallowed setup line (street.js) fixed: pressure and the automatic clears now run in the film.
-- [ ] Loading: a chapter takes about a minute to start on the integrated chip (two with the building's set);
+- [x] Loading: a chapter takes about a minute to start on the integrated chip (two with the building's set);
+      Found: shader compiling (about 0.35 s a program on the integrated chip). Done: the bodies share programs (75 to
+      55), only the lamps round the fight light the bodies; chapter 1 starts in about 25 s from 49. The building's set
+      (chapter 5) still takes about 24 s.
       find where the time goes (not the moves' baking: about 1.6 s).
 
 ## 15c. The fixes pending from before
@@ -340,6 +343,8 @@ section 14):
 ## 15b. Housekeeping (low priority)
 
 - [ ] The earlier commits authored as shreyaanpathak-empwrai: rewrite them to shreyaanpathak. (This rewrites history
+      (They're the 140 commits under the work email; the history rewrite was blocked as destructive here, so the
+      commands to run it are in the conversation.)
       and needs a force push to main: asked about before it's done.)
 
 ## 15d. The sixth round (2026-10-09), questions asked before any of it is built
@@ -652,3 +657,5 @@ Every message from this discussion, as you wrote it.
 > also only the critical working end to end tests do those before pushing, while doing the rest of tests after its pushed
 
 > for the refactor architect the whole system so it will be maintainable and minimizes cognitive load and extendible
+
+> wait first do the commits one and the other one, save the architect for the last

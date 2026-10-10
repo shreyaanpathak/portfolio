@@ -1,11 +1,11 @@
 /* THE FIGHT, your automatic blocks: most of his ordinary blows are blocked for you (combat.js decides that; his long
-   attacks never are: they're answered on the beat, film.js). This picks which kung fu block answers each one.
+   attacks never are: they're answered on the beat, combat.js). This picks which kung fu block answers each one.
      blowOf(def, hit) -> 'straight' | 'hook' | 'body' | 'low' | 'kick' | 'close'   (the kind of blow a move's hit is;
        close: the knee and the elbow)
      makeBlocks({moves, rand}) -> {pick(blow) -> name}
        blow: {kind (a blowOf kind, or 'long'), side: 'L' | 'R' (his hand or foot that's coming)}
      makeAutoBlock({moves, rand, chance}) -> what combat.js reads off a fighter (f.autoBlock): {chance, roll(),
-       pick(def, hit) -> name}
+       pick(def, hit) -> name, answer(limb) -> name (the block for his long attack coming with that hand or foot)}
    The pick is truly random: a style at random of those with a block for this kind of blow, then one of its blocks
    at random (nothing about the fight weighs on it, and the same block may come twice running). A block is made for
    one arm: a blow at your other side gets its mirror (_m). Seeded (`rand`), so a fight replays the same. */
@@ -37,5 +37,6 @@ export function makeAutoBlock({moves, rand = Math.random, chance = .8}){
     chance, rand,
     roll(){ return rand() < this.chance; },
     pick(d, h){ return B.pick({kind:blowOf(d, h), side:h.limb.endsWith('L') ? 'L' : 'R'}); },
+    answer(limb){ return B.pick({kind:'long', side:limb.endsWith('L') ? 'L' : 'R'}); },
   };
 }

@@ -29,6 +29,7 @@ function windowLights(seed){
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+const LAMP = .75;   // the street lamps' brightness, light and haze both (a quarter down: they were a bit too bright)
 export function createStreet({canvas, quality = 'low', agents = 4} = {}){
   const HQ = quality === 'high';
   const renderer = new THREE.WebGLRenderer({canvas, antialias:HQ, powerPreference:'high-performance'});
@@ -87,7 +88,7 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
   /* ---------- the lamps ---------- */
   const lampMat = new THREE.MeshStandardMaterial({color:0x111412, roughness:.4, metalness:.8});
   const bulbMat = new THREE.MeshBasicMaterial({color:0xe9ffe0});
-  const cone = new THREE.ShaderMaterial({transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, uniforms:{uC:{value:new THREE.Color(0xcfe8c0)}, uK:{value:HQ ? .22 : .17}},
+  const cone = new THREE.ShaderMaterial({transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, uniforms:{uC:{value:new THREE.Color(0xcfe8c0)}, uK:{value:(HQ ? .22 : .17) * LAMP}},
     vertexShader:'varying float vY; varying float vF; void main(){ vY = uv.y; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
     fragmentShader:'uniform vec3 uC; uniform float uK; varying float vY; varying float vF; void main(){ float a = uK * pow(vY, 1.6) * pow(vF, 2.2); gl_FragColor = vec4(uC * a, a); }'});
   const lamps = [];
@@ -97,7 +98,7 @@ export function createStreet({canvas, quality = 'low', agents = 4} = {}){
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.2, 8), lampMat); arm.rotation.z = Math.PI / 2; arm.position.set(-s * 1.05, 7.4, 0); g.add(arm);
     const head = new THREE.Mesh(new THREE.BoxGeometry(.7, .14, .32), lampMat); head.position.set(-s * 2, 7.35, 0); g.add(head);
     const bulb = new THREE.Mesh(new THREE.BoxGeometry(.55, .03, .22), bulbMat); bulb.position.set(-s * 2, 7.27, 0); g.add(bulb);
-    const light = new THREE.SpotLight(0xd8f0c8, HQ ? 60 : 40, 22, .62, .55, 1.6); light.position.set(-s * 2, 7.2, 0); light.target.position.set(-s * 3, 0, 0);
+    const light = new THREE.SpotLight(0xd8f0c8, (HQ ? 60 : 40) * LAMP, 22, .62, .55, 1.6); light.position.set(-s * 2, 7.2, 0); light.target.position.set(-s * 3, 0, 0);
     if (HQ && k < 2){ light.castShadow = true; light.shadow.mapSize.set(1024, 1024); }
     g.add(light, light.target);
     const c = new THREE.Mesh(new THREE.ConeGeometry(3.4, 7.1, 48, 1, true), cone); c.position.set(-s * 2.4, 3.65, 0); c.layers.set(1); g.add(c);   // (a cone of haze has no reflection: overlapping and added up in the water, it blows out)

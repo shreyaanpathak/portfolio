@@ -13,6 +13,8 @@
    he's down, or another comes at you while he isn't, or another's much nearer. ai(f):
    makes a fighter's AI (smith-ai.js); director.js gives them their turns (`turns` at a time). */
 import {makeHim} from './him.js';
+// the crowd at its fullest: full bodies round you at once, and how many of them come at you at once
+export const CROWD = {max:12, turns:4};
 import {makeDirector} from './director.js';
 
 const LIE_AFTER = 1.6;   // seconds down before a beaten one becomes a lying copy (his fall played out)

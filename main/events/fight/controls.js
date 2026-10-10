@@ -1,26 +1,27 @@
 /* THE FIGHT, your hands on it: the mouse, the keys and the touchscreen turned into what you do, and the one-line hints
    that teach each thing once, the first time it's needed.
      makeControls(root, {touch}) -> {on(fn), held, look:{dx, dy} (since last read), lock(), locked, paused, pause(why),
-                                      resume(), hint(name, force), hide(), glow(cat), taunt(on), dispose()}
-   on(fn) hears: fn(action, detail). Actions: punch (Snap), drive, turn, lift, floor, punch_hold, punch_release, jump,
+                                      resume(), hint(name, force), hide(), glow(cat), suggest(cat), taunt(on), dispose()}
+   on(fn) hears: fn(action, detail). Actions: punch (Snap), drive, turn, lift, floor, punch_hold, punch_release, jump, view,
    beckon (the taunt), skip, pause, resume, abort.
    held: space (held down now). hold(on): a cinematic shot is running: input is dropped.
    One key for each category: the left button Snap (held, then let go, for the set pieces that ask for it), W Drive,
-   A Turn, Space Lift (and a chapter's prompt to leap), S Floor; G the taunt, when he's down and you're asked to. The
+   A Turn, S Floor, D Lift; Space only a chapter's prompt to leap (or to get up); V your eyes or behind and above you
+   ('view'); G the taunt, when he's down and you're asked to. The
    right button does nothing, nothing walks you (the game moves you), there's no dodge, guard, grab or bullet time of
    your own; skipping is the button in the corner. The mouse is locked (the view stays on him, you.js).
    On the screen, a square for each category, always there: its key in the middle, three words for what it does; the
-   one used glows (glow(cat)). The Open has no square: it comes by itself. taunt(on): the G square, while you're asked
+   one used glows (glow(cat)); the one that lands strong on him now pulses (suggest(cat), null for none). The Open
+   has no square: it comes by itself. taunt(on): the G square, while you're asked
    to taunt.
    Losing the pointer lock pauses ("Click to keep fighting"); a click carries on; Escape while paused gives up.
-   Touch: tap punches, a two-finger tap kicks, holding guards, a swipe sideways dodges, and two buttons: jump / fly and
-   bullet time. Every word on the screen is plain, sentence case. */
+   Touch: tap punches, a two-finger tap kicks, holding guards, a swipe sideways dodges; no buttons on the screen. Every word on the screen is plain, sentence case. */
 const HINTS = {
   punch:'Left click to strike. Keep clicking in rhythm for a combination.',
-  kick:'W drives him back. A turns him. Space lifts him. S takes him down.',
+  kick:'W drives him back. A turns him. S takes him down. D lifts him.',
   st_open:'His guard is broken. Drive him: W.',
   st_off:'He is off balance. Turn him: A.',
-  st_spun:'He is turned round. Lift him: Space.',
+  st_spun:'He is turned round. Lift him: D.',
   st_air:'He is in the air. Bring him down: S.',
   st_ground:'He is down. G to taunt him.',
   crowd:'Your eyes go to whoever comes at you.',
@@ -36,9 +37,7 @@ const HINTS = {
 };
 // the category keys on the screen: [category, its key, what it does]
 const KEYS = [['snap', 'Click', 'quick chained strikes'], ['drive', 'W', 'knocks him back'], ['turn', 'A', 'spins him away'],
-  ['floor', 'S', 'puts him down'], ['lift', 'Space', 'launches him up']];
-const TOUCH_CSS = `.fx-touch{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;padding:0 18px 22px;pointer-events:none}
-  .fx-touch button{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:1px solid rgba(207,251,224,.45);background:rgba(0,18,8,.45);color:#cfe;font:500 14px "IBM Plex Mono",monospace}`;
+  ['floor', 'S', 'puts him down'], ['lift', 'D', 'launches him up']];
 
 export function makeControls(root, {touch = false} = {}){
   const fns = [], held = {space:false}, look = {dx:0, dy:0};
@@ -54,19 +53,23 @@ export function makeControls(root, {touch = false} = {}){
   root.appendChild(keysEl);
   const glowT = {};
   function glow(cat){ const k = keysEl.querySelector(`.fx-key[data-cat="${cat}"]`); if (!k) return; k.classList.add('on'); clearTimeout(glowT[cat]); glowT[cat] = setTimeout(() => k.classList.remove('on'), 450); }
+  let pulsing = null;
+  function suggest(cat){ if (cat === pulsing) return; keysEl.querySelectorAll('.fx-key.pulse').forEach(k => k.classList.remove('pulse')); pulsing = cat; const k = cat && keysEl.querySelector(`.fx-key[data-cat="${cat}"]`); if (k) k.classList.add('pulse'); }
   function hint(name, force = false){
     if (!HINTS[name] || (seen.has(name) && !force)) return; seen.add(name);
     hintEl.textContent = HINTS[name]; hintEl.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => hintEl.classList.remove('on'), 5200);
   }
-  const CAT = {KeyW:'drive', KeyA:'turn', Space:'lift', KeyS:'floor'};
+  const CAT = {KeyW:'drive', KeyA:'turn', KeyS:'floor', KeyD:'lift'};
   function key(e, down){
     if (e.repeat && down){ if (CAT[e.code]) e.preventDefault(); return; }
     if (e.code === 'Escape'){ if (down){ if (paused) emit('abort'); else pause('escape'); } return; }
     if (paused || holding) return;
     if (e.code === 'Space') held.space = down;
     if (!down) return;
-    if (CAT[e.code]){ e.preventDefault(); if (e.code === 'Space') emit('jump'); emit(CAT[e.code]); glow(CAT[e.code]); return; }   // (Space: a chapter's leap too)
+    if (CAT[e.code]){ e.preventDefault(); emit(CAT[e.code]); glow(CAT[e.code]); return; }
+    if (e.code === 'Space'){ e.preventDefault(); emit('jump'); return; }   // (Space: a chapter's leap, nothing in the fight)
     if (e.code === 'KeyG'){ e.preventDefault(); emit('beckon'); }
+    if (e.code === 'KeyV'){ e.preventDefault(); emit('view'); }   // (your eyes, or behind and above you)
   }
   const onKeyDown = e => key(e, true), onKeyUp = e => key(e, false);
   const onMove = e => { if (paused || holding) return; look.dx += e.movementX || 0; look.dy += e.movementY || 0; };
@@ -98,12 +101,8 @@ export function makeControls(root, {touch = false} = {}){
   root.addEventListener('mousemove', onMove); root.addEventListener('mousedown', down); addEventListener('mouseup', up); root.addEventListener('contextmenu', menu);
   document.addEventListener('pointerlockchange', onLock);
   // touch
-  let tEl = null, touches = null;
+  let touches = null;   // (no on-screen buttons: tap, two-finger tap and hold only)
   if (touch){
-    const st = document.createElement('style'); st.textContent = TOUCH_CSS; root.appendChild(st);
-    tEl = document.createElement('div'); tEl.className = 'fx-touch'; tEl.innerHTML = '<button type="button" data-a="jump">Jump</button><button type="button" data-a="focus">Slow</button>'; root.appendChild(tEl);
-    tEl.addEventListener('touchstart', e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); if (holding) return; emit(b.dataset.a); if (b.dataset.a === 'jump') held.space = true; } }, {passive:false});
-    tEl.addEventListener('touchend', e => { const b = e.target.closest('button'); if (b && b.dataset.a === 'jump') held.space = false; });
     root.addEventListener('touchstart', e => { if (e.target.closest('button')) return; e.preventDefault(); if (holding) return; touches = {t:performance.now(), x:e.touches[0].clientX, y:e.touches[0].clientY, n:e.touches.length, guard:false};
       setTimeout(() => { if (touches && !touches.moved && performance.now() - touches.t >= 330){ touches.guard = true; emit('guard_on'); } }, 340); }, {passive:false});
     root.addEventListener('touchmove', e => { if (!touches) return; const dx = e.touches[0].clientX - touches.x; look.dx += (e.touches[0].clientX - (touches.lx ?? touches.x)) * 1.6; touches.lx = e.touches[0].clientX; if (Math.abs(dx) > 30) touches.moved = true; }, {passive:true});
@@ -116,9 +115,9 @@ export function makeControls(root, {touch = false} = {}){
     on(fn){ fns.push(fn); }, held, hint, lock, pause, resume, hold, get holding(){ return holding; },
     get look(){ const l = {dx:look.dx, dy:look.dy}; look.dx = look.dy = 0; return l; },
     get locked(){ return !!document.pointerLockElement; }, get paused(){ return paused; },
-    hide(){ hintEl.classList.remove('on'); }, glow,
+    hide(){ hintEl.classList.remove('on'); }, glow, suggest,
     taunt(on){ keysEl.classList.toggle('taunting', !!on); if (on) hint('st_ground', true); },
     dispose(){ removeEventListener('keydown', onKeyDown, true); removeEventListener('keyup', onKeyUp, true); root.removeEventListener('mousemove', onMove); root.removeEventListener('mousedown', down); removeEventListener('mouseup', up);
-      root.removeEventListener('contextmenu', menu); document.removeEventListener('pointerlockchange', onLock); hintEl.remove(); pauseEl.remove(); keysEl.remove(); tEl?.remove(); if (document.pointerLockElement) document.exitPointerLock?.(); },
+      root.removeEventListener('contextmenu', menu); document.removeEventListener('pointerlockchange', onLock); hintEl.remove(); pauseEl.remove(); keysEl.remove(); if (document.pointerLockElement) document.exitPointerLock?.(); },
   };
 }

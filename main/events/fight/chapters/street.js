@@ -10,6 +10,7 @@
      3 the launch   he crouches and fires himself up through the rain; you jump to meet him; click as you meet: the
                     collision clears the rain in a sphere and blows in the towers' glass
    Each: {name, setup(ctx), play(ctx) -> Promise}. setup puts you both where the chapter starts (it's a checkpoint). */
+import {CROWD} from '../brawl.js';
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
 const flat = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
 // his part of the squall (docs/fight-choreography.md, 2): a right each as you meet; a fast trade; a swing, a thrust,
@@ -72,7 +73,7 @@ async function copyAttempt(c){
   // (a strain is a press, one at most every 0.18 s, once it's begun to spread; five, and you're free)
   let last = -1;
   while (strain < 5 && t < 7){ if (await c.input(['punch', 'kick', 'drive', 'turn', 'lift', 'floor'], {timeout:.5}) && t > 1.5 && t - last > .18){ strain++; last = t; c.shake(.35); } }
-  spread(); c.mark('free');
+  spread(); yf.hp = Math.max(yf.hp, 1); c.mark('free');   // (free of it, the group fight starts you whole)
   const fall = c.tick(dt => { I.uInk.value = Math.max(0, I.uInk.value - dt * 1.5); });
   combat.start(yf, 'palm'); await c.wait(.22);
   combat.start(cp, 'stumble'); cp.vel.copy(tmp.subVectors(cp.pos, yf.pos).setY(0).normalize().multiplyScalar(4)); c.shake(.5);
@@ -119,8 +120,8 @@ async function wallAndPole(c){
   you.at(yf.pos, Math.atan2(lp.x - yf.pos.x, lp.z - yf.pos.z)); combat.start(yf, 'land'); await c.wait(.35);
   c.shake(.8); FX.dust(V(lp.x, .2, lp.z)); FX.sparks(V(lp.x, .3, lp.z), V(0, 1, 0), 40);
   shown(lamp, false); lamp.pulled = true;
-  you.hold(c.pole); combat.start(yf, 'stance'); c.mark('pole'); c.hint('pole', true);
-  await c.wait(.5); B.director.turns = 2; c.free = true;
+  you.hold(c.pole); combat.start(yf, c.moves.def('pole_twirl') ? 'pole_twirl' : 'stance'); c.mark('pole'); c.hint('pole', true);   // (taken up, you twirl it overhead as they close, as in the film)
+  await c.wait(.5); B.director.turns = CROWD.turns; c.free = true;
 }
 
 // the pile-up and the burst (B2 3:03 to 3:22): the last six rush in and pile onto you, a heap of them, the street going
@@ -129,7 +130,7 @@ async function pile(c){
   const {you, V, combat, U} = c, yf = you.fighter, B = c.brawl, tmp = V();
   await c.until(() => !B.bodies, {timeout:3});
   B.director.turns = 0; c.free = false; if (yf.guard) combat.act(yf, 'guard_off');
-  const them = B.enter(6, yf.pos); if (!them.length){ c.free = true; B.director.turns = 2; return; }
+  const them = B.enter(6, yf.pos); if (!them.length){ c.free = true; B.director.turns = CROWD.turns; return; }
   them.forEach(f => { const ai = B.aiOf(f); if (ai) ai.stop(); f.pile = true; combat.start(f, 'hold_on'); });
   combat.start(yf, 'held'); c.mark('pile');
   // in from all round and up onto you
@@ -145,12 +146,12 @@ async function pile(c){
     combat.start(f, 'hammer_thrown'); f.vel.set(tmp.x * 11, 12 + Math.random() * 5, tmp.z * 11); f.air = true; f.skyward = true; f.stun = 4; });   // (as the kick straight up: down beaten where he lands)
   combat.start(yf, 'stance');
   await c.until(() => them.every(f => f.out), {timeout:6});
-  c.free = true; B.director.turns = 2;
+  c.free = true; B.director.turns = CROWD.turns;
 }
 
 // the crowd (Reloaded's brawl, in our street): three, then a ring of six, then the swarm, refilled as they fall (SWARM
 // in all); the beaten stay lying in the rain
-const STAGES = [3, 6], SWARM = 9;
+const STAGES = [3, 6], SWARM = 18;   // (the swarm: about 12 round you at once, reinforced as they fall)
 async function crowd(c){
   const {you, him, V, combat} = c, yf = you.fighter, hf = him.fighter, B = c.brawl, tmp = V();
   c.ai.stop(); c.free = false; if (yf.guard) combat.act(yf, 'guard_off');
@@ -174,7 +175,7 @@ async function crowd(c){
   let sent = 0, down = 0, poled = false;
   c.on('finished', e => { if (/^brawl/.test(e.f)) down++; });   // (the swarm's own)
   while (sent < SWARM || B.standing.length){
-    if (sent < SWARM && B.bodies < 6) sent += B.enter(Math.min(SWARM - sent, 6 - B.bodies), yf.pos).length;
+    if (sent < SWARM && B.bodies < CROWD.max) sent += B.enter(Math.min(SWARM - sent, CROWD.max - B.bodies), yf.pos).length;
     if (!poled && down >= 3){ poled = true; await wallAndPole(c); }   // (three of the swarm down: the throw, and the pole)
     await c.wait(.4);
   }

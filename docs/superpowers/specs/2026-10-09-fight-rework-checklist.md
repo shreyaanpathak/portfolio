@@ -73,9 +73,9 @@ checked distinct: `tests/blocks.py`.)
 
 - [x] The table above is exactly as you sent it: no move added to it, moved or taken out of it.
 - [x] The Open comes automatically every 3 to 6 Snaps (a new random number after each Open).
-- [ ] The elbow (Open) can land: its clip keeps the hand in close, and blows land from hands and feet, so it needs a
+- [x] The elbow (Open) can land: its clip keeps the hand in close, and blows land from hands and feet, so it needs a
       contact point at the elbow; until then the Open picks the heavy hit or the axe kick.
-- [ ] The knee (Snap) lands from the knee: its captured blow is detected at the hand now (the glance follows the hand
+- [x] The knee (Snap) lands from the knee: its captured blow is detected at the hand now (the glance follows the hand
       too); it needs a contact point at the knee, like the elbow.
 - [x] Every move in every category plays its own clearly different animation, happening up in your view (punches and
       blocks posed in front of your eyes; your kicks, knee and low moves seen with a glance down at the foot).
@@ -135,9 +135,9 @@ section 14):
 - [x] No manual block or parry: Shift is gone.
 - [x] Grab (F) is removed.
 - [x] K skip is replaced by a skip button in a corner of the screen.
-- [ ] The set pieces' prompts stay (leap up to him, click as you meet him, click fast, hold to get up), and each one
+- [x] The set pieces' prompts stay (leap up to him, click as you meet him, click fast, hold to get up), and each one
       shows the expanding circle wave at the moment you're meant to click.
-- [ ] Bullet time is no longer yours (R goes, done): it happens every now and then, scripted, at random.
+- [x] Bullet time is no longer yours (R goes, done): it happens every now and then, scripted, at random.
 - [x] The taunt (G), scripted: when he's down you're asked to press G to taunt, on a key like the category keys, and
       the fight waits until you do.
 - [ ] No phone or touch controls: it's not meant for phones (the touch work comes off the pending list).
@@ -154,31 +154,34 @@ section 14):
 ## 6. Defence and timing
 
 - [ ] His ordinary blows are blocked for you 80% of the time; the other 20% land.
-- [ ] His big attacks are all telegraphed. You're told to block one: you click in time with his rhythm, at the moment
+- [x] His big attacks are all telegraphed. You're told to block one: you click in time with his rhythm, at the moment
       or slightly before, and the block that fits the attack plays; late, he goes through with it and you're hit.
-- [ ] You're never told to, but you can stop a telegraphed attack by attacking him: a combo timed to land before his
+- [x] You're never told to, but you can stop a telegraphed attack by attacking him: a combo timed to land before his
       attack does.
-- [ ] After a successful block, any category move within 2 seconds lands for sure, at full strength.
-- [ ] Blocking his telegraphed attack is a left click on the beat (earlier, it's a Snap starting your combo).
-- [ ] Your attacks: Smith only blocks the ones you mistime.
-- [ ] A beat indicator shows the rhythm: a thin ring round the middle of the screen tightening to a point on each beat.
+- [x] After a successful block, any category move within 2 seconds lands for sure, at full strength.
+- [x] Blocking his telegraphed attack is a left click on the beat (earlier, it's a Snap starting your combo).
+- [x] Your attacks: Smith only blocks the ones you mistime.
+- [x] A beat indicator shows the rhythm: a thin ring round the middle of the screen tightening to a point on each beat.
+- [x] His blows land on the beat (120 a minute, every 0.5 s of fight time): his category picks are made when his tell
+      starts so the real move is timed, and of a move with several blows (the jump spin) only the one on the beat lands.
 - [ ] Questions on all of this (which click blocks, what the beat looks like, what "special" means): section 14.
 
 ## 7. The telegraph
 
-- [ ] It lasts 2 seconds, real time.
-- [ ] The slowdown is a bell across the first 80% of the wind-up, slowest (30% speed) at its middle, and normal speed
+- [x] It lasts 2 seconds, real time (he holds, squared up, for whatever the beat leaves over before it starts, so its
+      blow still lands on a beat).
+- [x] The slowdown is a bell across the first 80% of the wind-up, slowest (30% speed) at its middle, and normal speed
       for the last 20%.
-- [ ] All his big attacks are telegraphed.
+- [x] All his big attacks are telegraphed.
 - [ ] The code trace shows the path of his blow through it (as agreed, `trace.js`).
 - [x] The code ring on his hand for every ordinary tell is removed.
 
 ## 8. Smith
 
-- [ ] The same move set as you: every category, every style's attacks, every block.
-- [ ] His attacks 1.5 times faster.
-- [ ] Each scene follows the film's outline, not the exact script.
-- [ ] A massive diversity of attacks: kicks, spins, jumps, throws, takedowns, every style; picked at random (the same
+- [x] The same move set as you: every category, every style's attacks, every block.
+- [x] His attacks at the film's own speed (changed back from 1.5 times; it's his rate that's up: about 2 a second).
+- [x] Each scene follows the film's outline, not the exact script.
+- [x] A massive diversity of attacks: kicks, spins, jumps, throws, takedowns, every style; picked at random (the same
       twice in a row is fine).
 - [x] He never comes at you from behind: there's no blow from behind you, so no warning for one.
 
@@ -187,7 +190,7 @@ section 14):
 - [x] No code ring on ordinary contact (hits, blocks).
 - [ ] The rest of a hit stays: the red flash and the view knock when you're hit, the hit pause, the rain spray.
 - [x] The screen crack fades away over 2 seconds.
-- [ ] When you break his guard, and on special attacks: a ripple through the air, a brief slow motion, and he's
+- [x] When you break his guard, and on special attacks: a ripple through the air, a brief slow motion, and he's
       knocked and staggers back.
 - [x] The integrated graphics tip is removed.
 - [ ] Your own body fading within 28 cm of your eyes (so your sleeve doesn't fill the view) stays.
@@ -205,17 +208,17 @@ section 14):
 
 ## 12. Health and difficulty
 
-- [ ] Healing starts once you've gone two of his blows in a row without being hit: 10% a second, stopping the moment
+- [x] Healing starts once you've gone two of his blows in a row without being hit: 10% a second, stopping the moment
       you're hit.
-- [ ] Full health when the first Smith is beaten, before the crowd attacks.
+- [x] Full health when the first Smith is beaten, before the crowd attacks.
 - [x] No easy, medium or hard. (There's no selector in the game now; the design doc's per-difficulty numbers and the
       director's leftover setting go.)
 
 ## 13. The crowd
 
-- [ ] The attack order doesn't follow the script.
-- [ ] A lot more clears and big attacks (whose: section 14).
-- [ ] About 12 Smiths crowding round, and as they're beaten, reinforcements come in to attack.
+- [x] The attack order doesn't follow the script.
+- [x] A lot more clears and big attacks (whose: section 14).
+- [x] About 12 Smiths crowding round, and as they're beaten, reinforcements come in to attack.
 
 ## 14. Still open
 
@@ -314,6 +317,10 @@ section 14):
 
 ## 15a. Code quality (after the checklist)
 
+- [ ] The refactor: architect the whole system so it is maintainable, keeps cognitive load low, and is easy to
+      extend (design first, for your approval, then a spec and a plan; the report's 19 steps feed into it).
+      Before pushing: only the critical end-to-end tests; the rest after the push.
+
 - [ ] The refactoring plan in `docs/code-quality-report.md` (section 8), done after the rest of this checklist (your
       answer: checklist first).
 - [x] ESLint installed (dev only: package.json, eslint.config.js; `npm run lint`). Its baseline is the starting point
@@ -334,6 +341,125 @@ section 14):
 
 - [ ] The earlier commits authored as shreyaanpathak-empwrai: rewrite them to shreyaanpathak. (This rewrites history
       and needs a force push to main: asked about before it's done.)
+
+## 15d. The sixth round (2026-10-09), questions asked before any of it is built
+
+- [x] D hits him up and to the right; A to the left.
+- [x] Smith reacts to each of your attacks with its own animation (a sweep takes his legs, and so on).
+- [x] The pole fight's attack animations made accurate.
+- [x] The telegraph's bell curve made more obvious, and the trail more obvious.
+- [x] The rain slows with the slowdown.
+- [x] The beat circle: better looking, smoother, going outward instead of inward.
+- [x] A visual sign when your attack is blocked (a red X or similar).
+- [x] The slowdown (the telegraph) lasts 3.5 s, not 2 s.
+- [x] A warping effect on the screen from his fist or leg through the telegraph, so the attack is plainly coming.
+- [x] When it's a good time for a combo, it pulses as a suggestion.
+- [x] The guard broken: a better visual (a golden blast or similar), and he staggers back.
+- [x] The stagger back moves him back (it freezes him in place now); the slowdown comes after it, not during it.
+- [x] (Found: the rain runs on real time, so it doesn't slow with the telegraph now.)
+- [x] The siege says the screen is too small even on your laptop. (Found: it wants a window 1000 px wide in browser
+      pixels; a laptop at 125% or 150% display scaling is narrower than that.)
+- [ ] The sound effects for the siege's timeline and the fight event: worked out together first.
+- [x] Maybe: V switches between third person and first person.
+- [x] The heal isn't effective. (Found: there is no heal yet; step 9, healing after two blows in a row not hit, is
+      still to build.)
+- [x] When the group fight starts (after he tries to copy you and fails), your health goes back to full.
+- [x] Smith attacks about twice a second (one blow on every beat: no pause beyond lining up with the next beat, and
+      one combination straight into the next); his blows themselves at the film's own speed (1x, not 1.5x).
+- [x] The beat circle slows down with the slowdown too.
+- [x] The Smith theme's background: the 3D road taken out.
+- [x] The code trail on Smith's attacks doesn't show up properly: fix it.
+  Answered: **the whole 3D street** goes from behind the page (his falling code over the dark stays); the trail is
+  **in the wrong place** (not following his hand or foot) and **cut off or flickering**.
+- [x] (Answered: the trails are his: the path his telegraphed blow is about to take.)
+- [x] The Jump and Slow buttons (the touch controls) taken out.
+- [x] The lights on the set a bit less bright.
+- [x] Sound: every effect on the list (15e), from real sound files, found and downloaded (not made in code), each file
+      named with its source and size before it's downloaded.
+- [x] The beat circle lights up when you click on the beat, and does something else when you click off it.
+  Answered: V is **behind and above** (like the crowd fight's view), V again back to your eyes; the heal **20% a
+  second** once you've gone two of his blows without being hit, stopping the moment you're hit; the siege is turned
+  away only on a touch-only device (**any size with a mouse**).
+  Then: your mistimed blows are blocked and countered **one on one only** (the crowd's copies take them); when he
+  can't block (staggered, open, down, mid-blow), the blow lands and **does more damage the better it's timed** (my
+  reading: full on the beat, down to half at the furthest from one, a quarter second); the sounds come from **free
+  sound files** (CC0, each download asked first).
+  The heal against doing nothing: **the heal runs only while you're fighting back** (you've landed a blow since he
+  last landed one), so doing nothing still loses.
+
+Status: everything ticked here is built; the whole suite runs at the end, all together (as you asked), and anything it
+turns up comes back here. Sound waits on your picks from 15e.
+
+Build order for this round (after the beat's pieces 1 to 3, which are done):
+1. The rain (and the street with it) runs on the film's slowed clock.
+2. The telegraph, more obvious: 3.5 s, slowest 15% (done); colour drains and the screen dims along the bell; the trail
+   bolder; the warp from his fist or foot.
+3. The beat circle bursting outward from each beat, smoother.
+4. The red X where your blow is stopped.
+5. D for Lift (Space only for set-piece jumps), the strip updated; the strong key pulsing.
+6. The guard break: the golden blast, the stagger really moving him back, then 1.5 s at 30%.
+7. The beat's pieces 4 and 5: your mistimed blows blocked and countered; the scripted bullet time.
+8. The pole, matched to the Reloaded clip (its swings and where its hits land).
+   From the clip (Reloaded, part 2, from 1:06): he tears the post out at a run, crouched, and turns with it; a
+   two-handed baseball swing puts the concrete footing into a Smith's chest (it shatters on him); with the pipe he
+   twirls it overhead and at his sides as they close; plants it and spins round it, legs kicking out at those round
+   him; thrusts it out to the side; chops down overhead; sweeps low with both hands, dropping several at once; and
+   big swings that launch them off their feet.
+9. Smith's reaction to every attack (motion capture where a clip fits, each download asked first; hand-keyed
+   otherwise).
+
+Still to ask: the fight has no sound at all yet, so "sound dulls with it" has nothing to dull. Adding sound (the rain,
+the blows, the street) would be its own piece of work.
+
+### Answered on 2026-10-09 (sixth round)
+
+- D and A: **Space is replaced by D**: Lift moves to D and lifts him straight up, as Space did; A still turns him away.
+  Space is left for the set pieces that ask you to jump, nothing in the fight itself.
+- Smith's reactions: **a custom one for every attack** (about 60), made **both** ways: motion capture where a clip
+  fits (each download only with your go-ahead), hand-keyed where none does.
+- The pole: **its swings are unlike the film's, and its hits don't match** (Smiths react where it hasn't touched them,
+  or don't when it has). Matched frame by frame to the local Reloaded clip (it stays local, never committed).
+- The beat circle: **it bursts outward from each beat**, a ring rippling out from his face and fading as it widens.
+- Blocked: **a small red X where your blow was stopped**, fading in half a second.
+- The combo pulse: **the strong key**: when he's in a state a category lands strong on (open, off, spun, in the air),
+  that key in the strip pulses.
+- More obvious: **all four**: the slowdown deeper (slowest 15%, not 30%), the colour drains and the screen dims along
+  the bell, the sound goes low and muffled along it, and the trail is thicker, brighter, glowing and lit ahead of his
+  blow.
+- The telegraph lasts **3.5 s** (it was 2 s); the bell still spans its first 80%.
+- The guard break: a golden blast, he staggers back (really moving back), and **then 1.5 s of slow motion at 30%**.
+
+## 15e. Sound effects: proposed, for you to go through (free CC0 files, each download asked first)
+
+The siege, in its order:
+1. On the pad: the dock's low hum and machinery, the ship's engines idling, a radio crackle under the operator's lines.
+2. The quake: a deep rumble, rock grinding, debris falling.
+3. The breach: the wall bursting in, the drill's whine, the alarm.
+4. Lift off: the engines spooling up; their thrum rising and falling with your speed (W, S).
+5. Firing: your guns; a hit on a Sentinel (metal crunch); a Sentinel dying (sparks, a fading whine); explosions near and
+   far.
+6. The Sentinels: the swarm's hiss and screech pouring in; the hunters' screech as one comes at you.
+7. The defenders: the APUs' cannon thuds, the gunships' fire, at a distance.
+8. The EMP: a chime when it's charged; the pulse (a deep whoom and electric crackle); Sentinels clattering down.
+9. Your hull hit: an impact clang; warning beeps when it's failing.
+10. The opening clear and out: the wind rushing, the engines roaring; a short sting for winning, the hull breaking up
+    for losing.
+
+The fight:
+1. Always: the rain, thunder with each bolt, the city far off.
+2. Bodies moving: splashes underfoot, the coat flapping in a spin or a kick.
+3. Blows: punches landing (light and heavy), kicks landing, the whoosh of a swing, a miss.
+4. Blocks: a forearm thud for a block; a sharp clack for a parry; a dull knock with the red X when yours is blocked.
+5. The beat: a soft tick on each beat (or none, if it's too much).
+6. The telegraph: a time-stretch whoomp as it slows, a low drone through the bell, a warble with the warp, and the snap
+   back to speed.
+7. Answering on the beat: a heavy deflect; the sure blow after it, a bigger hit.
+8. The guard broken: a deep boom with a golden shimmer.
+9. Falling and breaking: bodies on the wet road, through masonry, windows shattering.
+10. The copy attempt: an oily crawl over you, and the release.
+11. The crowd: many feet in the rain, the burst's shockwave, the clears.
+12. The pole: the lamp post torn out (metal shriek, concrete cracking), its whoosh, clangs on the Smiths.
+13. The air and the crater: wind, the sonic boom, the impact.
 
 ## 16. Your feedback, line by line, against this list
 
@@ -484,3 +610,45 @@ Every message from this discussion, as you wrote it.
 > Get rid of auto in the ui and also put the s before Space (in the ui)
 
 > (asked in a question box) the beat: A steady tempo. Tempo: 120 a minute (0.5 s). Window: 0.2 s before to 0.05 after. Mistimed: Blocks and counters
+
+> Make it so D hits him up to the right A to the left. Also there are animations for all the attacks but there aren't custom animations of how smith reacts to that attack (Example a sweep). Also the pole animations attack animations are not accurate. Then for the slow motion its not obvious enough the bell curve and also the trail is no obvious enough. Remember to slow down the rain also during the slowdown. Make the circle look better, smoother and also go outward instead of inward. Visual indicator if your attack got blocked, like a red x or something. Make the slowdown 3.5 seconds, there should be like this warping effect on the screen from his fist or leg, to showcase better that the attack is happening. Also for the combos when its a good time to do one, make it pulse as a suggestion.
+
+> Make the guard broken have some better visual indicator so like some golden blast or something and he staggers back. I think the stagger back animation right now looks weird like he just freezes in place. He should stagger back, then the slowdown should occur, not while he is staggering
+
+> (asked in a question box) D and A: Replace space with D. Reactions: One for every attack. Pole: Swings unlike the film, Hits don't match. Circle: Bursts from the beat. Blocked: Red X where it's stopped. Combo pulse: The strong key. Obvious: Deeper slowdown, Colour drains with it, Sound dulls with it, Bolder trail. Guard break: 1.5 s at 30%. D's way: D up, A spins him. Space: Set-piece jumps only. Reactions made: both. Pole film: The local Reloaded clip
+
+> The siege it says even on my laptop that the screen is too small. Also for the siege timeline and the fight event lets figure out the sound effects we need. Maybe add V key to switch between 3rd person vs first person. Also the heal is not effective. Also when the group fight starts the health (after smith tries to but fails to infect you) the health should go back to full. Also make smith attack 2x the current speed right now. Also the circle should slow down with the slow down as well
+
+> (asked in a question box) V view: Behind and above. Heal rate: 20% a second. Siege size: Any size with a mouse
+
+> (asked in a question box) Crowd beat: One on one only. Can't block: does more damage when timed better. Sound source: Free sound files
+
+> (asked in a question box) Heal vs idle: Heal only if fighting back
+
+> Also smith theme background get rid of the 3d road background. Also the trails is it for us or for smith. Also why is there jump and slow buttons get rid of them. Also the lights are a bit too bright on the set.
+
+> No do not remove it, for some reason it is not visible properly on smith
+
+> No remove the road and it shows properly, the code trail on smiths attacks don't show up properly
+
+> (asked in a question box) Road: The whole 3D street. Trail: Wrong place, Cut off or flickers
+
+> can you just implement the stuff first
+
+> ok install for them, do not make on your own. Can you also highlight the circle when you click on the beat and when you don't it should also do something
+
+> when I mean smith attacks 2x faster, I mean not his attacks, i mean his attack rate
+
+> like he should be attacking like 2 attacks per second rate.
+
+> change the 1.5x back to 1x the movie speed
+
+> install all
+
+> finish wiring the sound effects, then reactions are good for now. Then test good enough to push, then do refactoring and the other 2 items
+
+> Make the fight ui satoshi font and same for the siege event
+
+> also only the critical working end to end tests do those before pushing, while doing the rest of tests after its pushed
+
+> for the refactor architect the whole system so it will be maintainable and minimizes cognitive load and extendible

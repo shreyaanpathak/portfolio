@@ -1,11 +1,32 @@
 /* THE FIGHT, on the glass: his lines and yours, the prompts, the cracks his blows leave in your view, the flashes, and
    at the end the DRAM's dot matrix spelling out what he's come to say, with the one button under it.
      makeHUD(root, {reduce}) -> {say(text, {you, ms}), help(text), crack(x, y), cracks(fade), flash(k), red(k),
-                                 dram(text), letIn() -> Promise, count(n, of)} */
+                                 dram(text), letIn() -> Promise, count(n, of), beat(phase, shown), beatMark(on), blocked(x, y), wave(on)}
+   beatMark(on): your press, against the beat: on it, the ring flashes bright and swells; off it, it flashes red and
+   shakes (MARK_MS).
+   wave(on): a set piece waiting for your click: rings rippling out from the middle of the screen, over and over, while on.
+   blocked(x, y): a small red X at that point of the screen (px), where your blow was stopped, fading in X_FADE ms.
+   beat(phase, shown): the beat's ring, bursting out from the middle of the screen (his face) on each beat: from
+   BEAT_RING.from px across to BEAT_RING.to as the beat goes by (phase 0..1, beat.js), easing out, and fading as it
+   widens; shown or not. */
+import {UI_FONT} from '../../shared/fonts.js';
+const BEAT_RING = {from:10, to:170};
+const X_FADE = 500, MARK_MS = 320;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function makeHUD(root, {reduce = false} = {}){
   const $ = s => root.querySelector(s);
+  const beatEl = document.createElement('div'); beatEl.className = 'fx-beat'; root.appendChild(beatEl);
+  const waveEl = document.createElement('div'); waveEl.className = 'fx-wave'; waveEl.innerHTML = '<i></i><i></i>'; root.appendChild(waveEl);
+  let markT = 0;
+  function beatMark(on){ beatEl.classList.remove('good', 'bad'); void beatEl.offsetWidth; beatEl.classList.add(on ? 'good' : 'bad'); clearTimeout(markT); markT = setTimeout(() => beatEl.classList.remove('good', 'bad'), MARK_MS); }   // (void: restarts the flash on a quick second press)
+  const wave = on => waveEl.classList.toggle('on', !!on);
+  function blocked(x, y){ const el = document.createElement('div'); el.className = 'fx-x'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.animationDuration = X_FADE + 'ms'; root.appendChild(el); setTimeout(() => el.remove(), X_FADE + 100); }
+  function beat(phase, shown){
+    beatEl.classList.toggle('on', shown); if (!shown) return;
+    const out = 1 - (1 - phase) ** 3, d = BEAT_RING.from + (BEAT_RING.to - BEAT_RING.from) * out;   // (eased out: quick off the beat, settling as it widens)
+    beatEl.style.width = beatEl.style.height = d.toFixed(1) + 'px'; beatEl.style.setProperty('--beat-a', ((1 - phase) ** 1.6).toFixed(3));
+  }
   const hud = $('.ff-hud'), sayEl = $('.ff-say'), helpEl = $('.ff-help'), flashEl = $('.ff-flash'), redEl = $('.ff-red'), countEl = $('.ff-count');
   let sayN = 0;
   async function say(text, {you = false, ms = 2600} = {}){
@@ -55,7 +76,7 @@ export function makeHUD(root, {reduce = false} = {}){
     // (fine enough dots for sentence case: lowercase needs the rows)
     const off = document.createElement('canvas'), COLS = 352, ROWS = 56; off.width = COLS; off.height = ROWS; const o = off.getContext('2d');
     o.fillStyle = '#000'; o.fillRect(0, 0, COLS, ROWS); o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
-    const F = n => `500 ${n}px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif`;
+    const F = n => `500 ${n}px ${UI_FONT}`;
     let fs = 40; o.font = F(fs); while (o.measureText(text).width > COLS - 16 && fs > 10){ fs--; o.font = F(fs); }
     o.fillText(text, COLS / 2, ROWS / 2 + 1);
     const px = o.getImageData(0, 0, COLS, ROWS).data, cw = W / COLS, ch = H / ROWS;
@@ -77,6 +98,6 @@ export function makeHUD(root, {reduce = false} = {}){
     setTimeout(() => b.focus({preventScroll:true}), 300);
     return new Promise(r => b.addEventListener('click', e => { e.stopPropagation(); b.disabled = true; b.classList.remove('on'); r(); }, {once:true}));
   }
-  return {say, help, crack, cracks, flash:(k = 1, ms = 380) => pulse(flashEl, k, ms), red:(k = .8, ms = 500) => pulse(redEl, k, ms), dram, letIn,
+  return {say, help, crack, cracks, beat, beatMark, blocked, wave, flash:(k = 1, ms = 380) => pulse(flashEl, k, ms), red:(k = .8, ms = 500) => pulse(redEl, k, ms), dram, letIn,
     count(n, of){ countEl.textContent = n ? `${n} / ${of}` : ''; }, hide(){ hud.style.opacity = '0'; }, dispose(){ removeEventListener('resize', fit); }};
 }

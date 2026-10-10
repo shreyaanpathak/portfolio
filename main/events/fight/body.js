@@ -15,6 +15,10 @@
    a sleeve swinging past them never fills the view. */
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 
+// a blow's limb, by its short name, and the bone it lands with: hands, feet (the balls of them), elbows (the forearm's
+// root) and knees (the shin's root)
+export const LIMB_BONES = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r', eL:'lowerarm_l', eR:'lowerarm_r', kL:'calf_l', kR:'calf_r'};
+
 export const KEYS = ['hL', 'hR', 'fL', 'fR', 'drop', 'lean', 'turn', 'tilt', 'fist', 'fistL', 'fistR', 'elbow', 'lift', 'pitch', 'yaw', 'roll', 'palmL', 'palmR'];
 export const NEUTRAL = {hL:[.24, .86, .04], hR:[-.24, .86, .04], fL:[.12, 0, .02], fR:[-.12, 0, -.02], drop:0, lean:.02, turn:0, tilt:0, fist:.25, fistL:-1, fistR:-1, elbow:1, lift:0, pitch:0, yaw:0, roll:0, palmL:null, palmR:null};
 export const CURL = {L:1, R:-1};   // which way each hand's fingers curl about its knuckle line

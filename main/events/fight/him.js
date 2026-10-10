@@ -3,10 +3,10 @@
      makeHim(THREE, scene, gltf, moves, combat, {look, id}) -> {fighter, body, anim, pose(dt), at(pos, yaw), dispose()}
    id: the fighter's ('smith', the real one, unless it's one of the brawl's)
    look(): where his eyes go (your eyes); pose(dt): after combat.update. */
-import {makeBody} from './body.js';
+import {makeBody, LIMB_BONES} from './body.js';
 import {makeAnimator} from './animator.js';
 
-const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
+const LIMB = LIMB_BONES;
 
 export function makeHim(THREE, scene, gltf, moves, combat, {look = null, id = 'smith'} = {}){
   const body = makeBody(THREE, gltf, {kind:'smith', near:true}); scene.add(body.root);

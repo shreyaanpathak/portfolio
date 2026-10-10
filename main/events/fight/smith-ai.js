@@ -5,15 +5,15 @@
    on, parries now and then, mirrors you in the first squall, and later feints. Two or three of your blows landing
    running and he covers up: he guards while you keep pressing, then parries one and comes back at you (you can't
    simply bury him in punches; the Open breaks the cover).
-     makeSmithAI({combat, him, you, moves, on, rand}) -> {update(dt), hear(type, e), profile(name), bolt(), stop(), go(),
+     makeSmithAI({combat, him, you, moves, on, rand, telegraph}) -> {update(dt), hear(type, e), profile(name), bolt(), stop(), go(),
                                                           busy, plan, name}
    update(dt): each frame, before combat.update. hear(type, e): every combat event (whoever owns combat's `on` passes
    them on). profile(name): how he fights in each part of the film (PROFILES). bolt(): lightning has struck; in the
    crater it sets off a raging flurry that goes through a guard. stop() / go(): a chapter takes him over for a set piece,
    then hands him back. on(type, e) hears 'tell' {f, move, limb, height, dur, feint, long}; him.tell is the tell showing
    now. A long attack (moves.js's `long`: spinning and jumping kicks, sweeps, takedowns, throws, the heavy blows) is
-   wound up for RULES.wind, told as long (the film writes its path in code and slows time), then thrown from where its
-   path starts. attack(names): he throws these next, in order (a chapter's script, or a test).
+   telegraphed (telegraph.js: TELL_FIGHT of fight time, 3.5 s real; told as long, the film writes its path in code and
+   slows time through it), started late enough that its blow lands on a beat, then thrown from where its path starts. attack(names): he throws these next, in order (a chapter's script, or a test).
    script(steps): his part of a scene, in the film's order. {attack:[moves], gap}: a combination (cut short, the rest
    of it once he's ready again); {defend:seconds}: he guards while you press, and the seconds only run while you do
    (left alone, he comes at you with his own combinations until you press). on('scripted', {f, move}) as each of the
@@ -24,10 +24,19 @@
    unless you dodge out of it.
    hold (set by the brawl's director): he's waiting his turn: no attack of his own, kept 3 to 5 m off, circling (he
    still guards, and finishes a combination he's begun). */
-import {RULES} from './combat.js';
+import {RULES, MOVE_SET} from './combat.js';
+import {makeAutoBlock} from './blocks.js';
 import {mainHit} from './moves.js';
+import {beatAfter} from './beat.js';
+import {TELL_FIGHT} from './telegraph.js';
 
 const COVER = [2, 3], COVER_FOR = [.7, 1.2];   // blows landing running before he covers up; how long before he parries out of it
+const SPEED = 1;   // his blows play at this much their own speed (the film's: combat.js's attackSpeed)
+// his rate: about two attacks a second, one on every beat (beat.js: every 0.5 s). An ordinary blow waits for nothing but
+// the next beat it can land on, and a combination's end leads straight into the next (a long one still telegraphs)
+const WIND = .35;   // seconds: a long attack's wind-up where there's no telegraph (the crowd's)
+const WIDE = .5, LONG_WEIGHT = 2, VARY = .5;   // his picks: the share from your whole move set, how much more often a long (telegraphed) one; his scripts: the share of quick blows varied
+const SPACE = 1.4;   // metres: how far off he stands to begin an attack (his tell settles him in to his reach; a telegraph holds him there)
 // his choices on you: a plan's step by name, the action that makes it (combat.js picks the move), and the move its
 // tell is read from; and which he follows each of your states with
 const CHOICE = {drive:{act:'drive', as:'teep'}, turn:{act:'turn', as:'kick_round'}, lift:{act:'lift', as:'uppercut'}, floor:{act:'floor', as:'sweep'}};
@@ -35,34 +44,36 @@ const FOLLOW = {open:'drive', off:'turn', spun:'lift', air:'floor'};
 
 // tell: seconds he holds the tell before the move starts (the move's own wind-up comes on top); block: his chance to
 // guard a blow, at the start of the fight and at its end; heavy: to guard a heavy blow; interrupt: to cut your wind-up short; combo: blows in a combination; gap: seconds between them;
-// range: how close he gets before a punch (kicks reach a little further); walk, lunge, dash: m/s
+// range: how close he gets before a punch (kicks reach a little further; his blows on the beat land from up to 0.3 m
+// past their reach, so he stands off: never hugging); walk, lunge, dash: m/s
 export const PROFILES = {
   squall:{tell:.16, block:[.3, .4], heavy:.65, interrupt:.3, parry:.08, counter:.75, mirror:.35, feint:0, combo:[2, 4], gap:[.45, 1], grabAfter:.7, grab:.6,
-    range:1.1, walk:2.4, lunge:7, dash:0, dive:false, rage:false,
+    range:1.2, walk:2.4, lunge:7, dash:0, dive:false, rage:false,
     moves:{jab:3, cross:3, hook_l:2, hook_r:2, uppercut:1, elbow:1, kick_round:1, kick_front:1, knee:.6, kick_spin_heel:.5, sweep:.3}},
   air:{tell:.14, block:[.5, .6], heavy:.6, interrupt:.6, parry:.12, counter:.8, mirror:.12, feint:.12, combo:[3, 5], gap:[.25, .6], grabAfter:.6, grab:.7,
-    range:1.15, walk:3, lunge:8, dash:13, dive:false, rage:false,
+    range:1.25, walk:3, lunge:8, dash:13, dive:false, rage:false,
     moves:{jab:2, cross:3, hook_l:2, hook_r:2, uppercut:2, palm:1, kick_round:2, kick_jump_spin:1, knee:1}},
   building:{tell:.18, block:[.4, .55], heavy:.55, interrupt:.6, parry:.1, counter:.75, mirror:.08, feint:.15, combo:[3, 6], gap:[.35, .8], grabAfter:.5, grab:.8,
-    range:1.1, walk:2.6, lunge:8, dash:0, dive:false, rage:false,
+    range:1.2, walk:2.6, lunge:8, dash:0, dive:false, rage:false,
     moves:{hook_l:3, hook_r:3, cross:2, elbow:2, knee:2, palm:2, heavy_hit:1, kick_body:2, kick_spin_heel:1}},
   sky:{tell:.15, block:[.45, .6], heavy:.55, interrupt:.6, parry:.14, counter:.8, mirror:0, feint:.2, combo:[2, 4], gap:[.3, .7], grabAfter:.6, grab:.6,
-    range:1.15, walk:3, lunge:8, dash:15, dive:true, rage:false,
+    range:1.25, walk:3, lunge:8, dash:15, dive:true, rage:false,
     moves:{uppercut:3, palm:3, heavy_hit:2, hook_r:2, cross:2, kick_jump_spin:1, kick_round:1, kick_axe:.5}},
   // the brawl's Smiths: ordinary ones, quick to come in, slow to guard
   brawl:{tell:.16, block:[.15, .25], heavy:.4, interrupt:.2, parry:.03, counter:.5, mirror:0, feint:0, combo:[1, 3], gap:[.5, 1.2], grabAfter:.9, grab:.4,
-    range:1.1, walk:2.6, lunge:7, dash:0, dive:false, rage:false,
+    range:1.2, walk:2.6, lunge:7, dash:0, dive:false, rage:false,
     moves:{jab:3, cross:3, hook_l:2, hook_r:2, kick_front:1, knee:1, elbow:1, kick_round:.5}},
   crater:{tell:.06, block:[.2, .3], heavy:.3, interrupt:.7, parry:.05, counter:.85, mirror:0, feint:.1, combo:[4, 7], gap:[.2, .5], grabAfter:.5, grab:.5,
-    range:1.1, walk:3.2, lunge:9, dash:0, dive:false, rage:true,
+    range:1.2, walk:3.2, lunge:9, dash:0, dive:false, rage:true,
     moves:{jab:2, cross:3, hook_l:3, hook_r:3, uppercut:2, palm:2, elbow:2, knee:2, kick_round:1, kick_spin_heel:.6}},
 };
 const OPP = {hL:'hR', hR:'hL', fL:'fR', fR:'fL'};
 
-export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math.random}){
+export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math.random, telegraph = true}){   // (telegraph: his long attacks wound up slow, the film slowing with them; the crowd's copies wind up quick)
   const def = n => moves.def(CHOICE[n] ? CHOICE[n].as : n), first = d => d && d.hits && d.hits[0];
   const between = ([a, b]) => a + (b - a) * rand(), count = ([a, b]) => a + Math.floor(rand() * (b - a + 1));
   let P = PROFILES.squall, name = 'squall', t = 0, age = 0, plan = null, gap = .6, guardFor = 0, grabAt = 0, guard = null, off = false;
+  him.attackSpeed = SPEED;
   let circle = 1, circleT = 0, lungeCD = 0, last = null, script = null, pressAt = -1e9;
   let streak = 0, lastHitAt = -9, coverAt = COVER[0], coverDue = false, held = false;
   const dir = {x:0, y:0, z:0};
@@ -77,7 +88,12 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
   function go(speed, dt){ if (him.flying){ him.vel.x = dir.x * speed; him.vel.y = dir.y * speed; him.vel.z = dir.z * speed; } else { him.vel.x = dir.x * speed; him.vel.z = dir.z * speed; } }
   const reach = n => n === 'grab' ? RULES.grab - .25 : (P.range + (def(n)?.kind === 'kick' ? .25 : 0));
   // a blow from his profile's mix, by weight (only the ones he has, and not the same one twice running)
+  him.blocks = makeAutoBlock({moves, rand});   // (his blocks: yours, kung fu, the kind that fits the blow)
+  const wide = () => { const ms = MOVE_SET.all.filter(n => first(def(n))), w = ms.map(n => def(n).long ? LONG_WEIGHT : 1); let r = rand() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < ms.length; i++){ r -= w[i]; if (r <= 0) return ms[i]; } return ms[0]; };
+  // a step of his film's script, as the film has it, or (a quick blow, now and then) another quick blow: the outline stays
+  const vary = n => { if (!MOVE_SET.snap.includes(n) || rand() >= VARY) return n; const q = MOVE_SET.snap.filter(m => first(def(m))); return q[Math.floor(rand() * q.length)] || n; };
   function pick(){
+    if (rand() < WIDE) return wide();   // (half the time anything of yours, the long ones more often)
     const ms = Object.entries(P.moves).filter(([n]) => first(def(n)) && n !== last);
     let r = rand() * ms.reduce((s, [, w]) => s + w, 0);
     for (const [n, w] of ms){ r -= w; if (r <= 0) return n; }
@@ -85,30 +101,49 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
   }
   const picks = n => { const out = []; for (let i = 0; i < n; i++){ const m = pick(); out.push(m); last = m; } return out; };
   const blockChance = () => P.block[0] + (P.block[1] - P.block[0]) * Math.min(1, age / 120);
-  const can = () => !off && him.down <= 0 && him.thrown <= 0 && him.stun <= 0 && you.down <= 0 && you.thrown <= 0;
+  const can = () => !off && him.down <= 0 && him.thrown <= 0 && him.stun <= 0 && you.down <= 0 && you.thrown <= 0 && !(you.sure > combat.clock.t);   // (you.sure: his telegraphed blow met, he's spent while your next one comes)
 
   // a plan: what he's about to do. approach -> tell -> strike, then the next blow's tell, and so on
   function begin(kind, steps, {tell = P.tell, feint = false} = {}){
     plan = {kind, steps, i:0, phase:'approach', at:t, dur:tell, feint, since:t};
   }
-  function end(next = between(P.gap)){ plan = null; him.tell = null; gap = next; if (him.rage){ him.rage = false; } }
+  function end(next = 0){ plan = null; him.tell = null; him.due = null; gap = next; if (him.rage){ him.rage = false; } }
   function tell(limbOverride = null){
-    const n = plan.steps[plan.i], d = def(n), m = mainHit(d), h = m ? m.h : first(d), long = !limbOverride && (n === 'grab' || !!(d && d.long));
+    const n = plan.steps[plan.i];
+    plan.choice = CHOICE[n] && !limbOverride ? combat.choice(him, CHOICE[n].act) : null;   // (a category: its move picked now, so its blow can be put on the beat)
+    const pd = plan.choice && plan.choice.pick && moves.def(plan.choice.pick), d = pd && pd.hits && pd.hits.length ? pd : def(n), m = mainHit(d),
+      h = m ? m.h : first(d), long = !limbOverride && (n === 'grab' || !!(d && d.long));   // (a throw picked has no blow to time: its tell is the category's own)
     const limb = limbOverride || (n === 'grab' ? 'hR' : h.limb), height = n === 'grab' ? 'mid' : h.height;
     plan.phase = 'tell'; plan.at = t;
-    plan.dur = long ? RULES.wind : limbOverride ? P.tell + .1 : Math.max(.001, plan.kind === 'flurry' ? P.tell : plan.dur);
-    him.tell = {move:limbOverride ? null : CHOICE[n] ? CHOICE[n].as : n, limb:n === 'grab' && !limbOverride ? 'both' : limb, height, at:t, dur:plan.dur, feint:!!limbOverride, long};
-    on('tell', {f:him.id, move:him.tell.move, limb:him.tell.limb, height, dur:plan.dur, feint:!!limbOverride, long});
-    // the first of a combination is read off his whole body: the shoulders turning, the weight going back
-    if ((plan.i === 0 || limbOverride) && combat.free(him) && def('tell_' + limb) && !him.flying) combat.start(him, 'tell_' + limb);
+    const least = long ? (telegraph ? TELL_FIGHT : WIND) : limbOverride ? P.tell + .1 : .001;   // (ordinary: the next beat it can land on)
+    // its blow lands on a beat (beat.js): the tell lasts at least `least`, then to the strike that puts the blow on the next one
+    if (long && plan.choice && pd === d) plan.choice.at = m.from;   // (a long one picked plays from its path's start too, as the trace shows it)
+    plan.lead = m && d ? (m.land - (long ? m.from : 0)) / ((d.speed || 1) * (him.attackSpeed || 1)) : 0;   // (fight seconds from the strike to its blow; a long one plays from its path's start)
+    plan.strikeAt = beatAfter(combat.clock.t, least + plan.lead) - plan.lead; plan.dur = plan.strikeAt - combat.clock.t;
+    plan.beatHit = m && d ? {move:d.name, i:d.hits.indexOf(m.h)} : null;   // (of a move with more than one blow, the one on the beat)
+    // the telegraph runs its whole length: what the beat leaves over, he holds (squared up, settling in) before it starts
+    plan.told = {move:limbOverride ? null : plan.choice && plan.choice.pick || n, limb:n === 'grab' && !limbOverride ? 'both' : limb, height, feint:!!limbOverride, long, first:plan.i === 0 || !!limbOverride};
+    plan.tellAt = long && telegraph ? plan.strikeAt - TELL_FIGHT : combat.clock.t; him.tell = null;
+    if (combat.clock.t >= plan.tellAt - .01) announce();
+  }
+  // the tell shown: him.tell, heard as 'tell', and read off his whole body if it's the first of a combination (the
+  // shoulders turning, the weight going back)
+  function announce(){
+    const o = plan.told; plan.tellAt = null; plan.dur = plan.strikeAt - combat.clock.t;
+    him.tell = {move:o.move, limb:o.limb, height:o.height, at:t, dur:plan.dur, feint:o.feint, long:o.long};
+    on('tell', {f:him.id, move:o.move, limb:o.limb, height:o.height, dur:plan.dur, feint:o.feint, long:o.long});
+    if (o.first && combat.free(him) && def('tell_' + o.limb) && !him.flying) combat.start(him, 'tell_' + o.limb);
+    if (o.long && telegraph && plan.beatHit) him.due = {at:plan.strikeAt + plan.lead, move:plan.beatHit.move, limb:o.limb};   // (his telegraphed blow, for you to answer on its beat)
   }
   function strike(){
     const n = plan.steps[plan.i], d = def(n);
-    if (CHOICE[n]) combat.act(him, CHOICE[n].act);
+    if (CHOICE[n]) combat.act(him, CHOICE[n].act, plan.choice);
     else if (n === 'grab') combat.act(him, 'grab');
     else if (d && d.long && combat.free(him)) combat.start(him, n, {at:mainHit(d).from});   // from where its path (the trace) starts
     else combat.act(him, 'move:' + n);
     plan.phase = 'strike'; plan.move = him.move; him.tell = null;
+    him.lunge = 0; him.beatHit = plan.beatHit;   // (his blow keeps to the beat: no waiting on the step in, and only the blow on it lands)
+    if (him.move && plan.beatHit && him.move.name === plan.beatHit.move) him.t += Math.max(0, combat.clock.t - plan.strikeAt) * (him.move.speed || 1) * (him.attackSpeed || 1);   // (a frame late: made up)
     if (plan.script) on('scripted', {f:him.id, move:n});
   }
   function holdGuard(d, parry){
@@ -153,7 +188,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     if (plan){
       const n = plan.steps[plan.i];
       if (plan.phase === 'approach'){
-        if (d > reach(n) && plan.kind !== 'chase'){   // (following you up, his choice steps him in itself)
+        if (d > Math.max(reach(n), SPACE) && plan.kind !== 'chase'){   // (following you up, his choice steps him in itself; otherwise he comes to SPACE, and his wind-up takes him in)
           if (t - plan.since > 2.5) return end(.3);
           const dash = P.dash && (him.flying || d > 2.5) ? P.dash * (plan.kind === 'dive' ? 1.2 : 1) : 0;
           if (dash){ go(dash, sdt); if (plan.kind === 'dive' && combat.free(him) && him.move?.name !== 'fly_dive' && def('fly_dive')) combat.start(him, 'fly_dive'); }
@@ -167,9 +202,11 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
       }
       if (plan.phase === 'tell'){
         if (d > reach(n) + .6 && !plan.chained && plan.kind !== 'chase'){ plan.phase = 'approach'; plan.since = t; him.tell = null; return; }
-        // his own blows carry him in: he settles back to where the next one reaches
-        if (!him.air && n !== 'grab'){ const s = Math.max(-2.5, Math.min(2.5, (d - (reach(n) - .05)) * 6)); him.vel.x = dir.x * s; him.vel.z = dir.z * s; }
-        if (t - plan.at < plan.dur || !combat.free(him)) return;
+        // his own blows carry him in: he settles back to where the next one reaches (but not through a telegraph: he holds there)
+        if (!him.air && n !== 'grab' && !(him.tell && him.tell.long)){ const s = Math.max(-2.5, Math.min(2.5, (d - (reach(n) - .05)) * 6)); him.vel.x = dir.x * s; him.vel.z = dir.z * s; }
+        if (plan.tellAt != null){ if (combat.clock.t >= plan.tellAt) announce(); return; }
+        if (combat.clock.t < plan.strikeAt || !combat.free(him)) return;
+        if (combat.clock.t > plan.strikeAt + .03){ plan.strikeAt = beatAfter(combat.clock.t, plan.lead) - plan.lead; if (him.due) him.due.at = plan.strikeAt + plan.lead; return; }   // (held up past it: the beat after)
         if (him.tell && him.tell.feint){ plan.feint = false; plan.dur = P.tell; tell(); return; }   // the feint: the other hand's the real one
         strike(); return;
       }
@@ -212,12 +249,13 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     if (!st){ script = null; on('script_done', {f:him.id}); return false; }
     if (st.attack){
       if (st.plan){   // (the combination's over: all of it thrown, or the rest of it next)
-        const p = st.plan, n = p.i + (p.phase === 'strike' ? 1 : 0); st.plan = null; st.attack = st.attack.slice(n);
+        const p = st.plan, n = p.i + (p.phase === 'strike' || p.stopped ? 1 : 0); st.plan = null; st.attack = st.attack.slice(n);   // (p.stopped: a telegraphed blow you stopped is spent)
+        if (p.stopped) on('scripted', {f:him.id, move:p.steps[p.i], stopped:true});
         if (!st.attack.length){ script.i++; gap = st.gap ?? .35; } else gap = .4;
         return false;
       }
       if ((gap -= sdt) > 0 || !can()) return false;
-      begin('combo', st.attack.slice()); plan.script = true; st.plan = plan; return true;
+      begin('combo', st.attack.map(vary)); plan.script = true; st.plan = plan; return true;
     }
     // defending: the seconds run while you press; left alone a while, he comes at you
     const pressing = t - pressAt < .8;
@@ -240,7 +278,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
       }
       if (!first(d)) return;
       pressAt = t;
-      if (plan && plan.phase === 'tell' && !plan.chained && rand() < blockChance() * .5){ end(.2); }
+      if (plan && plan.phase === 'tell' && !plan.chained && !(plan.told && plan.told.long) && rand() < blockChance() * .5){ end(.2); }   // (a telegraphed one he sees through: only a blow that lands stops it)
       if (plan || guard || him.stun > 0 || him.down > 0) return;
       const r = rand(), defending = script && script.steps[script.i] && script.steps[script.i].defend, block = defending ? .85 : blockChance();
       if (r < P.parry) holdGuard(d, true);
@@ -255,9 +293,11 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     }
     // his loop on you: a state of yours he's put you in, and he follows it
     if (type === 'state' && e.f === you.id && e.from === him.id){ const next = FOLLOW[e.name]; if (next && !held){ if (plan) end(0); dropGuard(); begin('chase', [next], {tell:Math.min(P.tell, .12)}); } return; }
+    // your blow off the beat, blocked: he counters at once (unless he's winding up a telegraphed one: that's his answer)
+    if (type === 'block' && e.mistimed && e.to === him.id){ if (plan && plan.told && plan.told.long) return; dropGuard(); if (plan) end(0); if (!held) begin('counter', picks(rand() < .5 ? 1 : 2), {tell:Math.min(P.tell, .14)}); return; }
     if (type === 'parry' && e.f === him.id){ dropGuard(); if (plan) end(0); if (script) gap = 0; else if (!held) begin('counter', picks(2), {tell:Math.min(P.tell, .14)}); return; }
     if ((type === 'hit' || type === 'guard_break' || type === 'open') && e.to === him.id){
-      if (plan) end(.35); dropGuard();
+      if (plan){ plan.stopped = plan.phase === 'tell' && !!(plan.told && plan.told.long); end(.35); } dropGuard();
       if (type !== 'hit'){ streak = 0; coverDue = false; return; }
       streak = t - lastHitAt < 1.2 ? streak + 1 : 1; lastHitAt = t;
       if (streak >= coverAt){ streak = 0; coverAt = count(COVER); coverDue = true; }

@@ -69,6 +69,13 @@ with sync_playwright() as p:
         check(appears(pg, '.lc-siege', 16), 'and the alarm sounds again on the next visit', fails)
         check(not errs, f'lose: no errors {errs[:3]}', fails)
         pg.close()
+    if want('laptop'):
+        # a laptop at 150% display scaling: a window 853 browser pixels wide, with a mouse: the siege, not the phone's message
+        pg, errs = visit(b, 2, w=853)
+        go = started(pg)
+        check(go and not pg.query_selector('.sg-phone'), 'a laptop window narrower than 1000 px, with a mouse, gets the siege', fails)
+        check(not errs, f'laptop: no errors {errs[:3]}', fails)
+        pg.close()
     if want('phone'):
         pg, errs = visit(b, 2, w=390, mobile=True)
         check(appears(pg, '.sg-phone', 40), 'a phone gets the message instead', fails)

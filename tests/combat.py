@@ -67,7 +67,8 @@ SETUP = r"""
     hold_on:{name:'hold_on', kind:'move', dur:1, loop:true, hits:[], speed:1}, held:{name:'held', kind:'react', dur:1, loop:true, hits:[], speed:1},
     pole_jab:{name:'pole_jab', kind:'punch', dur:.4, hits:[H(.08, .18, 'pole', {force:1.6})], chain:[.18, .4], speed:1}, pole_thrust:{name:'pole_thrust', kind:'special', does:'drive', dur:.6, hits:[H(.15, .28, 'pole', {height:'mid', force:2.4})], chain:[.35, .6], speed:1},
     pole_sweep:{name:'pole_sweep', kind:'special', does:'turn', dur:.8, hits:[H(.2, .5, 'pole', {height:'mid', force:2.2})], chain:[.55, .8], speed:1}, pole_bat:{name:'pole_bat', kind:'special', does:'lift', dur:.7, hits:[H(.2, .32, 'pole', {force:2.6})], chain:[.45, .7], speed:1},
-    pole_low:{name:'pole_low', kind:'special', does:'floor', dur:.8, hits:[H(.2, .5, 'pole', {height:'low', force:2})], chain:[.55, .8], speed:1}, pole_whirl:{name:'pole_whirl', kind:'special', does:'clear', dur:1, hits:[], speed:1},
+    pole_low:{name:'pole_low', kind:'special', does:'floor', dur:.8, hits:[H(.2, .5, 'pole', {height:'low', force:2})], chain:[.55, .8], speed:1}, pole_vault:{name:'pole_vault', kind:'special', does:'clear', dur:1.1, hits:[], speed:1},
+    pole_chop:{name:'pole_chop', kind:'special', does:'snap', dur:.5, hits:[H(.2, .3, 'pole', {force:2})], chain:[.32, .5], speed:1},
     clr_split:{name:'clr_split', kind:'special', does:'clear', dur:.8, hits:[], speed:1},
     blk_taichi:{name:'blk_taichi', kind:'block', does:'block', dur:.6, hits:[], speed:1}, blk_taichi_m:{name:'blk_taichi_m', kind:'block', does:'block', dur:.6, hits:[], speed:1},
     hook_r:{name:'hook_r', kind:'punch', does:'snap', dur:.5, hits:[H(.18, .27, 'hR', {force:1.8})], chain:[.27, .5], speed:1},
@@ -98,6 +99,7 @@ SETUP = r"""
   }
   const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const ev = [], C = makeCombat({THREE, moves, rand:seeded(21), on:(type, e) => ev.push({type, ...e, at:C.clock.t})});
+  { const act0 = C.act; C.act = (f, a, c) => { if (f && f.side === 'you') C.clock.t = Math.round(C.clock.t / .5) * .5; return act0(f, a, c); }; }   // (your presses on the beat: these cases aren't about your timing, the film's are)
   const you = C.add({id:'you', side:'you', pos:new THREE.Vector3(0, 0, 0), yaw:0}), him = C.add({id:'smith', side:'smith', pos:new THREE.Vector3(0, 0, 1), yaw:Math.PI});
   you.body = stand(you); him.body = stand(him);
   const run = (s, dt = 1 / 120) => { for (let k = 0; k < Math.round(s / dt); k++){ C.update(dt); C.resolve(); } };
@@ -249,7 +251,7 @@ with sync_playwright() as p:
     ok('grabthrow', lambda r: r['held'] == ['b0'] and r['move'] == 'hip_throw' and r['b0'] and not r['b1'] and r['free'], 'held by one, past the threshold: thrown over your shoulder')
     ok('grabsplit', lambda r: r['two'] == 2 and r['move'] == 'clr_split' and r['both'], 'held by two: the split kick throws both off')
     ok('pole', lambda r: r['moves'] == ['pole_jab', 'pole_thrust', 'pole_sweep', 'pole_bat', 'pole_low'] and all(r['landed']), 'with the pole: each action its pole move, each reaching him 2.2 m off')
-    ok('polewhirl', lambda r: r['move'] == 'pole_whirl' and r['clear'] and r['floored'] == 3, 'with the pole, past the threshold: its whirl, all three off their feet')
+    ok('polewhirl', lambda r: r['move'] == 'pole_vault' and r['clear'] and r['floored'] == 3, 'with the pole, past the threshold: spun round it planted, all three off their feet')
     ok('orbit', lambda r: r['turned'] > 2 and r['lo'] >= .9 and r['hi'] <= 1.8, 'flying: the pair turns round its centre, 0.9 to 1.8 m apart')
     ok('orbitdrive', lambda r: r['out'] > 3 and r['back'] < 1.8, 'Drive in the air: he goes out of the orbit, and is pulled back')
     ok('orbitfloor', lambda r: r['drop'] > 3 and r['back'] < .8 and r['gap'] < 2, 'Floor in the air: spiked down, and back up')

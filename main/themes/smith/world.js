@@ -1,8 +1,8 @@
-/* AGENT SMITH, the world behind the page: the rain-soaked street (street.js, three.js) fixed behind everything, his
-   agents standing in the downpour, and over it his code: columns of green falling through the rain that only ever
-   spell SMITH. Scrolling walks you down the street toward them. Drawn at about 30 fps, never in a hidden tab; reduced
-   motion: one still frame. Without WebGL there's the code and the dark, nothing more. */
+/* AGENT SMITH, the world behind the page: his code, columns of green falling over the dark that only ever spell SMITH.
+   The rain-soaked street (street.js, three.js, his agents standing in the downpour; scrolling walks you down it) can sit
+   behind it: STREET, off now. Drawn at about 30 fps, never in a hidden tab; reduced motion: one still frame. */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STREET = false;   // the 3D street (street.js) behind the page: taken out (the fight still has its own)
 let started = false;
 
 function code(){
@@ -38,6 +38,7 @@ function code(){
 export async function mount(){
   if (started || window.top !== window) return; started = true;
   code();
+  if (!STREET) return;   // (the 3D street behind the page is off: his code over the dark)
   // the street is heavy to build: it waits until the entrance has played, so the rain and the lightning stay smooth
   await new Promise(res => { const ok = () => document.documentElement.dataset.enter === 'done'; if (ok()) return res(); const t = setInterval(() => { if (ok()){ clearInterval(t); res(); } }, 100); setTimeout(() => { clearInterval(t); res(); }, 9000); });
   const cv = document.createElement('canvas'); cv.className = 'sm-street'; cv.setAttribute('aria-hidden', 'true');

@@ -5,6 +5,7 @@
    round the camera (it looks down -z), in metres; worn steel from neb.js's material.
      buildCockpit(THREE, {tex, reduce}) -> {group, update(dt, t, state)}
    state: {yaw, pitch (steering, -1..1), foes:[{x, z, near}] (in the ship's frame, metres), hull, emp, open, kills, of} */
+import {UI_FONT} from '../../shared/fonts.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export function buildCockpit(THREE, {tex, reduce = false} = {}){
@@ -116,7 +117,7 @@ export function buildCockpit(THREE, {tex, reduce = false} = {}){
     {
       const x = s.x, W = s.w, H = s.h;
       x.fillStyle = '#020a05'; x.fillRect(0, 0, W, H);
-      x.font = '600 12px "IBM Plex Mono", monospace'; x.fillStyle = '#5bff9a';
+      x.font = `600 12px ${UI_FONT}`; x.fillStyle = '#5bff9a';
       if (s.kind === 'radar'){
         const cx = W / 2, cy = H * .55, R = H * .42;
         x.strokeStyle = 'rgba(91,255,154,.35)'; x.lineWidth = 1;

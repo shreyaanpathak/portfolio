@@ -7,13 +7,15 @@
      kills have charged it. W / S: faster / slower. A / D: slide sideways. V: first or third person. Esc: pause.
    In first person they only come at you from in front. How many come at once follows the machine (budget.js).
      window.SIEGE = {preload(), start({name}) -> Promise<'won' | 'lost' | 'aborted' | 'skipped'>, release()}
-   Desktop only: on a phone or a small screen, or without WebGL, the crew gets you out and it resolves 'skipped'.
+   A mouse or trackpad needed: on a touch-only device, or without WebGL, the crew gets you out and it resolves 'skipped'.
    Credits: the Nebuchadnezzar by 863jsarts (Thingiverse, CC BY); the Sentinel by DuduOliveira, the APUs, emplacements,
    gunships and dropships from Sketchfab (main/models/manifest.json, CC BY 4.0); textures ambientCG, Poly Haven (CC0). */
 import {HOLE} from './zion.js';
 import {gpu, budget, tip} from './budget.js';
 import {makeLatch} from './latch.js';
 import {makeDigger} from './digger.js';
+import {makeSound} from '../../shared/sound.js';
+import {useSatoshi} from '../../shared/fonts.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';
 const BASE = new URL('../../', import.meta.url).href;   // main/
@@ -34,7 +36,7 @@ const OPEN_AT = 14, EMP_AT = 6;
 const LEVELS = [{hunters:6, swarm:80}, {hunters:9, swarm:180}, {hunters:12, swarm:300}, {hunters:16, swarm:450}, {hunters:22, swarm:650}];
 let kit = null;
 
-function css(){ const href = new URL('./hud.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
+function css(){ useSatoshi(); const href = new URL('./hud.css', import.meta.url).href; if (![...document.styleSheets].some(s => s.href === href)){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
 async function preload(){
   css();
   return kit ??= (async () => {
@@ -52,7 +54,7 @@ async function preload(){
   })().catch(e => { kit = null; throw e; });
 }
 
-const desktop = () => matchMedia('(min-width: 1000px) and (pointer: fine)').matches;
+const desktop = () => matchMedia('(any-pointer: fine)').matches;   // (any size, with a mouse or trackpad: only a touch-only device is turned away)
 const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } };
 
 async function start({name = 'stranger'} = {}){
@@ -61,7 +63,7 @@ async function start({name = 'stranger'} = {}){
   const small = !desktop();
   if (small || !webgl()){
     const m = document.createElement('div'); m.className = 'sg-phone'; m.setAttribute('role', 'alert');
-    m.innerHTML = `<b>The siege</b><p>${small ? 'The machines are in the dock. Flying out of it takes a bigger screen and a mouse.' : 'The machines are in the dock, and this machine can’t draw it (no WebGL).'}</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
+    m.innerHTML = `<b>The siege</b><p>${small ? 'The machines are in the dock. Flying out of it takes a mouse or a trackpad.' : 'The machines are in the dock, and this machine can’t draw it (no WebGL).'}</p><p class="sm">The crew got you out, ${name}. This time.</p>`;
     document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
     await wait(5200); m.classList.remove('on'); await wait(600); m.remove();
     return 'skipped';
@@ -116,6 +118,10 @@ async function start({name = 'stranger'} = {}){
   // ---------- state ----------
   const S = {phase:'docked', opening:false, t:0, kills:0, mine:0, emp:0, hull:1, bump:0, open:false, over:null, spawned:0, nextSpawn:2.5, said:new Set(), hitFlash:0, flash:0, firing:false, fireT:0, paused:true, pausedAt:0, locked:false, keysT:0, ready:false};
   const input = {throttle:0, strafe:0, keys:new Set()};
+  // the sound (shared/sound.js): the dock's hum and the ship idling on the pad, the quake and the drill as it comes, the
+  // alarm through the breach, the engines with your speed, your guns, their screeches, hits, the EMP, the hull, the end
+  const SND = makeSound({base:new URL('../../sound/', import.meta.url).href});
+  const loops = {}, loop = (n, o) => (loops[n] ??= SND.loop(n, o)), quiet = n => { if (loops[n]){ loops[n].stop(.8); delete loops[n]; } };
   const tap = {k:null, t:0}, openCam = new THREE.Vector3(), openRt = new THREE.Vector3(), openLift = new THREE.Vector3(), openLook = new THREE.Vector3();
   const camPos = new THREE.Vector3(), target = new THREE.Vector3(), aimProxy = {position:target};
   const want = new THREE.Vector3(), shipWas = new THREE.Vector3(), shipStep = new THREE.Vector3(), ray = new THREE.Raycaster(), center = new THREE.Vector2(0, 0), muz = [new THREE.Vector3(), new THREE.Vector3()], tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), toF = new THREE.Vector3();
@@ -123,6 +129,7 @@ async function start({name = 'stranger'} = {}){
   let sayN = 0;
   const say = (key, again) => {
     if (S.said.has(key) && !again) return; S.said.add(key);
+    SND.play('radio', {vol:.5});   // (the operator, over the radio)
     const box = $('.sg-say'), l = LINES[key].replace('{n}', name), n = ++sayN;
     (async () => { box.textContent = ''; box.classList.add('on'); for (let i = 1; i <= l.length && n === sayN; i++){ box.textContent = l.slice(0, i); await wait(16); } await wait(2600); if (n === sayN) box.classList.remove('on'); })();
   };
@@ -180,7 +187,7 @@ async function start({name = 'stranger'} = {}){
   }
   function spawn(){
     const f = F.list.find(x => x.state === 'off'); if (!f) return;
-    f.enter(breach, ahead(S.spawned, new THREE.Vector3())); f.hp = 1; S.spawned++;
+    f.enter(breach, ahead(S.spawned, new THREE.Vector3())); f.hp = 1; S.spawned++; if (Math.random() < .3) SND.play('screech', {vol:.2, rate:1.1});   // (now and then, one coming for you)
     f.onStrike = () => { damage(.07); };
   }
   function kill(f, at){
@@ -188,17 +195,18 @@ async function start({name = 'stranger'} = {}){
     if (f.state === 'latched'){ latch.free(f); S.kills++; S.emp = Math.min(1, S.emp + 1 / EMP_AT); objective(); if (!S.open && S.kills >= OPEN_AT) openUp(); return true; }   // shot off the hull: it falls
     if (f.struck(at) === 'dead'){
       S.kills++; S.emp = Math.min(1, S.emp + 1 / EMP_AT); objective();
-      sparks.emit(f.head(tmp), new THREE.Vector3(0, 1, 0), 60, {speed:9, spread:1, life:1.2, kind:1});
+      sparks.emit(f.head(tmp), new THREE.Vector3(0, 1, 0), 60, {speed:9, spread:1, life:1.2, kind:1}); SND.play('explode', {vol:.6}); if (Math.random() < .5) SND.play('screech', {vol:.4, rate:.8});
+      if (S.emp >= 1 && !S.said.has('emp')) SND.play('emp_ready', {vol:.6});
       if (S.emp >= 1) say('emp');
       if (!S.open && S.kills >= OPEN_AT) openUp();
       return true;
     }
     return false;
   }
-  function openUp(){ S.open = true; say('open', true); root.classList.add('open'); objective(); }
+  function openUp(){ S.open = true; SND.play('win', {vol:.4}); say('open', true); root.classList.add('open'); objective(); }
   function empFire(){
     if (S.emp < 1 || S.over || S.paused) return;
-    S.emp = 0; S.flash = 1;
+    S.emp = 0; S.flash = 1; SND.play('emp'); SND.play('boom', {vol:.7}); SND.play('clatter', {vol:.6, delay:.4});
     S.kills += latch.list.length; latch.freeAll();   // everything on the hull lets go
     F.list.forEach(f => { if (f.alive() && f.head(tmp).distanceTo(P.ship.position) < 90){ f.blast(); S.kills++; } });
     objective();
@@ -207,7 +215,8 @@ async function start({name = 'stranger'} = {}){
   }
   function damage(k){
     if (S.over) return;
-    S.hull = Math.max(0, S.hull - k); S.hitFlash = 1; P.st.shake = 1;
+    S.hull = Math.max(0, S.hull - k); S.hitFlash = 1; P.st.shake = 1; SND.play('hit_metal', {vol:.9, rate:.7});
+    if (S.hull < .35) SND.play('warning', {vol:.5});
     root.classList.add('hit'); setTimeout(() => root.classList.remove('hit'), 160);
     if (S.hull < .35) say('low');
     if (S.hull <= 0) S.over = 'lost';
@@ -224,9 +233,9 @@ async function start({name = 'stranger'} = {}){
       if (best > 0){ toF.subVectors(f.head(tmp), ray.ray.origin); const d = toF.length(), a = toF.normalize().angleTo(ray.ray.direction); if (a < best && d < 260){ best = a; hitF = f; hd = d; } }
     });
     const end = hitF ? hitF.head(new THREE.Vector3()) : ray.ray.at(260, new THREE.Vector3());
-    const g = muz[S.fireT % 2]; S.fireT++;
+    const g = muz[S.fireT % 2]; S.fireT++; SND.play('gun', {vol:.35, rate:.95 + Math.random() * .1});
     bolts.add(g, end, {width:.06, life:.12, rough:.14, branches:1});
-    if (hitF && kill(hitF, end)) S.mine++;
+    if (hitF){ SND.play('hit_metal', {vol:.4}); if (kill(hitF, end)) S.mine++; }
   }
 
   window.__siege = {S, P, F, Z, input, empFire, kill, latch, dig, skip(){ dig.skip(); S.phase = 'flight'; S.opening = true; swarm.set(BUD.value('swarm')); }, THREE, renderer, fleet, post, swarm, gpu:G, get budget(){ return BUD; }, play(){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }};   // for the tests
@@ -253,6 +262,7 @@ async function start({name = 'stranger'} = {}){
     function frame(now){
       const real = Math.min(.05, (now - last) / 1000); last = now;
       if (S.over){ resolve(S.over); return; }
+      SND.mute(S.paused);   // (paused: silent)
       if (S.paused){ post.draw(S.t); requestAnimationFrame(frame); return; }
       const dt = real; S.t += dt;
       // the load follows the frame rate: fewer hunters and a smaller swarm when it's struggling, then fewer pixels
@@ -262,7 +272,10 @@ async function start({name = 'stranger'} = {}){
       // the key card fades once you've had a few seconds with it
       if (S.keysT && now - S.keysT > 9000) root.classList.add('keys-off');
       // the opening: on the pad while the digger comes through the wall; then the operator's go
-      if (S.phase === 'docked' && !S.opening){ S.opening = true; say('quake'); dig.play().then(() => { S.phase = 'ready'; say('go', true); swarm.set(BUD.value('swarm')); }); }
+      if (S.phase === 'docked' && !S.opening){ S.opening = true; say('quake'); SND.play('quake'); loop('drill', {vol:.7}); dig.play().then(() => { S.phase = 'ready'; say('go', true); swarm.set(BUD.value('swarm')); quiet('drill'); SND.play('masonry'); loop('alarm', {vol:.4}); }); }
+      loop('hum', {vol:.35}); loop('engine', {vol:.3, rate:.7}).set({vol:S.phase === 'flight' ? .55 : .3, rate:S.phase === 'flight' ? .85 + .3 * Math.max(0, input.throttle) : .7});   // (the dock's hum; the engines, with your speed)
+      if (S.open && loops.alarm) quiet('alarm');
+      if (S.phase === 'flight' && !S.open) loop('swarm', {vol:.3}); else if (loops.swarm) quiet('swarm');   // (the swarm, hissing round the dock till the way out is clear)
       dig.update(dt); P.st.shake = Math.max(P.st.shake, dig.shake);
       shipWas.copy(P.ship.position);
       P.update(dt, S.phase === 'flight' ? input : {still:true});
@@ -339,7 +352,8 @@ async function start({name = 'stranger'} = {}){
   });
 
   // ---------- the end ----------
-  root.classList.add('ending');
+  root.classList.add('ending'); Object.keys(loops).forEach(quiet);
+  if (result === 'won'){ SND.play('wind', {vol:.8}); SND.play('engine', {vol:.8, rate:1.3}); SND.play('win', {vol:.8, delay:.8}); } else if (result === 'lost'){ SND.play('explode'); SND.play('clatter', {delay:.3}); }
   try { if (document.pointerLockElement === root) document.exitPointerLock(); } catch (e) {}
   if (result === 'lost'){
     const rc = root.querySelector('.sg-rain'), rain = FX.codeRain(rc); rc.classList.add('on');

@@ -1,6 +1,7 @@
 /* THE FIGHT, the code trace: before one of his long attacks, the path his hand or foot is about to take, written in
    his world's code, so you see it coming and which way it goes (the way you start to see the code).
-     makeTrace(THREE, scene, {reduce}) -> {show(points, {grow, life}) -> trace, update(dt), clear(), dispose()}
+     makeTrace(THREE, scene, {reduce}) -> {show(points, {grow, life, bold}) -> trace, update(dt), clear(), dispose()}
+   bold: his telegraph's: twice as wide, its code brighter and its glow stronger (BOLD), to be seen at a glance.
      trace: {consume(dur), fade(dur), done}
    points: the path in the world, from where the limb is now to where it lands (moves.js samples it from the move
    itself, so his limb goes on to sweep through it). The path is smoothed and evenly spaced, then drawn as a ribbon that
@@ -11,11 +12,14 @@
    end, so where the blow lands stays brightest; consume(dur) fades the rest away just ahead of the limb as the blow
    comes through; fade(dur) lets it go if the blow never comes. A few glyphs drift off it and fall.
    With reduced motion the glyphs hold still (no flow, no flicker, nothing falling); the trace itself still shows. */
+import {LIMB_BONES} from './body.js';
 const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789';
 // his world's code (main/themes/smith.js): a darker, regimented green; the head near white
 const INK = {head:[.86, 1, .9], body:[.31, .75, .43], glow:[.24, .54, .34]};
 const N = 120;   // points along a trace
 const STREAK = .7, HELD = .5;   // the streak's length (of the path) while it grows; how much of it fades while he holds
+const BOLD = {width:2, cell:1.5, gain:1.9, glow:2.6, flow:.5, near:[.12, .4]};   // a bold trace against a plain one: its width, its glyphs' size, its brightness, its glow,
+// its glyphs' flow (slower: steadier), and the distance (m) from your eyes it fades over; held whole, never fading as he holds
 
 // the glyphs, white on clear, eight by eight, with mipmaps so they stay smooth far off; each sits well inside its
 // square with a faint glow that ends long before the square's edge, so no square ever shows
@@ -44,7 +48,7 @@ const VERT = `
     vUV = vec2(aS * uLen / uCell, aSide); vS = aS; vRun = clamp((aS - uTail) / max(uHead - uTail, .001), 0., 1.); vProf = prof; vW = uWidth * prof; vNear = distance(p, cameraPosition);
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const FRAG = `
-  uniform sampler2D uAtlas; uniform float uHead, uTail, uAlpha, uTime, uFlow, uSeed, uLen, uGhost; uniform vec3 uInk, uHeadInk, uGlow;
+  uniform sampler2D uAtlas; uniform float uHead, uTail, uAlpha, uTime, uFlow, uSeed, uLen, uGhost, uGain, uGlowK; uniform vec2 uNear; uniform vec3 uInk, uHeadInk, uGlow;
   varying vec2 vUV; varying float vS, vRun, vProf, vW, vNear;
   float h1(float n){ return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453); }
   void main(){
@@ -62,7 +66,7 @@ const FRAG = `
     vec2 cont = vec2(lane, -x) * .8 / 8.;
     float glyph = textureGrad(uAtlas, (g + q) / 8., dFdx(cont), dFdy(cont)).a * step(abs(lane - .5), .5) * (1. - smoothstep(.6, .8, across)) * smoothstep(.12, .4, vProf);
     // only a little glow under them, so the code itself is what you see
-    float glow = exp(-across * across * 6.) * .2 + exp(-across * across * 50.) * .12;
+    float glow = (exp(-across * across * 6.) * .2 + exp(-across * across * 50.) * .12) * uGlowK;
     // brightest at the head, fading away to nothing at the tail, its glyph cells dropping out one by one
     float n = h1(cell * 3.1 + 11.);
     // (only the glyphs drop out cell by cell: the glow under them fades smoothly, or each gap would show as a dark box)
@@ -74,8 +78,8 @@ const FRAG = `
     float da = (uHead - vS) * uLen, R = max(vW, 1e-4), cap = 1.;
     if (da < R) cap = 1. - smoothstep(.78, 1., length(vec2(R - da, across * vW)) / R);
     // gone before it reaches your eyes: a blow that ends on you would otherwise end in a glare across the view
-    float a = uAlpha * uGhost * (1. - smoothstep(.8, 1., across)) * cap * smoothstep(.35, .95, vNear);
-    gl_FragColor = vec4(col * a, a); }`;
+    float a = uAlpha * uGhost * (1. - smoothstep(.8, 1., across)) * cap * smoothstep(uNear.x, uNear.y, vNear);
+    gl_FragColor = vec4(col * a * uGain, a); }`;
 
 // the glyphs that fall off it
 const MVERT = `attribute float aG, aA; uniform float uPx; varying float vG, vA;
@@ -98,7 +102,7 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
     mpos.set([p.x, p.y, p.z], i * 3); mg[i] = Math.random() * 64 | 0; ma[i] = .9; mLive = true;
   }
 
-  function show(points, {grow = .35, life = 3} = {}){
+  function show(points, {grow = .35, life = 3, bold = false} = {}){
     // smoothed (centripetal, so it never loops or overshoots) and evenly spaced
     const curve = new THREE.CatmullRomCurve3(points.map(p => p.clone()), false, 'centripetal');
     const P = curve.getSpacedPoints(N - 1), len = curve.getLength();
@@ -111,14 +115,14 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aTan', new THREE.BufferAttribute(tan, 3));
     geo.setAttribute('aS', new THREE.BufferAttribute(s, 1)); geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); geo.setIndex(idx);
-    const U = {uAtlas:{value:tex}, uWidth:{value:.08}, uLen:{value:len}, uCell:{value:.11}, uHead:{value:0}, uTail:{value:0}, uAlpha:{value:1}, uTime:{value:0},
-      uFlow:{value:reduce ? 0 : 1.6}, uSeed:{value:Math.random()}, uInk:{value:new THREE.Color(...INK.body)}, uHeadInk:{value:new THREE.Color(...INK.head)}, uGlow:{value:new THREE.Color(...INK.glow)}};
+    const U = {uAtlas:{value:tex}, uWidth:{value:.08 * (bold ? BOLD.width : 1)}, uLen:{value:len}, uCell:{value:.11 * (bold ? BOLD.cell : 1)}, uGain:{value:bold ? BOLD.gain : 1}, uGlowK:{value:bold ? BOLD.glow : 1}, uNear:{value:new THREE.Vector2(...(bold ? BOLD.near : [.35, .95]))}, uHead:{value:0}, uTail:{value:0}, uAlpha:{value:1}, uTime:{value:0},
+      uFlow:{value:reduce ? 0 : bold ? BOLD.flow : 1.6}, uSeed:{value:Math.random()}, uInk:{value:new THREE.Color(...INK.body)}, uHeadInk:{value:new THREE.Color(...INK.head)}, uGlow:{value:new THREE.Color(...INK.glow)}};
     const mat = o => new THREE.ShaderMaterial({uniforms:{...U, uGhost:{value:o.ghost}}, vertexShader:VERT, fragmentShader:FRAG, transparent:true, depthWrite:false, depthTest:o.depth, side:THREE.DoubleSide, blending:THREE.AdditiveBlending});
     const mesh = new THREE.Mesh(geo, mat({ghost:1, depth:true}));
     // and again, faint, through whatever's in front of it (his own body, when the path runs behind him): you see the code
     mesh.add(new THREE.Mesh(geo, mat({ghost:.32, depth:false})));
     mesh.children[0].frustumCulled = false; mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.children[0].renderOrder = 4; scene.add(mesh);
-    const tr = {mesh, U, P, t:0, grow, life, cut:null, fadeOut:null, done:false, shed:0,
+    const tr = {mesh, U, P, t:0, grow, life, bold, cut:null, fadeOut:null, done:false, shed:0,
       consume(dur = .25){ if (!tr.cut) tr.cut = {t:0, dur:Math.max(.05, dur)}; },
       fade(dur = .25){ if (!tr.fadeOut) tr.fadeOut = {t:0, dur:Math.max(.05, dur)}; }};
     live.push(tr);
@@ -132,15 +136,15 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
       // the head runs out along the path; the tail follows it, fading, a streak's length behind; held, the fading goes
       // on from the limb's end (up to half way), so where the blow lands stays brightest; the blow fades the rest
       U.uHead.value = ease(tr.t / tr.grow);
-      let tail = Math.max(0, U.uHead.value - STREAK);
-      if (tr.t > tr.grow) tail = Math.min(HELD, tail + (tr.t - tr.grow) * .45);
+      let tail = tr.bold ? 0 : Math.max(0, U.uHead.value - STREAK);   // (bold: whole, from his limb to where it lands, till the blow)
+      if (tr.t > tr.grow && !tr.bold) tail = Math.min(HELD, tail + (tr.t - tr.grow) * .45);
       if (tr.cut){ tr.cut.t += dt; tr.cutFrom ??= U.uTail.value; tail = tr.cutFrom + (1.02 - tr.cutFrom) * Math.min(1, tr.cut.t / tr.cut.dur); if (tail >= 1.02) tr.done = true; }
       U.uTail.value = Math.max(U.uTail.value, tail);
       if (tr.fadeOut){ tr.fadeOut.t += dt; U.uAlpha.value = 1 - tr.fadeOut.t / tr.fadeOut.dur; if (U.uAlpha.value <= 0) tr.done = true; }
       if (tr.t > tr.life && !tr.cut && !tr.fadeOut) tr.fade(.3);
       // glyphs falling off what's showing (none while it's being consumed past them)
       if (!reduce && !tr.done){ tr.shed += dt * 26; while (tr.shed >= 1){ tr.shed--; const s = U.uTail.value + Math.random() * (U.uHead.value - U.uTail.value); mote(tr.P[Math.min(N - 1, Math.round(s * (N - 1)))]); } }
-      if (tr.done){ scene.remove(tr.mesh); tr.mesh.geometry.dispose(); tr.mesh.material.dispose(); tr.mesh.children[0].material.dispose(); live.splice(i, 1); }
+      if (tr.done){ tr.mesh.removeFromParent(); tr.mesh.geometry.dispose(); tr.mesh.material.dispose(); tr.mesh.children[0].material.dispose(); live.splice(i, 1); }
     }
     if (mLive){
       let any = false;
@@ -157,7 +161,7 @@ export function makeTrace(THREE, scene, {reduce = false} = {}){
 // the path a move's hand or foot takes, from its start to where it lands, in the body's own space (forward +z): sampled
 // from the clip on a body, `travel` the move's own carry over the ground (combat.js's), so it ends where the blow will be
 export function pathOf(THREE, body, clip, limb, t1, {from = 0, steps = 24, travel = null} = {}){
-  const LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'}, bone = body.bones[LIMB[limb]];
+  const bone = body.bones[LIMB_BONES[limb]];
   const mixer = new THREE.AnimationMixer(body.root), act = mixer.clipAction(clip); act.play();
   const saved = {p:body.root.position.clone(), q:body.root.quaternion.clone()}; body.root.position.set(0, 0, 0); body.root.quaternion.identity();
   const out = [], v = new THREE.Vector3();

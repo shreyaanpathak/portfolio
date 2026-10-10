@@ -827,3 +827,5 @@ Every message from this discussion, as you wrote it.
 
 > push after every change now until my usage limit ends
 
+> the smallest glyph size should be the biggest glyph size
+

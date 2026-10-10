@@ -57,7 +57,7 @@ const KANA = CODE.replace(/[0-9]/g, '');   // (the burst draws the code's kataka
 
 // the gold key's burst of code: how many glyphs, how fast they fly out across the view (m/s) and fall (m/s²), how
 // long each lives (s), its size (m), how often it flickers to another glyph (s), and the glyphs drawn (a few, reused)
-const GLYPH_BURST = {n:12, speed:[.9, 2.1], gravity:2.4, life:[.6, .95], size:[.07, .22], flicker:.07, drawn:12};
+const GLYPH_BURST = {n:12, speed:[.9, 2.1], gravity:2.4, life:[.6, .95], size:[.22, .44], flicker:.07, drawn:12};
 
 export function makeFX(THREE, scene, {reduce = false} = {}){
   const water = pool(THREE, scene, 2400, {gravity:-9.8, drag:.6});

@@ -6,7 +6,8 @@
    and then, half the time (DUEL.follow), the next opens: the strong next on that state. DUEL.snaps Snaps without
    taking an opening and he punishes it: a blow of his that isn't a Snap, unblockable.
    His telegraphed attack: a random combo (DUEL.combo keys of W, A, S, D and Click) to put in, in its slow motion: each
-   key does its move, one after another into him (the first stops his attack; a wrong key before the first is in is
+   key does its move, one after another into him, each landing before the next begins (keys put in faster wait their
+   turn, so every one of them lands; the first stops his attack; a wrong key before the first is in is
    forgiven: the letter only nudges), time held slowed while you're at it
    (combo: you're in one; the fight slows for it and lets you move at your own pace); all of it, and the last sends him
    stumbling back; a wrong key, or a pause of DUEL.stall seconds, and his attack comes through anyway, unblockable.
@@ -28,6 +29,13 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
   const pick = list => list[Math.floor(rand() * list.length)];
   function open(cat){ lastCat = cat; him.exposed = {cat, bone:boneFor(cat, rand), from:combat.clock.t, until:combat.clock.t + DUEL.openFor}; }
   function close(){ him.exposed = null; }
+  // the combo's next move, once the one before it has landed its blow (or has none): whatever you were in the middle
+  // of is cut short and it's thrown
+  function swinging(){ const m = you.move, d = m && combo.playing === m.name && def(m.name), h = d && d.hits && d.hits[0]; return !!(h && you.t < h.t1); }
+  function playNext(){
+    if (!combo || !combo.queue.length || swinging()) return;
+    const a = combo.queue.shift(); combat.cut(you); combat.act(you, a); combo.playing = you.move && you.move.name;
+  }
   function comboEnd(how){ if (!combo) return; if (how) hud.combo(combo.keys, combo.i, how); else hud.combo(null); combo = null; }
   return {
     get opening(){ return on && !combo && him.exposed && combat.clock.t < him.exposed.until ? him.exposed : null; },
@@ -50,9 +58,9 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
       if (type === 'tell' && e.f === him.id && e.long){
         close(); spent = null;   // (the combo comes: any opening goes, and none opens while it's up)
         const n = DUEL.combo[0] + Math.floor(rand() * (DUEL.combo[1] - DUEL.combo[0] + 1));
-        combo = {keys:Array.from({length:n}, () => pick(COMBO_KEYS)), i:0, due:null, started:false, last:0, finishing:false}; hud.combo(combo.keys, 0); }
+        combo = {keys:Array.from({length:n}, () => pick(COMBO_KEYS)), i:0, due:null, started:false, last:0, finishing:false, queue:[], playing:null}; hud.combo(combo.keys, 0); }
       // the combo's last move landing: he staggers back
-      if (type === 'hit' && mine && combo && combo.finishing){ combo = null; combat.start(him, 'stagger_back'); }
+      if (type === 'hit' && mine && combo && combo.finishing && !combo.queue.length){ combo = null; combat.start(him, 'stagger_back'); }
     },
     press(action){
       if (!on) return false;
@@ -63,7 +71,7 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
         combo.started = true; combo.last = performance.now() / 1000;
         if (++combo.i >= combo.keys.length){ combo.finishing = true; hud.combo(combo.keys, combo.i, 'done'); }
         else hud.combo(combo.keys, combo.i);
-        combat.cut(you); return false;   // (the key does its move, at once: whatever you were in the middle of is cut short)
+        combo.queue.push(action); playNext(); return true;   // (the duel plays it: at once, or as your last one lands)
       }
       if (combo) return false;
       if (action === 'punch' && ++snaps >= DUEL.snaps){ snaps = 0; ai.punish('snaps'); }   // (Snapping on and on, no opening taken: he answers it)
@@ -80,7 +88,8 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
         if (combo.due && due !== combo.due) comboEnd(null);
         return;
       }
-      if (performance.now() / 1000 - combo.last > DUEL.stall){   // (stopped short: his attack comes through; the last key in, and he staggers back anyway)
+      playNext();
+      if (performance.now() / 1000 - combo.last > DUEL.stall && !combo.queue.length){   // (stopped short: his attack comes through; the last key in, and he staggers back anyway)
         if (combo.finishing){ combo = null; combat.start(him, 'stagger_back'); } else { comboEnd('failed'); ai.punish('combo'); }
       }
     },

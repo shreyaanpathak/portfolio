@@ -240,7 +240,8 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     if (since > IMPACT.real + IMPACT.ease){ hf.scale = 1; impact = null; return; }
     const u = since <= IMPACT.real ? 0 : (since - IMPACT.real) / IMPACT.ease; hf.scale = full + (1 - full) * u * u;
   }
-  function stepTaunt(){ if (!taunting || rt < taunting) return; taunting = 0; const g = him.fighter; g.down = 1.1; g.state = {name:'ground', until:combat.clock.t + 2}; combat.beckon(you.fighter); }
+  function stepTaunt(){ if (!taunting || rt < taunting || !combat.free(you.fighter)) return; taunting = 0;   // (you finish what you're doing first)
+    const g = him.fighter; g.down = 1.1; g.state = {name:'ground', until:combat.clock.t + 2}; combat.beckon(you.fighter); }
   function crack(){ if (you.mode !== 'fp') return; const r = Math.min(innerWidth, innerHeight) * .3; H.crack(innerWidth / 2 + (Math.random() * 2 - 1) * r, innerHeight / 2 + (Math.random() * 2 - 1) * r * .7); }
   // what each blow sounds like: a hit by its kind and weight, a block, a parry, yours stopped, the beat's answer, a miss
   function hear(type, e){

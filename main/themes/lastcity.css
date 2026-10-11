@@ -178,29 +178,29 @@ section {
 
 /* ---------- the walls: a view into the city behind every section, anchored to the core ---------- */
 #hero {
-  --scene: url(lastcity/dome.webp);
+  --scene: url(lastcity/dock.webp);
   --scene-y: 0px;
 }
 #now {
   --scene: url(lastcity/dock.webp);
 }
 #projects {
-  --scene: url(lastcity/dock2.webp);
+  --scene: url(lastcity/dock.webp);
 }
 #skills {
   --scene: url(lastcity/city.webp);
 }
 #experience {
-  --scene: url(lastcity/city2.webp);
+  --scene: url(lastcity/city.webp);
 }
 #writing {
   --scene: url(lastcity/core.webp);
 }
 #faq {
-  --scene: url(lastcity/core2.webp);
+  --scene: url(lastcity/core.webp);
 }
 #contact {
-  --scene: url(lastcity/core3.webp);
+  --scene: url(lastcity/core.webp);
 }
 main > section::before {
   content: "";

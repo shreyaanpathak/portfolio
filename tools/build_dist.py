@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DIST = os.path.join(ROOT, 'dist')
 PUBLIC = ['intro', 'main', 'terminal', 'resume', 'simulation', 'shared', 'index.html', '404.html', 'favicon.svg', '.nojekyll']
 LEAVE_OUT = {'node_modules', 'tools', '__pycache__'}            # folders inside the public ones
-LEAVE_OUT_FILES = {'siege-test.html', 'play.html', 'harness.html', 'package.json', 'package-lock.json', 'capture-plan.mjs'}   # play and harness: the dock siege's dev pages
+LEAVE_OUT_FILES = {'play.html', 'harness.html', 'package.json', 'package-lock.json', 'capture-plan.mjs', 'README.md', 'sfu.html'}   # play and harness: the dev pages; README: each folder's index, for the code; sfu.html: a saved copy of a motion-capture page, not the site's
 TEXT = ('.html', '.css', '.js', '.mjs')
 # url(...), src="...", href="...", import ... from '...', import('...'), fetch('...'), loadAsync('...')
 REFS = re.compile(r"""(?:url\(\s*['"]?|(?:src|href)\s*=\s*['"]|from\s+['"]|import\(\s*['"]|fetch\(\s*['"]|loadAsync\(\s*['"])([^'")\s>]+)""")

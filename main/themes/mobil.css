@@ -315,6 +315,15 @@ html.mb-tiled .mb-scene-front{top:auto;height:44px;
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='26'%3E%3Cpath d='M12 26V12Q12 4 32 4Q52 4 52 12V26Z' fill='%23050A07'/%3E%3Cpath d='M12 26V12Q12 4 32 4Q52 4 52 12V26' fill='none' stroke='%232E3A33' stroke-width='2'/%3E%3C/svg%3E") 0 18px/64px 26px repeat-x,#7F9087}
 /* the trolley (mobil/trolley.js): its cars side by side, pocket doors sliding into the walls */
 .mb-lrv{position:absolute;left:0;right:0;pointer-events:none}
+/* the open middle door of a stopped train you can step on (trolley.js's board: the 404's way back): the doorway
+   glows as you come near, and says so */
+.mb-board{position:fixed;z-index:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12%;border-radius:4px;
+  text-decoration:none;cursor:pointer;animation:mbBoard .6s ease-out both;transition:box-shadow .25s,background .25s,transform .25s}
+.mb-board span{font:500 12px var(--mono, ui-monospace, monospace);color:#0E1A14;background:#E9FFF4;border:1px solid #9FE3C1;border-radius:3px;padding:4px 9px;
+  box-shadow:0 0 14px rgba(159,227,193,.7);transition:transform .25s}
+.mb-board:hover,.mb-board:focus-visible{background:rgba(233,255,244,.16);box-shadow:inset 0 0 26px rgba(233,255,244,.55),0 0 22px rgba(159,227,193,.55)}
+.mb-board:hover span,.mb-board:focus-visible span{transform:scale(1.08)}
+@keyframes mbBoard{from{opacity:0}to{opacity:1}}
 .mb-lrv-cars{display:flex;height:100%;will-change:transform}
 .mb-lrv-car{flex:1 1 0;min-width:0;height:100%;display:block;overflow:visible}
 .mb-lrv .leaf{transition:transform 1s cubic-bezier(.55,0,.3,1)}

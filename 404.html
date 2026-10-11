@@ -23,7 +23,8 @@
 <style>
   html,body{height:100%}
   body{min-height:100dvh;overflow:hidden;background:#CFEFE4;color:#0E1A14}
-  main{position:relative;z-index:1;min-height:100dvh;display:grid;place-items:center;padding:110px 16px 70px}
+  main{position:relative;z-index:2;min-height:100dvh;display:grid;place-items:center;padding:110px 16px 70px;pointer-events:none}   /* (clicks past the note reach the train) */
+  .note{pointer-events:auto}
   .note{position:relative;width:min(600px,100%);padding:30px 34px 32px;display:grid;gap:16px;justify-items:start}
   .note .mb-cork-board{position:absolute;inset:0;transform:none!important;width:auto!important;height:auto!important}
   .note > :not(.mb-cork-board){position:relative}
@@ -65,7 +66,9 @@
   import {mount} from './main/themes/mobil/scene.js';
   import {schedule} from './main/themes/mobil/trolley.js';
   import {rearrange} from './main/themes/mobil/fx.js';
-  try { mount(); schedule(); } catch (e) { console.error('404: the platform failed', e); }
+  // (here every train stops, soon, its door clear of the note, and waits a while with its doors open: step on and it
+  // takes you back)
+  try { mount(); schedule({first:2500, every:6000, stop:true, board:'main/', dwell:9000, at:.18}); } catch (e) { console.error('404: the platform failed', e); }
   // MOBIL is LIMBO rearranged: the letters drift into their other places, and back
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const n = document.querySelector('#name .mb-name'); let limbo = false;

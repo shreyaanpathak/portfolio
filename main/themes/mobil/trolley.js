@@ -3,7 +3,10 @@
      through   at speed, about three seconds end to end, the platform shuddering as the middle of it goes by
      stop      it brakes in until a door of the first car rests in the middle of the screen, the doors open on the
                lit car, it waits, the doors close and it pulls out
-   run({dir, stop}) runs one (dir -1 runs it right to left, 1 left to right; both chosen at random when left out).
+   run({dir, stop, board, dwell}) runs one (dir -1 runs it right to left, 1 left to right; both chosen at random when
+   left out). board: where stepping on takes you (a link over the open middle door while it waits: the 404's way
+   back); dwell: how long it waits with its doors open (ms); at: where its door stops, across the screen (0..1, the
+   middle by default). schedule({first, every, ...run's}) keeps them coming.
    canRun() says whether one may come now. html.mb-trolley is set while one is on screen (mobil.css strengthens the
    text's halo then). */
 import {trainLayer, frontY} from './scene.js';
@@ -55,7 +58,7 @@ function build(dir){
 export async function run(opts = {}){
   if (!canRun()) return;
   running = true;
-  const dir = opts.dir || (Math.random() < .5 ? -1 : 1), stops = opts.stop ?? Math.random() < .34;
+  const dir = opts.dir || (Math.random() < .5 ? -1 : 1), stops = opts.stop ?? Math.random() < .34, dwell = opts.dwell ?? 4000;
   const W = innerWidth, T = build(dir), {el, cars, cw, len} = T;
   const from = dir < 0 ? W + 40 : -len - 40, to = dir < 0 ? -len - 40 : W + 40;
   cars.style.transform = at(from);
@@ -70,13 +73,15 @@ export async function run(opts = {}){
       const k = dir < 0 ? 0 : CARS - 1, s = dir < 0 ? 0 : 1, door = k * cw + CAR.doors[s][1] / CAR.W * cw;
       const mid = el.querySelectorAll('.mb-lrv-car')[k].querySelector(`.door[data-door="${s}-1"]`);
       if (mid) mid.classList.add('door-mid');
-      const stop = W / 2 - door;
+      const stop = W * (opts.at ?? .5) - door;
       await cars.animate([{transform:at(from)}, {transform:at(stop)}], {duration:3600, easing:'cubic-bezier(.12,.62,.28,1)', fill:'forwards'}).finished;
       shake(260, el);
       await wait(300);
-      el.classList.add('open');                 // the doors take 1 s, then it waits 4 s
-      await wait(1000 + 4000);
-      el.classList.remove('open');
+      el.classList.add('open');                 // the doors take 1 s, then it waits (dwell)
+      await wait(1000);
+      const board = opts.board && mid ? boardAt(mid, opts.board) : null;
+      await wait(dwell);
+      board?.remove(); el.classList.remove('open');
       await wait(1000);
       await cars.animate([{transform:at(stop)}, {transform:at(to)}], {duration:3400, easing:'cubic-bezier(.6,0,.9,.6)', fill:'forwards'}).finished;
     }
@@ -87,15 +92,23 @@ export async function run(opts = {}){
   }
 }
 
+// the open middle door, to step through: a link laid over it (the train's behind the page, which takes no clicks)
+function boardAt(door, href){
+  const r = door.getBoundingClientRect(), a = document.createElement('a');
+  a.className = 'mb-board'; a.href = href; a.setAttribute('aria-label', 'Step on: the train back to the site');
+  Object.assign(a.style, {left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px'});
+  a.innerHTML = '<span>Step on</span>'; document.body.appendChild(a); return a;
+}
+
 // the timetable: a trolley 10 s after the last one left, on its own timer (not the Matrix's one-at-a-time queue, which
 // it would crowd out); it waits while the Matrix is busy with something else, or whenever canRun() says no
 export const EVERY = 10000;
-export function schedule(){
+export function schedule({first = EVERY, every = EVERY, ...opts} = {}){
   if (reduce || schedule.on) return; schedule.on = true;
   (function next(ms){ setTimeout(async () => {
     if (!canRun() || (window.MATRIX && MATRIX.state.busy)) return next(2000);
-    await run(); next(EVERY);
-  }, ms); })(EVERY);
+    await run(opts); next(every);
+  }, ms); })(first);
 }
 
 // MOBIL.fire.trolley({stop}) from the console runs one now

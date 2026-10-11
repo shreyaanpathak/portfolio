@@ -510,7 +510,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       if (running){
         ai.update(dt); brawl.think(dt); orbit.update(dt);
         if (ctx.free) you.update(dt, real);
-        lap('think'); combat.update(dt); lap('combat');
+        lap('think'); combat.update(dt, real); lap('combat');
         if (ctx.bounds) ctx.bounds(him.fighter);
         const pdt = combat.clock.dt;   // (posed on the fight's own time: frozen in a hit-stop, easing back after it)
         him.pose(pdt); brawl.update(pdt); you.pose(pdt); stepLong(); lap('pose');

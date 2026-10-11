@@ -1,7 +1,7 @@
 /* THE FIGHT, the combat: who does what to whom, and when. No drawing: the fighters' bodies are posed by the caller to
    the move and moment this says (each body: limb(name, out) for a hand or foot, hurt(out) for where blows land), and
    this reads them back to find what connects.
-     makeCombat({THREE, moves, on}) -> {add(f), remove(f), act(f, action, c), update(dt), resolve(), clock, fighters, other(f),
+     makeCombat({THREE, moves, on}) -> {add(f), remove(f), act(f, action, c), update(dt, real), resolve(), clock, fighters, other(f),
                                         free(f) (can act now), busy(f) (mid-move), choice(f, action) -> {cat, pick}}
    choice(f, action): what a category press would throw now, decided ahead (a move at random); act(f, action, c) then
    throws that one. f.beatHit = {move, i}: of that move's blows, only blow i lands (his, timed to the beat).
@@ -288,11 +288,13 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   function open(g, by, how = 'stagger'){ g.guard = false; knock(g, def(how) ? how : 'stagger', RULES.openFor); g.state = {name:'open', until:clock.t + RULES.openFor}; on('open', {from:by.id, to:g.id}); on('state', {f:g.id, name:'open', from:by.id}); }
   function down(f){ f.down = 2.2; f.guard = false; start(f, 'knockdown'); on('down', {f:f.id}); }
 
-  function update(dt){
+  // real: the real seconds of this frame (a hit-stop and the ease back out of it run on them, so a slow-mo never
+  // stretches the freeze: it held Smith mid-stagger half a second and more)
+  function update(dt, real = dt){
     clock.dt = 0;   // (the time this update really moved the fight on: none in a hit-stop, less as it comes back; posing follows it)
-    if (clock.stop > 0){ clock.stop -= dt; if (clock.stop <= 0){ clock.stop = 0; clock.resume = RULES.resume; fighters.forEach(f => { if (f.queue){ const a = f.queue; f.queue = null; act(f, a); } }); } return; }
+    if (clock.stop > 0){ clock.stop -= real; if (clock.stop <= 0){ clock.stop = 0; clock.resume = RULES.resume; fighters.forEach(f => { if (f.queue){ const a = f.queue; f.queue = null; act(f, a); } }); } return; }
     // out of a hit-stop, time eases back up to speed (no limb snaps from frozen to full speed in one frame)
-    if (clock.resume > 0){ clock.resume = Math.max(0, clock.resume - dt); const u = 1 - clock.resume / RULES.resume; dt *= u * u * (3 - 2 * u); }
+    if (clock.resume > 0){ clock.resume = Math.max(0, clock.resume - real); const u = 1 - clock.resume / RULES.resume; dt *= u * u * (3 - 2 * u); }
     clock.t += dt; clock.dt = dt;
     // bullet time: whoever's in it runs at a half, everyone else at a quarter; it costs focus
     if (clock.focus){ const by = clock.focusBy; by.focus -= RULES.focusSpend * dt; if (by.focus <= 0){ by.focus = 0; clock.focus = false; clock.focusBy = null; on('focus_off', {f:by.id}); } }

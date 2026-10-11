@@ -246,8 +246,8 @@ const HAND = {
   // while he drifts back past it: the steps keyed against the travel, so nothing slides), and he catches himself,
   // back in his guard
   stagger_back:{kind:'react', dur:1.1, travel:-1.3, keys:[[0, P('stance')],
-    [.12, P('stance', {lean:-.42, turn:.48, drop:.1, hL:[.34, 1.18, -.12], hR:[-.42, 1.08, -.22], fist:.3, fL:[.13, 0, .26], fR:[-.17, .1, -.38]})],
-    [.3, P('stance', {lean:-.35, turn:.36, tilt:.08, drop:.12, hL:[.36, 1.3, .12], hR:[-.44, 1.0, -.3], fist:.3, fL:[.13, 0, .46], fR:[-.18, 0, -.51]})],
+    [.12, P('stance', {lean:-.42, turn:.48, drop:.1, hL:[.24, 1.3, .08], hR:[-.3, 1.16, -.04], fist:.5, fL:[.13, 0, .26], fR:[-.17, .1, -.38]})],   // (the arms in and up, covering: a frame held here reads as a flinch)
+    [.3, P('stance', {lean:-.35, turn:.36, tilt:.08, drop:.12, hL:[.3, 1.28, .14], hR:[-.36, 1.04, -.2], fist:.35, fL:[.13, 0, .46], fR:[-.18, 0, -.51]})],
     [.43, P('stance', {lean:-.25, turn:.3, drop:.14, hL:[.3, 1.2, .18], hR:[-.4, 1.05, -.2], fist:.35, fL:[.14, .14, -.05], fR:[-.18, 0, -.28]})],
     [.55, P('stance', {lean:-.15, turn:.2, tilt:-.05, drop:.12, hL:[.26, 1.22, .2], hR:[-.34, 1.12, -.08], fist:.45, fL:[.14, 0, -.4], fR:[-.18, 0, -.1]})],
     [.7, P('stance', {lean:-.02, turn:.25, drop:.1, hL:[.2, 1.3, .25], hR:[-.26, 1.22, .05], fist:.6, fL:[.13, 0, -.14], fR:[-.18, .04, .16]})],
@@ -256,7 +256,7 @@ const HAND = {
   // knocked back a step (his guard broken by a heavy blow, a parry, his poise gone): the same, shorter: one step back
   // and the other foot after it, the arms loose, back in his guard
   stagger:{kind:'react', dur:.8, travel:-.45, keys:[[0, P('stance')],
-    [.12, P('stance', {lean:-.3, turn:.45, drop:.1, hL:[.3, 1.24, .05], hR:[-.36, 1.16, -.12], fist:.4, fL:[.13, 0, .27], fR:[-.17, .1, -.36]})],
+    [.12, P('stance', {lean:-.3, turn:.45, drop:.1, hL:[.22, 1.32, .1], hR:[-.28, 1.2, 0], fist:.55, fL:[.13, 0, .27], fR:[-.17, .1, -.36]})],   // (the arms in and up: a flinch)
     [.35, P('stance', {lean:-.2, turn:.38, drop:.12, hL:[.26, 1.28, .14], hR:[-.3, 1.2, -.02], fist:.5, fL:[.13, 0, .4], fR:[-.17, 0, -.51]})],
     [.6, P('stance', {lean:-.02, drop:.1, hL:[.18, 1.36, .26], hR:[-.18, 1.32, .15], fist:.8, fL:[.13, .1, .37], fR:[-.17, 0, -.31]})],
     [.8, P('stance')]]},

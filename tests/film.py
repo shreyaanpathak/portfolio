@@ -278,7 +278,8 @@ COMBO = r"""async (mode) => {
     if (big && performance.now() > keyAt){ keyAt = performance.now() + 200; const other = KEY[big] === 'drive' ? 'turn' : 'drive';
       if (mode === 'good' || put === 0){ F.input(KEY[big]); put++; } else if (!wrong){ wrong = true; F.input(other); } } }
   await wait(600); const E = F.events.slice(n);
-  return {shown, keys, pops:[...pops], mine:E.filter(e => e.type === 'hit' && e.from === y.id).length, stumble:E.some(e => e.type === 'start' && e.f === h.id && e.move === 'stagger_back'), over:!F.bullet.on,
+  return {shown, keys, pops:[...pops], mine:E.filter(e => (e.type === 'hit' || e.type === 'throw') && e.from === y.id).length,   // (Floor's takedowns land as throws)
+    stumble:E.some(e => e.type === 'start' && e.f === h.id && e.move === 'stagger_back'), over:!F.bullet.on,
     punished:E.some(e => e.type === 'punish')}; }"""
 
 # his flashy move and its counter plate (in the squall: his spinning heel kick, answered by S): `good`, pressed as it

@@ -39,6 +39,7 @@ const SPEED = 1;   // his blows play at this much their own speed (the film's: c
 // the next beat it can land on, and a combination's end leads straight into the next (a long one still telegraphs)
 const WIND = .35;   // seconds: a long attack's wind-up where there's no telegraph (the crowd's)
 const WIDE = .5, LONG_WEIGHT = 2, VARY = .5;   // his picks: the share from your whole move set, how much more often a long (telegraphed) one; his scripts: the share of quick blows varied
+const SCRIPT_PATIENCE = 4;   // seconds (his): a scripted attack he's kept from that long counts as thrown (timeHeld)
 const MIN_TOLD = .12;   // seconds: the least between his tell showing and its blow's window (at four a second)
 const SPACE = 1.4;   // metres: how far off he stands to begin an attack (his tell settles him in to his reach; a telegraph holds him there)
 // his choices on you: a plan's step by name, the action that makes it (combat.js picks the move), and the move its
@@ -168,6 +169,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     t += sdt; age += sdt; lungeCD -= sdt;
     if (off) return;
     timeDefence(sdt);   // (every frame: your pressing counts whatever he's in, a punishment, a stagger, down)
+    timeHeld(sdt);   // (every frame: a scripted step he's kept from, its patience running out)
     if (him.holding) return;   // (he's got you: he holds on while the others hit)
     if (him.down > 0 || him.thrown > 0){ if (plan) end(.4); dropGuard(); coverDue = false; return; }
     if (coverDue && !him.state && !punishing()) cover();   // (not while he's open, or in a state your choices put him in, or punishing you)
@@ -261,6 +263,14 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     st.left = (st.left ?? st.defend) - (pressing ? sdt : 0); st.idle = pressing ? 0 : (st.idle || 0) + sdt;
   }
   // the scene's script, between his combinations: true when he's begun one
+  // a scripted attack he's kept from throwing (staggered, thrown, down, again and again: you pressing him well), for
+  // SCRIPT_PATIENCE seconds in all: counted as thrown and the script goes on (heard as 'scripted', skipped), so the
+  // film's part moves on however well you fight
+  function timeHeld(sdt){
+    const st = script && script.steps[script.i]; if (!st || !st.attack || st.plan || can()) return;
+    st.held = (st.held || 0) + sdt; if (st.held < SCRIPT_PATIENCE) return;
+    st.attack.forEach(move => on('scripted', {f:him.id, move, skipped:true})); script.i++; gap = st.gap ?? .35;
+  }
   function runScript(sdt){
     const st = script.steps[script.i];
     if (!st){ script = null; on('script_done', {f:him.id}); return false; }

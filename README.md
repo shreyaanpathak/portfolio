@@ -32,7 +32,7 @@ pill leads to the simulation (a work in progress). Static HTML, CSS and JavaScri
 Every folder has a `README.md` listing its files.
 
 Content lives in `shared/data.js`; what a visitor has found lives in their browser (`shared/state.js`), and so does
-their choice of sound: every page has a speaker button, and the site stays silent until it's turned on. The design
+their choice of sound: sound is on, and every page has a speaker button to turn it off. The design
 and the rules for building a world are in `docs/superpowers/specs/` (start with `theme-contract.md`; current status in
 `2026-10-04-handoff.md`).
 
@@ -96,10 +96,20 @@ overwritten with the secret their browser made it with.
   Deus Ex Machina's face on the résumé (resume/deus/LICENSE.txt).
 - Textures for the siege's dock: ambientCG (Rock030, MetalPlates013, MetalPlates006, Concrete046), CC0; for the fight's
   crater: ambientCG (Ground054, Concrete039), CC0.
+- The overcast sky in Agent Smith's street: Poly Haven's Potsdamer Platz HDRI, CC0, https://polyhaven.com/a/potsdamer_platz
+  (main/themes/smith/tex/overcast.hdr).
 - The street lamp in Agent Smith's street: Kenney's City Kit (Roads), CC0, https://kenney.nl/assets/city-kit-roads (main/models/street_lamp.glb).
-- Sounds: BigSoundBank (CC0), Kenney (CC0), OpenGameArt (CC0) and Pixabay (the Pixabay Content License); each recording
-  and what it became is listed in `main/sound/CREDITS.txt`.
+- Sounds: BigSoundBank (CC0), Freesound (CC0, and three CC BY 4.0: "RoboChorus2.wav" by johnnypanic, "Heartbeat
+  Mono.wav" by Benboncan, "Throwing a bucket of water" by eddybennet), Kenney (CC0), Mixkit (the Mixkit Sound Effects
+  Free License), OpenGameArt (CC0) and Pixabay (the Pixabay Content License); each recording and what it became is
+  listed in `main/sound/CREDITS.txt`.
+- Soundscapes, used with permission: "The Matrix Code | The Matrix Has You | Ambient Soundscape" by A L I E N W O R L D S,
+  "1 MINUTE RAIN MATRIX CODE ft HIGH TECH SOUND EFFECTs !" by Bonuke KING, and "Matrix Sound Design Demo" by Michael
+  Wolfe (YouTube; links in `main/sound/CREDITS.txt`).
+- Music: Don Davis, from the Matrix films' scores, used with permission: "Main Title / Trinity Infinity", "That's Gotta
+  Hurt", "Oracle Cookies", "A Morpheus Moment", "Nascent Nauseous Neo", "Threat Mix", "Bow Whisk Orchestra" and
+  "Neodämmerung" (main/sound/music/; which plays where, in `main/sound/CREDITS.txt`).
 - Particle sprites: Kenney, CC0. Photo textures: Poly Haven, CC0 (each world's own sources are credited in its files).
-- three.js (MIT; its r150 LightningStrike and LightningStorm vendored in main/vendor/lightning/ for the storm), @pmndrs/vanilla
+- three.js (MIT; its r150 LightningStrike vendored in main/vendor/lightning/ for the storm), @pmndrs/vanilla
   (MIT; BlurPass for the wet road's reflection, Clouds for the sky fight), Rapier (@dimforge/rapier3d-compat, Apache-2.0; what
   breaks and flies in the fight), GSAP (intro), Phosphor Icons (MIT), IBM Plex and other fonts from Google Fonts (OFL).

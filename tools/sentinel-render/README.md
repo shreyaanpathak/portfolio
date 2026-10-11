@@ -2,7 +2,7 @@
 
 `main/models/sentinel.glb` is "Sentinel" by DuduOliveira (CC BY 4.0,
 https://sketchfab.com/3d-models/sentinel-cce7deaefb0841ba9da042d328b3a90b), credited in the page footer.
-The original is 179 MB and about 3 million triangles. For the web it is simplified and Draco-compressed to 1.7 MB:
+The original is 179 MB and about 3 million triangles. For the web it is simplified and Draco-compressed to 1.9 MB:
 
     npx @gltf-transform/cli@4 optimize sentinel.glb main/models/sentinel.glb --compress draco \
       --texture-compress webp --texture-size 512 --simplify true --simplify-ratio 0.05 --simplify-error 0.01 --palette false

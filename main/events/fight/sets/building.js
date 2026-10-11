@@ -17,11 +17,15 @@ function concrete(THREE, seed, dark = .5){
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// the room's height (m: high, as the films' is); its blocks' colours (mortar, face); the windows' frosted glass (its
+// glow, the street's light through it, and how much of it shows)
+const ROOM_H = 3.9, BLOCK = {mortar:'#3c423e', face:'#5b625c'}, WINDOW = {glow:0x9db7ab, opacity:.32};
+
 export function makeBuilding(THREE, scene, physics, {tower, HQ = true} = {}){
   const group = new THREE.Group(); scene.add(group);
   const p = tower.geometry.parameters, s = Math.sign(tower.position.x);   // s: which side of the street (-1 left)
   // the room: across (away from the street), along the street, floor to ceiling, inside the tower's own walls
-  const ROOM = {w:Math.min(13, p.width - 1.2), d:Math.min(24, p.depth - 1), h:3.4};
+  const ROOM = {w:Math.min(13, p.width - 1.2), d:Math.min(24, p.depth - 1), h:ROOM_H};
   const faceX = tower.position.x - s * p.width / 2, floorY = 12, zc = tower.position.z;
   const inX = faceX + s * .25, outX = faceX + s * (ROOM.w + .25);       // the room's street-side wall, and its back wall
   const zA = zc - ROOM.d / 2, zB = zc + ROOM.d / 2;
@@ -54,6 +58,10 @@ export function makeBuilding(THREE, scene, physics, {tower, HQ = true} = {}){
   // the street side: piers between tall windows (the dark street and the rain beyond), nothing where the hole is
   const pierM = mat(concD, [1, 1], {color:0x50544e});
   for (let z = zA + 1; z < zB; z += 3){ if (Math.abs(z - zc) < hole.r + .4) continue; const pier = new THREE.Mesh(new THREE.BoxGeometry(.35, ROOM.h, 1.1), pierM); pier.position.set(inX, floorY + ROOM.h / 2, z); group.add(pier); }
+  // the windows' glass: frosted, lit by the street (the fighters dark against it, as the film has them)
+  const glass = new THREE.MeshBasicMaterial({color:WINDOW.glow, transparent:true, opacity:WINDOW.opacity, depthWrite:false, side:THREE.DoubleSide});
+  for (let z = zA + 1; z < zB - 1.5; z += 3){ const mid = z + 1.5; if (Math.abs(mid - zc) < hole.r + 1.4) continue;
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.9, ROOM.h - 1.6), glass); pane.position.set(inX + s * .05, floorY + .9 + (ROOM.h - 1.6) / 2, mid); pane.rotation.y = Math.PI / 2; group.add(pane); }
   const sill = new THREE.Mesh(new THREE.BoxGeometry(.4, .9, ROOM.d), pierM); sill.position.set(inX, floorY + .45, zc); group.add(sill);
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(.4, .7, ROOM.d), pierM); lintel.position.set(inX, floorY + ROOM.h - .35, zc); group.add(lintel);
   // pillars, and steel beams under the ceiling
@@ -68,9 +76,9 @@ export function makeBuilding(THREE, scene, physics, {tower, HQ = true} = {}){
   for (let z = zA + 3; z < zB - 1; z += 5) for (const f of [.3, .7]){ const t = new THREE.Mesh(new THREE.BoxGeometry(.12, .05, 1.6), tubeM.clone()); t.position.set(inX + s * ROOM.w * f, floorY + ROOM.h - .05, z); group.add(t); tubes.push(t); }
   const lights = [0, 1].map(i => { const l = new THREE.PointLight(0xd8ecd8, 0, 16, 1.6); l.position.set(inX + s * ROOM.w * (.3 + .4 * i), floorY + ROOM.h - .4, zc + (i ? 5 : -5)); group.add(l); return l; });
 
-  // the brick walls, three of them across the room, in blocks
+  // the walls across the room, three of them, in blocks (grey-green cinder block, as the films' warehouse is)
   const BW = .5, BH = .3, BD = .24, walls = [];
-  const brickC = document.createElement('canvas'); brickC.width = 64; brickC.height = 32; { const x = brickC.getContext('2d'); x.fillStyle = '#5a2f22'; x.fillRect(0, 0, 64, 32); x.fillStyle = '#6e3a2a'; x.fillRect(2, 2, 60, 28); x.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 60; i++) x.fillRect(Math.random() * 64, Math.random() * 32, 2, 2); }
+  const brickC = document.createElement('canvas'); brickC.width = 64; brickC.height = 32; { const x = brickC.getContext('2d'); x.fillStyle = BLOCK.mortar; x.fillRect(0, 0, 64, 32); x.fillStyle = BLOCK.face; x.fillRect(2, 2, 60, 28); x.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 60; i++) x.fillRect(Math.random() * 64, Math.random() * 32, 2, 2); }
   const brickT = new THREE.CanvasTexture(brickC); brickT.colorSpace = THREE.SRGBColorSpace;
   const defs = [{x:inX + s * ROOM.w * .5, z0:zc - 3.5, z1:zc + 6.5}, {x:inX + s * ROOM.w * .78, z0:zc - 8, z1:zc + 2}, {x:inX + s * ROOM.w * .28, z0:zc + 4, z1:zc + 10}];
   const blocks = []; defs.forEach((w, wi) => { for (let y = 0; y < Math.floor(ROOM.h / BH); y++) for (let z = w.z0 + (y % 2 ? BW / 2 : 0); z < w.z1 - BW / 2 + .01; z += BW) blocks.push({w:wi, at:new THREE.Vector3(w.x, floorY + BH / 2 + y * BH, z + BW / 2), free:false}); walls.push({...w, smashed:[]}); });   // a running bond: every other course half a brick over

@@ -116,7 +116,7 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
   const RAIN_V = `attribute vec3 aOff; attribute float aSeed; uniform float uT, uH, uPushR, uPushK, uWide, uCode; uniform vec3 uCam, uPushC; uniform vec3 uLamps[6];
     varying float vA; varying vec2 vUv; varying float vLit; varying float vCode, vSeed;
     void main(){
-      vec3 p = aOff; p.y = mod(p.y - uT * (15. + aSeed * 9.), uH); p.z += uCam.z - 9.; p.x += uCam.x;
+      vec3 p = aOff; p.y = mod(p.y - uT * (15. + aSeed * 9.), uH) + max(0., uCam.y - uH * .5); p.z += uCam.z - 9.; p.x += uCam.x;   // (the box round you as you climb: in the air, rain too)
       vec3 d = p - uPushC; float L = length(d); p += d / max(L, .001) * uPushK * exp(-(L - uPushR) * (L - uPushR) * .12);   // a shockwave blows it back
       vec3 axis = normalize(vec3(.05, 1., .02)), side = normalize(cross(axis, normalize(cameraPosition - p)));
       float len = mix(.45, 1.05, aSeed) * uWide, w = mix(.009, .018, fract(aSeed * 7.31)) * uWide;

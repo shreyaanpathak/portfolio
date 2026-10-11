@@ -845,3 +845,5 @@ Every message from this discussion, as you wrote it.
 
 > no what the gold plate opening has a timer, im talking about when you break his guard
 
+> No the no timer means you don't have to time it between his punch, and also if you are hitting, then it immediately triggers, because right now if you are hitting and you hit the gold button it doesn't work
+

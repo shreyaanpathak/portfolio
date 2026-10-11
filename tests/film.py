@@ -567,6 +567,13 @@ with sync_playwright() as p:
         check(r['opened'] and r['w'], f"duel: the Open strike within a few Snaps, and the gold W on him at once ({r})", fails)
         check(r['punished'] and r['landed'], f"duel: a Snap instead of the W, and he punishes: it lands ({r})", fails)
         check(r['why'] == 'snaps' and r['said'], f"duel: he says why as he punishes it (his first: predictable) ({r['why']}, {r['said']!r})", fails)
+        # the gold key mid-move: it cuts in and lands strong at once (not waiting for your move to end)
+        r2 = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = ms => new Promise(r => setTimeout(r, ms)); let ok = 0, tries = 0;
+          for (let k = 0; k < 5 && ok < 1; k++){ const t0 = performance.now(); while (!F.duel.opening && performance.now() - t0 < 9000) await wait(30); const op = F.duel.opening; if (!op) continue; tries++;
+            F.input(op.cat === 'drive' ? 'turn' : 'drive'); await wait(70); const n = F.events.length; F.input(op.cat); await wait(1200);
+            if (F.events.slice(n).some(e => e.type === 'state' && e.from === y.id)) ok++; }
+          return {ok, tries}; }""")
+        check(r2['ok'] >= 1, f"duel: the gold key pressed mid-move cuts in and lands strong ({r2})", fails)
         check(not errs, f'duel: no errors {errs[:2]}', fails); pg.close()
     if want('combo'):
         pg, errs = film(b, '&chapter=2')

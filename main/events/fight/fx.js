@@ -5,8 +5,8 @@
        shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), badge(at, key, word, dt), badgePop(), codeBurst(at), update(dt, cam), clear()}
    badge(at, key, word, dt, left): his opening, on him: the key that takes it on a gold plate, its word under it, its
    gold glow behind it and a gold circle round it, one piece, standing just off his body at that point (BADGE.off
-   toward you, BADGE.size across), pulsing; the circle drains as a timed opening runs out (left: 1 to 0; 1 for one
-   with no clock: a full circle); badge(null) hides it.
+   toward you, BADGE.size across), pulsing; the circle drains as the opening runs out (left: 1 to 0); badge(null) hides
+   it.
    badgePop(): the opening taken: the badge, where it is, swells and fades at once (BADGE_POP), and gold code glyphs
    burst out of it across your view, flickering as they fall (GLYPH_BURST), acknowledging the key (call it before the badge is hidden; the next opening's badge shows meanwhile). */
 const VERT = `

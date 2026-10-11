@@ -26,7 +26,7 @@ const controls = makeControls(document.getElementById('root'), {touch:false});
 const you = makeYou(THREE, ST.scene, youG, moves, combat, {camera:cam, controls});
 you.at(new THREE.Vector3(0, 0, Z0), Math.PI); if (q.get('view')) you.view(q.get('view'));
 you.fighter.stepIn = true; you.fighter.cats = true;   // (as the film has you: your blows step you in, your choices)
-const crowd = makeCrowd(THREE, ST.scene, smithG, {count:80, towers:ST.towers, W:14, z0:Z0 + 30, z1:Z0 - 56});
+const crowd = makeCrowd(THREE, ST.scene, smithG, {count:80, W:14, z0:Z0 + 30, z1:Z0 - 56});
 const brawl = makeBrawl(THREE, ST.scene, smithG, moves, combat, crowd, {look:out => you.eye(out), you});
 let last = performance.now(), n = 0;
 function frame(now){

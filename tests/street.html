@@ -14,7 +14,7 @@ const Z0 = -26, cam = ST.camera; cam.fov = 58; cam.far = 260; cam.updateProjecti
 let crowd = null;
 if (q.get('crowd')){
   const {model} = await import('/main/models/use.js'), {makeCrowd} = await import('/main/events/fight/crowd.js'), {gpu} = await import('/main/events/siege/budget.js');
-  const G = gpu(ST.renderer); crowd = makeCrowd(THREE, ST.scene, await model('smith'), {count:G.dedicated ? 360 : 140, towers:ST.towers, W:14, z0:Z0 + 24, z1:Z0 - 56});
+  const G = gpu(ST.renderer); crowd = makeCrowd(THREE, ST.scene, await model('smith'), {count:G.dedicated ? 360 : 140, W:14, z0:Z0 + 24, z1:Z0 - 56});
   window.CROWD = crowd; window.GPU = G;
 }
 let t = 0, last = performance.now(), n = 0, draw = () => ST.renderer.render(ST.scene, cam);

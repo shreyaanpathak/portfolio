@@ -17,14 +17,16 @@
    - Bullet time (film.js, when your focus is full): its combo, DUEL.combo keys of W, A, S, D and Click, each one's move
      landing in turn, the last sending him stumbling back. A pause does nothing; a wrong key ends it.
      createDuel({you, him, combat, ai, hud, moves, rand, onTaken, now}) -> {on, hear(type, e), press(action) -> taken,
-       update(), opening, counter, combo, startCombo(), stopCombo(), comboOver}
+       update(), opening, counter, combo, taking, startCombo(), stopCombo(), comboOver}
+       taking: a plate's key pressed, its blow on the way.
        onTaken(opening): a plate of his taken (its key landed strong), as it closes. now(): real seconds (the film's
        clock: paused when the film is). press: true if the press was taken by the duel (no move of its own). opening:
        the plate showing, or null. counter: the counter plate, {cat, bone, k: 0..1 the circle closing, lit}, or null.
        combo: you're in bullet time's combo. comboOver: its combo has ended (finished or broken), once. */
 import {AS_STATE, STATE_CAT, boneFor} from './openings.js';
 
-export const DUEL = {every:3, reset:2, openSnaps:[1, 2], follow:.5, openFor:.8, combo:[3, 4], snapsAllowed:1,
+export const DUEL = {every:3, reset:2, openSnaps:[1, 2], follow:.5, openFor:.8, takeFor:1.5, combo:[3, 4], snapsAllowed:1,   // (takeFor: s a plate's blow has to land once its key's pressed)
+
   // the counter plate's circle: from its start (his flashy move told) it touches the plate after COUNTER.touch of the
   // telegraph's real seconds (telegraph.js's TELL.real), and the plate stays lit, to be pressed, till COUNTER.late of them
   counter:{touch:.72, late:.97, real:3}};
@@ -46,7 +48,8 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
   // a plate of his: its category, where it shows on him, its clock
   function open(cat){ const t = combat.clock.t; him.exposed = {cat, bone:boneFor(cat, rand), from:t, until:t + DUEL.openFor}; plateSnaps = 0; }
   function close(){ him.exposed = null; plateSnaps = 0; }
-  const shown = () => him.exposed && combat.clock.t < him.exposed.until ? him.exposed : null;
+  // the plate showing: in its time, or being taken (its key pressed: it stays, wherever it was, till that blow lands)
+  const shown = () => him.exposed && (him.exposed.taking || combat.clock.t < him.exposed.until) ? him.exposed : null;
   // the combo's next move, once the one before it has landed its blow (or has none): whatever you were in the middle
   // of is cut short and it's thrown
   function swinging(){ const m = you.move, d = m && combo.playing === m.name && def(m.name), h = d && d.hits && d.hits[0]; return !!(h && you.t < h.t1); }
@@ -116,12 +119,14 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
       }
       const x = shown(); if (!x) return false;
       // a plate: its key takes it, at once, whatever you're in (a blow of yours, or reeling from his)
-      if (action === x.cat && you.down <= 0 && you.thrown <= 0){ combat.cut(you); you.stun = 0; return false; }
+      if (x.taking) return false;   // (being taken: nothing else pressed counts against it)
+      if (action === x.cat && you.down <= 0 && you.thrown <= 0){ x.taking = true; x.takeBy = combat.clock.t + DUEL.takeFor; combat.cut(you); you.stun = 0; return false; }
       if (AS_STATE[action]){ close(); ai.punish('plate'); return false; }   // (the wrong one: he punishes it)
       if (action === 'punch' && ++plateSnaps > DUEL.snapsAllowed){ close(); ai.punish('snaps'); }   // (two Snaps in a row with it up: he punishes it)
       return false;
     },
     get combo(){ return !!(on && combo); },
+    get taking(){ return !!(on && him.exposed && him.exposed.taking); },   // (a plate's key pressed, its blow on the way: film.js marks it gold)
     // bullet time's combo begun (film.js, your focus full): its keys
     startCombo(){
       if (!on) return false; close(); counter = null; comboOver = false; you.plainOff = true;
@@ -133,6 +138,7 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
     update(){
       if (!on) return;
       if (combo) playNext();
+      if (him.exposed && him.exposed.taking && combat.clock.t > him.exposed.takeBy) close();   // (its blow never landed)
       if (counter && counter.done && now() >= blockAt){ const cat = counter.cat; counter = null; combat.act(you, cat); }   // (the block, then its strong move)
       else if (counter && !counter.done && (now() - counter.t0 > DUEL.counter.late * DUEL.counter.real || !him.tell && !him.due)) counter = null;   // (too late, or his move's gone)
     },

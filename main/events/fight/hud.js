@@ -11,8 +11,8 @@
    flashing red (angle: radians from straight ahead, clockwise; k: how hard, 0..1), fading in
    ARC_MS.
    mark(how, name, style): what your move did, its name to the right of the middle, its style small beside it
-   (MARK_MS): 'hit' (it landed): green, popping in, a green ring flashing out from the middle; 'miss' (missed or
-   stopped): red, shaking, a red ring; 'block' (one of his blows your block turned aside): blue, fading in, no ring.
+   (MARK_MS): 'hit' (it landed): green, popping in, a green ring flashing out from the middle; 'gold' (a plate taken:
+   it landed strong): the same in gold; 'miss' (missed or stopped): red, shaking, a red ring; 'block' (one of his blows your block turned aside): blue, fading in, no ring.
    combo(keys, at, how): his telegraph's combo, a key at a time, huge across the screen behind everything: the one to
    press now (keys[at]); one put in pops green and the next comes; how: 'done' (the last pops green and it goes),
    'failed' (it shakes red and goes), or nothing; small marks under it count them off. combo(null) hides it.
@@ -55,7 +55,7 @@ export function makeHUD(root, {reduce = false} = {}){
     comboEl.classList.add('on'); if (how) comboT = setTimeout(() => combo(null), COMBO_MS);
   }
   const markEl = document.createElement('div'); markEl.className = 'fx-mark'; markEl.innerHTML = '<i></i><span><b></b><small></small></span>'; root.appendChild(markEl); let markT = 0;
-  function mark(how, name = '', style = ''){ markEl.classList.remove('hit', 'miss', 'block', 'on'); void markEl.offsetWidth; const t = markEl.lastChild; t.firstChild.textContent = name; t.lastChild.textContent = style; markEl.classList.add('on', how);   // (void: restarts it on a quick second one)
+  function mark(how, name = '', style = ''){ markEl.classList.remove('hit', 'gold', 'miss', 'block', 'on'); void markEl.offsetWidth; const t = markEl.lastChild; t.firstChild.textContent = name; t.lastChild.textContent = style; markEl.classList.add('on', how);   // (void: restarts it on a quick second one)
     clearTimeout(markT); markT = setTimeout(() => markEl.classList.remove('on'), MARK_MS); }
   const lensEl = document.createElement('div'); lensEl.className = 'fx-lens'; lensEl.innerHTML = LENS; root.prepend(lensEl);   // (the glass: under the rest of the HUD)
   function hitFrom(angle, k = .5){ const el = document.createElement('div'); el.className = 'fx-arc'; el.style.setProperty('--a', angle + 'rad'); el.style.setProperty('--k', Math.max(.3, Math.min(1, k)));

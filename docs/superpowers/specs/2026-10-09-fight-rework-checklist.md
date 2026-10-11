@@ -855,3 +855,7 @@ Every message from this discussion, as you wrote it.
 
 > Can you make the rain drops thicker. Also in the flying rotating scene, it only rotates in 1 axis it should keep changing axes and rotating every 0.8 revolutions
 
+> Sometimes smith is staggered and after a long pause he is knocked back without slowmo which means something is broken, he should not be staggered in the scarecrow position paused like that which looks like something in the game broke to the user. Also the open/chain plate when hit most of the time doesn't have the gold plate popping effect with the golden glyphs, instead it only shows the default green circle. This is wrong behavior as an additional improvement keep the circle as well as an additional visual effect but make it gold instead of green when the open/chain plate is hit during an opening. Not slow mo counter phase
+
+> Ok the not slow mo counter phase might trip you up I mean do not change anything in that phase for right now
+

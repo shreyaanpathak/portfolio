@@ -1,7 +1,7 @@
 /* THE FIGHT, the Smiths watching (the script: they line the streets, their silhouettes fill the windows of the towers,
-   a city of dark-suited shadows): rows of copies along both pavements, each turning to watch you, and figures in lit
-   windows up the facades that face the street.
-     makeCrowd(THREE, scene, smithGltf, {count, towers, W, z0, z1, rows, windows, fallen}) -> {update(dt, target),
+   a city of dark-suited shadows): rows of copies along both pavements, each turning to watch you (the ones in the
+   windows are drawn into the towers' lit windows: themes/smith/street.js).
+     makeCrowd(THREE, scene, smithGltf, {count, W, z0, z1, rows, fallen}) -> {update(dt, target),
         thin(k), stepOut(n, near) -> [{pos, yaw}], gather(points, at) -> n, lie(pos, yaw), lying, restore(),
         burnFrame(t, from, fx), count, visible, dispose()}
    One standing Smith, posed once and baked to plain meshes, drawn as instances: one draw call for each of his parts
@@ -15,18 +15,7 @@ import {makeBody, DRESS, burnable, NEUTRAL} from './body.js';
 import {LYING} from './moves.js';
 
 // a lit window with a figure standing in it, head and shoulders against the light
-function windowFigure(THREE){
-  const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#f4ead0'); g.addColorStop(1, '#c8d8bc'); x.fillStyle = g; x.fillRect(0, 0, 128, 64);
-  x.fillStyle = '#0b0c0b';
-  x.beginPath(); x.ellipse(64, 25, 8.5, 11, 0, 0, Math.PI * 2); x.fill();                         // head
-  x.fillRect(60, 33, 8, 7);                                                                     // neck
-  x.beginPath(); x.moveTo(30, 64); x.quadraticCurveTo(34, 44, 56, 40); x.lineTo(72, 40); x.quadraticCurveTo(94, 44, 98, 64); x.closePath(); x.fill();   // shoulders
-  x.fillStyle = '#1d1f1c'; x.fillRect(56, 22, 16, 3);                                          // the glasses catching the light
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-export function makeCrowd(THREE, scene, smithGltf, {count = 200, towers = null, W = 14, z0 = 10, z1 = -110, rows = null, windows = 400, fallen = 48} = {}){
+export function makeCrowd(THREE, scene, smithGltf, {count = 200, W = 14, z0 = 10, z1 = -110, rows = null, fallen = 48} = {}){
   rows ??= count > 250 ? 3 : 2;   // fewer of them: fewer rows, so they still stand shoulder to shoulder
   const group = new THREE.Group(); scene.add(group);
   const U = {uBurn:{value:0}, uGlow:{value:0}, uSeed:{value:3.7}, uCore:{value:new THREE.Vector3()}, uInk:{value:0}, uInkC:{value:new THREE.Vector3()}};
@@ -81,24 +70,9 @@ export function makeCrowd(THREE, scene, smithGltf, {count = 200, towers = null, 
   spots.forEach((_, i) => write(i)); im.needsUpdate = true;
   let shown = spots.length; meshes.forEach(m => { m.count = shown; });
 
-  // figures in the windows that face the street
-  let figs = null;
-  if (towers && windows > 0){
-    const quads = [], tex = windowFigure(THREE);
-    towers.children.forEach(t => {
-      const p = t.geometry.parameters; if (!p) return; const s = Math.sign(t.position.x), face = t.position.x - s * p.width / 2 - s * .04;
-      for (let z = t.position.z + p.depth / 2 - 1; z > t.position.z - p.depth / 2 + .5; z -= 2) for (let y = 2.5; y < p.height - 2; y += .94) if (Math.random() < .07) quads.push([face, y, z, s]);
-    });
-    quads.sort(() => Math.random() - .5); quads.length = Math.min(quads.length, windows);
-    figs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.36, .6), new THREE.MeshBasicMaterial({map:tex, fog:true, toneMapped:false}), quads.length);
-    const q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
-    quads.forEach(([x, y, z, s], i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s > 0 ? -Math.PI / 2 : Math.PI / 2); M.compose(v.set(x, y, z), q, sc); figs.setMatrixAt(i, M);
-      figs.setColorAt(i, col.setRGB(...(Math.random() < .5 ? [1, .9, .72] : [.78, 1, .84]).map(c => c * (.55 + Math.random() * .5)))); });
-    figs.frustumCulled = false; group.add(figs);
-  }
 
   const api = {
-    get count(){ return spots.length; }, get visible(){ return shown; }, meshes, figures:figs,
+    get count(){ return spots.length; }, get visible(){ return shown; }, meshes,
     // turning to watch (each a little slower than the last)
     update(dt, target){
       if (!target) return;
@@ -140,7 +114,7 @@ export function makeCrowd(THREE, scene, smithGltf, {count = 200, towers = null, 
       each(spots, shown, ab, im.array); each(fell, fell.length, down.ab, down.im.array);
       im.needsUpdate = true; down.im.needsUpdate = true;
     },
-    dispose(){ scene.remove(group); [...meshes, ...down.meshes].forEach(m => { m.geometry.dispose(); m.material.dispose(); }); if (figs){ figs.geometry.dispose(); figs.material.map.dispose(); figs.material.dispose(); } },
+    dispose(){ scene.remove(group); [...meshes, ...down.meshes].forEach(m => { m.geometry.dispose(); m.material.dispose(); }); },
   };
   return api;
 }

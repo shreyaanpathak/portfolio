@@ -6,13 +6,16 @@
    down (m/s): the fall down the tower face.
    As the film has it, the orbit keeps changing its axis: the pair revolves in a plane, and every AXIS.every
    revolutions the plane turns to a new one (tipped AXIS.tilt from the last, at random), always through the line between
-   you, so nobody jumps: one of you rises over the other, then across, then under.
+   you, so nobody jumps, and never steeper than AXIS.steep (so your blows still reach): one of you rises over the other,
+   then across, then under.
      makeOrbit({combat, a, b, speed, gap}) -> {update(dt), hear(type, e), on, fall, angle, centre}
    update(dt): before combat.update. on: whether it holds them (a chapter's; turning it on takes their centre from
    where they are). Each is steered by his velocity to his place, so the moves and blows still play out as they are. */
 const OUT = {off:1, ground:1.2, lift:.5};   // seconds a choice takes him out of the orbit
 const PULL = 6;                              // how hard each is drawn to his place (1/s)
-const AXIS = {every:.8, tilt:[.6, 1.4]};   // the orbit's axis: a new one every this many revolutions, tipped between these (rad) from the last
+// the orbit's axis: a new one every `every` revolutions, tipped between `tilt` (rad) from the last, its plane never more than
+// `steep` (rad) off level (steeper, one of you is over the other and no blow reaches); `tries`: picks to find one that fits
+const AXIS = {every:.8, tilt:[.45, 1.2], steep:.8, tries:16};
 
 export function makeOrbit({combat, a, b, speed = .6, gap = 1.1, rand = Math.random} = {}){   // (gap: within his reach, so he fights in it)
   const centre = a.pos.clone(), want = a.pos.clone(), mid = a.pos.clone(), dir = a.pos.clone();
@@ -24,8 +27,13 @@ export function makeOrbit({combat, a, b, speed = .6, gap = 1.1, rand = Math.rand
   // a new axis: one through the line between you (so the line stays in the new plane), tipped from the last
   function newAxis(){
     p.set(0, 1, 0); if (Math.abs(line.y) > .9) p.set(1, 0, 0); p.cross(line).normalize(); q.crossVectors(line, p);   // (p, q: across the line)
-    const was = Math.atan2(axis.dot(q), axis.dot(p)), [lo, hi] = AXIS.tilt, tip = (lo + rand() * (hi - lo)) * (rand() < .5 ? -1 : 1);
-    axis.copy(p).multiplyScalar(Math.cos(was + tip)).addScaledVector(q, Math.sin(was + tip)).normalize();
+    const was = Math.atan2(axis.dot(q), axis.dot(p)), [lo, hi] = AXIS.tilt, level = Math.cos(AXIS.steep);
+    let best = null, bestY = -1;
+    for (let i = 0; i < AXIS.tries; i++){   // (a tip from the last that keeps the plane near enough level; else the most level tried)
+      const a = was + (lo + rand() * (hi - lo)) * (rand() < .5 ? -1 : 1), y = Math.abs(p.y * Math.cos(a) + q.y * Math.sin(a));
+      if (y >= level){ best = a; break; } if (y > bestY){ bestY = y; best = a; }
+    }
+    axis.copy(p).multiplyScalar(Math.cos(best)).addScaledVector(q, Math.sin(best)).normalize();
   }
   function place(f, sign, dt){
     const left = (out.get(f) || 0) - dt; out.set(f, left); if (left > 0) return;

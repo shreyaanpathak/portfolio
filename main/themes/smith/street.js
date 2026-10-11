@@ -18,15 +18,41 @@ import {agent} from './agent.js';
 const TEX = new URL('./tex/', import.meta.url).href;
 
 // lit windows for the towers: a random few warm and green-white, most dark
-function windowLights(seed){
-  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#000'; x.fillRect(0, 0, 256, 512);
+// the facades' grids, in their tile (the 1024 px images, 8 m across and 10 m up: tex/): the glass, 16 panels by 10; the
+// brick, 6 windows by 6, each opening starting `at` and `size` across (a share of the tile, the same both ways)
+const FACADE = {glass:{cols:16, rows:10}, brick:{cols:6, rows:6, at:.107, size:.118}};
+const WINDOW_LIT = {glass:.07, brick:.16, smiths:.45};   // (how many of them lit; of the lit, how many have Smiths standing in them)
+// a tower's lit windows (its emissive map), on its facade's own grid, so each light is in a window: warm or green-white,
+// brighter at the top; in some, two or three of him standing, dark against it (the films' 0:13: every window full)
+function windowLights(seed, brick){
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
   let s = seed; const r = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
-  for (let row = 0; row < 32; row++) for (let col = 0; col < 8; col++) if (r() < .16){
-    const v = r(); x.fillStyle = v < .5 ? `rgba(190,230,190,${.4 + r() * .5})` : `rgba(255,214,150,${.3 + r() * .5})`;
-    x.fillRect(col * 32 + 5, row * 16 + 3, 22, 10);
+  const G = brick ? FACADE.brick : FACADE.glass, cw = S / G.cols, ch = S / G.rows;
+  const cells = [];
+  for (let row = 0; row < G.rows; row++) for (let col = 0; col < G.cols; col++){
+    if (r() >= (brick ? WINDOW_LIT.brick : WINDOW_LIT.glass)) continue;
+    const wx = brick ? (G.at * S + col * cw) % S : col * cw + 2, wy = brick ? (G.at * S + row * ch) % S : row * ch + 2;
+    const w = brick ? G.size * S : cw - 4, h = brick ? G.size * S : ch - 4;
+    cells.push([wx, wy, w, h]); if (brick && wx + w > S) cells.push([wx - S, wy, w, h]);   // (a window across the tile's edge: drawn both sides)
+  }
+  for (const [wx, wy, w, h] of cells){
+    const warm = r() < .5, a = .45 + r() * .45, g = x.createLinearGradient(0, wy, 0, wy + h);
+    g.addColorStop(0, warm ? `rgba(255,222,165,${a})` : `rgba(200,236,205,${a})`); g.addColorStop(1, warm ? `rgba(220,170,110,${a * .7})` : `rgba(150,200,165,${a * .7})`);
+    x.fillStyle = g; x.fillRect(wx, wy, w, h);
+    if (r() < WINDOW_LIT.smiths) smithsIn(x, wx, wy, w, h, r);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// two or three of him in a lit window, dark against it: head and shoulders, the glasses catching nothing
+function smithsIn(x, wx, wy, w, h, r){
+  const n = 2 + Math.floor(r() * 2), head = h * .15;
+  x.fillStyle = 'rgba(6,8,7,.92)';
+  for (let i = 0; i < n; i++){
+    const cx = wx + w * (i + .5 + (r() - .5) * .3) / n, top = wy + h * (.32 + r() * .08);
+    x.beginPath(); x.ellipse(cx, top + head, head * .72, head, 0, 0, Math.PI * 2); x.fill();   // (head)
+    x.beginPath(); x.moveTo(cx - head * 2.3, wy + h); x.quadraticCurveTo(cx - head * 2, top + head * 2.4, cx, top + head * 2.1); x.quadraticCurveTo(cx + head * 2, top + head * 2.4, cx + head * 2.3, wy + h); x.fill();   // (shoulders)
+  }
 }
 
 const LAMP = .45;   // the street lamps' brightness, light and haze both (the films' street is lit by the overcast sky, the lamps only a touch)
@@ -77,7 +103,7 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
   for (const s of [-1, 1]) for (let z = 12, i = 0; z > -L + 20; i++){
     const d = 8 + R() * 10, h = 22 + R() * 60, w = 9 + R() * 8, brick = R() < .45;
     const c = (brick ? brickC : glassC).clone(), n = (brick ? brickN : glassN).clone(); [c, n].forEach(t => t.repeat.set(d / 8, h / 10));   // clones share the image: it updates them when it loads
-    const e = windowLights(i * 31 + (s > 0 ? 7 : 3)); e.wrapS = e.wrapT = THREE.RepeatWrapping; e.repeat.set(d / 16, h / 30);
+    const e = windowLights(i * 31 + (s > 0 ? 7 : 3), brick); e.wrapS = e.wrapT = THREE.RepeatWrapping; e.repeat.set(d / 8, h / 10);   // (the facade's own tiling: each light in a window)
     const m = new THREE.MeshStandardMaterial({map:c, normalMap:n, roughness:brick ? .8 : .18, metalness:brick ? 0 : .7, emissive:0xffffff, emissiveMap:e, emissiveIntensity:brick ? .4 : .55, color:brick ? 0x3a403b : 0x3b4a41, envMapIntensity:brick ? .15 : .5});
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
     b.position.set(s * (W + 5 + w / 2 + R() * 3), h / 2, z - d / 2); b.receiveShadow = true; towers.add(b);

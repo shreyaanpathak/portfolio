@@ -206,7 +206,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     start(g, def('hammer_thrown') ? 'hammer_thrown' : 'stagger'); on('throw', {from:f.id, to:g.id, move:name}); on('thrown', {f:g.id});
   }
   // the state he's in, or the one his opening (g.exposed, the duel's) counts as (openings.js: a category taking it lands strong)
-  const stateOf = g => { if (!g) return null; const o = g.exposed && clock.t < g.exposed.until ? AS_STATE[g.exposed.cat] : null; return g.openingsOnly ? o : g.state ? g.state.name : o; };   // (the duel: only an opening shown counts)
+  const stateOf = g => { if (!g) return null; const o = g.exposed && (g.exposed.taking || clock.t < g.exposed.until) ? AS_STATE[g.exposed.cat] : null; return g.openingsOnly ? o : g.state ? g.state.name : o; };   // (the duel: only an opening shown counts)
   // your choice: the category (a plain one: the strong next for his state, or Drive), and a move in it at random (with
   // him in the air, Floor is a throw: he's taken out of it and brought down)
   function choice(f, action){

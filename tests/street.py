@@ -124,9 +124,9 @@ with sync_playwright() as p:
         pg, errs = tab(b, 'Failed to load', w=1440)
         pg.goto(BASE + '/tests/street.html?crowd=1&shake=0', wait_until='load'); pg.wait_for_function('() => window.READY && window.CROWD && window.FRAMES > 30', timeout=120000)
         time.sleep(1.5); shot(pg, 'street_crowd')
-        r = pg.evaluate("() => ({count:CROWD.count, dedicated:GPU.dedicated, name:GPU.name.slice(0, 28), figures:CROWD.figures ? CROWD.figures.count : 0})")
+        r = pg.evaluate("() => ({count:CROWD.count, dedicated:GPU.dedicated, name:GPU.name.slice(0, 28)})")
         want_n = 300 if r['dedicated'] else 120
-        check(r['count'] >= want_n, f"{r['count']} Smiths line the street on {r['name']} ({want_n} wanted), {r['figures']} more in the windows", fails)
+        check(r['count'] >= want_n, f"{r['count']} Smiths line the street on {r['name']} ({want_n} wanted)", fails)
         fps = pg.evaluate("() => new Promise(res => { const f0 = window.FRAMES, t0 = performance.now(); setTimeout(() => res((window.FRAMES - f0) / ((performance.now() - t0) / 1000)), 3000); })")
         print(f'   fps {fps:.1f}')
         check(fps >= 45, f'45 fps or better with them all there ({fps:.1f})', fails)

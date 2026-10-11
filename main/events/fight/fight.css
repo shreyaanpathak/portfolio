@@ -96,9 +96,11 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-mark span b{font:700 20px var(--term-font);text-shadow:0 0 8px currentColor,0 1px 3px #000}
 .fx-mark span small{font:500 12px var(--term-font);opacity:.75;letter-spacing:.02em}
 .fx-mark.hit span{color:#7dffa8}
+.fx-mark.gold span{color:#ffd36b}
+.fx-mark.gold i{border-color:#ffd36b;box-shadow:0 0 22px rgba(255,200,80,.85),inset 0 0 12px rgba(255,200,80,.5)}   /* (a plate taken: the ring and the name in gold) */
 .fx-mark.block span{color:#7cc6ff;filter:drop-shadow(0 0 6px rgba(110,180,255,.3))}
 /* how each comes in: a landed move pops, a block fades in, a missed move shakes (the name's place kept: translate) */
-.fx-mark.on.hit span{animation:fx-mark-pop .32s cubic-bezier(.2,1.6,.4,1)}
+.fx-mark.on:is(.hit,.gold) span{animation:fx-mark-pop .32s cubic-bezier(.2,1.6,.4,1)}
 .fx-mark.on.block span{animation:fx-mark-fade .3s ease-out}
 .fx-mark.on.miss span{animation:fx-mark-shake .4s linear}
 @keyframes fx-mark-pop{0%{transform:translate(-50%,-50%) scale(1.45);opacity:.3}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}

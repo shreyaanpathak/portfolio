@@ -147,7 +147,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   addEventListener('resize', resize); resize();
   const FX = makeFX(THREE, scene, {reduce}), rings = makeCodeRing(THREE, scene);
   const Z0 = -26, G = gpu(renderer);
-  const crowd = makeCrowd(THREE, scene, smithG, {count:small ? 90 : G.integrated ? 140 : 360, towers:ST.towers, W:14, z0:Z0 + 30, z1:Z0 - 56});
+  const crowd = makeCrowd(THREE, scene, smithG, {count:small ? 90 : G.integrated ? 140 : 360, W:14, z0:Z0 + 30, z1:Z0 - 56});
 
   /* ---------- the two of you, and the fight between you ---------- */
   boot('crowd');
@@ -376,7 +376,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function markYours(type, e){
     if (!duel || !duel.on) return;   // (one on one, a fight of your own; and nothing before the fight's begun)
     const show = (how, m) => { const n = moveName(m, moves.def(String(m))); if (n) H.mark(how, n.name, n.style); };
-    if (type === 'hit' && e.from === you.fighter.id){ show('hit', e.move); FX.codeBurst(e.point || him.body.chest(V())); }   // (green code out of it, with its ring)
+    if (type === 'hit' && e.from === you.fighter.id){ const gold = duel.taking; show(gold ? 'gold' : 'hit', e.move); if (!gold) FX.codeBurst(e.point || him.body.chest(V())); }   // (a plate taken: gold, its pop the gold code; else green, with green code)
     else if (type === 'whiff' && e.f === you.fighter.id) show('miss', e.move);
     else if (type === 'block' && e.from === you.fighter.id && !e.broken) show('miss', e.move);
     else if (type === 'block' && e.to === you.fighter.id && e.name) show('block', e.name);
@@ -424,9 +424,6 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const {makeBuilding} = await import('./sets/building.js'), ph = await getPhysics();
     const tower = ST.towers.children.filter(t => t.position.x < 0 && t.geometry.parameters.depth > 12).sort((a, b) => Math.abs(a.position.z - (Z0 - 8)) - Math.abs(b.position.z - (Z0 - 8)))[0];
     building = makeBuilding(THREE, scene, ph, {tower, HQ:!small});
-    // (the figures in the windows round where it breaks open go when it does)
-    const open = building.open; building.open = () => { open(); const F = crowd.figures; if (!F) return; const m = new THREE.Matrix4(), p = V(), z = new THREE.Matrix4().makeScale(0, 0, 0);
-      for (let i = 0; i < F.count; i++){ F.getMatrixAt(i, m); p.setFromMatrixPosition(m); if (p.distanceTo(building.hole.at) < building.hole.r + 2.5) F.setMatrixAt(i, z); } F.instanceMatrix.needsUpdate = true; };
     try { await renderer.compileAsync(scene, camera); } catch (e) {}
     return building;
   }

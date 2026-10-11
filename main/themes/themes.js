@@ -132,11 +132,11 @@
     if (!host) return;
     const me = byId(current);
     // the mark of where you are (the chart's own icon for this world), in this world's colour
-    const mark = window.CHART ? CHART.mark(current) : "";
+    const mark = window.CHART ? window.CHART.mark(current) : "";
     host.innerHTML = `<button type="button" class="nav-go" aria-haspopup="dialog" title="Navigate"><svg class="nc-mark" viewBox="0 0 24 24" aria-hidden="true" style="--c:${me.color}">${mark}</svg><span>Navigate</span><i class="ph ph-compass"></i></button>`;
     host
       .querySelector(".nav-go")
-      .addEventListener("click", () => window.CHART && CHART.open());
+      .addEventListener("click", () => window.CHART && window.CHART.open());
   }
 
   /* ---------- travelling: the choice is saved, the page goes to code, and the new world resolves out of it ---------- */
@@ -144,7 +144,9 @@
     if (!ST.set(id)) return;
     try {
       sessionStorage.setItem("travel", id);
-    } catch (e) {}
+    } catch {
+      /* storage is blocked (a private window): go on without it */
+    }
     document.documentElement.classList.add("no-hunt"); // nothing comes for you while you're leaving
     // leaving is a short fade to black; the world you're going to makes its own entrance (matrix/grid.js)
     await fade();
@@ -187,7 +189,7 @@
     showing = true;
     const t = byId(job.id);
     if (window.CHART)
-      await CHART.open({
+      await window.CHART.open({
         to: job.id,
         lines: [...t.coords, ...(job.auto ? [] : ["set a course?"])],
         auto: job.auto,
@@ -195,7 +197,7 @@
     next();
   }
   // the operator points somewhere: navigate({to, lines}) opens the chart with that place chosen
-  const navigate = (opts) => window.CHART && CHART.open(opts);
+  const navigate = (opts) => window.CHART && window.CHART.open(opts);
 
   /* ---------- mounting the active world ---------- */
   // during Smith's takeover the résumé (the gold he can't copy) glows in the nav

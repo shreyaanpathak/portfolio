@@ -1,6 +1,6 @@
-/* AGENT SMITH, his world: the rain fight's street at night (smith/world.js: a three.js street behind the page, wet and
-   reflective, lightning, his agents standing in the downpour, his code falling through it spelling SMITH), and the
-   page on dark glass in front of it, in his green. During the takeover (events/smith/) this is where he lives; after
+/* AGENT SMITH, his world: his code falling through the dark behind the page, spelling SMITH (smith/world.js; the
+   rain fight's 3D street behind the page is switched off there: the fight has its own), and the page on dark glass in
+   front of it, in his green. During the takeover (events/smith/) this is where he lives; after
    he's beaten it is the one place his remains are left. The palette and the glass are smith.css. */
 (() => {
   const SKIN = (window.SKIN = window.SKIN || {});

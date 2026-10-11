@@ -35,14 +35,16 @@ export const store = {
   load() {
     try {
       return JSON.parse(localStorage.getItem(this.key));
-    } catch (e) {
+    } catch {
       return null;
     }
   },
   save(v) {
     try {
       localStorage.setItem(this.key, JSON.stringify(v));
-    } catch (e) {}
+    } catch {
+      /* storage is blocked (a private window): go on without it */
+    }
     send(v);
   },
   // you first, then the others on the table, most recently seen first (just you without one, or when it's down)
@@ -79,7 +81,7 @@ function secret() {
       localStorage.setItem("architect.secret", s);
     }
     return s;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -206,7 +208,9 @@ export function me() {
   try {
     counted = !!sessionStorage.getItem("architect.counted");
     sessionStorage.setItem("architect.counted", "1");
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
   if (!counted) v.visits++;
   v.found = Object.assign(
     { fault: false, follower: false, root: false },

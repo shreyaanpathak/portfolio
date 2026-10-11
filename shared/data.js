@@ -1,4 +1,5 @@
-// What the site says about Shreyaan, in one place. The main page, the terminal and the résumé all read it.
+// What the site says about Shreyaan, in one place. The main page and the terminal read it (the résumé page keeps
+// its own copy for now: resume/index.html).
 // Themes may restyle and re-voice it (SKIN.content in main/), but the facts live here.
 window.PORTFOLIO = {
   name: "Shreyaan Pathak",

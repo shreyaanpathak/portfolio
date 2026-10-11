@@ -7,12 +7,15 @@ at random (sound.js).
 SOUNDS: name -> [(source under tools/.sounds-raw, start s, length s or None for all, gain dB[, more ffmpeg filters])], with
 LOOPS kept stereo."""
 import os, subprocess, sys
+from pretty import write_json
 
 RAW = os.path.join(os.path.dirname(__file__), '.sounds-raw')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'main', 'sound')
 K1, K2, K3, K4 = '01/Audio', '02/Audio', '03/Audio', '04/Audio'   # (Kenney's packs: impact, sci-fi, rpg, interface)
 B = '09'   # (rubberduck's breaking and falling)
 PX = 'pixabay/'   # (the blows: Pixabay's)
+C = 'candidates/'   # (the researched ones: each folder's SOURCES.md)
+YT = 'youtube/'   # (the owner's, from the videos credited in CREDITS.txt)
 DARK = '17/Dark_Rainy_Night(ambience).ogg'   # (kindland's stormy night: its thunder claps)
 BSB = 'bsb/%04d.mp3'   # (BigSoundBank's, by number: their titles in CREDITS.txt)
 
@@ -76,7 +79,6 @@ SOUNDS = {
     'warning': series(K4 + '/error_%03d.ogg', [3], -8),
     'win': series(K4 + '/confirmation_%03d.ogg', [3], -2),
     # the site (main/shared/sfx.js): the Matrix layer under every page
-    'hum_data': [(BSB % 125, 0, 10, -16)],
     'tick': series(K4 + '/tick_%03d.ogg', [1, 2, 4], -10),
     'glitch': series(K4 + '/glitch_%03d.ogg', range(1, 5), -12),
     'deja': [(BSB % 2617, 0, 2.5, -10)],
@@ -102,7 +104,6 @@ SOUNDS = {
     'hatch': [(BSB % 2355, 0, None, -8)],
     'gate': [(BSB % 1125, 0, 8, -8)],
     'klaxon': [(BSB % 3411, 0, None, -12)],
-    'drain': [(BSB % 1652, 0, None, -8)],
     # the Green Line trolley (mobil/trolley.js): through at speed; or braking in, its doors, its bell, pulling out
     'tram_pass': [(BSB % 3539, 9, 6.5, -4)],
     'tram_in': [(BSB % 3041, 18.5, 7, -4)],
@@ -123,8 +124,39 @@ SOUNDS = {
     'sparks': [(BSB % 134, s, d, -8) for s, d in ((.3, 1.2), (1.8, .9), (4.3, 2.4), (8, 2.4), (16.8, 1.3), (18.2, 1.8))],
     'hiss': [(BSB % 227, 0, None, -10)],
     'weld': [(BSB % 952, 2.2, 7, -10)],
+    # the intro (intro/index.html) and the rest of the site's researched sounds (candidates/: tools/.sounds-raw, each
+    # folder's SOURCES.md says where each came from; credited in CREDITS.txt)
+    'amb_code_rain': [(C + 'code_rain/freesound-frozen-glitch-rain.mp3', 20, 20, -14)],
+    'press': [(C + 'press/mixkit-modern-tech-select.mp3', 0, .3, -4)],
+    'typewriter': [(C + 'typewriter/mixkit-typewriter-soft-click.mp3', .06, .16, -4), (C + 'typewriter/mixkit-typewriter-hit.mp3', 0, .22, -6),
+                   (C + 'typewriter/mixkit-single-mechanical-hit.mp3', .07, .3, -6)],
+    'pulse': [(C + 'pulse/kenney-forcefield-%02d.ogg' % i, 0, .7, -10) for i in range(5)],
+    'screen_glitch': [(C + 'screen_glitch/mixkit-glitch-roar.mp3', 0, .65, -2)],
+    'fail': [(C + 'fail/freesound-suntemple-access-denied.mp3', 0, None, -4)],
+    'error_glitch': [(C + 'error_glitch/mixkit-digital-glitch-break.mp3', 0, .62, -2)],
+    'hop': [(C + 'hop/oga-moxiecat-jump.wav', 0, .25, -8), (C + 'hop/oga-jalastram-jump-33.mp3', 0, .28, -8), (C + 'hop/oga-jalastram-jump-23_0.mp3', 0, .3, -8)],
+    'warp': [(C + 'warp/freesound-warp-down.mp3', 0, None, -2)],
+    'whoosh': [(C + 'whoosh/freesound-beast-whoosh.mp3', 0, 2.8, -2)],
+    'pop': [(C + 'pop/freesound-cartoon-pop.mp3', .08, .27, -4)],
+    'amb_source': [(C + 'choir_pad/freesound-big-airy-choir-pad.mp3', 6, 20, -12)],
+    'amb_gold': [(C + 'gold_hum/freesound-singing-bowl-long.mp3', 10, 30, -12)],
+    'beam': [(C + 'beam/mixkit-choir-magic-shine.mp3', 0, 3.2, -2)],
+    'minigun': [(C + 'minigun/freesound-minigun-marregheriti.mp3', 0, 1, -6)],
+    'code_sweep': [(C + 'code_sweep/freesound-digital-data-whoosh.mp3', 0, 1.3, -6)],
+    'gasp': [(C + 'gasp/freesound-gasp-inhale.mp3', 0, 1.8, -2)],
+    'amb_deus': [(C + 'voice_fx/freesound-robochorus2.mp3', 0, 13, -14)],
+    # the owner's (used with permission: CREDITS.txt): the intro's ambience, its progress screen, its choice of pills;
+    # and the ticking clock of Mobil Ave and the 404
+    'amb_matrix': [(YT + 'The Matrix Code _ The Matrix Has You _ Ambient Soundscape.m4a', 600, 120, -12)],
+    'amb_progress': [(YT + '1 MINUTE RAIN MATRIX CODE ft  HIGH TECH SOUND EFFECTs !.m4a', 0, 60, -8)],
+    'amb_choice': [(YT + 'Matrix Sound Design Demo.m4a', 0, 21, -6)],
+    'amb_clock': [(C + 'clock/mixkit-big-old-clock-ticking.mp3', 0, 30, -10)],
+    # the pod (events/pod.js): a heartbeat heard from inside (a stethoscope's), and the liquid washing out
+    'amb_heart': [(C + 'heartbeat/freesound-heartbeat-mono-61bpm.mp3', 5, 20, -4, 'lowpass=f=900')],
+    'wash': [(C + 'wash/freesound-throwing-bucket-of-water.mp3', 0, None, -2)],
 }
-LOOPS = {'rain', 'rain_heavy', 'rain_roof', 'drone', 'warble', 'wind', 'hum', 'swarm', 'engine', 'drill', 'alarm', 'hum_data', 'reading',
+LOOPS = {'rain', 'rain_heavy', 'rain_roof', 'drone', 'warble', 'wind', 'hum', 'swarm', 'engine', 'drill', 'alarm', 'reading', 'amb_code_rain',
+         'amb_source', 'amb_gold', 'amb_deus', 'amb_matrix', 'amb_progress', 'amb_clock', 'amb_heart',
          'amb_depth', 'amb_fields', 'amb_lastcity', 'amb_303', 'amb_white', 'amb_mobil', 'coat_rain', 'fire', 'weld'}
 SEAM = .06   # (s: a cut loop's ends faded in and out, so its seam doesn't click; a cut clip's end faded out over TAIL)
 TAIL = .4
@@ -133,11 +165,29 @@ TAIL = .4
 # and a softer dub, the beat's own sound (the fight plays it on every beat)
 SYNTH = {'heartbeat': ["0.95*sin(2*PI*52*t)*exp(-t*26)*lt(t,0.14)+0.7*sin(2*PI*44*(t-0.16))*exp(-(t-0.16)*30)*gte(t,0.16)+0.12*sin(2*PI*110*t)*exp(-t*60)", .34]}
 
+# the score (the owner's, used with permission: CREDITS.txt), from tools/.music-raw/ to main/sound/music/<name>.m4a, all
+# at one loudness: name -> the file it's made from. Which world plays which: each world's SKIN.sound.music
+MUSIC_RAW = os.path.join(os.path.dirname(__file__), '.music-raw')
+MUSIC = {'trinity_infinity': 'Main Title _ Trinity Infinity.m4a', 'thats_gotta_hurt': "That's Gotta Hurt.m4a", 'oracle_cookies': 'Oracle Cookies.m4a',
+         'threat_mix': 'Threat Mix.m4a', 'bow_whisk_orchestra': 'Bow Whisk Orchestra.m4a', 'morpheus_moment': 'A Morpheus Moment.m4a',
+         'nascent_nauseous_neo': 'Nascent Nauseous Neo.m4a'}
+
+def build_music(only=None):
+    for name, src in MUSIC.items():
+        if only and name not in only: continue
+        p = os.path.join(MUSIC_RAW, src)
+        if not os.path.exists(p):
+            print('missing', src); continue
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', p, '-vn', '-af', 'loudnorm=I=-16:TP=-1.5', '-ac', '2', '-ar', '44100', '-c:a', 'aac', '-b:a', '128k',
+                        os.path.join(OUT, 'music', f'{name}.m4a')], check=True)
+        print('music', name)
+
 # the fades a cut clip gets at its ends: a loop, both (short); anything else cut short, its tail
 def ends(name, dur):
     if not dur: return ''
     if name in LOOPS: return f',afade=t=in:d={SEAM},afade=t=out:st={dur - SEAM}:d={SEAM}'
-    return f',afade=t=out:st={dur - TAIL}:d={TAIL}'
+    tail = min(TAIL, dur / 3)   # (a short clip fades over its last third)
+    return f',afade=t=out:st={dur - tail}:d={tail}'
 
 def build(only=None):
     os.makedirs(OUT, exist_ok=True)
@@ -158,9 +208,10 @@ def build(only=None):
                    '-af', ''.join(f'{f},' for f in more) + f'loudnorm=I=-18:TP=-2,volume={gain}dB' + ends(name, dur), '-ac', '2' if name in LOOPS else '1', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '3', out]
             subprocess.run(cmd, check=True); made += 1
     # the names and how many clips each, for sound.js
-    import json
-    json.dump({**{n: len(c) for n, c in SOUNDS.items()}, **{n: 1 for n in SYNTH}}, open(os.path.join(OUT, 'names.json'), 'w'), separators=(',', ':'))
+    write_json(os.path.join(OUT, 'names.json'), {**{n: len(c) for n, c in SOUNDS.items()}, **{n: 1 for n in SYNTH}})
     print('made', made)
 
 if __name__ == '__main__':
-    build(set(sys.argv[1:]) or None)
+    asked = set(sys.argv[1:]) or None
+    build(asked - set(MUSIC) if asked else None)
+    if not asked or asked & set(MUSIC): build_music(asked)

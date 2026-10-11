@@ -8,14 +8,16 @@
    This file is the hooks the page builds with (window.SKIN, see docs/superpowers/specs/theme-contract.md): the
    departures board, the arrivals board, the depth below the platform, the train log, the line map, the payphone.
    The rest are modules in themes/mobil/, loaded by mount(): scene.js (the station behind the page), station.js (the
-   poster, the tunnel mouth, the lamps), rail.js (walking sideways), lrv.js and trolley.js (the trolley), train.js
-   (the train on the line on narrow screens), loop.js (the tunnel loop), fx.js (the Matrix effects here).
+   poster, the tunnel mouth, the lamps), cork.js (the cork boards behind the components), rail.js (walking sideways),
+   limbo.js (the station repeating, MOBIL reading LIMBO), lrv.js and trolley.js (the trolley), train.js (the train on
+   the line on narrow screens), loop.js (the tunnel loop), enter.js (the entrance: a train through at full speed),
+   fx.js (the Matrix effects here).
    mobil.css is the look. Textures in themes/mobil/tex/ were generated for this page, except the tunnel's concrete:
    Poly Haven's concrete_wall_006, CC0. Spec: docs/superpowers/specs/2026-10-04-mobil-ave-platform-design.md */
 (() => {
   const SKIN = (window.SKIN = window.SKIN || {});
   SKIN.id = "mobil";
-  SKIN.sound = { bed: "amb_mobil", vol: 0.45 }; // (the station: page/sound.js)
+  SKIN.sound = { bed: "amb_clock", vol: 0.5, hum: false }; // (only a clock ticking, and the trains: page/sound.js, mobil/trolley.js)
   const esc = (s) =>
     String(s).replace(
       /[<>&"]/g,
@@ -274,7 +276,7 @@
       c.putImageData(d, 0, 0);
       img.src = cv.toDataURL("image/jpeg", 0.84);
       img.classList.add("mb-duo");
-    } catch (e) {
+    } catch {
       /* a photo that can't be read keeps its plain look */
     }
   };

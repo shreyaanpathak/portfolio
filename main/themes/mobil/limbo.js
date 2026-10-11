@@ -58,7 +58,7 @@ export function arm() {
     if (
       bays.indexOf(to) < 2 ||
       root.classList.contains("mb-trolley") ||
-      (window.MATRIX && MATRIX.state.busy)
+      (window.MATRIX && window.MATRIX.state.busy)
     )
       return;
     if (!forced && (performance.now() - last < GAP || Math.random() >= CHANCE))

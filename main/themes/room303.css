@@ -45,7 +45,6 @@
     var(--r3-edgeV) 0 0/9px 216px repeat-y,
     var(--r3-edgeV) 100% 0/9px 216px repeat-y;
   --mass: var(--r3-mass) 0 0/216px 216px;
-  scrollbar-color: #145c2c #000;
 }
 html {
   background: #000;

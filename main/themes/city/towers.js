@@ -673,7 +673,7 @@ export function goldify(src, strength = 1) {
     gx.globalAlpha = 1;
     gx.drawImage(out, 0, 0);
     return g;
-  } catch (e) {
+  } catch {
     return out;
   }
 }

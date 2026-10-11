@@ -22,8 +22,8 @@ const SKIN = (window.SKIN = window.SKIN || {});
 // the content, re-voiced by the world if it wants (the WAL as versions, the FAQ in the Architect's voice...)
 const C =
   typeof SKIN.content === "function"
-    ? SKIN.content(structuredClone(PORTFOLIO)) || PORTFOLIO
-    : structuredClone(PORTFOLIO);
+    ? SKIN.content(structuredClone(window.PORTFOLIO)) || window.PORTFOLIO
+    : structuredClone(window.PORTFOLIO);
 // headings, ledes and labels the world rewrites, before anything is built
 Object.entries(SKIN.copy || {}).forEach(([sel, html]) =>
   document.querySelectorAll(sel).forEach((el) => {

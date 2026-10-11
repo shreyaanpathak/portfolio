@@ -78,7 +78,7 @@ export function closeRoom() {
   if (mx.announce && window.THEMES) {
     const id = mx.announce;
     mx.announce = null;
-    setTimeout(() => THEMES.coords(id), 700);
+    setTimeout(() => window.THEMES.coords(id), 700);
   }
 }
 // the room at the top of the White Room's page, in the flow: no longer a dialog, nothing to close
@@ -94,7 +94,9 @@ function placeInline() {
   try {
     through = !!sessionStorage.getItem(WHITE_PAN);
     sessionStorage.removeItem(WHITE_PAN);
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
   if (through)
     document.addEventListener(
       "matrix:ready",
@@ -121,10 +123,12 @@ export function initRoom() {
       const T = window.THEMES;
       if (!T) return closeRoom();
       mx.announce = null;
-      if (window.STATE) STATE.themes.unlock("white");
+      if (window.STATE) window.STATE.themes.unlock("white");
       try {
         sessionStorage.setItem(WHITE_PAN, "1");
-      } catch (e) {}
+      } catch {
+        /* storage is blocked (a private window): go on without it */
+      }
       T.go("white");
     });
   if (right)
@@ -137,6 +141,49 @@ export function initRoom() {
     if (e.key === "Escape" && mx.roomOpen) closeRoom();
   });
 }
+// the visitors' hair on the wall: every style frames the head (nobody's bald), in a tone that stands out from the
+// screen behind it (near black, or a light grey a quarter of the time), with a rim of light along its top so it reads
+// as hair against the dark. Each style traces its outline (head units: the head is 52 wide, its top at -39).
+const HAIR = {
+  tones: { dark: [4, 16], light: [150, 205] },
+  light: 0.25,
+  styles: [
+    (c) => c.ellipse(0, -16, 28.5, 27, 0, Math.PI, 0), // a short crop
+    (c) => {
+      c.ellipse(0, -16, 29, 27, 0, Math.PI, 0);
+      c.rect(-30, -18, 8, 46);
+      c.rect(22, -18, 8, 46);
+    }, // long, down past the ears
+    (c) => c.ellipse(3, -17, 29.5, 27, -0.12, Math.PI, 0), // swept to one side
+    (c) => {
+      for (let a = Math.PI * 1.02; a < Math.PI * 2; a += Math.PI / 9) {
+        c.moveTo(Math.cos(a) * 25 + 8, -14 + Math.sin(a) * 24);
+        c.arc(Math.cos(a) * 25, -14 + Math.sin(a) * 24, 8, 0, Math.PI * 2);
+      }
+    }, // curls
+  ],
+};
+function drawHair(c, style, tone) {
+  c.fillStyle = `rgb(${tone},${tone},${tone + 2})`;
+  c.beginPath();
+  HAIR.styles[style](c);
+  c.fill();
+  // a few strands, a shade off the hair, from the crown outward
+  c.strokeStyle = `rgba(${tone > 100 ? "60,60,62" : "58,60,64"},.4)`;
+  c.lineWidth = 1.2;
+  c.beginPath();
+  for (const x of [-16, -6, 4, 14]) {
+    c.moveTo(x * 0.3, -40);
+    c.quadraticCurveTo(x * 0.8, -36, x * 1.2, -24);
+  }
+  c.stroke();
+  // the rim of light along its top
+  c.strokeStyle = "rgba(235,240,245,.3)";
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.ellipse(0, -16, 28, 27, 0, Math.PI * 1.12, Math.PI * 1.88);
+  c.stroke();
+}
 // a character, in grey, on a CRT: seeded by the visitor, posed by the reaction
 export function portrait(cv, v, reaction, w, h) {
   if (hooks.portrait) return hooks.portrait(cv, v, reaction, w, h);
@@ -148,10 +195,11 @@ export function portrait(cv, v, reaction, w, h) {
     s ^= s << 5;
     return (s >>> 0) / 4294967296;
   };
-  const hair = (r() * 4) | 0,
+  const hair = (r() * HAIR.styles.length) | 0,
     shades = r() < 0.62,
     skin = (150 + r() * 60) | 0,
-    hairTone = (30 + r() * 50) | 0;
+    [lo, hi] = r() < HAIR.light ? HAIR.tones.light : HAIR.tones.dark,
+    hairTone = (lo + r() * (hi - lo)) | 0;
   const g = c.createRadialGradient(w / 2, h * 0.45, 4, w / 2, h / 2, w * 0.7);
   g.addColorStop(0, "#4A4B4E");
   g.addColorStop(1, "#141516");
@@ -202,23 +250,7 @@ export function portrait(cv, v, reaction, w, h) {
   c.beginPath();
   c.ellipse(0, -6, 26, 33, 0, 0, Math.PI * 2);
   c.fill();
-  // hair
-  c.fillStyle = `rgb(${hairTone},${hairTone},${hairTone + 2})`;
-  if (hair === 0) {
-    c.beginPath();
-    c.ellipse(0, -26, 27, 16, 0, Math.PI, 0);
-    c.fill();
-  } else if (hair === 1) {
-    c.beginPath();
-    c.ellipse(0, -24, 28, 19, 0, Math.PI, 0);
-    c.fill();
-    c.fillRect(-28, -26, 9, 40);
-    c.fillRect(19, -26, 9, 40);
-  } else if (hair === 2) {
-    c.beginPath();
-    c.ellipse(-4, -28, 27, 13, -0.15, Math.PI, 0);
-    c.fill();
-  }
+  drawHair(c, hair, hairTone);
   // eyes or shades, brows, mouth: the reaction lives here
   const brow = {
     anger: [0.35, -0.35],

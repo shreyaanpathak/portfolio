@@ -104,7 +104,7 @@ export async function crack(first = false, opts = {}) {
       if (!me().found.fault) {
         window.STATE.themes.unlock("room303", true);
         awaken();
-      } else if (window.THEMES) THEMES.unlock("room303");
+      } else if (window.THEMES) window.THEMES.unlock("room303");
     });
   };
   el.addEventListener("click", open);
@@ -139,7 +139,9 @@ export async function awaken() {
   await cover(reduce ? 0 : 2300);
   try {
     sessionStorage.setItem("mx.awaken", "1");
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
   location.href = "../terminal/";
 }
 let source = null;
@@ -148,7 +150,7 @@ export async function showSource(crackEl) {
   if (!source) {
     try {
       source = await (await fetch(location.pathname)).text();
-    } catch (e) {
+    } catch {
       source = document.documentElement.outerHTML;
     }
   }

@@ -63,7 +63,7 @@ function keep(sec) {
 
 /* ---------- each component's Smith version ---------- */
 const name = () =>
-  (window.MATRIX && MATRIX.me && MATRIX.me().name) || "stranger";
+  (window.MATRIX && window.MATRIX.me && window.MATRIX.me().name) || "stranger";
 const today = () => new Date().toISOString().slice(0, 10);
 const C = () => site().content || window.PORTFOLIO;
 // a heartbeat that flatlines, instead of the frame times
@@ -135,7 +135,7 @@ const SUNGLASSES =
 const COPY = {
   hero() {
     const S = site(),
-      act = (window.STATE && STATE.story.load().smith.act) || 2;
+      act = (window.STATE && window.STATE.story.load().smith.act) || 2;
     if (S.dram)
       S.dram.write(act >= 4 ? ["SMITH", "SMITH", "SMITH"] : ["SMITH"]);
     if (S.lat) S.lat.label = () => "me";

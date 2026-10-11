@@ -131,7 +131,17 @@ with sync_playwright() as p:
         try: pg.wait_for_function("() => __siege.S.phase === 'ready'", timeout=15000); ok = True
         except Exception: ok = False
         check(ok and pg.evaluate('() => __siege.dig.t') <= 5, f"reduced motion: the opening is over in about 4 s ({pg.evaluate('() => __siege.dig.t'):.1f} s of its own clock)", fails)
+        seen = pg.evaluate("() => getComputedStyle(document.querySelector('.sg')).opacity")
+        check(seen == '1', f'reduced motion: the siege is on screen, only still ({seen})', fails)
         cx.close()
+    if want('ready'):
+        # the EMP charged: its "ready" shows beside the bar
+        pg, errs = game()
+        pg.evaluate('() => { __siege.S.emp = 1; }'); time.sleep(.8)
+        r = pg.evaluate("() => ({cls:document.querySelector('.sg').classList.contains('emp-ready'), seen:+getComputedStyle(document.querySelector('.sg-bars small')).opacity, text:document.querySelector('.sg-bars small').textContent})")
+        check(r['cls'] and r['seen'] > .3 and r['text'] == 'ready', f'the EMP charged: "ready" shows ({r})', fails)
+        check(not errs, f'ready: no errors {errs[:3]}', fails)
+        pg.close()
     if want('front'):
         # in first person, every one that winds up to come at you is in front of you
         pg, errs = game(); pg.evaluate("() => { __siege.P.setView('fp'); }"); time.sleep(6)   # (they take a few seconds to come in and settle)

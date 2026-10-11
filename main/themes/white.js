@@ -20,7 +20,7 @@
     );
   const rand = (a, b) => a + Math.random() * (b - a);
   SKIN.id = "white";
-  SKIN.sound = { bed: "amb_white", vol: 0.3, hum: false }; // (next to silence: a soft high hiss, and no hum: page/sound.js)
+  SKIN.sound = { bed: "amb_white", vol: 0.3, hum: false }; // (only white noise: page/sound.js)
 
   // the screens' sepia: bright, mid and dim warm greys (also in white.css as --sep, --sep-2, --sep-3)
   const SEP = {
@@ -49,7 +49,9 @@
       "--wr-noise",
       `url(${cv.toDataURL()})`,
     );
-  } catch (e) {}
+  } catch {
+    /* no canvas: the screens go without their static */
+  }
 
   /* ---------- modules, loaded when first needed ---------- */
   const load = {};

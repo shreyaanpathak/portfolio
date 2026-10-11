@@ -1,11 +1,15 @@
 /* THE SITE'S SOUND: the effects and ambiences of every page but the games (the fight and the siege keep their own:
-   events/fight/film.js, events/siege/game.js), through one makeSound (sound.js). Silent until the visitor turns sound
-   on with a speaker button (STATE.sound, remembered in sound.v1), and nothing is fetched before then. Inside a frame
+   events/fight/film.js, events/siege/game.js), through one makeSound (sound.js). On unless the visitor turns it off
+   with a speaker button (STATE.sound, remembered in sound.v1), and nothing is fetched while it's off. Inside a frame
    (the intro reads the main page in one) it never makes a sound. window.SFX is the same, for the pages' classic scripts.
      play(name, {vol, rate, delay})   a one shot (nothing while sound is off)
      bed(name, {vol}) -> {stop()}      a loop the page wants under it: playing whenever sound is on, until it's stopped
      loop(name, {vol, rate}) -> {set({vol, rate}), stop(fade)}   a loop for a moment (a charge rising): only if sound
                                        is on as it starts
+     music(name) -> {stop()}           a track of the score (main/sound/music/<name>.m4a), looping under the page while
+                                       sound is on; one at a time (a new one takes over)
+     hold(on)                          a game has the sound (the fight, the siege: their own): the page's beds and
+                                       music wait till it's done
      button(cls) -> <button>           a speaker that turns sound on and off (each page puts one where it suits; cls:
                                        the page's own button class)
      on                                whether sound is on
@@ -32,7 +36,6 @@ const SHORT = [
   "hatch",
   "gate",
   "klaxon",
-  "drain",
   "thunder",
   "tram_pass",
   "tram_in",
@@ -44,9 +47,18 @@ const SHORT = [
   "drop",
   "accept",
   "refuse",
-  "step",
+  "press",
+  "typewriter",
+  "pulse",
+  "screen_glitch",
+  "fail",
+  "error_glitch",
+  "hop",
+  "pop",
+  "punch",
 ];
 const BASE = new URL("../sound/", import.meta.url).href;
+const MUSIC = BASE + "music/";
 const FADE = 0.8; // (s: a bed fading out when sound is turned off)
 const ICON = {
   on: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -55,11 +67,23 @@ const ICON = {
 
 const framed = window.top !== window;
 const isOn = () =>
-  !framed && !!window.STATE && window.STATE.sound.on() === true;
+  !framed && !!window.STATE && window.STATE.sound.on() !== false; // (not chosen yet: on)
 let engine = null;
 const sound = () => (engine ||= makeSound({ base: BASE, only: SHORT }));
 const beds = new Set(),
   buttons = new Set();
+let wanted = null, // the track the page wants, and the one playing
+  track = null,
+  held = false; // (a game has the sound)
+const live = () => isOn() && !held; // (the page's beds and music play)
+function playMusic() {
+  if (wanted && !track && live())
+    track = sound().music(MUSIC + wanted + ".m4a");
+}
+function stopMusic() {
+  if (track) track.stop();
+  track = null;
+}
 
 // a loop the page wants: running while sound is on
 function makeBed(name, opts) {
@@ -94,8 +118,12 @@ function turn(on) {
   window.STATE.sound.set(on);
   if (on) {
     sound().mute(false);
-    beds.forEach((b) => b.start());
-  } else beds.forEach((b) => b.halt());
+    if (!held) beds.forEach((b) => b.start());
+    playMusic();
+  } else {
+    beds.forEach((b) => b.halt());
+    stopMusic();
+  }
   buttons.forEach(show);
 }
 
@@ -114,10 +142,32 @@ export const sfx = {
     sound().want(name);
     return sound().loop(name, opts);
   },
+  hold(on) {
+    held = !!on;
+    if (held) {
+      beds.forEach((b) => b.halt());
+      stopMusic();
+    } else if (isOn()) {
+      beds.forEach((b) => b.start());
+      playMusic();
+    }
+  },
+  music(name) {
+    stopMusic();
+    wanted = name;
+    playMusic();
+    return {
+      stop() {
+        if (wanted !== name) return;
+        wanted = null;
+        stopMusic();
+      },
+    };
+  },
   bed(name, opts = {}) {
     const b = makeBed(name, opts);
     beds.add(b);
-    if (isOn()) b.start();
+    if (live()) b.start();
     return {
       stop() {
         b.halt();
@@ -142,3 +192,4 @@ addEventListener("storage", (e) => {
   if (e.key === "sound.v1") turn(isOn());
 });
 window.SFX = sfx;
+dispatchEvent(new Event("sfx:ready")); // (a page's classic script waiting on the sound hears it's here)

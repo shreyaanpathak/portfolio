@@ -23,9 +23,11 @@ export async function alarm() {
   if (!reduce) {
     try {
       tremor =
-        (window.SKIN && SKIN.fx && SKIN.fx.tremor) ||
+        (window.SKIN && window.SKIN.fx && window.SKIN.fx.tremor) ||
         (await import("./fx.js")).tremor;
-    } catch (e) {}
+    } catch {
+      /* no tremor: the alarm goes on without it */
+    }
     setTimeout(() => tremor && tremor(1.4), 500);
     setTimeout(() => tremor && tremor(1), 1900);
   }

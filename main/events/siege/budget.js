@@ -13,7 +13,9 @@ export function gpu(renderer) {
     name = e
       ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL)
       : gl.getParameter(gl.RENDERER);
-  } catch (x) {}
+  } catch {
+    /* the GPU won't say what it is: the default budget */
+  }
   const dedicated =
     /NVIDIA|GeForce|RTX|GTX|Quadro|Radeon (RX|Pro)|Radeon\(TM\) RX|Arc\(TM\) A/i.test(
       name,
@@ -59,7 +61,9 @@ export function tip(root, g) {
   try {
     if (sessionStorage.getItem("gpu.tip")) return;
     sessionStorage.setItem("gpu.tip", "1");
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
   const el = document.createElement("div");
   el.className = "sg-tip";
   el.setAttribute("role", "note");

@@ -65,21 +65,23 @@ const saved = {
         reached: v.reached || 1,
         won: Array.isArray(v.won) ? v.won : [],
       };
-    } catch (e) {
+    } catch {
       return { reached: 1, won: [] };
     }
   },
   put(v) {
     try {
       localStorage.setItem(SAVE, JSON.stringify(v));
-    } catch (e) {}
+    } catch {
+      /* storage is blocked (a private window): go on without it */
+    }
   },
 };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const webgl = () => {
   try {
     return !!document.createElement("canvas").getContext("webgl2");
-  } catch (e) {
+  } catch {
     return false;
   }
 };
@@ -188,6 +190,7 @@ export async function start({ name = "stranger", from } = {}) {
     only: (n) => !n.startsWith("amb_"),
   }); // (not the worlds' ambiences)
   const SILENCED = !!window.STATE && window.STATE.sound.on() === false; // (the visitor turned sound off: shared/sfx.js's speaker)
+  if (window.SFX) window.SFX.hold(true); // (the page's beds and music wait till the fight's over: start.cleanup)
   // the music, the whole film through (looping), from when the scene's loaded and the film begins; the beat locked to
   // its beat map (tools/beatmap.py)
   const MUSIC = new URL("../../sound/music/neodammerung", import.meta.url).href;
@@ -334,7 +337,10 @@ export async function start({ name = "stranger", from } = {}) {
     ai,
     hud: H,
     moves,
-    onTaken: () => FX.badgePop(),
+    onTaken: () => {
+      FX.badgePop();
+      SND.play("code_sweep", { vol: 0.6 }); // (the gold code bursting out, heard sweeping past)
+    },
   }); // (one on one: Snaps, plates, bullet time's combo; the lexicon: docs/fight-lexicon.md)
   ai.stop();
   you.lock(him.fighter);
@@ -983,7 +989,9 @@ export async function start({ name = "stranger", from } = {}) {
     building = makeBuilding(THREE, scene, ph, { tower, HQ: !small });
     try {
       await renderer.compileAsync(scene, camera);
-    } catch (e) {}
+    } catch {
+      /* not warmed up: the first frame is just slower */
+    }
     return building;
   }
 
@@ -993,7 +1001,9 @@ export async function start({ name = "stranger", from } = {}) {
     sky = makeSky(THREE, scene, { HQ: !small, around: V(0, 0, Z0) });
     try {
       await renderer.compileAsync(scene, camera);
-    } catch (e) {}
+    } catch {
+      /* not warmed up: the first frame is just slower */
+    }
     return sky;
   }
   async function getCrater() {
@@ -1007,7 +1017,9 @@ export async function start({ name = "stranger", from } = {}) {
     });
     try {
       await renderer.compileAsync(scene, camera);
-    } catch (e) {}
+    } catch {
+      /* not warmed up: the first frame is just slower */
+    }
     return crater;
   }
   // where the cursor is (the burn starts there)
@@ -1426,10 +1438,12 @@ export async function start({ name = "stranger", from } = {}) {
     renderer.setRenderTarget(null);
     try {
       await renderer.compileAsync(scene, camera);
-    } catch (e) {
+    } catch {
       try {
         renderer.compile(scene, camera);
-      } catch (x) {}
+      } catch {
+        /* not warmed up: the first frame is just slower */
+      }
     }
     you.at(V(0, 0, Z0 + 3), Math.PI);
     him.at(V(0, 0, Z0), 0);
@@ -1474,7 +1488,9 @@ export async function start({ name = "stranger", from } = {}) {
       U.uDark.value = 0.35;
       try {
         if (document.pointerLockElement) document.exitPointerLock();
-      } catch (e) {}
+      } catch {
+        /* the pointer wasn't locked: nothing to undo */
+      }
       lostEl.classList.add("on");
       setTimeout(() => lostBtn.focus(), 50);
       lostBtn.onclick = () => {
@@ -1679,9 +1695,12 @@ export async function start({ name = "stranger", from } = {}) {
       post.dispose();
       ST.dispose();
       H.dispose();
-    } catch (e) {}
+    } catch {
+      /* already torn down */
+    }
     root.remove();
     document.documentElement.classList.remove("ff-on");
+    if (window.SFX) window.SFX.hold(false);
   };
   if (out !== "won") start.cleanup();
   return out;

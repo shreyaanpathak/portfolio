@@ -15,4 +15,16 @@ window.INTRO_CONFIG = {
 
   // How long to let the site's own scripts build the page before copying from it (ms).
   settleMs: 1200,
+
+  // The query plan's steps in plain words about me, shown under each step of the tree: by the table a step reads,
+  // and for the steps that combine or order them ({} is what a join adds: the words of its last input).
+  planSays: {
+    profiles: "Finding me",
+    projects: "My projects",
+    project_skills: "What each one used",
+    skills: "My skills",
+    join: "Adding {}",
+    Sort: "Putting my projects in order",
+    GroupAggregate: "Me, in one row",
+  },
 };

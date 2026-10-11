@@ -54,7 +54,7 @@
   });
 
   SKIN.id = "fields";
-  SKIN.sound = { bed: "amb_fields", vol: 0.45 }; // (the pods' fluid bubbling: page/sound.js)
+  SKIN.sound = { bed: "amb_fields", vol: 0.45, music: "thats_gotta_hurt" }; // (the pods' fluid bubbling; the score's That's Gotta Hurt: page/sound.js)
   // a Sentinel out here is lit from below by the pods (ember), with a little violet from the storm, in violet fog
   SKIN.sentinel = {
     fog: 0x07050d,
@@ -509,7 +509,7 @@
       c.putImageData(d, 0, 0);
       img.dataset.fl = "1";
       img.src = cv.toDataURL("image/jpeg", 0.86);
-    } catch (e) {
+    } catch {
       img.dataset.fl = "css";
     } // a tainted photo keeps the CSS treatment
   };
@@ -644,7 +644,7 @@
 
   /* ---------- writing: the Machine City from above. Towers linked by cables; the search hops tower to tower ---------- */
   function city() {
-    const C = (window.SITE && SITE.content) || window.PORTFOLIO,
+    const C = (window.SITE && window.SITE.content) || window.PORTFOLIO,
       N = C.writing.nodes,
       r = seeded(101);
     let blocks = "",
@@ -694,7 +694,7 @@
     get backdrop() {
       try {
         return city();
-      } catch (e) {
+      } catch {
         return "";
       }
     },

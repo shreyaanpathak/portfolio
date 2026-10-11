@@ -12,7 +12,9 @@ export function howToArrive() {
     came = sessionStorage.getItem("redpill") || "";
     sessionStorage.removeItem("redpill");
     sessionStorage.removeItem("travel");
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
   return came === "pod" && window.POD ? "pod" : "enter";
 }
 export const uncover = () =>

@@ -17,7 +17,7 @@
     arrival: (api) => import("./depth/enter.js").then((m) => m.enter(api)),
   });
   SKIN.id = "depth";
-  SKIN.sound = { bed: "amb_depth", vol: 0.55, enter: "hatch" }; // (the tunnels dripping under the hum; arriving, a hatch: page/sound.js)
+  SKIN.sound = { bed: "amb_depth", vol: 0.55, enter: "hatch" }; // (the tunnels dripping under the Matrix's ambience; arriving, a hatch: page/sound.js)
   SKIN.sentinelsSearch = true; // down here they hunt, but they can't find you
   SKIN.mount = function mount() {
     if (window.top !== window) return; // the intro reads this page in a hidden frame

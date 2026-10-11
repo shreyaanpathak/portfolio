@@ -2,7 +2,7 @@
    replace the photo (SKIN.card) or treat it (SKIN.photo), and a takeover can redraw them all (SITE.projects.draw).
    init() receives the page's shared context from page/main.js. */
 export default function init({ $, pic, esc, C, SKIN, SITE }) {
-  // research leads: each research thread is its own card (shared with the terminal and the résumé: shared/data.js)
+  // research leads: each research thread is its own card (shared with the terminal: shared/data.js)
   function drawProjects(list, shown = false) {
     $("#bento").innerHTML = list
       .map(

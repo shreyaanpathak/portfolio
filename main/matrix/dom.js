@@ -6,8 +6,8 @@
 // SKIN.overHost(r), and the overlay is placed in that element's own coordinates so it travels with it
 export function over(el, r, pad = 0) {
   const host =
-    window.SKIN && typeof SKIN.overHost === "function"
-      ? SKIN.overHost(r)
+    window.SKIN && typeof window.SKIN.overHost === "function"
+      ? window.SKIN.overHost(r)
       : null;
   if (host) {
     const h = host.getBoundingClientRect();

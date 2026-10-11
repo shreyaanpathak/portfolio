@@ -32,7 +32,9 @@ const tell = (phase, sw) => {
   if (fx().onSwap)
     try {
       fx().onSwap({ wrong: sw.wrong, truth: sw.truth, phase });
-    } catch (e) {}
+    } catch {
+      /* a world's hook failing must never break the swap */
+    }
 };
 function upcoming(down) {
   let best = null,

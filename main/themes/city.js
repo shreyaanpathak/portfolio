@@ -4,6 +4,7 @@
    This script runs before the page is built and leaves the world's hooks in window.SKIN (see
    docs/superpowers/specs/theme-contract.md); city.css is the look. What can wait for the page is in themes/city/:
      sky.js     the skyline behind the page (clouds, lightning, far/mid/near spires, Neo's sight), on a canvas
+     fore.js    the depth of the view sky.js draws in: the spires' glow, the cable masses, the platform in front
      towers.js  the procedural spires, far city and edge shapes it draws (and their gold twins)
      parts.js   the dressing on the page: tower markers, bolts into components, SIMD spires, WAL strikes, the
                 city grid under DiskANN, the great spire behind the skills
@@ -27,10 +28,17 @@
   let travelled = false;
   try {
     travelled = sessionStorage.getItem("travel") === "city";
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
 
   SKIN.id = "city";
-  SKIN.sound = { bed: "rain", vol: 0.3, enter: "thunder" }; // (the storm's rain; arriving, its thunder: page/sound.js)
+  SKIN.sound = {
+    bed: "rain",
+    vol: 0.3,
+    enter: "thunder",
+    music: "nascent_nauseous_neo",
+  }; // (the storm's rain; arriving, its thunder; the score's Nascent Nauseous Neo: page/sound.js)
 
   /* ---------- words ---------- */
   SKIN.copy = {
@@ -399,7 +407,7 @@
       c.putImageData(d, 0, 0);
       img.dataset.graded = "1";
       img.src = cv.toDataURL("image/jpeg", 0.86);
-    } catch (e) {
+    } catch {
       img.dataset.graded = "css";
     }
   };

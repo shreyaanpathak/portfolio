@@ -53,6 +53,19 @@ with sync_playwright() as p:
     pg.wait_for_function("() => document.documentElement.dataset.theme === 'white'", timeout=12000); time.sleep(4.5)
     check(pg.evaluate(AT_PAGE), "from another world, the left door lands on the White Room's page, past the room", fails)
     pg.context.browser.close()
+  if want('hair'):
+    # nobody on the wall is bald: above every head there's hair, standing out from the screen behind it
+    pg, errs = page(p, theme='depth')
+    r = pg.evaluate("""async () => { const m = await import('/main/matrix/room.js'), out = [];
+      const patch = (c, x, y) => { const d = c.getImageData(x - 3, y - 3, 7, 7).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i]; return s / (d.length / 4); };
+      for (let i = 0; i < 24; i++){ const cv = document.createElement('canvas'); m.portrait(cv, {id:((i + 1) * 2654435761) >>> 0}, 'you', 200, 150);
+        const c = cv.getContext('2d'), k = cv.width / 200, S = 150 / 150, cx = 100 * k, cy = 150 * .47 * k;
+        out.push(Math.round(Math.abs(patch(c, cx, cy + -38 * S * k) - patch(c, cx + 48 * S * k, cy + -38 * S * k)))); }   // (the hair against the screen beside it, at the same height)
+      return out; }""")
+    bald = [i for i, d in enumerate(r) if d < 25]
+    check(not bald, f'every face on the wall has hair that shows ({len(bald)} of 24 bald: {r})', fails)
+    check(not errs, f'hair: no errors {errs[:3]}', fails)
+    pg.context.browser.close()
   if want('many'):
     # everyone the table returns is on the wall (more screens as more come), you among them
     rows = [{'id': 1000 + i, 'record': {'name': f'Visitor{chr(65 + i)}', 'visits': 1, 'deepest': 'DRAM'}} for i in range(20)]

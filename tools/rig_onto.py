@@ -1,5 +1,5 @@
 """Put a body on the fight's shared skeleton (the work is in tools/rig_onto.js, run in Chrome through rig_onto.html; the
-dev server must be running: python .claude/serve.py 5173 portfolio-prototypes, from the folder above).
+dev server must be running: python tools/serve.py).
     python tools/rig_onto.py smith     the zip's Agent Smith (tools/.models-raw/smith_zip/, git-ignored) -> main/models/smith.glb
     python tools/rig_onto.py you       the businessman (main/models/businessman.glb) -> main/models/you.glb
     python tools/rig_onto.py neo       the Neo model (tools/.models-raw/neo.glb, from python tools/fetch_models.py get neo) -> main/models/you.glb
@@ -10,6 +10,7 @@ tools/.models-raw/<target>_rigged.glb, then packed for the web (gltf-transform: 
 recorded in main/models/manifest.json."""
 import base64, json, os, shutil, subprocess, sys
 from playwright.sync_api import sync_playwright
+from pretty import write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, 'tools', '.models-raw')
@@ -59,7 +60,7 @@ def pack(target):
         src = m[e.pop('from')]
         e = {**{k: src[k] for k in ('title', 'author', 'license', 'url')}, **e}
     m[key] = {**e, 'bytes': os.path.getsize(dest)}
-    json.dump(m, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=2)
+    write_json(os.path.join(OUT, 'manifest.json'), m)
     print(f'{target}: {os.path.getsize(raw) / 1e6:.1f} MB -> {os.path.getsize(dest) / 1e6:.1f} MB, main/models/{os.path.basename(dest)}')
 
 

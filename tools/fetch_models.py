@@ -19,6 +19,7 @@ The Sentinel the dock uses far off (main/models/sentinel-far.glb) is made from m
 tools/sentinel_far.mjs (welded and simplified, normals recomputed by the page).
 """
 import json, os, shutil, subprocess, sys, urllib.request, urllib.error
+from pretty import write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'main', 'models')
@@ -99,7 +100,7 @@ def main():
         for k in keys:
             if os.path.exists(os.path.join(RAW, f'{k}.glb')) and pack(k) and k in man:
                 man[k]['bytes'] = os.path.getsize(os.path.join(OUT, f'{k}.glb'))
-        json.dump(man, open(MANIFEST, 'w', encoding='utf-8'), indent=2)
+        write_json(MANIFEST, man)
         return
     tok = token()
     for k in keys:
@@ -123,7 +124,7 @@ def main():
             continue
         man[k] = {'file': f'{k}.glb', 'title': title, 'author': author, 'license': lic,
                   'url': f'https://sketchfab.com/3d-models/{uid}', 'bytes': os.path.getsize(os.path.join(OUT, f'{k}.glb'))}
-        json.dump(man, open(MANIFEST, 'w', encoding='utf-8'), indent=2)
+        write_json(MANIFEST, man)
         print(f'{k:12} saved main/models/{k}.glb')
     if cmd == 'get':
         print('manifest:', ', '.join(man) or '(empty)')

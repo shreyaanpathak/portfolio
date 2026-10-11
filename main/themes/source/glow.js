@@ -75,7 +75,7 @@ function flick(el) {
 function flicker() {
   const tick = () => {
     setTimeout(tick, 650 + Math.random() * 900);
-    if (document.hidden || (window.SOURCE && SOURCE.quiet)) return;
+    if (document.hidden || (window.SOURCE && window.SOURCE.quiet)) return;
     const vis = [...document.querySelectorAll(LABELS)].filter((el) => {
       if (
         el.children.length ||

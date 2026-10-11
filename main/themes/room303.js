@@ -19,7 +19,7 @@
   ).matches);
   const root = document.documentElement;
   SKIN.id = "room303";
-  SKIN.sound = { bed: "amb_303", vol: 0.35 }; // (the corridor's lights buzzing: page/sound.js)
+  SKIN.sound = { bed: "amb_303", vol: 0.35, music: "trinity_infinity" }; // (the corridor's lights buzzing; the score's Main Title / Trinity Infinity: page/sound.js)
 
   /* ---------- the glyphs: mirrored half-width katakana, numerals and a few symbols, as in the film ---------- */
   const GL = (R3.GL = [
@@ -325,7 +325,9 @@
     over(c, st) {
       try {
         dramMass(c, st);
-      } catch (e) {}
+      } catch {
+        /* the DRAM mass is decoration: skip this frame of it */
+      }
     },
   };
   function dramMass(c, st) {

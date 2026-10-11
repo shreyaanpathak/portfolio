@@ -33,8 +33,8 @@ export async function sentinel() {
   let ctl;
   // in the tunnels it only looks for you, so it's there for a few seconds: five hits bring it down there
   try {
-    ctl = await SENTINEL.spawn({ hp: skin().sentinelsSearch ? 5 : HP });
-  } catch (e) {
+    ctl = await window.SENTINEL.spawn({ hp: skin().sentinelsSearch ? 5 : HP });
+  } catch {
     mx.hunter = null;
     return;
   } // no WebGL: no Sentinels
@@ -108,14 +108,14 @@ function warn() {
   if (
     !S ||
     !window.THEMES ||
-    THEMES.current !== "fields" ||
+    window.THEMES.current !== "fields" ||
     !S.story.load().fieldsWarn
   )
     return;
   S.story.patch((v) => {
     v.fieldsWarn = false;
   });
-  THEMES.navigate({
+  window.THEMES.navigate({
     to: "depth",
     lines: [
       "a sentinel. it’s found you.",
@@ -126,7 +126,7 @@ function warn() {
 }
 // until you've shot one, every Sentinel carries a label: click it to shoot it
 function label(ctl) {
-  if (reduce || !window.STATE || STATE.story.load().shotOnce) return;
+  if (reduce || !window.STATE || window.STATE.story.load().shotOnce) return;
   const el = document.createElement("div");
   el.className = "mx-shoot-hint";
   el.setAttribute("role", "status");
@@ -323,7 +323,7 @@ export function hunt() {
       mx.roomOpen ||
       mx.awakening ||
       document.hidden ||
-      (window.THEMES && !THEMES.allows("sentinels")) ||
+      (window.THEMES && !window.THEMES.allows("sentinels")) ||
       document.documentElement.classList.contains("no-hunt")
     )
       return;
@@ -403,7 +403,7 @@ export async function emp() {
   if (
     mx.roomOpen ||
     mx.hunter ||
-    (window.THEMES && !THEMES.allows("sentinels"))
+    (window.THEMES && !window.THEMES.allows("sentinels"))
   )
     return;
   await blackout(
@@ -419,8 +419,8 @@ export async function shoot(x, y) {
   bolt(...ship(), x, y);
   const r = h.struck(x, y);
   // the first hit: they know how now
-  if (r && window.STATE && !STATE.story.load().shotOnce) {
-    STATE.story.patch((v) => {
+  if (r && window.STATE && !window.STATE.story.load().shotOnce) {
+    window.STATE.story.patch((v) => {
       v.shotOnce = true;
     });
     document.querySelectorAll(".mx-shoot-hint").forEach((e) => e.remove());
@@ -438,7 +438,7 @@ export async function shoot(x, y) {
     v.kills = (v.kills || 0) + 1;
     save();
     await out;
-    if (window.THEMES) THEMES.unlock("lastcity");
+    if (window.THEMES) window.THEMES.unlock("lastcity");
   })();
 }
 export function aim() {

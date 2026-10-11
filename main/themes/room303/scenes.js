@@ -135,7 +135,7 @@ function draw(a) {
   let d;
   try {
     d = sc.getImageData(0, 0, cols, rows).data;
-  } catch (e) {
+  } catch {
     return false;
   } // not CORS-clean: keep the photo
   const lum = new Float32Array(cols * rows);
@@ -648,7 +648,9 @@ function traces() {
       let len = 0;
       try {
         len = p.getTotalLength();
-      } catch (e) {}
+      } catch {
+        /* a path not laid out yet: keep the default length */
+      }
       if (!len) return;
       const t = document.createElementNS(NS, "text");
       t.setAttribute("class", "r3-tx");

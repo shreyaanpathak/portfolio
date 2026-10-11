@@ -1,6 +1,6 @@
 /* THE MATRIX LAYER. Everything in this file is an intrusion into the page, plus the Architect's room, plus what
    comes for the ship out in the tunnels (a Sentinel, an EMP). Classic green is the Matrix's own code; the ship
-   around it is cold steel (sewers.css); Sentinel red is the only red. */
+   around it is cold steel (themes/depth.css); Sentinel red is the only red. */
 :root {
   --mx: #45e07f;
   --mx-ink: #9ff0be;

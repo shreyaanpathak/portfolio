@@ -27,7 +27,7 @@
   const f1 = (v) => v.toFixed(1);
 
   SKIN.id = "source";
-  SKIN.sound = { hum: false }; // (the cured world: no hum (its own sound is still to be made): page/sound.js)
+  SKIN.sound = { bed: "amb_source", vol: 0.4, music: "morpheus_moment" }; // (the cured world: a warm choir; the score's A Morpheus Moment: page/sound.js)
   SKIN.copy = {
     "#skills h2": "Skills, stored in a <em>tower of light.</em>",
     "#skills .lede":
@@ -328,7 +328,7 @@
         "image/jpeg",
         0.9,
       );
-    } catch (e) {
+    } catch {
       img.classList.add("sx-tone", "sx-raw");
     } // a photo the canvas can't read is tinted gold instead
   };
@@ -636,7 +636,9 @@
       name: "surge",
       every: [40, 80],
       run: () =>
-        window.SOURCE && SOURCE.fire.surge ? SOURCE.fire.surge() : null,
+        window.SOURCE && window.SOURCE.fire.surge
+          ? window.SOURCE.fire.surge()
+          : null,
     },
   ];
 })();

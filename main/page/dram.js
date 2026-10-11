@@ -131,6 +131,11 @@ export default function init({ $, reduce, hx, C, SKIN, SITE }) {
       base = null,
       glass = null;
     let photo = null; // the picture, once it has loaded (C.photo)
+    // your brush: its radius (cells), how much faster what you write leaks than the picture does, and how far apart
+    // (in brush radii) it's stamped along the pointer's path, so a quick stroke is one unbroken line
+    const BRUSH = { r: 3.2, leak: 1.6, step: 0.5 };
+    let path = [], // the pointer's positions since the last frame (canvas px)
+      stamped = null; // where the brush last went down
     // what the cursor writes outside the picture (drawn): bits like the picture's, charged as it passes and leaking at
     // their own rates, lit and then dead the same way; but the refresh never reaches them (only the picture's rows are
     // refreshed), so they leak away for good, and once empty the socket's bare again
@@ -366,37 +371,70 @@ export default function init({ $, reduce, hx, C, SKIN, SITE }) {
           }
         }
         for (let i = 0; i < charge.length; i++) {
-          charge[i] = Math.max(0, charge[i] - leak[i] * dt);
+          charge[i] = Math.max(
+            0,
+            charge[i] - leak[i] * dt * (drawn[i] ? BRUSH.leak : 1),
+          );
           if (drawn[i] && !charge[i]) drawn[i] = 0;
         } // (a written bit leaked away: the socket's bare again)
       }
       if (ptr) {
-        const cx = (ptr.x - gut) / cell,
-          cy = (ptr.y - TOP) / cell,
-          R = 4;
-        for (
-          let y = Math.max(0, (cy - R) | 0);
-          y < Math.min(rows, cy + R + 1);
-          y++
-        )
-          for (
-            let x = Math.max(0, (cx - R) | 0);
-            x < Math.min(cols, cx + R + 1);
-            x++
-          )
-            if ((x - cx) ** 2 + (y - cy) ** 2 < R * R) {
-              const i = y * cols + x;
-              charge[i] = 1;
-              if (!bits[i]) drawn[i] = 1;
-            }
+        // the brush along everything the pointer crossed since the last frame (and on the spot, held still)
+        for (const p of path.length ? path : [ptr]) {
+          strokeTo(p);
+        }
+        path = [];
       }
       paint();
     }
+    // a disc of the brush at (px, py) canvas px: its cells charged, written where the picture has none
+    function stamp(px, py) {
+      const cx = (px - gut) / cell,
+        cy = (py - TOP) / cell,
+        R = BRUSH.r;
+      for (
+        let y = Math.max(0, (cy - R) | 0);
+        y < Math.min(rows, cy + R + 1);
+        y++
+      )
+        for (
+          let x = Math.max(0, (cx - R) | 0);
+          x < Math.min(cols, cx + R + 1);
+          x++
+        )
+          if ((x - cx) ** 2 + (y - cy) ** 2 < R * R) {
+            const i = y * cols + x;
+            charge[i] = 1;
+            if (!bits[i]) drawn[i] = 1;
+          }
+    }
+    // the brush from where it last went down to p, stamped every BRUSH.step radii
+    function strokeTo(p) {
+      const from = stamped || p,
+        gap = Math.hypot(p.x - from.x, p.y - from.y),
+        n = Math.max(1, Math.ceil(gap / (BRUSH.r * BRUSH.step * cell)));
+      for (let k = 1; k <= n; k++) {
+        stamp(
+          from.x + ((p.x - from.x) * k) / n,
+          from.y + ((p.y - from.y) * k) / n,
+        );
+      }
+      stamped = p;
+    }
     cv.addEventListener("pointermove", (e) => {
       const r = cv.getBoundingClientRect();
-      ptr = { x: e.clientX - r.left, y: e.clientY - r.top };
+      // every position the browser saw (it can group several into one event), not just the last
+      const seen = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      for (const ev of seen.length ? seen : [e]) {
+        path.push({ x: ev.clientX - r.left, y: ev.clientY - r.top });
+      }
+      ptr = path[path.length - 1];
     });
-    cv.addEventListener("pointerleave", () => (ptr = null));
+    cv.addEventListener("pointerleave", () => {
+      ptr = null;
+      path = [];
+      stamped = null;
+    });
     const refresh = () => {
       refreshing = true;
       sweep = 0;
@@ -446,6 +484,7 @@ export default function init({ $, reduce, hx, C, SKIN, SITE }) {
         photo: !!photo,
         lit,
         margin: Math.min(l, cols - 1 - r, t, rows - 1 - b),
+        cell,
       };
     };
     const peekAt = (x, y) => {

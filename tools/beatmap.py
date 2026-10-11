@@ -4,6 +4,7 @@ the tempo's period from the last. Written beside the track as JSON, for the figh
     python tools/beatmap.py SOURCE OUT.json [BPM]   (BPM: the tempo to keep to; found from the whole track if left out)
 OUT: {bpm, beats:[seconds, ...]}"""
 import json, subprocess, sys
+from pretty import write_json
 import numpy as np
 
 SR, HOP = 11025, 64          # (the onset envelope's rate: about 172 frames a second)
@@ -43,5 +44,5 @@ if __name__ == '__main__':
     o = onsets(src); fr = SR / HOP
     bpm = float(sys.argv[3]) if len(sys.argv) > 3 else tempo(o, fr)
     beats = [round(b / fr, 3) for b in track(o, 60 / bpm * fr)]
-    json.dump({'bpm':round(bpm, 2), 'beats':beats}, open(out, 'w'), separators=(',', ':'))
+    write_json(out, {'bpm':round(bpm, 2), 'beats':beats})
     gaps = np.diff(beats); print(f'{bpm:.2f} bpm, {len(beats)} beats, gaps {gaps.min():.3f} to {gaps.max():.3f} (median {np.median(gaps):.3f})')

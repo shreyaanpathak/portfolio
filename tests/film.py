@@ -782,6 +782,17 @@ with sync_playwright() as p:
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=90000); time.sleep(4)
         print(f"   fps {pg.evaluate(FPS):.0f} on {pg.evaluate(RENDERER)} (crowd {pg.evaluate('() => window.__film.crowd.visible')})")
         pg.close(); b3.close()
+    if want('resumehover'):
+        # the resume dialog's buttons stay readable under the pointer (fight.css; no fight needed: its markup and stylesheet)
+        pg, errs = tab(b, w=900, h=600)
+        pg.goto(BASE + '/tests/blank.html', wait_until='load')
+        pg.evaluate("""() => new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/main/events/fight/fight.css'; l.onload = r; document.head.appendChild(l);
+          document.body.insertAdjacentHTML('beforeend', '<div class="fx-lost fx-resume on" style="position:static;opacity:1;visibility:visible"><p>back again</p><div><button type="button" class="on-carry">Carry on</button> <button type="button" class="on-start">From the start</button></div></div>'); })""")
+        for sel in ('.on-carry', '.on-start'):
+            pg.hover(f'.fx-resume {sel}'); time.sleep(.4)
+            c = pg.evaluate(f"() => {{ const s = getComputedStyle(document.querySelector('.fx-resume {sel}')); return [s.color, s.backgroundColor]; }}")
+            check(c[0] != c[1] and not (c[1] in ('rgb(255, 255, 255)',) and c[0] in ('rgb(220, 239, 226)', 'rgb(255, 255, 255)')), f'{sel}: readable under the pointer (text {c[0]} on {c[1]})', fails)
+        pg.close()
     if want('replay'):
         ctx = b.new_context(viewport={'width':1280, 'height':800}); pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))

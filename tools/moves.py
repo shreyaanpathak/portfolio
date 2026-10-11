@@ -7,6 +7,7 @@ https://opengameart.org/node/174563) and main/models/you.glb (tools/rig_onto.py 
 main/models/moves.json (each move's source, trim and travel) and the manifest entry."""
 import base64, json, os, shutil, subprocess, sys
 from playwright.sync_api import sync_playwright
+from pretty import write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, 'tools', '.anim-raw')
@@ -30,13 +31,13 @@ def main():
     c = subprocess.run([npx, '-y', '@gltf-transform/cli@4.5.1', 'optimize', raw, dest, '--compress', 'meshopt', '--texture-compress', 'false',
                         '--flatten', 'false', '--join', 'false', '--simplify', 'false', '--prune', 'false', '--resample', 'false'], capture_output=True, encoding='utf-8', errors='replace')
     if c.returncode: sys.exit('optimize failed: ' + c.stderr[-400:])
-    json.dump(r['info'], open(os.path.join(OUT, 'moves.json'), 'w'), separators=(',', ':'))
+    write_json(os.path.join(OUT, 'moves.json'), r['info'])
     m = json.load(open(os.path.join(OUT, 'manifest.json')))
     m['moves'] = {'file': 'moves.glb', 'title': 'Motifect Martial Arts Motion Pack', 'author': 'Motifect', 'license': 'free for use in games (raw files not redistributed)',
                   'url': 'https://motifect.itch.io/motifect-martial-arts-motion-pack', 'use': 'the fight\'s kicks, throws and takedowns, baked onto the shared skeleton',
                   'also': {'title': 'Universal Animation Library (standard)', 'author': 'Quaternius', 'license': 'CC0', 'url': 'https://quaternius.com/packs/universalanimationlibrary.html',
                            'use': 'the walk, idle, run and jog'}, 'bytes': os.path.getsize(dest)}
-    json.dump(m, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=2)
+    write_json(os.path.join(OUT, 'manifest.json'), m)
     print(f"moves: {len(r['info'])} clips, {os.path.getsize(raw) / 1e6:.1f} MB -> {os.path.getsize(dest) / 1e6:.2f} MB, main/models/moves.glb")
     for k, v in list(r['info'].items())[:44:2]:
         print(f"  {k:18} {v['src']:32} trim {v['trim']}  {v['dur']:.2f}s  travel {v['root'][-1][1:]}")

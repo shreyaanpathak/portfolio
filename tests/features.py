@@ -25,6 +25,15 @@ with sync_playwright() as p:
         pg.evaluate("() => document.getElementById('hero').dispatchEvent(new Event('bus:arrive'))"); time.sleep(2)   # (a refresh pass, top to bottom)
         b = pg.evaluate(f"() => SITE.dram.peekAt({at[0]}, {at[1]})")
         check(b < a and b < lvl, f'{world}: it leaks, and the refresh passes it by ({lvl} -> {a} -> after the refresh {b})', fails)
+        # 3.2b a quick stroke is one unbroken line (the pointer's whole path, not one dot a frame), with a thinner brush
+        at = pg.evaluate("() => SITE.dram.emptyCell()"); cell = pg.evaluate("() => SITE.dram.info().cell")
+        pg.evaluate(f"""() => {{ const cv = document.getElementById('dram'), r = cv.getBoundingClientRect(), mv = x => cv.dispatchEvent(new PointerEvent('pointermove', {{clientX:r.left + x, clientY:r.top + {at[1]}, bubbles:true}}));
+          mv({at[0] - 4 * cell}); mv({at[0] + 4 * cell}); }}"""); time.sleep(.12)
+        along = pg.evaluate(f"() => [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(k => SITE.dram.peekAt({at[0]} + k * {cell}, {at[1]}))")
+        check(min(along) > .6, f'{world}: a quick stroke leaves no gaps ({[round(v, 2) for v in along]})', fails)
+        off = pg.evaluate(f"() => SITE.dram.peekAt({at[0]}, {at[1]} + 4 * {cell})")
+        check(off <= 0, f'{world}: the brush is thin: 3.5 cells off the stroke stays dark ({off})', fails)
+        pg.mouse.move(5, 5)
         shot(pg, f'dram_{world}')
         check(not errs, f'{world}: no errors {errs[:3]}', fails)
         pg.context.browser.close()

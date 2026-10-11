@@ -2,7 +2,7 @@
 // starts in the module after this one), so the arrival can resolve into his faces. Only while the story is his.
 import { install } from "./hijack.js";
 
-const st = window.STATE ? STATE.story.load().smith : { act: 0 },
+const st = window.STATE ? window.STATE.story.load().smith : { act: 0 },
   W = window.THEME_ID || "depth";
 // only where he is: every world but Mobil Ave, the Last City and 01 while he's spreading; his own world, always
 if (
@@ -13,7 +13,7 @@ if (
 )
   install();
 // afterwards: a thin gold scar down the bus, in every world, for good (smith.css; fight/call.js records it when he's beaten)
-if (window.STATE && STATE.story.load().scar) {
+if (window.STATE && window.STATE.story.load().scar) {
   document.documentElement.classList.add("sm-scar");
   const main = document.querySelector("main");
   if (main && !main.querySelector(":scope > .sm-scar-line")) {

@@ -23,7 +23,8 @@ const within = (el, root) => {
   return { x, y };
 };
 const quiet = () =>
-  document.hidden || (window.MATRIX && MATRIX.state && MATRIX.state.roomOpen);
+  document.hidden ||
+  (window.MATRIX && window.MATRIX.state && window.MATRIX.state.roomOpen);
 
 export function mount() {
   for (const fn of [

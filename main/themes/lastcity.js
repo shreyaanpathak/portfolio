@@ -11,12 +11,17 @@
      lastcity/alarm.js   the siege alarm (SKIN.alarm)
      lastcity/siege.js   after root: the alarm, then the siege (main/events/siege/game.js), until it's won
    lastcity.css is the whole look. Textures in lastcity/ are CC0 photo textures (ambientCG, Poly Haven), relit and
-   recoloured warm; the walls behind each section are rendered from a small 3D scene (see lastcity/README.txt). */
+   recoloured warm; the walls behind each section are rendered from a small 3D scene (see lastcity/README.md). */
 (() => {
   const SKIN = (window.SKIN = window.SKIN || {});
   const mod = (name) => import("./lastcity/" + name + ".js");
   SKIN.id = "lastcity";
-  SKIN.sound = { bed: "amb_lastcity", vol: 0.4, enter: "gate" }; // (the city's machines; arriving, the dock gate: page/sound.js)
+  SKIN.sound = {
+    bed: "amb_lastcity",
+    vol: 0.4,
+    enter: "gate",
+    music: "oracle_cookies",
+  }; // (the city's machines; arriving, the dock gate; the score's Oracle Cookies: page/sound.js)
 
   /* ---------- copy ---------- */
   SKIN.copy = {
@@ -564,12 +569,12 @@
     {
       name: "weld",
       every: [24, 48],
-      run: () => window.LASTCITY && LASTCITY.fire.weld(),
+      run: () => window.LASTCITY && window.LASTCITY.fire.weld(),
     },
     {
       name: "lift",
       every: [40, 80],
-      run: () => window.LASTCITY && LASTCITY.fire.lift(),
+      run: () => window.LASTCITY && window.LASTCITY.fire.lift(),
     },
   ];
   SKIN.mount = function mount() {

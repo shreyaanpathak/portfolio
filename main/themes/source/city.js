@@ -40,7 +40,7 @@ export default function city() {
     send = (m) => wk.postMessage(m);
     queued.forEach(send);
     queued = null;
-  } catch (e) {
+  } catch {
     import("./city-render.js")
       .then(({ createCity }) => {
         const c = createCity(cv.getContext("2d"), init);

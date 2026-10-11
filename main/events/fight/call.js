@@ -6,7 +6,7 @@
 const S = window.STATE,
   html = document.documentElement;
 const ORDER = () =>
-  (window.SMITH && SMITH.ORDER) || [
+  (window.SMITH && window.SMITH.ORDER) || [
     "hero",
     "now",
     "projects",
@@ -18,7 +18,7 @@ const ORDER = () =>
   ];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const name = () =>
-  (window.MATRIX && MATRIX.me && MATRIX.me().name) || "stranger";
+  (window.MATRIX && window.MATRIX.me && window.MATRIX.me().name) || "stranger";
 
 export function due() {
   if (!S || window.top !== window) return false;
@@ -41,12 +41,15 @@ export async function run() {
     const f = sessionStorage.getItem("fight.from");
     if (f) from = +f;
     sessionStorage.removeItem("fight.from");
-  } catch (e) {} // (a test can start it further in; otherwise the checkpoint's)
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  } // (a test can start it further in; otherwise the checkpoint's)
   try {
     await import("./film.js");
     r = await window.FIGHT.start({ name: name(), from });
   } catch (e) {
     console.error("fight: failed to start", e);
+    if (window.SFX) window.SFX.hold(false); // (the page's own sound back: film.js held it)
   }
   if (r === "won") {
     await cure();
@@ -89,7 +92,7 @@ async function cure() {
   await window.FIGHT.release();
   html.classList.add("sm-cured");
   await wait(2600);
-  if (window.THEMES && THEMES.go) THEMES.go("source");
+  if (window.THEMES && window.THEMES.go) window.THEMES.go("source");
   else {
     S.themes.set("source");
     location.reload();

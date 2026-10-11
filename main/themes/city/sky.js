@@ -167,7 +167,9 @@ export function createSky({ reduce }) {
     [...mids, ...nears].forEach((m) => {
       try {
         m.glow = fore.glowFor(m, dpr);
-      } catch (e) {}
+      } catch {
+        /* no glow for this one */
+      }
     });
     const F = fore.build(W, H, dpr, sc, narrow);
     scene = {
@@ -245,7 +247,7 @@ export function createSky({ reduce }) {
       while (goldJobs.length && d.timeRemaining() > 4) {
         try {
           goldJobs.shift()();
-        } catch (e) {
+        } catch {
           goldJobs = [];
         }
       }
@@ -257,7 +259,7 @@ export function createSky({ reduce }) {
     while (goldJobs.length) {
       try {
         goldJobs.shift()();
-      } catch (e) {
+      } catch {
         goldJobs = [];
       }
     }

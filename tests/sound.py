@@ -1,17 +1,22 @@
-"""The site's sound (main/shared/sfx.js): silent and fetching nothing until the speaker turns it on, remembered after,
-each page's speaker, and what plays where (the Matrix effects, the phone, the trolley on the 404, the terminal's keys).
-What's played is read off window.SFX.play (the same object every module plays through)."""
+"""The site's sound (main/shared/sfx.js): on by default, the speaker turns it off (and nothing is fetched while off), remembered,
+each page's speaker, and what plays where (the Matrix effects, the phone, the trolley on the 404, the terminal's keys, the
+intro's cues and beds, each world's track of the score, held while a game has the sound).
+What's played is read off window.SFX.play (the same object every module plays through); the music, off the <audio> elements
+playing (MEDIA)."""
 import sys, time
 from playwright.sync_api import sync_playwright
 from pw import check, done, chrome, tab, BASE
 
 fails = []
-ONLY = sys.argv[1:]          # run some parts only: python sound.py main trolley terminal pages
+ONLY = sys.argv[1:]          # run some parts only: python sound.py main trolley terminal music intro pages
 want = lambda k: not ONLY or k in ONLY
 SPY = "() => { window.__played = []; const p = window.SFX.play; window.SFX.play = (n, o) => { window.__played.push(n); return p(n, o); }; }"
 ON = "localStorage.setItem('sound.v1', JSON.stringify('on'))"
 FOUND = "localStorage.setItem('architect.v1', JSON.stringify({id:123456789, name:'Tester', visits:2, first:Date.now(), found:{fault:true}, deepest:'DRAM'}))"
 played = lambda pg: pg.evaluate('() => window.__played')
+MEDIA = "(() => { const p = HTMLMediaElement.prototype.play; window.__media = []; HTMLMediaElement.prototype.play = function () { window.__media.push(this); return p.call(this); }; })()"
+playing = lambda pg, name: pg.evaluate(f"() => __media.some(e => !e.paused && e.src.includes('{name}'))")
+fetched = lambda got: lambda r: got.append(r.url.rsplit('/', 1)[-1]) if '/main/sound/' in r.url else None
 
 with sync_playwright() as p:
   if want('main'):
@@ -20,13 +25,11 @@ with sync_playwright() as p:
     pg.goto(BASE + '/main/?theme=depth', wait_until='load'); time.sleep(3)
     pg.evaluate("() => { MATRIX.FX.sentinel = [99999, 99999]; MATRIX.state.busy = true; }")
     btn = pg.locator('.nav-r .snd-btn')
-    check(btn.count() == 1 and btn.get_attribute('aria-pressed') == 'false', 'main: a speaker in the nav, off', fails)
-    check(not got, f'main: nothing fetched while sound is off ({len(got)})', fails)
-    btn.click(); time.sleep(2.5)
-    check(btn.get_attribute('aria-pressed') == 'true' and pg.evaluate("() => localStorage.getItem('sound.v1')") == '"on"', 'main: the speaker turns sound on, remembered', fails)
+    pg.mouse.click(5, 300); time.sleep(2.5)   # (a press: the browser lets the audio start)
+    check(btn.count() == 1 and btn.get_attribute('aria-pressed') == 'true', 'main: a speaker in the nav, on by default', fails)
     names = [u.rsplit('/', 1)[-1] for u in got]
-    check('names.json' in names and 'amb_depth.ogg' in names and 'hum_data.ogg' in names, f'main: the tunnels\' ambience and the hum load once it\'s on ({len(names)} files)', fails)
-    check(not any(n.startswith(('amb_fields', 'amb_mobil', 'punch')) for n in names), 'main: only what the page plays is fetched', fails)
+    check('names.json' in names and 'amb_depth.ogg' in names and 'amb_matrix.ogg' in names, f"main: the tunnels' ambience and the Matrix's under it load ({len(names)} files)", fails)
+    check(not any(n.startswith(('amb_fields', 'amb_mobil', 'beam')) for n in names), 'main: only what the page plays is fetched', fails)
     pg.evaluate(SPY)
     for name in ('glitch', 'crack', 'rabbit'):
         pg.evaluate(f"() => MATRIX.fire.{name}()"); time.sleep(.3)
@@ -36,10 +39,12 @@ with sync_playwright() as p:
     check(['pickup', 'hangup'] == [n for n in played(pg) if n in ('pickup', 'hangup')], 'main: the phone picks up and hangs up', fails)
     pg.evaluate("() => { window.__played = []; }"); time.sleep(5)
     check('ring' in played(pg), f'main: the phone rings while it\'s on screen ({played(pg)})', fails)
-    pg.reload(wait_until='load'); time.sleep(2)
-    check(pg.locator('.nav-r .snd-btn').get_attribute('aria-pressed') == 'true', 'main: still on after a reload', fails)
     pg.locator('.nav-r .snd-btn').click(); time.sleep(.3)
-    check(pg.evaluate("() => localStorage.getItem('sound.v1')") == '"off"' and not pg.evaluate('() => SFX.on'), 'main: and off again', fails)
+    check(pg.evaluate("() => localStorage.getItem('sound.v1')") == '"off"' and not pg.evaluate('() => SFX.on'), 'main: the speaker turns it off, remembered', fails)
+    got.clear(); pg.reload(wait_until='load'); time.sleep(2.5)
+    check(pg.locator('.nav-r .snd-btn').get_attribute('aria-pressed') == 'false' and not got, f'main: still off after a reload, nothing fetched ({len(got)})', fails)
+    pg.locator('.nav-r .snd-btn').click(); time.sleep(.3)
+    check(pg.evaluate("() => localStorage.getItem('sound.v1')") == '"on"' and pg.evaluate('() => SFX.on'), 'main: and on again', fails)
     check(not errs, f'main: no errors ({errs[:2]})', fails)
     b.close()
   if want('trolley'):
@@ -63,6 +68,38 @@ with sync_playwright() as p:
     pg.evaluate("() => { document.getElementById('screen').classList.remove('on'); document.getElementById('screen').classList.add('off'); }"); time.sleep(.2)
     check('crt_off' in played(pg), 'terminal: the screen switching off is heard', fails)
     check(not errs, f'terminal: no errors ({errs[:2]})', fails)
+    b.close()
+  if want('music'):
+    # a world's track of the score under it (SKIN.sound.music); while a game has the sound (SFX.hold) the page's beds and
+    # music wait, a new one included, and come back after (waits through the page here, not time.sleep: requests are
+    # only heard while Playwright is listening)
+    b = chrome(p); pg, errs = tab(b); pg.add_init_script(ON + ';' + MEDIA)
+    got = []; pg.on('request', fetched(got))
+    pg.goto(BASE + '/main/?theme=fields', wait_until='load'); pg.wait_for_timeout(3000)
+    pg.mouse.click(5, 300); pg.wait_for_timeout(2500)
+    check(playing(pg, 'thats_gotta_hurt.m4a'), "music: the fields play That's gotta hurt", fails)
+    got.clear(); pg.evaluate("() => { SFX.hold(true); SFX.bed('amb_white', {vol: .1}); SFX.music('oracle_cookies'); }"); pg.wait_for_timeout(1500)
+    check(not playing(pg, '.m4a'), 'music: held, the track stops', fails)
+    check('amb_white.ogg' not in got and 'oracle_cookies.m4a' not in got, f'music: held, a new bed or track waits ({got})', fails)
+    pg.evaluate("() => SFX.hold(false)"); pg.wait_for_timeout(2500)
+    check('amb_white.ogg' in got and playing(pg, 'oracle_cookies.m4a'), f'music: let go, they play ({got})', fails)
+    check(not errs, f'music: no errors ({errs[:2]})', fails)
+    b.close()
+  if want('intro'):
+    # the intro: the code rain's sound while it waits, a press and the Matrix's ambience on the connect, the typing, then
+    # the progress screen's own sound under the query
+    b = chrome(p); pg, errs = tab(b); pg.add_init_script(ON)
+    got = []; pg.on('request', fetched(got))
+    pg.goto(BASE + '/intro/', wait_until='load'); pg.wait_for_timeout(3000)
+    check('amb_code_rain.ogg' in got, f'intro: the rain is heard while it waits ({got})', fails)
+    pg.evaluate(SPY); pg.mouse.click(640, 450)
+    for _ in range(80):
+        if 'amb_progress.ogg' in got and 'typewriter' in played(pg): break
+        pg.wait_for_timeout(500)
+    check('press' in played(pg) and 'amb_matrix.ogg' in got, f'intro: the connect presses, and the Matrix is heard ({played(pg)[:4]})', fails)
+    check('typewriter' in played(pg), 'intro: the typing is heard', fails)
+    check('amb_progress.ogg' in got, 'intro: the progress screen has its sound', fails)
+    check(not errs, f'intro: no errors ({errs[:2]})', fails)
     b.close()
   if want('pages'):
     # every other page has its speaker; inside a frame (the intro reads the main page in one) there's none to hear

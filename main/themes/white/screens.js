@@ -8,8 +8,11 @@ export const rand = (a, b) => a + Math.random() * (b - a);
 export const pick = (a) => a[(Math.random() * a.length) | 0];
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const visitor = () =>
-  (window.MATRIX && MATRIX.me && MATRIX.me()) ||
-  (window.STATE && STATE.visitor()) || { id: 0x1a2f0000, name: "Anomaly" };
+  (window.MATRIX && window.MATRIX.me && window.MATRIX.me()) ||
+  (window.STATE && window.STATE.visitor()) || {
+    id: 0x1a2f0000,
+    name: "Anomaly",
+  };
 export const tagOf = (v) =>
   "0x" +
   (((v && v.id) || 0) >>> 16).toString(16).toUpperCase().padStart(4, "0");

@@ -77,7 +77,7 @@ export default function init({ $, C, SKIN, SITE }) {
     try {
       await navigator.clipboard.writeText(C.email);
       o.textContent = "copied";
-    } catch (e) {
+    } catch {
       o.textContent = "copy failed, use Write to me";
     }
     setTimeout(() => (o.textContent = ""), 2400);

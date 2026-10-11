@@ -88,7 +88,7 @@ if (window.top === window) {
         }
         try {
           await fn();
-        } catch (e) {
+        } catch {
           /* an effect failing must never break the page */
         }
         every(name, range, fn);
@@ -159,8 +159,8 @@ if (window.top === window) {
     setTimeout(
       () =>
         window.SENTINEL &&
-        (!window.THEMES || THEMES.allows("sentinels")) &&
-        SENTINEL.preload().catch(() => {}),
+        (!window.THEMES || window.THEMES.allows("sentinels")) &&
+        window.SENTINEL.preload().catch(() => {}),
       4000,
     );
     // while the terminal is locked, the first crack comes early (10 to 20 s in) so there's a fair chance to find it

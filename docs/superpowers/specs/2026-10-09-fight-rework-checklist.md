@@ -890,3 +890,81 @@ Every message from this discussion, as you wrote it.
 > Don't implement as well, figure out every clickable item and see if it has some sort of visual acknowledgement and tell me if it doesn't have any what is a good idea to add it in relation to the aesthetic. Also make sure most single buttons enlarge on hover.
 > Download sound effects (you have all permission to do so right away without my signoff or approval) and put it for everywhere missing. I believe we have a doc tracking some ideas, but it is incomplete, but start by doing those. For creating your own if you cannot find adequate ones, do not do them yet just note them down for me. But please download without asking permission for the sound effects until I message you again.
 > Prioritize in order of least work (least design decisions needed) -> most work (most design decisions needed).
+
+2026-10-11, later:
+
+> continue, the session stopped suddenly
+
+> use prettier
+
+> no the prettier should be in the default style, and the eslint also should not be configured specially
+
+> that defeats the whole purpose of it
+
+> what about all the other task items, do you remember them and if so what happened to them
+
+> can you make the users ram dissolve a little bit faster. also improve the drawing its not smooth right now and also make the brush slightly thinner. Make sure the scroll bar doesn't appear in any screens. Also the people in the architect screen is bald.
+> matrix rain sound,
+> For intro: for the existing sound effects get rid of all of them in intro.
+> button clicking effect for click to connect, theres already the pulsating click indicator so a pop will work perfect (push down and release),
+> button clicking sound (to match with the matrix sound them)
+> typewriter sound effect
+> progress bar sound effect
+> pulsing energy effect
+> Fix the tree to be more descriptive (Me)
+> Screen glitch sound effect
+> Failed error sound
+> 8 bit hop
+> Warp
+> Error glitch sound effect
+> Whooshing sound effect for door
+> Pop for pills
+>
+> I got access to the movie sound effects from the creators so if you want to use a particular one use that
+>
+> There is a lot of useless text right now cluttering up the website by adding visual clutter. Make a list of them so we can see if we should remove them but do not remove them yet.
+
+> You know you can search for other packs it doesn't have to be kennys
+> please do research before for sound effects
+
+> Here take some subagents on low thinking mode and just put them to do research for sound effects
+
+> Smiths street sky the overcast one, put good car models, sound default on, sounds to create I think you can find them online right. old test logs move out of downloads.
+>
+> Everything not included I agree
+> Room 303 trinity infinity
+> Intro None
+> Fields That's gotta hurt
+> White Room just white noise
+> Room 404 just ticking clock and train sounds
+> Mobil Ave just ticking clock and train sounds, get rid of the loud chatter
+> Siege Threat Mix
+> Last City Oracle Cookies
+> Source Morpheus Moment
+> Resume just matrix rain
+> Mainframe onwards Bow Whisk Orchestra
+> Machine City Nascent Nauseous Neo
+>
+> Phone ideas: 1 and 4 are good
+> Everything not included I do not agree
+> Clickables: Project cards remove the lift, just keep a hover animation
+> Pressed states and also popping for every clickable
+> SIMD/Scalar good
+> Terminal input good
+> Grow only hovers vanish with reduced motion good, make it so that the border slowly colors animation moving line border
+> Bus chips good
+
+> Here put it in credits
+>
+> Sound for progress bar screen: https://www.youtube.com/watch?v=DdZsDiZWJQ0
+> Sound for red pill or blue pill https://www.youtube.com/watch?v=LbcWJj0naQo
+> Then for the red screen: heart beating sound
+> punching sound
+> liquid wash sound
+> Ambient sound sound https://www.youtube.com/watch?v=Dy080SqIEMU
+
+> I have permission for all of them, also the sounds and music are in my downloads folder now you can access it
+
+> did you have some sort of report of the visual clutter of text as we discussed
+
+> I hit my usage limit while you were working, but it has reset now. Please continue from where you left off.

@@ -200,7 +200,9 @@ export async function crack(api, first) {
   const el = await api.base.crack(first, { art: tileArt, cls: "mb-crack" });
   try {
     if (el) snap(el);
-  } catch (e) {}
+  } catch {
+    /* nothing on screen to snap */
+  }
   return el;
 }
 

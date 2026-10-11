@@ -41,7 +41,7 @@ export function canRun() {
     document.querySelector(".nav-chart[open]")
   )
     return false;
-  const here = window.MOBIL_RAIL ? MOBIL_RAIL.current() : midSection();
+  const here = window.MOBIL_RAIL ? window.MOBIL_RAIL.current() : midSection();
   return here !== "contact";
 }
 
@@ -123,9 +123,8 @@ export async function run(opts = {}) {
       const k = dir < 0 ? 0 : CARS - 1,
         s = dir < 0 ? 0 : 1,
         door = k * cw + (CAR.doors[s][1] / CAR.W) * cw;
-      const mid = el
-        .querySelectorAll(".mb-lrv-car")
-        [k].querySelector(`.door[data-door="${s}-1"]`);
+      const car = el.querySelectorAll(".mb-lrv-car")[k];
+      const mid = car.querySelector(`.door[data-door="${s}-1"]`);
       if (mid) mid.classList.add("door-mid");
       const stop = W * (opts.at ?? 0.5) - door;
       sfx.play("tram_in", { vol: 0.75 });
@@ -190,7 +189,8 @@ export function schedule({ first = EVERY, every = EVERY, ...opts } = {}) {
   schedule.on = true;
   (function next(ms) {
     setTimeout(async () => {
-      if (!canRun() || (window.MATRIX && MATRIX.state.busy)) return next(2000);
+      if (!canRun() || (window.MATRIX && window.MATRIX.state.busy))
+        return next(2000);
       await run(opts);
       next(every);
     }, ms);

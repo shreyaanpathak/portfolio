@@ -11,7 +11,7 @@ import { smithTile, drawSmith } from "./faces.js";
 import { sfx } from "../../shared/sfx.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const act = () => (window.STATE && STATE.story.load().smith.act) || 0;
+const act = () => (window.STATE && window.STATE.story.load().smith.act) || 0;
 let goldCrackShown = false;
 
 const RABBIT_SUIT = `<svg viewBox="0 0 56 70" width="56" height="70" aria-hidden="true">

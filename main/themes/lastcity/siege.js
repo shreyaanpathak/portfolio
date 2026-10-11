@@ -9,7 +9,7 @@
 const S = window.STATE;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const name = () =>
-  (window.MATRIX && MATRIX.me && MATRIX.me().name) || "stranger";
+  (window.MATRIX && window.MATRIX.me && window.MATRIX.me().name) || "stranger";
 
 // is the Last City under attack?
 export function due() {
@@ -54,7 +54,7 @@ export async function run(SKIN) {
     });
     S.themes.unlock("city");
     if (window.THEMES) {
-      await THEMES.go("city");
+      await window.THEMES.go("city");
       return result;
     }
     if (result === "won") await G.release();

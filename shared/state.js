@@ -3,25 +3,28 @@
 //   architect.v1  the visitor (name, visits, what they've found, kills, deaths), kept by main/matrix/visitor.js
 //   themes.v1     {unlocked:[ids], current:id, pending:[ids]}: the worlds they've reached and the one they're in
 //                 (pending: unlocked on another page, announced on the main page next time)
-//   story.v1      {pod, watched, siege, mainframe, fight, scar, smith:{act, taken:[section ids], at, away}}: where the
-//                 events stand (scar: Smith beaten, his gold scar left down the bus)
+//   story.v1      {pod, siege, mainframe, fight, scar, smith:{act, worlds:{id:[section ids]}, clock, next}}: where the
+//                 events stand (smith: his takeover, events/smith/main.js; scar: Smith beaten, his gold scar left down
+//                 the bus)
 //   place.v1      {page, t}: the page they were on last (main, terminal, resume or simulation: each one notes itself);
 //                 the front door (index.html) sends a returning visitor back there instead of through the intro again
-//   sound.v1      'on' or 'off': the visitor's choice (the speaker button: main/shared/sfx.js). Not chosen yet, the site
-//                 stays silent and the games (the fight, the siege) play theirs
+//   sound.v1      'on' or 'off': the visitor's choice (the speaker button: main/shared/sfx.js). Not chosen yet, it's on,
+//                 the site's and the games' (the fight, the siege)
 // The terminal's `reset` clears the journey (STATE.forget); the preference stays.
 (() => {
   const read = (k) => {
     try {
       return JSON.parse(localStorage.getItem(k)) || null;
-    } catch (e) {
+    } catch {
       return null;
     }
   };
   const write = (k, v) => {
     try {
       localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
+    } catch {
+      /* storage is blocked (a private window): go on without it */
+    }
   };
   const IDS = [
     "depth",
@@ -133,7 +136,9 @@
         "travel",
         "smith.arrive",
       ].forEach((k) => sessionStorage.removeItem(k));
-    } catch (e) {}
+    } catch {
+      /* storage is blocked (a private window): go on without it */
+    }
   }
 
   window.STATE = { themes, story, place, sound, visitor, tag, forget };

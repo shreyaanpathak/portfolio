@@ -23,6 +23,18 @@ with sync_playwright() as p:
     pg, errs = page(p, theme='depth')
     check(pg.evaluate("() => !document.querySelector('body > footer')"), 'main: no footer', fails)
     pg.context.browser.close()
+  if want('scrollbars'):
+    # no scroll bar is drawn anywhere: the pages and anything inside them that scrolls still scroll, without the bar
+    b = chrome(p)
+    for path in ('/intro/', '/main/?theme=depth', '/main/?theme=white', '/terminal/', '/resume/', '/simulation/', '/no/such/page'):
+        pg, _ = tab(b, w=1280, h=700); pg.goto(BASE + path, wait_until='load'); time.sleep(2)
+        # (headless Chrome never draws bars, so what's checked is that every box that can scroll asks for none)
+        r = pg.evaluate("""() => { const none = e => getComputedStyle(e).scrollbarWidth === 'none';
+          const boxes = [document.documentElement, document.body, ...document.querySelectorAll('*')].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY + getComputedStyle(e).overflowX) || e === document.documentElement);
+          return {page:none(document.documentElement), bars:boxes.filter(e => !none(e)).map(e => e.id || e.className || e.tagName).slice(0, 4)}; }""")
+        check(r['page'] and not r['bars'], f'{path}: no scroll bar drawn ({r})', fails)
+        pg.close()
+    b.close()
   if want('hover'):
     # single buttons grow a little under the pointer, on every page
     b = chrome(p)
@@ -59,8 +71,24 @@ with sync_playwright() as p:
     time.sleep(3)
     worlds = pg.evaluate("() => window._worlds || []")
     check(worlds and all(w == 'depth' for w in worlds), f'intro: the main page inside it is the default world ({worlds})', fails)
-    own = pg.evaluate("() => [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href).filter(h => new URL(h).origin === location.origin)")
+    own = pg.evaluate("() => [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href).filter(h => new URL(h).origin === location.origin && !h.endsWith('/shared/page.css'))")   # (page.css: every page's own, no scrollbars)
     check(not own, f"intro: none of the main page's stylesheets are copied into the intro ({own})", fails)
+    b.close()
+  if want('tree'):
+    # the plan tree says what each step does, in plain words about me (intro.config.js planSays), under its name
+    b = chrome(p); pg, errs = tab(b)
+    pg.goto(BASE + '/intro/', wait_until='load'); time.sleep(1.5)
+    says = pg.evaluate("() => [...document.querySelectorAll('#vz-tree .vn')].map(n => [n.querySelector('b').textContent, (n.querySelector('.say') || {}).textContent || '', (n.querySelector('span') || {}).textContent || ''])")
+    plain = all(s[1] and not any(w in s[1] for w in ('Scan', 'Loop', 'Aggregate', 'Sort ')) for s in says)
+    me = next((s[1] for s in says if s[2].startswith('profiles')), '')
+    root = says[0][1] if says else ''
+    check(len(says) >= 5 and plain and me == 'Finding me' and root.startswith('Me'), f'intro: every step of the plan says what it does for me ({says})', fails)
+    # click to connect: the box presses down and springs back (a pop) before it goes
+    pg.evaluate("() => { window._scales = []; new MutationObserver(() => { const m = /scale\(([\d.]+)/.exec(document.querySelector('#connect').style.transform); if (m) _scales.push(+m[1]); }).observe(document.querySelector('#connect'), {attributes:true, attributeFilter:['style']}); }")
+    pg.mouse.click(640, 450); time.sleep(.6)
+    sc = pg.evaluate("() => _scales")
+    check(sc and min(sc) < .95 and max(sc) >= .99, f'intro: click to connect presses down and springs back ({[round(x, 2) for x in sc[:12]]})', fails)
+    check(not errs, f'tree: no errors {errs[:2]}', fails)
     b.close()
   if want('packets'):
     # 1.3 a packet arriving lights its component, and only it, in every world; the first arrival too

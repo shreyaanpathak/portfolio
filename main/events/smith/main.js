@@ -39,7 +39,7 @@ const done = st.act === "done";
 const here = active && !CLEAN.includes(WORLD); // this world is infected
 const remains = WORLD === "smith" && (active || done); // his own world: all his, always
 const name = () =>
-  (window.MATRIX && MATRIX.me && MATRIX.me().name) || "stranger";
+  (window.MATRIX && window.MATRIX.me && window.MATRIX.me().name) || "stranger";
 
 // the old saves kept one list for the page; it was the tunnels'
 const worldsOf = (v) => {
@@ -104,8 +104,8 @@ function stage(act, taken) {
 }
 // Act 4: the Architect's screens show him, and the names are crossed out
 function possess() {
-  if (window.MATRIX && MATRIX.room)
-    MATRIX.room.hooks.portrait = (cv, v, reaction, w, h) => {
+  if (window.MATRIX && window.MATRIX.room)
+    window.MATRIX.room.hooks.portrait = (cv, v, reaction, w, h) => {
       const dpr = Math.min(devicePixelRatio || 1, 2),
         c = cv.getContext("2d");
       cv.width = w * dpr;
@@ -302,7 +302,7 @@ async function corrupt() {
   // the operator, breaking in: the Last City
   if (S) S.themes.unlock("lastcity");
   if (window.THEMES)
-    await THEMES.navigate({
+    await window.THEMES.navigate({
       to: "lastcity",
       urgent: true,
       lines: [
@@ -341,7 +341,9 @@ function begin() {
     corrupting = sessionStorage.getItem("smith.corrupt") === "1";
     sessionStorage.removeItem("smith.corrupt");
     sessionStorage.removeItem("smith.arrive");
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
   if (corrupting && WORLD === "depth") {
     corrupt().then(spread);
     return;

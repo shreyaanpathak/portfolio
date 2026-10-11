@@ -136,9 +136,9 @@
   transition: opacity 0.3s;
 }
 .sg.emp-ready .sg-bars small {
-  font-size: 12px;
-  opacity: 0;
-  transition: opacity 0.3s;
+  opacity: 1;
+  color: #fff;
+  animation: sgBlink 0.7s steps(1) infinite;
 }
 .sg.emp-ready .sg-emp {
   box-shadow: 0 0 12px rgba(159, 208, 255, 0.9);
@@ -351,8 +351,6 @@ html.sg-on body {
   .sg,
   .sg-obj.open,
   .sg.emp-ready .sg-bars small {
-    font-size: 12px;
-    opacity: 0;
-    transition: opacity 0.3s;
+    animation: none;
   }
 }

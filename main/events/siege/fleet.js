@@ -3,7 +3,8 @@
    fly patrol round the dome; dropships wait on the pads. All of them fire tracers: streams of hot rounds that light
    the haze, and now and then bring a Sentinel down. The models are the ones fetched from Sketchfab
    (main/models/manifest.json, see tools/fetch_models.py); one that isn't there is left out.
-     buildFleet(THREE, Z, model, {mine, neb}) -> Promise<{group, update(dt, t, targets, hit), tracers, docked}>
+     buildFleet(THREE, Z, model, {mine, neb}) -> Promise<{group, update(dt, t, targets, hit), tracers, docked, fired}>
+     fired: how many rounds the defenders fired in the last update (the siege hears their guns by it)
    targets: [{pos:Vector3, alive}], hit(target): called when a defender's round strikes it.
    The pads: every one has a ship on it but yours (Z.docks[mine]), dropships and hovercraft like yours (neb(): a new
    Nebuchadnezzar, neb.js) in turn; docked: [{group, kind:'dropship' | 'neb', dock}]. */
@@ -65,6 +66,7 @@ export async function buildFleet(
     ["apu", "emplacement", "gunship", "vtol", "dropship"].map((k) => model(k)),
   );
   const shooters = []; // {obj, muzzle(out), rate, next, range, spread, aim}
+  let fired = 0; // (rounds fired in the last update)
 
   // APUs: on the floor round the tower, facing out at the dome
   if (apu) {
@@ -221,6 +223,7 @@ export async function buildFleet(
     });
     // each defender picks the nearest Sentinel in range and swings to it; fires in bursts while it has one
     const live = targets.filter((f) => f.alive);
+    fired = 0;
     shooters.forEach((s) => {
       const base = s.obj.position;
       let best = null,
@@ -260,6 +263,7 @@ export async function buildFleet(
         )
         .normalize();
       fire(muz, dir, Math.random() < 0.006 ? best : null); // nearly every round misses: the Sentinels are fast, and the fight is yours
+      fired++;
     });
     let n = 0;
     for (let i = T.length - 1; i >= 0; i--) {
@@ -289,6 +293,9 @@ export async function buildFleet(
     update,
     tracers: T,
     docked,
+    get fired() {
+      return fired;
+    },
     counts: {
       apu: !!apu,
       emp: !!emp,

@@ -122,7 +122,7 @@ export function loop() {
         await wait(1080);
       }
       scrollTo({ top: 0, behavior: "instant" });
-      if (window.MOBIL && MOBIL.lamps) MOBIL.lamps.cut(90);
+      if (window.MOBIL && window.MOBIL.lamps) window.MOBIL.lamps.cut(90);
       if (focus) {
         const b = document.querySelector(".nav .brand");
         if (b) b.focus({ preventScroll: true });

@@ -117,7 +117,7 @@ const dist = (a, b) => {
   );
 };
 export async function openCrack(api, el) {
-  if (window.THEMES) THEMES.unlock("room303");
+  if (window.THEMES) window.THEMES.unlock("room303");
   await api.showSource(el);
   if (api.me().found.fault) return;
   if (!reduce) {
@@ -126,7 +126,7 @@ export async function openCrack(api, el) {
     )[0];
     if (near) await pushIn(api, near);
   }
-  if (window.MATRIX) MATRIX.awaken();
+  if (window.MATRIX) window.MATRIX.awaken();
 }
 // the monitor fills with green code and grows until it is the whole room
 async function pushIn(api, scr) {
@@ -349,7 +349,7 @@ export async function arrival(api) {
   white.setAttribute("aria-hidden", "true");
   document.body.appendChild(white);
   api.uncover();
-  if (window.SKIN && SKIN.whenMounted) await SKIN.whenMounted();
+  if (window.SKIN && window.SKIN.whenMounted) await window.SKIN.whenMounted();
   await frameNext();
   await frameNext();
   const screens = onScreen(SCREENS, 20, 14).sort((a, b) => {

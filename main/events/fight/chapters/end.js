@@ -65,7 +65,9 @@ export const end = {
     c.mark("dram");
     try {
       if (document.pointerLockElement) document.exitPointerLock();
-    } catch (e) {}
+    } catch {
+      /* the pointer wasn't locked: nothing to undo */
+    }
     c.controls.hold(true);
     await H.letIn();
     c.mark("let");

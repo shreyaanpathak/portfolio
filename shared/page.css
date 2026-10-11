@@ -1,0 +1,8 @@
+/* What every page shares: no scroll bar is drawn anywhere. The page, and anything in it that scrolls, still scrolls
+   with the wheel, a finger or the keys; only the bar is gone. */
+* {
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
+}

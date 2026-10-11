@@ -6,7 +6,8 @@
    and from now on every load of the page resolves out of the code grid (STATE.story.pod).
    Drawn in one WebGL fragment shader (a height field of dents and ripples, lit from behind like skin against a lamp,
    with wet highlights in front); without WebGL, a plain red glow that tears just the same.
-   Heard (window.SFX, shared/sfx.js): each punch a wet thud, the tear, the liquid draining away.
+   Heard (window.SFX, shared/sfx.js): a heartbeat from inside while you're in it, each punch, the liquid washing out,
+   your first breath as you're out.
    window.POD.play() -> Promise, run by the Matrix layer's arrival (matrix/grid.js) when sessionStorage.redpill = 'pod'. */
 (() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,6 +16,8 @@
   const sound = (name, o) => {
     if (window.SFX) window.SFX.play(name, o);
   };
+  const heart = () =>
+    window.SFX ? window.SFX.loop("amb_heart", { vol: 0.7 }) : { stop() {} };
 
   const VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
   const FRAG = `precision highp float;
@@ -222,6 +225,7 @@ void main(){
     await wait(reduce ? 0 : 600);
     document.documentElement.classList.remove("redpill"); // the page is under the membrane now, not under black
     box.classList.add("awake");
+    const beat = heart(); // (your heart, heard from inside, till you're out)
     // five punches
     await new Promise((res) => {
       const punch = (x, y) => {
@@ -242,7 +246,7 @@ void main(){
         box.classList.remove("hit");
         void box.offsetWidth;
         box.classList.add("hit");
-        sound("slime", { vol: 0.4 + n * 0.08, rate: 1.1 - n * 0.05 });
+        sound("punch", { vol: 0.5 + n * 0.1, rate: 1.05 - n * 0.04 });
         if (n >= PUNCHES) {
           box.removeEventListener("pointerdown", onPtr);
           removeEventListener("keydown", onKey);
@@ -270,7 +274,7 @@ void main(){
     // the last punch cracks it; the liquid floods down over everything and hides it; then it washes away, and the
     // page is there behind it
     word.classList.add("gone");
-    sound("crack", { vol: 0.8, rate: 0.7 });
+    sound("wash", { vol: 0.9 }); // (the liquid floods down over everything, and washes away)
     await ramp(
       (v) => {
         tear = v;
@@ -286,7 +290,8 @@ void main(){
       (v) => v * v,
     );
     await wait(reduce ? 0 : 300);
-    sound("drain", { vol: 0.7 });
+    beat.stop(1.5);
+    sound("gasp", { vol: 0.8 }); // (out: your first breath)
     await ramp(
       (v) => {
         drain = v;
@@ -303,14 +308,14 @@ void main(){
     }
     box.remove();
     if (window.STATE)
-      STATE.story.patch((v) => {
+      window.STATE.story.patch((v) => {
         v.pod = true;
       });
     // you woke up in the Fields: it's already yours, and already where you are (the head set it before the pod played)
-    if (window.STATE) STATE.themes.unlock("fields");
+    if (window.STATE) window.STATE.themes.unlock("fields");
     // the operator's warning waits for the first Sentinel that finds you here (matrix/hunt.js)
     if (window.STATE)
-      STATE.story.patch((v) => {
+      window.STATE.story.patch((v) => {
         v.fieldsWarn = true;
       });
   }

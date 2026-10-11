@@ -389,6 +389,11 @@ html.ff-on body > :not(.ff) {
   color: #dcefe2;
   border: 1px solid rgba(220, 239, 226, 0.5);
 }
+/* the outlined one keeps its own hover (the filled buttons' white would hide its pale text) */
+.fx-resume .on-start:hover {
+  background: rgba(220, 239, 226, 0.12);
+  border-color: #dcefe2;
+}
 .fx-skip {
   position: absolute;
   right: 18px;

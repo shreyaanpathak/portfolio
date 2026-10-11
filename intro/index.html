@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../shared/page.css" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -288,6 +289,13 @@
       }
       .vn .ik {
         color: #9fe7b8;
+      }
+      /* what the step does, in plain words about me (intro.config.js planSays) */
+      .vn .say {
+        display: block;
+        font-size: 1.05em;
+        color: #e8fff0;
+        opacity: 0.85;
       }
       .vn.on {
         border-color: var(--g);
@@ -1040,28 +1048,41 @@
         const rand = (a, b) => a + Math.random() * (b - a);
         // what each sound hook plays (main/shared/sfx.js: window.SFX), and how loud
         const SOUND = {
-          connect: ["transmit", 0.6],
-          fragment: ["tick", 0.5],
-          glitch: ["glitch", 0.7],
-          window: ["crt_on", 0.5],
-          tick: ["tick", 0.45],
-          key: ["key", 0.25],
-          cut: ["crt_off", 0.7],
-          steps: ["step", 0.6],
-          look: ["tick", 0.4],
-          fall: ["deja", 0.7],
-          flash: ["crack", 0.6],
-          door: ["part", 0.7],
-          pill: ["click", 0.7],
+          press: ["press", 0.8], // click to connect, a pill taken
+          type: ["typewriter", 0.4], // every couple of letters typed
+          choice: ["amb_choice", 0.7], // the choice of pills, as it shows
+          energy: ["pulse", 0.35], // data pulsing along the plan's edges
+          glitch: ["screen_glitch", 0.8], // the hard glitch
+          fail: ["fail", 0.55], // a red line: something failed
+          errglitch: ["error_glitch", 0.7], // the cut to black after them
+          hop: ["hop", 0.4], // each hop of the rabbit
+          warp: ["warp", 0.8], // the fall
+          whoosh: ["whoosh", 0.8], // the door rushing in
+          pop: ["pop", 0.7], // a pill popping up
         };
-        const SFX = (name) => {
+        const SFX = (name, opts = {}) => {
           const s = SOUND[name];
-          if (s && window.SFX)
-            window.SFX.play(s[0], {
-              vol: s[1],
-              rate: name === "key" ? 0.94 + Math.random() * 0.12 : 1,
-            });
+          if (s && window.SFX) window.SFX.play(s[0], { vol: s[1], ...opts });
         };
+        // the beds under the intro (main/shared/sfx.js): the code rain's own sound while it falls behind the connect
+        // screen, the Matrix's ambience from the connect on, the progress screen's sound under the query
+        const BEDS = {
+          rain: ["amb_code_rain", 0.5],
+          ambient: ["amb_matrix", 0.4],
+          progress: ["amb_progress", 0.5],
+        };
+        const beds = {};
+        function bed(name, on) {
+          if (on && !beds[name] && window.SFX)
+            beds[name] = window.SFX.bed(BEDS[name][0], { vol: BEDS[name][1] });
+          else if (!on && beds[name]) {
+            beds[name].stop();
+            delete beds[name];
+          }
+        }
+        addEventListener("sfx:ready", () => {
+          if (!tl) bed("rain", true); // (the rain's been falling since the page opened, till the connect: build)
+        });
 
         const stage = $("#stage"),
           term = $("#term"),
@@ -1359,6 +1380,9 @@
 
           if (S.mode === "field") {
             const hop = S.walking && Math.floor(S.t / 0.18) % 2 === 1;
+            if (hop && !S.hopped)
+              SFX("hop", { rate: 0.95 + Math.random() * 0.1 });
+            S.hopped = hop;
             drawArt(
               S.look ? (S.blink ? ART.blink : ART.look) : ART.walk,
               Math.round(S.rx) * CELL,
@@ -1509,10 +1533,23 @@
           ln.classList.add("active");
         };
         function type(tl, ln, str, dur, at) {
+          const el = ln.querySelector(".t");
+          let typed = 0;
           tl.call(activate, [ln], at);
           tl.to(
-            ln.querySelector(".t"),
-            { duration: dur, text: { value: str }, ease: "none" },
+            el,
+            {
+              duration: dur,
+              text: { value: str },
+              ease: "none",
+              onUpdate() {
+                const n = el.textContent.length;
+                if (n >= typed + 2) {
+                  typed = n;
+                  SFX("type", { rate: 0.94 + Math.random() * 0.12 });
+                }
+              },
+            },
             at,
           );
         }
@@ -1583,6 +1620,20 @@
           edges = $("#vz-edges");
         const kind = (ix) =>
           `${ix.am === "btree" ? "B-tree" : ix.am}${ix.primary ? ", primary key" : ix.unique ? ", unique" : ""}`;
+        // what a step of the plan does, in plain words about me (intro.config.js planSays): a table's own words, a
+        // join's from the input it adds, the rest by the step's name
+        const SAYS = (window.INTRO_CONFIG || {}).planSays || {};
+        function says(v) {
+          const table = v.n.on && v.n.on.split(" ")[0];
+          if (table && SAYS[table]) return SAYS[table];
+          if (/Loop|Join/.test(v.n.op) && v.kids.length && SAYS.join) {
+            const added = says(v.kids[v.kids.length - 1]);
+            return added
+              ? SAYS.join.replace("{}", added[0].toLowerCase() + added.slice(1))
+              : "";
+          }
+          return SAYS[v.n.op] || "";
+        }
         const mkBox = (cls, label) => {
           const d = document.createElement("div");
           d.className = cls;
@@ -1646,8 +1697,9 @@
               r = +n.rows.toFixed(2);
             const rows = `${r} row${r === 1 ? "" : "s"}${n.loops > 1 ? " x" + n.loops : ""}`;
             el.className = "vn";
+            const said = says(v);
             el.innerHTML =
-              `<b>${n.op}</b>${n.on ? `<span>${n.on}</span>` : ""}` +
+              `<b>${n.op}</b>${said ? `<small class="say">${said}</small>` : ""}${n.on ? `<span>${n.on}</span>` : ""}` +
               (n.index
                 ? `<i class="ix">${n.index.name}</i><i class="ik">${kind(n.index)} index</i>`
                 : "") +
@@ -1670,11 +1722,12 @@
           const compact = W < 760;
           viz.classList.toggle("compact", compact);
           V.forEach((v) => (v.h = v.el.offsetHeight || 40));
+          const tallest = Math.max(...V.map((v) => v.h)); // (the rows are spaced by it, so no step touches the next)
           const clientY = 18;
           let w, h, bufY, diskY;
           if (!compact) {
             const XS = 215,
-              YS = 76,
+              YS = Math.max(76, tallest + 14),
               top = 96;
             V.forEach((v) => {
               v.px = 120 + v.x * XS;
@@ -1703,7 +1756,7 @@
             });
           } else {
             const IND = 16,
-              YS = 54,
+              YS = Math.max(54, tallest + 6),
               NW = 236,
               top = 66;
             V.forEach((v) => {
@@ -2048,7 +2101,6 @@
             el.style.left = pos[0] + (repeat ? 0.6 : 0) + "vw";
             el.style.top = pos[1] + "vh";
             fx.appendChild(el);
-            SFX("fragment");
             const len = Math.min(240, inner.textContent.length);
             gsap
               .timeline({ onComplete: () => el.remove() })
@@ -2128,7 +2180,7 @@
             el.style.left = rand(2, 40) + "vw";
             el.style.top = rand(12, 72) + "vh";
             fx.appendChild(el);
-            SFX("glitch");
+            if (red) SFX("errglitch", { vol: 0.35 }); // (a red banner: an error glitching through)
             gsap
               .timeline({ onComplete: () => el.remove() })
               .to(
@@ -2160,7 +2212,6 @@
             el.style.top = rand(0, H - 130) + "px";
             el.innerHTML = `<div class="bar"><span>tty${(Math.random() * 9) | 0}</span><span>pid ${(1000 + Math.random() * 8999) | 0}</span></div><div class="body"></div>`;
             fx.appendChild(el);
-            SFX("window");
             const body = el.querySelector(".body");
             gsap.from(el, {
               duration: 0.12,
@@ -2265,7 +2316,7 @@
               S.ending = true;
               S.rainDone = false;
               S.onRainDone = null;
-              SFX("rain-end");
+              bed("rain", false);
             },
             null,
             t,
@@ -2298,7 +2349,8 @@
           function extend(t) {
             // 2. "Retrieving profile..." starts alone on black and reaches 10%. Then the query shows up
             //    behind it: the plan text streams in on the left, and on the right each plan node, and
-            //    each piece of hardware, appears only when it is triggered.
+            //    each piece of hardware, appears only when it is triggered. Its own sound under it all.
+            tl.call(() => bed("progress", true), null, t);
             const pbar = $("#pbar"),
               ppct = $("#ppct"),
               plabel = $("#plabel"),
@@ -2419,7 +2471,7 @@
                   }
                   tl.call(
                     () => {
-                      SFX("tick");
+                      SFX("energy");
                       drawEdge(`[data-d="${v.li}"]`, TRAVEL);
                       for (let i = 0; i < Math.min(n.read, 10); i++)
                         packet(readPath(v), i * 0.06, "rd", TRAVEL);
@@ -2444,7 +2496,7 @@
                 const pages = Math.min(n.hit + n.read, 12);
                 tl.call(
                   () => {
-                    SFX("tick");
+                    SFX("energy");
                     drawEdge(`[data-l="${v.li}"]`, RAM_TRAVEL);
                     for (let i = 0; i < pages; i++)
                       packet(hitPath(v), i * 0.02, "", RAM_TRAVEL);
@@ -2535,7 +2587,7 @@
                   const n = Math.round(Q.n);
                   if (n - keyAt >= 3) {
                     keyAt = n;
-                    SFX("key");
+                    SFX("type");
                   }
                   planSql.textContent = SQL_TEXT.slice(0, n);
                   starts.forEach((st, i) => {
@@ -2613,6 +2665,7 @@
             // 3. Connection succeeded, then the whole line is deleted. Then black.
             //    Meanwhile the real site is read in the background for the fall's fragments.
             tl.call(harvestSite, null, t);
+            tl.call(() => bed("progress", false), null, t);
             const conn = mkLine();
             type(tl, conn, "Connection succeeded.", 0.7, t);
             t += 0.7 + 0.5;
@@ -2695,7 +2748,6 @@
             tl.call(
               () => {
                 clearSlices();
-                SFX("glitch");
               },
               null,
               t,
@@ -2704,6 +2756,7 @@
               const ln = mkLine();
               if (err) ln.classList.add("err");
               sysLines.push(ln);
+              if (err) tl.call(() => SFX("fail"), null, t);
               type(tl, ln, s, d, t);
               t += d + (i === 2 ? 0.35 : 0.22);
             });
@@ -2741,7 +2794,7 @@
               () => {
                 sysLines.forEach((l) => l.remove());
                 strays.forEach((e) => e.remove());
-                SFX("cut");
+                SFX("errglitch");
               },
               null,
               t,
@@ -2761,7 +2814,6 @@
                 S.rx = -8;
                 S.walking = true;
                 S.blink = false;
-                SFX("steps");
               },
               null,
               t,
@@ -2787,7 +2839,6 @@
             tl.call(
               () => {
                 S.look = true;
-                SFX("look");
               },
               null,
               t + 0.3,
@@ -2826,7 +2877,7 @@
                   left: 0.9,
                   trails: [],
                 };
-                SFX("fall");
+                SFX("warp");
               },
               null,
               t,
@@ -2904,7 +2955,6 @@
                 S.noise = 0;
                 gsap.set(stage, { filter: "none" });
                 gsap.set("#red", { opacity: 0 });
-                SFX("flash");
               },
               null,
               t,
@@ -2920,7 +2970,7 @@
             );
             t += 1.4;
             tl.to(".door", { scale: 26, duration: 4.4, ease: "expo.in" }, t); // exponential approach
-            tl.call(() => SFX("door"), null, t + 1.9);
+            tl.call(() => SFX("whoosh"), null, t + 1.6); // (the door rushing in)
             tl.to(
               ".door .leaf",
               { rotateY: -108, duration: 1.2, ease: "power2.inOut" },
@@ -2940,9 +2990,9 @@
             // 11. Through the black inside the door: the choice.
             tl.call(
               () => {
-                SFX("choice");
                 skip.classList.add("gone");
                 watched();
+                SFX("choice");
               },
               null,
               t,
@@ -2961,12 +3011,16 @@
               },
               t + 0.3,
             );
+            [0.3, 0.6].forEach((d) => tl.call(() => SFX("pop"), null, t + d)); // (each pill popping up)
             tl.from("#replay", { autoAlpha: 0, duration: 0.6 }, t + 1.4);
           }
         }
 
         function showChoice() {
           waiting = false;
+          bed("rain", false);
+          bed("progress", false);
+          SFX("choice"); // (straight to the choice: its sound as it shows)
           if (introTl) introTl.kill();
           if (tl) tl.kill();
           ctx.kill();
@@ -3098,12 +3152,18 @@
           if (!waiting) return;
           waiting = false;
           stage.classList.remove("await");
-          SFX("connect");
+          SFX("press");
+          bed("ambient", true);
           if (reduce) {
             showChoice();
             return;
           }
-          gsap.to("#connect", { autoAlpha: 0, duration: 0.35 });
+          // the box pressed: down, a spring back up, then gone
+          gsap
+            .timeline()
+            .to("#connect", { scale: 0.9, duration: 0.07, ease: "power2.in" })
+            .to("#connect", { scale: 1, duration: 0.2, ease: "back.out(3)" })
+            .to("#connect", { autoAlpha: 0, duration: 0.3 });
           scheduleSkip();
           build();
         }
@@ -3149,7 +3209,7 @@
           a.addEventListener("click", (e) => {
             if (!window.SFX || !window.SFX.on) return;
             e.preventDefault();
-            SFX("pill");
+            SFX("press");
             setTimeout(() => {
               location.href = a.href;
             }, 160);
@@ -3170,7 +3230,7 @@
       })();
     </script>
     <script type="module">
-      // the site's sound, and its speaker (silent until it's turned on: main/shared/sfx.js)
+      // the site's sound, and its speaker (on unless it's turned off: main/shared/sfx.js)
       import { sfx } from "../main/shared/sfx.js";
       document.body.appendChild(sfx.button());
     </script>

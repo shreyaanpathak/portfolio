@@ -47,7 +47,7 @@ export async function followRabbit(
 ) {
   if (mx.roomOpen || !document.getElementById("architect")) return;
   // the White Room unlocks now; its coordinates come in when you leave the room
-  if (unlock && window.THEMES && THEMES.unlock("white", { quiet: true }))
+  if (unlock && window.THEMES && window.THEMES.unlock("white", { quiet: true }))
     mx.announce = "white";
   const white = document.createElement("div");
   white.className = "mx-white";

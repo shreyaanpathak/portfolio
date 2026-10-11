@@ -3,13 +3,13 @@
      makeControls(root, {touch}) -> {on(fn), held, look:{dx, dy} (since last read), lock(), locked, paused, pause(why),
                                       resume(), hint(name, force), hide(), glow(cat), suggest(cat), dispose()}
    on(fn) hears: fn(action, detail). Actions: punch (Snap), drive, turn, lift, floor, punch_hold, punch_release, jump, view,
-   skip, pause, resume, abort.
+   skip, pause, resume, abort; on a touchscreen also kick, guard_on, guard_off, dodge_l, dodge_r.
    held: space (held down now). hold(on): a cinematic shot is running: input is dropped.
    One key for each category: the left button Snap (held, then let go, for the set pieces that ask for it), W Drive,
    A Turn, S Floor, D Lift; Space only a chapter's prompt to leap (or to get up); V your eyes or behind and above you
    ('view'). The taunt comes by itself, when he's down. The
-   right button does nothing, nothing walks you (the game moves you), there's no dodge, guard, grab or bullet time of
-   your own; skipping is the button in the corner. The mouse is locked (the view stays on him, you.js).
+   right button does nothing, nothing walks you (the game moves you), the keys and the mouse have no dodge, guard, grab
+   or bullet time of your own (a touchscreen guards and dodges: below); skipping is the button in the corner. The mouse is locked (the view stays on him, you.js).
    On the screen, a square for each category, always there: its key in the middle, three words for what it does; the
    one used glows (glow(cat)); the one that lands strong on him now pulses (suggest(cat), null for none). The Open
    has no square: it comes by itself.
@@ -170,7 +170,9 @@ export function makeControls(root, { touch = false } = {}) {
     try {
       const p = root.requestPointerLock?.();
       if (p && p.catch) p.catch(() => {});
-    } catch (x) {}
+    } catch {
+      /* no pointer lock here: the mouse still works unlocked */
+    }
   }
   const onLock = () => {
     const now = !!document.pointerLockElement;

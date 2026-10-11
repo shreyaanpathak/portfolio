@@ -7,6 +7,7 @@
     <!-- a host serves this page at whatever address was missing, so its paths are from the site's root (the build rewrites
      this base for the host) -->
     <base href="/" />
+    <link rel="stylesheet" href="shared/page.css" />
     <title>Mobil Ave · Shreyaan Pathak</title>
     <meta
       name="description"
@@ -167,7 +168,7 @@
       document
         .querySelector(".note .row")
         .appendChild(sfx.button("btn btn-ghost"));
-      sfx.bed("amb_mobil", { vol: 0.45 });
+      sfx.bed("amb_clock", { vol: 0.5 }); // (only a clock ticking, and the trains)
       // (here every train stops, soon, its door clear of the note, and waits a while with its doors open: step on and it
       // takes you back)
       try {

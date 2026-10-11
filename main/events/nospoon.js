@@ -22,7 +22,7 @@ async function type(el, text, ms = 34) {
 // the portal: code falling inside a ring of light
 function portal(box) {
   const cv = box.querySelector("canvas"),
-    M = window.MATRIX && MATRIX.api && MATRIX.api.code;
+    M = window.MATRIX && window.MATRIX.api && window.MATRIX.api.code;
   const S = box.clientWidth || 280;
   if (!M || !cv) return () => {};
   const c = M.hiDPI(cv, S, S, 1.5),

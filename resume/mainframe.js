@@ -10,8 +10,9 @@
      collapses into a beam of gold: "…accepted. we cannot reach him. you can. go back. let him take you."
      "go back" takes you to the Agent Smith world, for the fight (Act 7).
    The story: STATE.story.mainframe = 'done' once connected (Smith's act goes to 6: he stops spreading).
-   Heard (with sound on: main/shared/sfx.js): the card parting, the charge rising as you hold, his drops, the tag taken
-   or refused, the swarm pouring together, and the reading.
+   Heard (with sound on: main/shared/sfx.js): the gold humming, the card parting, the charge rising as you hold, his
+   drops, the tag taken or refused, the swarm pouring together, its many voices, the reading, the beam's choir; and
+   from the mainframe on, the score's Bow Whisk Orchestra.
    Before the takeover, and after he's beaten, the résumé is only the résumé. */
 import { sfx } from "../main/shared/sfx.js";
 import { split } from "./tear.js";
@@ -80,6 +81,7 @@ function closePort(p) {
 async function open() {
   if (busy) return;
   busy = true;
+  sfx.music("bow_whisk_orchestra"); // (the score's Bow Whisk Orchestra, from the mainframe on)
   const st = story(),
     p = (part(true), port()),
     msg = p.querySelector(".msg"),
@@ -131,7 +133,9 @@ function hold(p, msg) {
     e.preventDefault();
     try {
       sock.setPointerCapture(e.pointerId);
-    } catch (x) {}
+    } catch {
+      /* the pointer's already gone: nothing to hold */
+    }
   };
   const up = () => {
     on = false;
@@ -360,6 +364,7 @@ async function deus(p) {
   const swarm = sfx.loop("swarm", { vol: 0.45 }); // (the swarm pouring together)
   if (D) await D.form(reduce ? 0 : 3400);
   swarm.stop(1.2);
+  const voice = sfx.loop("amb_deus", { vol: 0.3 }); // (many voices at once, under its words)
   await say("what do you want?");
   // the one answer
   const ask = el("div", "mf-ask", '<button type="button">hire me</button>');
@@ -379,6 +384,7 @@ async function deus(p) {
     D.lean(false, reduce ? 0 : 900);
     D.beam(reduce ? 0 : 2400);
   }
+  sfx.play("beam", { vol: 0.8 }); // (a choir shimmer as it becomes the beam)
   p.querySelector(".msg").textContent = "connected.";
   S.story.patch((v) => {
     v.mainframe = "done";
@@ -387,6 +393,7 @@ async function deus(p) {
   await say("…accepted.");
   await say("we cannot reach him. you can.");
   await say("go back. let him take you.");
+  voice.stop(1.5);
   const go = el("button", "mf-back", "go back");
   go.type = "button";
   go.addEventListener("click", back);
@@ -541,7 +548,9 @@ function back() {
   S.themes.set("smith");
   try {
     sessionStorage.setItem("travel", "smith");
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
   location.href = "../main/";
 }
 
@@ -549,6 +558,7 @@ function back() {
 function init() {
   if (!S || !takeover()) return;
   html.classList.add("mf-on");
+  sfx.bed("amb_gold", { vol: 0.35 }); // (the gold he can't copy, humming)
   const h1 = $("#doc h1");
   if (!h1) return;
   h1.setAttribute("role", "button");

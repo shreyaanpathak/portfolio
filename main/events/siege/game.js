@@ -129,7 +129,7 @@ async function preload() {
 const webgl = () => {
   try {
     return !!document.createElement("canvas").getContext("webgl2");
-  } catch (e) {
+  } catch {
     return false;
   }
 };
@@ -291,6 +291,14 @@ async function start({ name = "stranger" } = {}) {
     only: (n) => !n.startsWith("amb_"),
   }); // (not the worlds' ambiences)
   const SILENCED = !!window.STATE && window.STATE.sound.on() === false; // (the visitor turned sound off: shared/sfx.js's speaker)
+  // the score's Threat Mix, the whole siege through (the owner's, with permission: sound/CREDITS.txt); the page's own
+  // beds and music wait till it's over (shared/sfx.js hold)
+  if (window.SFX) window.SFX.hold(true);
+  const music = SND.music(
+    new URL("../../sound/music/threat_mix.m4a", import.meta.url).href,
+  );
+  const GUNS = { every: [1.1, 1.9], vol: 0.35 }; // (the dock's guns heard in bursts, s apart, while they fire)
+  let gunsAt = 0;
   const loops = {},
     loop = (n, o) => (loops[n] ??= SND.loop(n, o)),
     quiet = (n) => {
@@ -352,10 +360,12 @@ async function start({ name = "stranger" } = {}) {
     try {
       const r = root.requestPointerLock({ unadjustedMovement: true });
       if (r && r.catch) r.catch(() => root.requestPointerLock());
-    } catch (e) {
+    } catch {
       try {
         root.requestPointerLock();
-      } catch (x) {}
+      } catch {
+        /* no pointer lock here: the mouse still works unlocked */
+      }
     }
   };
   const setAxes = () => {
@@ -698,10 +708,12 @@ async function start({ name = "stranger" } = {}) {
     renderer.setRenderTarget(post.composer.inputBuffer);
     try {
       await renderer.compileAsync(scene, P.camera);
-    } catch (e) {
+    } catch {
       try {
         renderer.compile(scene, P.camera);
-      } catch (x) {}
+      } catch {
+        /* not warmed up: the first frame is just slower */
+      }
     }
     renderer.setRenderTarget(null);
     post.draw(0);
@@ -912,6 +924,11 @@ async function start({ name = "stranger" } = {}) {
         if (x.f.alive()) x.f.head(x.pos);
       });
       fleet.update(dt, S.t, targets, (x, at) => kill(x.f, at));
+      if (fleet.fired && S.t > gunsAt) {
+        SND.play("minigun", { vol: GUNS.vol, rate: 0.9 + Math.random() * 0.2 });
+        gunsAt =
+          S.t + GUNS.every[0] + Math.random() * (GUNS.every[1] - GUNS.every[0]);
+      }
       swarm.update(dt, S.t);
       if (sparks.update) sparks.update(dt);
       bolts.update(dt, P.camera);
@@ -973,6 +990,8 @@ async function start({ name = "stranger" } = {}) {
   // ---------- the end ----------
   root.classList.add("ending");
   Object.keys(loops).forEach(quiet);
+  music.stop();
+  if (window.SFX) window.SFX.hold(false);
   if (result === "won") {
     SND.play("wind", { vol: 0.8 });
     SND.play("engine", { vol: 0.8, rate: 1.3 });
@@ -983,7 +1002,9 @@ async function start({ name = "stranger" } = {}) {
   }
   try {
     if (document.pointerLockElement === root) document.exitPointerLock();
-  } catch (e) {}
+  } catch {
+    /* the pointer wasn't locked: nothing to undo */
+  }
   if (result === "lost") {
     const rc = root.querySelector(".sg-rain"),
       rain = FX.codeRain(rc);
@@ -1026,7 +1047,9 @@ async function start({ name = "stranger" } = {}) {
       F.dispose();
       FX.disposeTree(scene);
       renderer.dispose();
-    } catch (e) {}
+    } catch {
+      /* already torn down */
+    }
     root.remove();
     document.documentElement.classList.remove("sg-on");
   };

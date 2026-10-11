@@ -17,7 +17,9 @@
   const saveMe = () => {
     try {
       localStorage.setItem("architect.v1", JSON.stringify(T.ME));
-    } catch (e) {}
+    } catch {
+      /* storage is blocked (a private window): go on without it */
+    }
   };
 
   /* ---------- Act 1: contact ---------- */
@@ -77,7 +79,9 @@
     });
     try {
       sessionStorage.setItem("smith.corrupt", "1");
-    } catch (e) {}
+    } catch {
+      /* storage is blocked (a private window): go on without it */
+    }
     await wait(1500);
     location.href = "../main/";
   }

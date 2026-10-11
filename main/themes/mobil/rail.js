@@ -136,7 +136,9 @@ const onScroll = () => {
   if (!raf) raf = requestAnimationFrame(() => apply(scrollY));
   try {
     sessionStorage.setItem(KEY, location.pathname + "|" + Math.round(scrollY));
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
 };
 
 // where an element is on the walk: its bay's vertical leg, as far down as it sits in the bay
@@ -244,7 +246,9 @@ function build() {
   try {
     const [p, y] = (sessionStorage.getItem(KEY) || "").split("|");
     if (p === location.pathname) saved = +y;
-  } catch (e) {}
+  } catch {
+    /* storage is blocked (a private window): go on without it */
+  }
   const back =
     (nav === "reload" || nav === "back_forward") && saved !== null && !built;
   const y = keep

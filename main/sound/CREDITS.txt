@@ -1,6 +1,55 @@
-The sounds here are cut from CC0 (public domain) recordings, and the blows from Pixabay's (the Pixabay Content
-License, free to use); no credit is required, but here they are.
-Built by tools/sounds.py from the downloads it lists.
+Where the site's sounds come from. Most are cut from CC0 (public domain) recordings, or from ones whose licence asks for
+no credit (Pixabay's, Mixkit's); three are CC BY 4.0, credited as that licence asks (below); the score and three
+soundscapes are used with permission. Credit for all of them, whether it's required or not, is given here.
+Built by tools/sounds.py from the downloads it lists (the score: its MUSIC table).
+
+The score (music/), Don Davis, from the Matrix films' scores, used with permission (track, its file, where it plays):
+  Main Title / Trinity Infinity      trinity_infinity       Room 303
+  That's Gotta Hurt                  thats_gotta_hurt       the Fields
+  Oracle Cookies                     oracle_cookies         the Last City
+  A Morpheus Moment                  morpheus_moment        the Source
+  Nascent Nauseous Neo               nascent_nauseous_neo   the Machine City
+  Threat Mix                         threat_mix             the siege
+  Bow Whisk Orchestra                bow_whisk_orchestra    the mainframe, from the résumé's tear on
+  Neodämmerung                       neodammerung           the fight (The Matrix Revolutions)
+
+From YouTube, used with permission (title, channel, what it became, where it plays):
+  "The Matrix Code | The Matrix Has You | Ambient Soundscape", A L I E N W O R L D S
+      amb_matrix: the Matrix's ambience under every page, and the intro from the connect on
+      https://www.youtube.com/watch?v=Dy080SqIEMU
+  "1 MINUTE RAIN MATRIX CODE ft HIGH TECH SOUND EFFECTs !", Bonuke KING
+      amb_progress: under the intro's progress screen
+      https://www.youtube.com/watch?v=DdZsDiZWJQ0
+  "Matrix Sound Design Demo", Michael Wolfe
+      amb_choice: the choice of pills
+      https://www.youtube.com/watch?v=LbcWJj0naQo
+
+Freesound (freesound.org), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); each cut, faded and levelled, the
+heartbeat also muffled (a low pass):
+  RoboChorus2.wav, johnnypanic                 amb_deus (the Deus's voice)    https://freesound.org/people/johnnypanic/sounds/21622/
+  Heartbeat Mono.wav, Benboncan                amb_heart (inside the pod)     https://freesound.org/people/Benboncan/sounds/62912/
+  Throwing a bucket of water, eddybennet       wash (the pod washing out)     https://freesound.org/people/eddybennet/sounds/226381/
+
+Freesound (freesound.org), CC0:
+  Irregular Rain of Frozen Glitches and Crystalline..., bassimat   amb_code_rain   https://freesound.org/people/bassimat/sounds/869343/
+  Access Denied, suntemple                     fail                           https://freesound.org/people/suntemple/sounds/249300/
+  Warp Down, thehorriblejoke                   warp                           https://freesound.org/people/thehorriblejoke/sounds/259961/
+  beast whoosh.wav, martian                    whoosh                         https://freesound.org/people/martian/sounds/19309/
+  Cartoon Pop, Mish7913                        pop                            https://freesound.org/people/Mish7913/sounds/741368/
+  big airy choir pad, msx2plus                 amb_source                     https://freesound.org/people/msx2plus/sounds/678382/
+  Singing Bowl, long without reverb, hollandm  amb_gold                       https://freesound.org/people/hollandm/sounds/573805/
+  minigun.wav, Marregheriti                    minigun                        https://freesound.org/people/Marregheriti/sounds/266101/
+  Digital Data Whoosh, qubodup                 code_sweep                     https://freesound.org/people/qubodup/sounds/222493/
+  Gasp Inhale, u3190                           gasp                           https://freesound.org/people/u3190/sounds/169931/
+
+Mixkit (mixkit.co), the Mixkit Sound Effects Free License (no credit required):
+  Modern technology select                     press                          https://mixkit.co/free-sound-effects/click/
+  Typewriter soft click, Typewriter hit, Typewriter single mechanical hit
+                                               typewriter                     https://mixkit.co/free-sound-effects/typewriter/
+  Glitch roar                                  screen_glitch                  https://mixkit.co/free-sound-effects/glitch/
+  Digital glitch break                         error_glitch                   https://mixkit.co/free-sound-effects/glitch/
+  Choir magic shine                            beam                           https://mixkit.co/free-sound-effects/choir/
+  Big old clock ticking                        amb_clock                      https://mixkit.co/free-sound-effects/clock/
 
 Pixabay (pixabay.com/sound-effects), Pixabay Content License: the blows (punch, punch_heavy, hurt, kick):
   Classic Punch Impact, Universfield         https://pixabay.com/sound-effects/film-special-effects-classic-punch-impact-352711/
@@ -12,7 +61,6 @@ Pixabay (pixabay.com/sound-effects), Pixabay Content License: the blows (punch, 
 BigSoundBank (bigsoundbank.com), CC0, by Joseph Sardin: the site's sounds (main/shared/sfx.js), the trolley, the mainframe,
 the fight's and the siege's extras (number, title, what it became, its page):
   0031  Fireplace #2                       fire                           https://bigsoundbank.com/sound-s0031.html
-  0125  Computer 1 (Ventilation)           hum_data                       https://bigsoundbank.com/sound-s0125.html
   0134  Electric shock                     sparks                         https://bigsoundbank.com/sound-s0134.html
   0150  Water bubbles                      amb_fields                     https://bigsoundbank.com/sound-s0150.html
   0227  Hiss of steam train #1             hiss                           https://bigsoundbank.com/sound-s0227.html
@@ -27,7 +75,6 @@ the fight's and the siege's extras (number, title, what it became, its page):
   1125  Automatic gate, opening            gate                           https://bigsoundbank.com/sound-s1125.html
   1292  Rain on plastic tarpaulin          coat_rain                      https://bigsoundbank.com/sound-s1292.html
   1384  Drops of water #1                  drop (cut into single drops)   https://bigsoundbank.com/sound-s1384.html
-  1652  Gargle #1                          drain                          https://bigsoundbank.com/sound-s1652.html
   1783  Cathode screen off #1 to #4        crt_off (#1 to #4)             https://bigsoundbank.com/sound-s1783.html
   2118  Neon or transformer #1             amb_303                        https://bigsoundbank.com/sound-s2118.html
   2134  Zapping                            crt_on                         https://bigsoundbank.com/sound-s2134.html
@@ -45,7 +92,7 @@ the fight's and the siege's extras (number, title, what it became, its page):
 
 Kenney (kenney.nl), CC0:
   Impact Sounds    https://kenney.nl/assets/impact-sounds
-  Sci-fi Sounds    https://kenney.nl/assets/sci-fi-sounds
+  Sci-fi Sounds    https://kenney.nl/assets/sci-fi-sounds   (its forceField sounds: pulse, the intro's energy)
   RPG Audio        https://kenney.nl/assets/rpg-audio
   Interface Sounds https://kenney.nl/assets/interface-sounds
 
@@ -64,3 +111,5 @@ OpenGameArt (opengameart.org), CC0:
   Rain in the Gutter Loop, Ogrebane          https://opengameart.org/node/4018
   rain and thunders (Dark Rainy Night), kindland   https://opengameart.org/content/rain-and-thunders
   100 CC0 SFX #2, rubberduck                 https://opengameart.org/content/100-cc0-sfx-2
+  8-bit Platformer SFX, MoxieCat (jump)      https://opengameart.org/content/8-bit-platformer-sfx-0   (hop)
+  8-BIT Jump #1, jalastram                   https://opengameart.org/content/8-bit-jump-1   (hop)

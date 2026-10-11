@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../shared/page.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Shreyaan Pathak · Résumé</title>
     <meta
@@ -729,9 +730,11 @@
     <!-- the mainframe: during Smith's takeover this card is the way through to the machines (mainframe.js) -->
     <script type="module" src="mainframe.js"></script>
     <script type="module">
-      // the speaker (main/shared/sfx.js: sound on or off, remembered), first in the bar
+      // the speaker (main/shared/sfx.js: sound on or off, remembered), first in the bar; under the page, only the code
+      // rain
       import { sfx } from "../main/shared/sfx.js";
       document.querySelector(".bar nav").prepend(sfx.button());
+      sfx.bed("amb_code_rain", { vol: 0.5 });
     </script>
   </body>
 </html>

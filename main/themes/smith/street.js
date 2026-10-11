@@ -143,10 +143,10 @@ export function createStreet({
     return t;
   };
 
-  // the night: the HDRI lights reflections (lamps and windows in the wet), not the scene
+  // the overcast sky (Poly Haven's Potsdamer Platz, CC0): the HDRI lights the reflections in the wet, not the scene
   const ready = new Promise((res) => {
     new RGBELoader().load(
-      TEX + "night.hdr",
+      TEX + "overcast.hdr",
       (hdr) => {
         const pm = new THREE.PMREMGenerator(renderer);
         scene.environment = pm.fromEquirectangular(hdr).texture;

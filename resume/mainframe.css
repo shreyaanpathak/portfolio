@@ -10,9 +10,6 @@ html.mf-on #doc h1::after{content:"";position:absolute;left:-10px;right:-10px;to
 @keyframes mfName{50%{box-shadow:0 0 0 1px rgba(255,234,176,.55),0 0 26px rgba(255,214,110,.45)}}
 .seraph{position:relative}
 
-/* his ooze, pressing at the card's edges and never getting in */
-.mf-ooze{position:absolute;pointer-events:none;z-index:2;overflow:visible;transition:opacity .7s}
-html.mf-parted .mf-ooze{opacity:0}   /* the gold opening drives it back */
 html.mf-parted .seraph{overflow-x:clip}   /* the doors slide off the sides without widening the page (on a phone it would zoom out) */
 
 /* ---------- the split: the card parts like a pair of doors, and the port is behind it ---------- */
@@ -65,5 +62,5 @@ html.mf-parted .seraph{overflow-x:clip}   /* the doors slide off the sides witho
   html.mf-on .sheet,html.mf-on #doc h1::after,.mf-deus .mf-nogl{animation:none}
   .sheet.mf-half,.mf-port,.mf-deus{transition-duration:.01s;transition-delay:0s}
 }
-@media print{.mf-ooze,.mf-port,.mf-drops,.mf-deus{display:none!important}}
+@media print{.mf-port,.mf-drops,.mf-deus{display:none!important}}
 .ln.mf-read{opacity:.12;transition:opacity .5s}

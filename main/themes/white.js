@@ -99,10 +99,10 @@
   }
   // each frame: decayed cells crawl with static; the beam's glow follows the sweep; a faint roll bar drifts down
   function overDram(c, st){
-    const {cell, cols, rows, TOP, bits, charge, gut, W, H, t} = st;
+    const {cell, cols, rows, TOP, bits, drawn, charge, gut, W, H, t} = st;
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++){
       const i = y * cols + x;
-      if (!bits[i] || charge[i] > .3 || Math.random() < .55) continue;
+      if (!(bits[i] || drawn[i]) || charge[i] > .3 || Math.random() < .55) continue;   // (decayed: the picture's, or what you wrote)
       c.fillStyle = `rgba(222,210,188,${(.1 + Math.random() * .38).toFixed(2)})`;
       c.fillRect(gut + x * cell + Math.random() * (cell - 1.5), TOP + y * cell + Math.random() * (cell - 1.5), 1.3, 1.3);
     }

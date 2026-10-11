@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!--
-  The blue pill. The résumé is made of gold code, the way Seraph appears to Neo in The Matrix Reloaded:
+  The résumé, made of gold code, the way Seraph appears in The Matrix Reloaded:
   programs that matter show up as golden code. The card's background is a field of code glyphs; the text
   is carved out of it, so the whole component reads as code. The text is real, selectable text.
   The CONTENT below is placeholder, built from the portfolio. Replace RESUME with the real thing.
@@ -37,8 +37,6 @@
   .bar nav{display:flex;gap:10px;flex-wrap:wrap}
   .bar a,.bar button{font:500 13px var(--mono);color:var(--gold);background:rgba(20,14,0,.6);border:1px solid rgba(255,201,74,.45);border-radius:8px;height:38px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;cursor:pointer;transition:background .2s,box-shadow .2s,border-color .2s}
   .bar a:hover,.bar button:hover{background:rgba(255,201,74,.12);border-color:var(--gold);box-shadow:0 0 18px -4px rgba(255,201,74,.6)}
-  .bar a.red{color:#FF8A8A;border-color:rgba(255,90,90,.45);background:rgba(30,0,0,.55)}
-  .bar a.red:hover{background:rgba(255,90,90,.12);border-color:#FF6B6B;box-shadow:0 0 18px -4px rgba(255,90,90,.6)}
 
   /* Seraph: a card made of gold code */
   .seraph{max-width:900px;margin:22px auto 80px;padding:0 24px}
@@ -85,10 +83,10 @@
 <body>
 <canvas id="rain" aria-hidden="true"></canvas>
 <header class="bar">
-  <small>blue pill · the story ends here</small>
+  <small>the résumé, in gold code</small>
   <nav>
     <button type="button" id="print">Save as PDF</button>
-    <a class="red" href="../main/" id="red">Take the red pill instead</a>
+    <a href="../main/" id="back">Back to the site</a>
   </nav>
 </header>
 
@@ -284,8 +282,8 @@
   }
 
   document.getElementById('print').addEventListener('click', () => { real(); print(); });
-  // the red pill from here goes the same way as from the intro: the site resolves out of the code
-  document.getElementById('red').addEventListener('click', () => { try { sessionStorage.setItem('redpill', '1'); } catch (e) {} });
+  // back to the site: it resolves out of the code, as it does coming in from the intro
+  document.getElementById('back').addEventListener('click', () => { try { sessionStorage.setItem('redpill', '1'); } catch (e) {} });
 })();
 </script>
 <!-- the mainframe: during Smith's takeover this card is the way through to the machines (mainframe.js) -->

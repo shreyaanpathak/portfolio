@@ -62,7 +62,6 @@ Volume guide: **A** ambience (quiet, looping), **E** effect (one shot), **S** st
 | Sound | Kind | Where / when | Search for |
 | --- | --- | --- | --- |
 | Gold hum | A | The résumé during the takeover | "warm drone", "singing bowl sustain" |
-| His ooze at the edges | A | Very low under the hum | "slime bubbling", "tar bubbling" |
 | The card parting | E | Clicking the gold name | "heavy door slide", "metal doors open sci fi" |
 | Port filling | E | Holding the port (rising pitch, 4 s) | "power up rising", "charging hum" |
 | Black drops | E | Falling while you hold | "water drop single", "oil drip" |

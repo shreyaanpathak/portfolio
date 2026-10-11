@@ -177,14 +177,31 @@
       print('the crack, the rabbit, the terminal. you start again as a stranger.', 'danger');
       print('are you sure? <span class="hi">y</span>/N', 'dim'); confirm = doReset;
     }},
-    // the owner's own: not in help. Every world found, every door open (the crack, the rabbit, root), the pod, the siege
-    // and the mainframe behind you, and Agent Smith beaten (as winning the fight leaves it: events/fight/call.js)
-    // (keymaker reset: the other way round, everything forgotten at once, no question asked; Smith can't stop either)
+    // the owner's own: not in help (Smith can't stop it either).
+    //   keymaker [unlock]  every world found, every door open (the crack, the rabbit, root), the pod, the siege and the
+    //                      mainframe behind you, and Agent Smith beaten (as winning the fight leaves it: events/fight/call.js)
+    //   keymaker smith     straight to the fight: the mainframe done, Smith's world open and you in it (call.js's due())
+    //   keymaker siege     straight to the siege: Smith loose, Last City open and you in it (lastcity/siege.js's due())
+    //   keymaker reset     the other way round: everything forgotten at once, no question asked
     keymaker:{hidden:true, d:'every world, every door', run(arg){
-      if (arg === 'reset') return doReset();
-      const T = STATE.themes, v = T.load(); v.unlocked = [...T.ids]; T.save(v);
+      const a = arg.toLowerCase(), T = STATE.themes;
+      if (a === 'reset') return doReset();
+      const open = (...ids) => { const v = T.load(); v.unlocked = [...new Set([...v.unlocked, ...ids])]; T.save(v); };
+      const keys = () => { ME.found = Object.assign(ME.found || {}, {fault:true, follower:true, root:true}); localStorage.setItem('architect.v1', JSON.stringify(ME)); };
+      const go = id => { T.set(id); try { sessionStorage.setItem('travel', id); } catch (e) {} leave('../main/'); };
+      if (a === 'smith'){
+        open('depth', 'fields', 'lastcity', 'city', 'smith'); keys();
+        STATE.story.patch(s => { s.pod = true; s.siege = 'won'; s.mainframe = 'done'; s.smith.act = 6; delete s.fight; });
+        print('a door to his street. he is waiting.', 'hi'); return go('smith');
+      }
+      if (a === 'siege'){
+        open('depth', 'fields', 'lastcity'); keys();
+        STATE.story.patch(s => { s.pod = true; delete s.siege; delete s.mainframe; delete s.fight; if (typeof s.smith.act !== 'number' || s.smith.act < 2) s.smith.act = 2; });
+        print('a door to the dock. they are coming.', 'hi'); return go('lastcity');
+      }
+      if (a && a !== 'unlock') return print('keymaker: unlock, smith, siege or reset', 'dim');
+      open(...T.ids); keys();
       STATE.story.patch(s => { s.pod = true; s.siege = 'won'; s.mainframe = 'done'; s.smith.act = 'done'; s.smith.worlds = {}; s.smith.taken = []; s.fight = 'won'; });
-      ME.found = Object.assign(ME.found || {}, {fault:true, follower:true, root:true}); localStorage.setItem('architect.v1', JSON.stringify(ME));
       print('every world is open. every door too.', 'hi');
     }},
     root:{d:'take control of the system', danger:true, run(){

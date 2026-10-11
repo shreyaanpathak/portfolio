@@ -60,6 +60,18 @@ with sync_playwright() as p:
         check(gone and not left, f'with the terminal his, keymaker reset still erases everything and starts you again ({gone}, left: {left})', fails)
         check(not errs, f'keys: no errors {errs[:3]}', fails)
         ctx.close()
+        # keymaker smith / siege: straight to the fight, or to the siege (each world open and you in it, its event due)
+        for what, world, due in (('smith', 'smith', "s.mainframe === 'done' && typeof s.smith.act === 'number'"), ('siege', 'lastcity', "typeof s.smith.act === 'number' && s.smith.act >= 2 && s.siege !== 'won'")):
+            ctx, pg, errs = fresh()
+            pg.goto(BASE + '/terminal/', wait_until='load'); time.sleep(2.5)
+            pg.focus('#in'); pg.keyboard.type('keymaker ' + what); pg.keyboard.press('Enter')
+            went = True
+            try: pg.wait_for_url('**/main/**', timeout=20000)
+            except Exception: went = False
+            time.sleep(1); r = pg.evaluate(f"() => {{ const s = STATE.story.load(); return {{theme:document.documentElement.dataset.theme, due:!!({due})}}; }}")
+            check(went and r['theme'] == world and r['due'], f'keymaker {what}: to {world}, its event due ({went}, {r})', fails)
+            check(not errs, f'keymaker {what}: no errors {errs[:3]}', fails)
+            ctx.close()
     if want('worlds'):
         story = "localStorage.setItem('story.v1', JSON.stringify({pod: true, smith: {act: 3, worlds: {depth: ['hero','now','projects','skills','experience','writing']}, at: Date.now(), started: Date.now()}}));"
         for world, infected in (('fields', True), ('white', True), ('mobil', False), ('lastcity', False)):

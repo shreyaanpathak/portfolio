@@ -14,15 +14,17 @@ with sync_playwright() as p:
         # 3.1 the default picture: SHREYAAN / PATHAK (no photo yet), two lines, every letter clear of the edges
         d = pg.evaluate("() => SITE.dram.info()")
         check(d['words'] == ['SHREYAAN', 'PATHAK'] and d['lit'] > 200 and d['margin'] >= 2, f'{world}: the bank spells SHREYAAN / PATHAK ({d})', fails)
-        # 3.2 painting: faint, and back to the default within a few seconds
+        # 3.2 writing: a cell you write lights like the picture's, then leaks like it; but the refresh never reaches it
         box = pg.evaluate("() => { const r = document.getElementById('dram').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }")
         at = pg.evaluate("() => SITE.dram.emptyCell()")   # a cell that's dark in the default picture, in canvas px
         pg.mouse.move(box[0] + at[0], box[1] + at[1]); pg.mouse.move(box[0] + at[0] + 3, box[1] + at[1] + 1); time.sleep(.3)
         lvl = pg.evaluate(f"() => SITE.dram.peekAt({at[0]}, {at[1]})")
-        check(0 < lvl <= .4, f'{world}: a painted cell lights faintly ({lvl})', fails)
-        pg.mouse.move(5, 5); time.sleep(3.6)
-        lvl2 = pg.evaluate(f"() => SITE.dram.peekAt({at[0]}, {at[1]})")
-        check(lvl2 == 0, f'{world}: and fades back to the default ({lvl2})', fails)
+        check(lvl > .6, f'{world}: a written cell lights like the picture does ({lvl})', fails)
+        pg.mouse.move(5, 5); time.sleep(1.5)
+        a = pg.evaluate(f"() => SITE.dram.peekAt({at[0]}, {at[1]})")
+        pg.evaluate("() => document.getElementById('hero').dispatchEvent(new Event('bus:arrive'))"); time.sleep(2)   # (a refresh pass, top to bottom)
+        b = pg.evaluate(f"() => SITE.dram.peekAt({at[0]}, {at[1]})")
+        check(b < a and b < lvl, f'{world}: it leaks, and the refresh passes it by ({lvl} -> {a} -> after the refresh {b})', fails)
         shot(pg, f'dram_{world}')
         check(not errs, f'{world}: no errors {errs[:3]}', fails)
         pg.context.browser.close()

@@ -58,15 +58,15 @@
   }
   let G = null;   // which glyph each cell shows; a few change every frame
   function goldCode(c, st){
-    const {cols, rows, cell, gut, TOP, bits, charge, refreshing, row} = st, n = cols * rows, dpr = c.getTransform().a, sh = glyphs(cell, dpr);
+    const {cols, rows, cell, gut, TOP, bits, drawn, charge, refreshing, row} = st, n = cols * rows, dpr = c.getTransform().a, sh = glyphs(cell, dpr);
     if (!G || G.length !== n) G = new Uint8Array(n).map(() => Math.random() * GL.length | 0);
     if (!reduce) for (let m = n * .006 | 0; m > 0; m--) G[Math.random() * n | 0] = Math.random() * GL.length | 0;
     c.globalCompositeOperation = 'lighter';
     for (let y = 0; y < rows; y++){
       const swept = refreshing && !reduce && y <= row && y > row - 2;
       for (let x = 0; x < cols; x++){
-        const i = y * cols + x; if (!bits[i]) continue;
-        const q = charge[i], k = swept ? 0 : q <= .3 ? 9 : heat(q);
+        const i = y * cols + x; if (!bits[i] && !drawn[i]) continue;   // (the picture's code, and what you wrote: the same gold)
+        const q = charge[i], k = swept && bits[i] ? 0 : q <= .3 ? 9 : heat(q);   // (only the picture's rows are refreshed)
         c.drawImage(sh.cv, G[i] * sh.s, k * sh.s, sh.s, sh.s, gut + x * cell, TOP + y * cell, cell, cell);
       }
     }

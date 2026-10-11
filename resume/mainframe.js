@@ -1,5 +1,5 @@
-/* THE MAINFRAME (Act 6): the résumé during Smith's takeover. It's the one program he can't copy: gold, glowing,
-   his black ooze pressing at its edges and never getting in. It's also the way through to the machines.
+/* THE MAINFRAME (Act 6): the résumé during Smith's takeover. It's the one program he can't copy: gold, glowing.
+   It's also the way through to the machines.
      Click the gold name: the card parts like a pair of doors and there's a gold port behind it.
        before the siege is won   the port is dark: the machines are out of reach.
        after                     press and hold it (about 4 s) while black drops fall; letting go drains it.
@@ -18,50 +18,6 @@ const story = () => S.story.load();
 const takeover = () => { const a = story().smith.act; return typeof a === 'number' && a >= 2; };
 const el = (tag, cls, inner = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = inner; return e; };
 let busy = false;
-
-/* ---------- his ooze: a band of black liquid round the card, its inner edge pressing in and falling back ---------- */
-function ooze(){
-  const sheet = $('.sheet'), host = $('.seraph'), NS = 'http://www.w3.org/2000/svg', M = 60;
-  const svg = document.createElementNS(NS, 'svg'); svg.classList.add('mf-ooze'); svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = `<defs><linearGradient id="mfSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe8b8" stop-opacity=".5"/><stop offset="1" stop-color="#3E8A57" stop-opacity=".25"/></linearGradient></defs>
-    <path class="body" fill="#020403" fill-rule="evenodd"/><path class="sheen" fill="none" stroke="url(#mfSheen)" stroke-width="1.4"/>`;
-  host.prepend(svg);
-  const body = svg.querySelector('.body'), sheen = svg.querySelector('.sheen');
-  let W = 0, H = 0, pts = [];
-  function layout(){
-    W = sheet.offsetWidth; H = sheet.offsetHeight;
-    svg.style.left = (sheet.offsetLeft - M) + 'px'; svg.style.top = (sheet.offsetTop - M) + 'px';
-    svg.setAttribute('width', W + 2 * M); svg.setAttribute('height', H + 2 * M); svg.setAttribute('viewBox', `0 0 ${W + 2 * M} ${H + 2 * M}`);
-    // points round the card's edge, each with the way out
-    pts = []; const step = 14, r = 14, per = 2 * (W + H);
-    for (let s = 0; s < per; s += step){
-      let x, y, nx, ny;
-      if (s < W){ x = s; y = 0; nx = 0; ny = -1; } else if (s < W + H){ x = W; y = s - W; nx = 1; ny = 0; } else if (s < 2 * W + H){ x = W - (s - W - H); y = H; nx = 0; ny = 1; } else { x = 0; y = H - (s - 2 * W - H); nx = -1; ny = 0; }
-      // round the corners off
-      const cx = Math.min(Math.max(x, r), W - r), cy = Math.min(Math.max(y, r), H - r);
-      if (cx !== x && cy !== y){ const a = Math.atan2(y - cy, x - cx); x = cx + Math.cos(a) * r; y = cy + Math.sin(a) * r; nx = Math.cos(a); ny = Math.sin(a); }
-      pts.push({x:x + M, y:y + M, nx, ny, s});
-    }
-  }
-  const smooth = P => { let d = `M${((P[0].x + P[P.length - 1].x) / 2).toFixed(1)},${((P[0].y + P[P.length - 1].y) / 2).toFixed(1)}`; for (let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; d += `Q${a.x.toFixed(1)},${a.y.toFixed(1)} ${((a.x + b.x) / 2).toFixed(1)},${((a.y + b.y) / 2).toFixed(1)}`; } return d + 'Z'; };
-  function draw(t){
-    const inner = [], outer = [];
-    for (const p of pts){
-      const n1 = Math.sin(p.s * .019 + t * .8) * Math.sin(p.s * .0061 - t * .35) + .55 * Math.sin(p.s * .047 + t * 1.6);
-      const n2 = Math.sin(p.s * .013 - t * .5) + .5 * Math.sin(p.s * .031 + t * 1.1);
-      const press = 3 + 13 * Math.max(0, n1);   // where it pushes, it gets a little way in, and the gold holds it there
-      const out = 20 + 14 * (n2 * .5 + .5);
-      inner.push({x:p.x - p.nx * press, y:p.y - p.ny * press}); outer.push({x:p.x + p.nx * out, y:p.y + p.ny * out});
-    }
-    const di = smooth(inner);
-    body.setAttribute('d', smooth(outer) + di); sheen.setAttribute('d', di);
-  }
-  layout(); draw(0);
-  new ResizeObserver(() => { layout(); draw(performance.now() / 1000); }).observe(sheet);
-  if (reduce) return;
-  let last = 0;
-  (function loop(now){ if (now - last > 33 && !document.hidden){ last = now; draw(now / 1000); } requestAnimationFrame(loop); })(0);
-}
 
 /* ---------- the card parts like a pair of doors ---------- */
 let twin = null;
@@ -302,7 +258,6 @@ function back(){
 function init(){
   if (!S || !takeover()) return;
   html.classList.add('mf-on');
-  ooze();
   const h1 = $('#doc h1'); if (!h1) return;
   h1.setAttribute('role', 'button'); h1.tabIndex = 0; h1.title = 'the mainframe';
   h1.addEventListener('click', open);

@@ -867,3 +867,24 @@ Every message from this discussion, as you wrote it.
 > (answers) Flashy moves: "Ordinary blows stay as is completely random" (the slow-mo, trail and counter plate removed; his punishments mostly flashy moves). Brawl start: "the scripted part starts after he reaches 0% health". Road water: "floode but clear, with slight blue white sheen". Lamp: "Download a model" (Kenney City Kit (Roads), its file and size confirmed first).
 
 > so in the free parts you mentioned, instead of it being a set piece of moves, Smith and you can do whatever moves but it doesn't go to the forced part until a portion of his healthbar is taken out, similar to the first part 1v1 where its 100% of his health bar to be taken out to go to the forced part.
+
+> Finish all the design audit, code refactoring and loose ends. Here are the final tasks for you. If you have any questions for any of them do not ask me it right now and instead do not implement those and implement the ones you do not need questions for. Once you have done everything you can without my clarification ask me for questions. (I expect code refactoring and loose ends to be done before you ask me questions atleast)
+> Resume has outdated text it shouldn't be take the redpill instead
+> After the first sentinel in the fields, it should come back much less often. Make the decorative sentinel appear more. It should not scan the user in the fields, only in broadcast depth.
+> When the user returns to the site it should go to the last navigated place not the intro again
+> The ram array: the users drawing should behave the same way as the default text, however keep it where the users one doesn't get energized by the sweeping bar.
+> Get rid of the black sludge outlining the resume. Also when you click on the thing to open the mainframe it feels disconnected not like you split the resume actually apart.
+> In the architect room, when you click the left door to go back it actually just cues the transition and pans down where you see the rest of the normal architect page with the dram buffer and everything, so the architect page actually on the top is the tv screens and supabase tracker thing.
+> Make sure the supabase tracker works, so you can see all other users who came before on the screens.
+> Make the train also come on the 404 page in the same style. In the 404 page you can click inside the train when it stops to head back to the main webpage.
+> In the architect room the Navigate button make the logo black because the white blends in against the white background
+> Make the logo of the website the impossible triangle graphic we have instead of the circle.
+> The transition for the mainframe doesn't look polished it looks too raw just like shapes.
+> keymaker smith gets you to the smith fight
+> keymaker siege gets you to the siege fight
+> keymaker unlock unlocks everything (smith defeated too)
+> Figure out which song is appropriate for which room from this playlist: https://www.youtube.com/playlist?list=OLAK5uy_krs-3Z79wLYLyjz7J4U14N4Jlp6Gl4J6M. Also the other songs in it will be good for room 303 for example the famous one. (I have permission to use the matrix songs and soundtracks). Do not add them yet though just tell me which one you chose for which and why
+> Make pressing the phone do something (don't implement brainstorm)
+> Don't implement as well, figure out every clickable item and see if it has some sort of visual acknowledgement and tell me if it doesn't have any what is a good idea to add it in relation to the aesthetic. Also make sure most single buttons enlarge on hover.
+> Download sound effects (you have all permission to do so right away without my signoff or approval) and put it for everywhere missing. I believe we have a doc tracking some ideas, but it is incomplete, but start by doing those. For creating your own if you cannot find adequate ones, do not do them yet just note them down for me. But please download without asking permission for the sound effects until I message you again.
+> Prioritize in order of least work (least design decisions needed) -> most work (most design decisions needed).

@@ -46,7 +46,7 @@ with sync_playwright() as p:
         check(not errs, f'plain: no errors {errs[:3]}', fails); ctx.close()
     if want('early'):
         pg, errs, ctx = visit(b, TAKEN)
-        check(pg.evaluate("() => document.documentElement.classList.contains('mf-on') && !!document.querySelector('.mf-ooze')"), 'during the takeover the résumé is gold, his ooze at its edges', fails)
+        check(pg.evaluate("() => document.documentElement.classList.contains('mf-on') && !document.querySelector('.mf-ooze')"), 'during the takeover the résumé is gold, nothing black round it', fails)
         shot(pg, 'mainframe_gold')
         name(pg)
         txt = pg.evaluate("() => (document.querySelector('.mf-port') || {}).textContent || ''")

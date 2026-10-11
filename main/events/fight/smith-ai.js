@@ -110,9 +110,12 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
   const punishing = () => !!plan && (plan.kind === 'punish' || !!plan.forced);   // (his punishment under way, or a flashy move whose counter you missed (plan.forced, duel.js): nothing you do stops it short of a dodge)
 
   // a plan: what he's about to do. approach -> tell -> strike, then the next blow's tell, and so on
-  function begin(kind, steps, {tell = P.tell, feint = false} = {}){
-    plan = {kind, steps, i:0, phase:'approach', at:t, dur:tell, feint, since:t};
+  function begin(kind, steps, {tell:tellFor = P.tell, feint = false} = {}){
+    plan = {kind, steps, i:0, phase:'approach', at:t, dur:tellFor, feint, since:t};
   }
+  // his move stopped short (your blow, or your counter): a telegraphed blow stopped in its telling is spent, so a script
+  // goes on past it (runScript)
+  function stopShort(next){ plan.stopped = plan.phase === 'tell' && !!(plan.told && plan.told.long); end(next); }
   function end(next = 0){ plan = null; him.tell = null; him.due = null; him.unblockable = false; gap = next; if (him.rage){ him.rage = false; } }
   function tell(limbOverride = null){
     const n = plan.steps[plan.i];
@@ -270,6 +273,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     const st = script && script.steps[script.i]; if (!st || !st.attack || st.plan || can()) return;
     st.held = (st.held || 0) + sdt; if (st.held < SCRIPT_PATIENCE) return;
     st.attack.forEach(move => on('scripted', {f:him.id, move, skipped:true})); script.i++; gap = st.gap ?? .35;
+    if (!script.steps[script.i]){ script = null; on('script_done', {f:him.id}); }   // (its last: done now, whatever he's in)
   }
   function runScript(sdt){
     const st = script.steps[script.i];
@@ -320,7 +324,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     if (type === 'state' && e.f === you.id && e.from === him.id){ const next = FOLLOW[e.name]; if (next && !held){ if (plan) end(0); dropGuard(); begin('chase', [next], {tell:Math.min(P.tell, .12)}); } return; }
     if (type === 'parry' && e.f === him.id){ dropGuard(); if (plan) end(0); if (script) gap = 0; else if (!held) begin('counter', picks(2), {tell:Math.min(P.tell, .14)}); return; }
     if ((type === 'hit' || type === 'guard_break' || type === 'open') && e.to === him.id){
-      if (plan && !punishing()){ plan.stopped = plan.phase === 'tell' && !!(plan.told && plan.told.long); end(.35); } dropGuard();
+      if (plan && !punishing()) stopShort(.35); dropGuard();
       if (type !== 'hit'){ streak = 0; coverDue = false; return; }
       streak = t - lastHitAt < 1.2 ? streak + 1 : 1; lastHitAt = t;
       if (streak >= coverAt){ streak = 0; coverAt = count(COVER); coverDue = true; }
@@ -335,7 +339,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     attack(names){ if (off || !names.length) return; if (plan) end(0); dropGuard(); begin('combo', names.slice()); },
     script(steps){ script = {steps:steps.map(s => ({...s, attack:s.attack && s.attack.slice()})), i:0}; if (plan) end(.4); dropGuard(); gap = .4; },
     get scripted(){ return !!script; },
-    interrupt(){ if (off) return; if (plan) end(.6); dropGuard(); },   // (his move stopped short: your counter, duel.js)
+    interrupt(){ if (off) return; if (plan) stopShort(.6); dropGuard(); },   // (his move stopped short: your counter, duel.js)
     punish(why = 'snaps'){ if (off) return; const ms = MOVE_SET.all.filter(n => !MOVE_SET.snap.includes(n) && first(def(n))); if (!ms.length) return; if (plan) end(0); dropGuard(); him.stun = 0; const m = ms[Math.floor(rand() * ms.length)]; begin('punish', [m], {tell:.1}); on('punish', {f:him.id, move:m, why}); },
     set hold(v){ held = !!v; if (held && plan && plan.phase !== 'strike' && plan.kind !== 'chase') end(.6); },
     get hold(){ return held; },

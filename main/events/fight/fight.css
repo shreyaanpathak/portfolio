@@ -43,7 +43,7 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-bars.on{opacity:1}
 .fx-bar{flex:1;position:relative;display:flex;align-items:flex-end;gap:12px;padding:8px 12px 10px}
 .fx-bar-in{flex:1;display:grid;grid-template-rows:18px auto;gap:5px}
-.fx-bar span{font:600 13px/18px var(--term-font);letter-spacing:.08em;color:rgba(216,255,228,.85)}
+.fx-bar span{font:600 13px/18px var(--term-font);color:rgba(216,255,228,.85)}
 .fx-bar.him .fx-bar-in{text-align:right}
 .fx-bar canvas.fx-code{position:static;display:block;width:100%;height:66px;margin-bottom:-44px}   /* (the row on top; the rest is room for the glyphs knocked loose to fall) */
 /* the bars' panels (chamfered, as a heads-up display's), each health's number beside its bar, your focus on its dial */

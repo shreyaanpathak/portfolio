@@ -90,7 +90,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const vitals = makeVitals(root);   // (your body in the chair, bottom left: vitals.js)
   // you: the visitor, by the name the site gave them (passed in; or as this browser keeps it; or a stranger)
   const NAME = name !== 'stranger' ? name : ((store.load() || {}).name || 'stranger');
-  root.querySelector('.fx-bar.you span').textContent = NAME.toUpperCase();   // (your name in capitals)
+  root.querySelector('.fx-bar.you span').textContent = NAME.charAt(0).toUpperCase() + NAME.slice(1);   // (your name, as a name: sentence case, no spaced capitals)
   const $ = s => root.querySelector(s);
   let smithG = null, youG = null;
   if (webgl()){ try { const {model} = await import('../../models/use.js'); [smithG, youG] = await Promise.all([model('smith'), model('you')]); } catch (e){ console.warn('fight: no models', e); } }
@@ -117,7 +117,10 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const MARK_SOUNDS = {copy:'slime', burst:'burst', pole:'tear', wall:'masonry', thrown:'fall', landed:'boom', collision:'boom', hole:'masonry', blast:'masonry',
     window:'glass', crater:'boom', comet:'boom', tackle:'fall', buried:'masonry', battering:'masonry', kick:'kick', punch:'punch_heavy', uppercut:'punch_heavy', snap:'kick', skyward:'kick'};
   const RAIN_VOL = .22;   // (the rain's loudness: under the music and the blows)
-  let rainLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastBeat = -1;
+  // the downpour over the rain where the film's heaviest (by chapter: its share of DOWNPOUR.vol), and the rain on the roof
+  // indoors (ROOF_VOL, as the street's rain fades out)
+  const DOWNPOUR = {vol:.16, by:{2:1, 3:1, 6:1, 7:.8, 9:.8, 10:1}}, ROOF_VOL = .2;
+  let rainLoop = null, heavyLoop = null, roofLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastBeat = -1;
   ST.onThunder(th => { if (running) SND.play('thunder', {vol:.3 + .5 * th.strength}); });   // (one clap a strike, as late and as loud as it's near: storm.js)
   // the sonic boom (there's no recording of one free to use): a low boom, an explosion slowed down, and the air rushing
   const SONIC = new Set(['leap', 'dive', 'rush']);
@@ -234,6 +237,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // a blow landing on him in slow motion: his body takes it at its own speed for a moment (IMPACT.real seconds), then
   // the rest of it carries on slowed, easing back over IMPACT.ease (only while time's slowed past IMPACT.below)
   const IMPACT = {real:.16, ease:.25, below:.8};
+  let stateHint = false;   // (a hint of the fight's showing: the strong next for the state he's in)
   let impact = null, paceNow = 1;   // (the real second the blow landed; the fight's pace this frame, every slowdown in it)
   function stepImpact(){
     if (impact === null) return;
@@ -272,7 +276,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     } else if (type === 'parry'){ slow(.35, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 520);
     } else if (type === 'guard_break'){ guardBroken(e);
     } else if (type === 'state' && e.f === him.fighter.id && e.name === 'ground' && ctx.free && running){ taunting = rt + TAUNT_AFTER; him.fighter.down = 1e9;   // (down: he stays there till you taunt him)
-    } else if (type === 'state' && e.f === him.fighter.id){ if (e.from === you.fighter.id) special(); const n = 'st_' + e.name; shown[n] = (shown[n] || 0) + 1; if (shown[n] <= 3) controls.hint(n, true);   // the strong next, said three times at most
+    } else if (type === 'state' && e.f === him.fighter.id){ if (e.from === you.fighter.id) special(); const n = 'st_' + e.name; shown[n] = (shown[n] || 0) + 1; if (shown[n] <= 3){ controls.hint(n, true); stateHint = true; }   // the strong next, said three times at most
     } else if (type === 'open'){ const g = e.to === him.fighter.id ? him : null; if (g) rings.ring(g.body.chest(V()), {size:1.1, life:.45}); H.flash(.18, 220); if (!broken){ slow(.5, 10); setTimeout(() => slow(1, 4), reduce ? 150 : 300); }   // (a guard broken has its own slowdown, after the stagger)
     } else if (type === 'perfect_dodge'){ slow(.3, 3); setTimeout(() => slow(1, 3), reduce ? 200 : 600);
     } else if (type === 'finished' && e.f === him.fighter.id){ if (!ctx.finishes) setTimeout(() => { if (him.fighter.out && running) combat.revive(him.fighter); }, 3000);
@@ -318,7 +322,11 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function stepSound(){
     const k = controls.paused ? 1 : slowK * cine.scale;
     SND.pace(k); SND.mute(controls.paused);
-    if (running){ rainLoop ??= SND.loop('rain', {vol:RAIN_VOL}); rainLoop.set({vol:RAIN_VOL * ST.rain.uAlpha.value}); }   // (none indoors)
+    if (running){ const out = ST.rain.uAlpha.value;   // (the street's rain: none indoors)
+      rainLoop ??= SND.loop('rain', {vol:RAIN_VOL}); rainLoop.set({vol:RAIN_VOL * out});
+      heavyLoop ??= SND.loop('rain_heavy', {vol:0}); heavyLoop.set({vol:DOWNPOUR.vol * (DOWNPOUR.by[chapter] || 0) * out});
+      const roof = building && building.inside(camera.position) ? 1 - out : 0;   // (in the building: the rain on its roof, as the street's fades)
+      roofLoop ??= SND.loop('rain_roof', {vol:0}); roofLoop.set({vol:ROOF_VOL * roof}); }
     const b = beatIndex(combat.clock.t); if (running && ctx.free && b !== lastBeat){ lastBeat = b; SND.play('heartbeat', {vol:.6}); }   // (the beat: a heartbeat, on every one)
     if (running) stepFeet(controls.paused ? 0 : 1 / 60);
     const air = running && chapter === 4; if (air && !windLoop) windLoop = SND.loop('wind', {vol:.6}); else if (!air && windLoop){ windLoop.stop(.6); windLoop = null; }
@@ -356,6 +364,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // the beat where the music is
   function stepDuel(){
     const one = running && ctx.free && !you.fighter.crowd && !cine.active, yf = you.fighter;
+    if (!one && stateHint){ stateHint = false; controls.hide(); }   // (the fight of your own over: its hint goes with it)
     duel.on = one; if (yf.autoBlock) yf.autoBlock.chance = RULES.autoBlock; duel.update();
     if (one) stepTempo(combat.clock.t);
     if (running && !music) music = SND.music(MUSIC + '.m4a');   // (the film begun: its music)
@@ -435,8 +444,10 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     },
     mark(n){ marks.push({name:n, t:rt}); if (MARK_SOUNDS[n]) SND.play(MARK_SOUNDS[n], {vol:.9}); if (SONIC.has(n)) sonic(); },
     shot(kind, o){ alive(token); const t = token; return cine.shot(kind, o).then(() => alive(t)); },
+    cut(){ cine.cut(); },   // (the shot under way ended now, the view back in your eyes)
     say(text, o){ alive(token); const t = token; return H.say(text, o).then(() => alive(t)); },
     hint:(n, force) => controls.hint(n, force),
+    unhint:() => controls.hide(),   // (the hint showing gone: its moment's passed)
     goal(text){ const g = $('.fx-goal'); g.textContent = text || ''; g.classList.toggle('on', !!text); },
     bars(on){ bars.el.classList.toggle('on', on); vitals.show(on); },
     slow, shake, push, bolt,
@@ -613,7 +624,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
 async function plain(root, H, NAME){
   root.insertAdjacentHTML('beforeend', `<p class="ff-msg">He's here, ${NAME}. This machine can't draw the street, but it doesn't need to.</p>`);
   await new Promise(r => setTimeout(r, reduce ? 200 : 1600));
-  H.dram(`IT ENDS NOW, ${NAME.toUpperCase()}`);
+  H.dram(`It ends now, ${NAME}.`);   // (as the film's own: chapters/end.js)
   await H.say(`Everything that has a beginning has an end, ${NAME}.`, {ms:900});
   await H.letIn();
   const {burn} = await import('./burn.js');

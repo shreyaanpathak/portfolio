@@ -12,6 +12,7 @@ OUT = os.path.join(os.path.dirname(__file__), '..', 'main', 'sound')
 K1, K2, K3, K4 = '01/Audio', '02/Audio', '03/Audio', '04/Audio'   # (Kenney's packs: impact, sci-fi, rpg, interface)
 B = '09'   # (rubberduck's breaking and falling)
 PX = 'pixabay/'   # (the blows: Pixabay's)
+DARK = '17/Dark_Rainy_Night(ambience).ogg'   # (kindland's stormy night: its thunder claps)
 
 def series(fmt, ids, gain=0, start=0, dur=None):
     return [(fmt % i, start, dur, gain) for i in ids]
@@ -19,7 +20,11 @@ def series(fmt, ids, gain=0, start=0, dur=None):
 SOUNDS = {
     # the fight
     'rain': [('06/2.ogg', 0, None, -6)],
-    'thunder': [('05/rain-thunder.ogg', 18.5, 9, 0)],
+    # the downpour over it in the film's heaviest parts (the heavy half of the recording), and the rain on the roof indoors
+    'rain_heavy': [('15/light_rain_and_heavy_rain.mp3', 36, 40, -4)],
+    'rain_roof': [('16/rain-gutter-loop_0.mp3', 0, 60, -4)],
+    # thunder: claps cut from three recordings, one at random each strike
+    'thunder': [('05/rain-thunder.ogg', 18.5, 9, 0)] + [(DARK, t, 7, 0) for t in (32, 89, 143, 200)] + [('18/sfx100v2_thunder_01.ogg', 0, None, 0)],
     # the blows (Pixabay's, under its Content License): yours landing, heavy ones, his landing on you, kicks; each a
     # mix of the five, trimmed to its one hit
     'punch': [(PX + 'universfield-classic-punch-impact-352711.mp3', .06, .5, 0), (PX + 'dragon-studio-hard-punch-sfx-515251.mp3', 0, 1.1, -1),
@@ -69,11 +74,19 @@ SOUNDS = {
     'warning': series(K4 + '/error_%03d.ogg', [3], -8),
     'win': series(K4 + '/confirmation_%03d.ogg', [3], -2),
 }
-LOOPS = {'rain', 'drone', 'warble', 'wind', 'hum', 'swarm', 'engine', 'drill', 'alarm'}
+LOOPS = {'rain', 'rain_heavy', 'rain_roof', 'drone', 'warble', 'wind', 'hum', 'swarm', 'engine', 'drill', 'alarm'}
+SEAM = .06   # (s: a cut loop's ends faded in and out, so its seam doesn't click; a cut clip's end faded out over TAIL)
+TAIL = .4
 
 # made rather than recorded: name -> [ffmpeg aevalsrc expression of t (seconds), its length (s)]; the heartbeat a low lub
 # and a softer dub, the beat's own sound (the fight plays it on every beat)
 SYNTH = {'heartbeat': ["0.95*sin(2*PI*52*t)*exp(-t*26)*lt(t,0.14)+0.7*sin(2*PI*44*(t-0.16))*exp(-(t-0.16)*30)*gte(t,0.16)+0.12*sin(2*PI*110*t)*exp(-t*60)", .34]}
+
+# the fades a cut clip gets at its ends: a loop, both (short); anything else cut short, its tail
+def ends(name, dur):
+    if not dur: return ''
+    if name in LOOPS: return f',afade=t=in:d={SEAM},afade=t=out:st={dur - SEAM}:d={SEAM}'
+    return f',afade=t=out:st={dur - TAIL}:d={TAIL}'
 
 def build(only=None):
     os.makedirs(OUT, exist_ok=True)
@@ -91,7 +104,7 @@ def build(only=None):
                 print('missing', src); continue
             out = os.path.join(OUT, f'{name}_{i + 1}.ogg' if len(clips) > 1 else f'{name}.ogg')
             cmd = ['ffmpeg', '-v', 'error', '-y', '-ss', str(start)] + (['-t', str(dur)] if dur else []) + ['-i', p,
-                   '-af', f'loudnorm=I=-18:TP=-2,volume={gain}dB', '-ac', '2' if name in LOOPS else '1', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '3', out]
+                   '-af', f'loudnorm=I=-18:TP=-2,volume={gain}dB' + ends(name, dur), '-ac', '2' if name in LOOPS else '1', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '3', out]
             subprocess.run(cmd, check=True); made += 1
     # the names and how many clips each, for sound.js
     import json

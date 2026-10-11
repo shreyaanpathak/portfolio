@@ -13,6 +13,9 @@ import {CROWD} from '../brawl.js';
 import {markOf} from './health.js';
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
 const flat = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+// the collision's wide shot (the films': the shell of shocked rain seen from far down the street): the camera off to the
+// side, how high, how far back (m), how long (s), its lens, the fight's pace through it
+export const WIDE = {side:8, up:1.5, back:30, dur:1.8, fov:55, pace:.5};
 
 export const walk = {
   name:'the walk',
@@ -90,7 +93,7 @@ async function skyward(c){
   await c.until(() => B.standing.length <= standing - 2);
   yf.skyward = true;
   let who = null; c.on('skyward', e => { who = e.f; c.mark('skyward'); c.shake(.5); });
-  c.on('landed', e => { if (e.f !== who) return; const f = combat.fighters.find(f => f.id === who); if (!f) return;
+  c.on('landed', e => { if (e.f !== who) return; const f = combat.fighters.find(g => g.id === who); if (!f) return;
     const p = f.pos.clone(); FX.dust(V(p.x, .1, p.z)); FX.ring(V(p.x, .04, p.z), {flat:true, size:2.4}); FX.gouge(p.clone().add(V(-.7, 0, 0)), p.clone().add(V(.7, 0, 0))); FX.sparks(V(p.x, .1, p.z), V(0, 1, 0), 30); c.shake(.8); c.mark('landed'); });
 }
 
@@ -187,10 +190,10 @@ async function crowd(c){
   const fw = V(Math.sin(you.yaw), 0, Math.cos(you.yaw)), at = V().copy(yf.pos).addScaledVector(fw, 14); at.x = Math.max(-10, Math.min(10, at.x));
   hf.alive = true; hf.pos.copy(at); hf.vel.set(0, 0, 0); hf.yaw = turnTo(hf, yf.pos); him.body.root.visible = true; combat.start(hf, 'stance');
   c.free = false; you.lock(hf); you.over({back:2.2, up:.45, fov:64}); c.mark('walkout');
-  const walk = c.tick(() => { tmp.subVectors(yf.pos, hf.pos).setY(0); hf.yaw = Math.atan2(tmp.x, tmp.z); if (tmp.length() > 2.2) hf.vel.copy(tmp.normalize().multiplyScalar(1.6)); });
+  const walkOut = c.tick(() => { tmp.subVectors(yf.pos, hf.pos).setY(0); hf.yaw = Math.atan2(tmp.x, tmp.z); if (tmp.length() > 2.2) hf.vel.copy(tmp.normalize().multiplyScalar(1.6)); });
   const near = () => Math.hypot(yf.pos.x - hf.pos.x, yf.pos.z - hf.pos.z);
   await c.until(() => near() < 5, {timeout:10}); you.view('fp');   // (he's close: your own eyes again)
-  await c.until(() => near() < 2.4, {timeout:6}); walk(); hf.vel.set(0, 0, 0);
+  await c.until(() => near() < 2.4, {timeout:6}); walkOut(); hf.vel.set(0, 0, 0);
 }
 
 export const squall = {
@@ -227,7 +230,7 @@ export const squall = {
     combat.start(yf, 'heavy_hit'); combat.start(hf, 'heavy_hit');
     await c.wait(.09);
     combat.clock.stop = c.reduce ? .05 : .34;   // the fists meet: time stops
-    c.mark('matched'); c.flash(.8, 600); rings.ring(at, {size:3.4, life:.65}); FX.spray(at, V(0, 1, 0), c.small ? 140 : 280); c.push(at, {r:18, k:3}); c.shake(1);
+    c.mark('matched'); c.flash(.8, 600); rings.ring(at, {size:3.4, life:.65}); FX.shell(at, {size:9, life:.8, opacity:.6}); FX.spray(at, V(0, 1, 0), c.small ? 140 : 280); c.push(at, {r:18, k:3}); c.shake(1);
     await c.wait(.04);
     // both thrown back down the street: you flip, he spins
     yf.air = true; yf.vel.copy(dir).multiplyScalar(7.5); yf.vel.y = 6.8; combat.start(yf, 'back_flip');
@@ -278,12 +281,13 @@ export const launch = {
     // the moment you meet: click
     c.mark('contact'); c.slow(.12, 8); c.hint('meet', true);
     const hit = await c.input(['punch', 'punch_hold', 'kick'], {timeout:c.reduce ? 3 : 2.4});
-    c.slow(1, 6); steer();
+    c.slow(1, 6); steer(); c.unhint();
     const at = V().addVectors(yf.pos, hf.pos).multiplyScalar(.5), away = V().subVectors(yf.pos, hf.pos).normalize();
     combat.start(yf, 'cross'); combat.start(hf, 'cross');
     combat.clock.stop = c.reduce ? .05 : .3;
-    c.flash(1, 900); c.U.uAb.value = 2; c.push(at, {r:36, k:4}); c.shake(1.2);
-    FX.ring(at, {size:16, life:1.2, opacity:.7, thin:true}); FX.ring(at, {size:9, life:.8, opacity:.5}); FX.spray(at, V(0, 0, 1), c.small ? 150 : 300); rings.ring(at, {size:2.6, life:.6});
+    c.flash(.55, 500); c.U.uAb.value = 2; c.push(at, {r:36, k:4}); c.shake(1.2);
+    c.shot('fixed', {at:V(at.x + WIDE.side, WIDE.up, at.z + WIDE.back), look:at, up:0, dur:WIDE.dur, fov:WIDE.fov, scale:WIDE.pace});   // (from the street, up the canyon: the shell grows)
+    FX.shell(at, {size:18, life:1.3}); FX.spray(at, V(0, 0, 1), c.small ? 150 : 300); rings.ring(at, {size:2.6, life:.6});   // (the shell of shocked rain)
     c.towers.forEach(t => { if (Math.abs(t.position.z - at.z) < 24){ t.userData.base ??= t.material.emissiveIntensity; t.userData.flash = 1; const sx = Math.sign(t.position.x), face = t.position.x - sx * (t.geometry.parameters.width / 2);
       FX.shards(V(face, 7 + Math.random() * 9, t.position.z + (Math.random() * 6 - 3)), c.small ? 60 : 140, V(-sx, .2, 0)); } });
     c.mark('collision');

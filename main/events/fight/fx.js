@@ -1,7 +1,7 @@
 /* THE FIGHT, what flies off it: water bursting off a soaked suit at every impact, the shockwave ring a big blow sends
    through the rain, sparks and a scored groove where a body skids across the asphalt, glass shards from windows the
    midair clash blows in, the crater and its dust, and (for the burn) embers and ash.
-     makeFX(THREE, scene, {reduce}) -> {spray(at, dir, n), splash(at), ring(at, {flat, size, color}), sparks(at, dir, n), gouge(from, to),
+     makeFX(THREE, scene, {reduce}) -> {spray(at, dir, n), splash(at), ring(at, {flat, size, color}), shell(at, {size, life, opacity}), sparks(at, dir, n), gouge(from, to),
        shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), badge(at, key, word, dt), badgePop(), codeBurst(at), update(dt, cam), clear()}
    badge(at, key, word, dt, left): his opening, on him: the key that takes it on a gold plate, its word under it, its
    gold glow behind it and a gold circle round it, one piece, standing just off his body at that point (BADGE.off
@@ -102,6 +102,14 @@ const GLYPH_BURST = {speed:[.9, 2.1], gravity:2.4, life:[.6, .95], flicker:.07, 
   // each kind: how many, their size (m), their fill and glow: the gold key's, and your landed blow's (green, smaller)
   kinds:{gold:{n:12, size:[.22, .44], fill:'#ffe9a8', glow:'rgba(255,190,60,.9)'}, green:{n:7, size:[.08, .16], fill:'#d2ffe0', glow:'rgba(80,255,140,.9)'}}};
 
+// the shell of shocked rain a collision throws out (the films' R1 1:56, R2 1:05): a sphere growing to its size over its
+// life (eased out), seen at its rim (a Fresnel glow, the rain's pale green-white), fading as it goes; the water thrown
+// round its middle with it. SHELL: its colour, how bright its rim, how sharp, and how much of its face shows
+const SHELL = {colour:[.78, .95, .86], k:1.1, rim:2.4, face:.06};
+const SHELL_VERT = `varying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const SHELL_FRAG = `uniform vec3 uC; uniform float uA; varying vec3 vN, vV;
+  void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), ${SHELL.rim.toFixed(2)}); float a = uA * (f * ${SHELL.k.toFixed(2)} + ${SHELL.face.toFixed(2)}); gl_FragColor = vec4(uC * a, a); }`;
+
 // a footstep's splash: how many drops, how fast out and up (m/s), its ring's size (m) and how strong, and the water's
 // height (m: where both start)
 const SPLASH = {n:8, out:[.5, 1.2], up:[1, 2], ring:.12, ringA:.22, y:.03};
@@ -128,6 +136,15 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
     const m = new THREE.MeshBasicMaterial({color, map:soft ? softTex : null, transparent:true, opacity, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false});
     const o = new THREE.Mesh(soft ? softGeo : thin ? thinGeo : ringGeo, m); o.position.copy(at); if (flat) o.rotation.x = -Math.PI / 2; scene.add(o);
     rings.push({o, t:0, life, size, flat, a:opacity}); return o;
+  }
+  // shells of shocked rain
+  const shells = [], shellGeo = new THREE.SphereGeometry(1, 48, 24);
+  function shell(at, {size = 14, life = 1.1, opacity = .8} = {}){
+    const m = new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Color(...SHELL.colour)}, uA:{value:opacity}}, vertexShader:SHELL_VERT, fragmentShader:SHELL_FRAG,
+      transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide});
+    const o = new THREE.Mesh(shellGeo, m); o.position.copy(at); o.scale.setScalar(.1); o.frustumCulled = false; scene.add(o); shells.push({o, t:0, life, size, a:opacity});
+    ring(at, {flat:true, size:size * .9, life:life * .9, opacity:opacity * .5, thin:true});   // (the water thrown round its middle)
+    for (let i = 0; i < 40; i++){ const a = Math.random() * Math.PI * 2; v.set(Math.cos(a), rnd(-.1, .15), Math.sin(a)).multiplyScalar(rnd(8, 16)); water.emit(at, v, {life:rnd(.5, 1), size:rnd(.015, .03), color:[.7, .86, .78], alpha:.8, fade:1.3}); }
   }
   // grooves where a body was dragged along the road
   const grooves = [];
@@ -260,7 +277,7 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
       for (let i = 0; i < (reduce ? n / 3 : n); i++){ cone(dir, .85, v); water.emit(at, v.multiplyScalar(rnd(2, 7.5)), {life:rnd(.45, 1.1), size:rnd(.012, .03), color:[.7, .86, .78], alpha:.9, fade:1.5}); }
       for (let i = 0; i < 14; i++){ cone(dir, 1.2, v); mist.emit(at, v.multiplyScalar(rnd(.4, 1.6)), {life:rnd(.6, 1.4), size:rnd(.3, .7), color:[.32, .42, .38], alpha:.16, fade:1, grow:1.2}); }
     },
-    ring, gouge, shards, crater,
+    ring, shell, gouge, shards, crater,
     // a foot coming down in the flood (SPLASH): a little crown of drops kicked up round it, and a ring spreading on the water
     splash(at){
       const w = tmp.copy(at).setY(SPLASH.y);
@@ -291,6 +308,11 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
       if (cam){ eye = cam.position; camQ = cam.quaternion; }
       stepPop(dt); stepGlyphs(dt);
       water.update(dt); mist.update(dt); sparkP.update(dt); ember.update(dt); ashP.update(dt);
+      for (let i = shells.length - 1; i >= 0; i--){
+        const h = shells[i]; h.t += dt; const u = h.t / h.life;
+        if (u >= 1){ scene.remove(h.o); h.o.material.dispose(); shells.splice(i, 1); continue; }
+        h.o.scale.setScalar(.1 + h.size * (1 - Math.pow(1 - u, 3))); h.o.material.uniforms.uA.value = h.a * (1 - u) * (1 - u);
+      }
       for (let i = rings.length - 1; i >= 0; i--){
         const r = rings[i]; r.t += dt; const u = r.t / r.life;
         if (u >= 1){ scene.remove(r.o); r.o.material.dispose(); rings.splice(i, 1); continue; }
@@ -306,7 +328,7 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
       }
       shardMesh.count = n; shardMesh.instanceMatrix.needsUpdate = true;
     },
-    clear(){ water.clear(); mist.clear(); sparkP.clear(); ember.clear(); ashP.clear(); glyphs.forEach(g => { g.s.visible = false; }); popS.visible = false; popT = -1; S.length = 0; grooves.forEach(o => scene.remove(o)); grooves.length = 0; if (craterG){ scene.remove(craterG); craterG = null; } },
+    clear(){ shells.forEach(h => { scene.remove(h.o); h.o.material.dispose(); }); shells.length = 0; water.clear(); mist.clear(); sparkP.clear(); ember.clear(); ashP.clear(); glyphs.forEach(g => { g.s.visible = false; }); popS.visible = false; popT = -1; S.length = 0; grooves.forEach(o => scene.remove(o)); grooves.length = 0; if (craterG){ scene.remove(craterG); craterG = null; } },
     pools:{water, mist, sparkP, ember, ashP},
   };
 }

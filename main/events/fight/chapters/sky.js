@@ -6,6 +6,10 @@
 import {markOf} from './health.js';
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
 const H0 = 110;   // how high (m): above the towers, below the clouds
+// the comet's last moments, seen from the street (the film's): from COMET.cut m up, a camera on the road (off: m across,
+// up, along from where you'll strike) looking up at you both coming down, its lens, the fight slowed to COMET.pace;
+// the water streaming off you (trail: drops a frame); the strike's flash (how bright, ms)
+const COMET = {cut:34, off:[10, 1.3, 20], fov:40, pace:.45, dur:3, trail:8, flash:[.75, 500]};
 
 export const sky = {
   name:'the sky',
@@ -57,18 +61,22 @@ export const sky = {
     dive(); c.mark('tackle'); c.shake(1.2); c.flash(.3, 200);
     // the comet: down past the towers, him on you; fight him on the way down
     combat.start(hf, 'comet'); combat.start(yf, 'hammer_thrown');
-    const fall = c.tick(() => { yf.vel.set(0, -36, 0).add(V(-yf.pos.x * .4, 0, (Z0 - yf.pos.z) * .4)); hf.pos.copy(yf.pos).add(V(0, .9, .4)); hf.vel.copy(yf.vel); });
+    const fall = c.tick(() => { yf.vel.set(0, -36, 0).add(V(-yf.pos.x * .4, 0, (Z0 - yf.pos.z) * .4)); hf.pos.copy(yf.pos).add(V(0, .9, .4)); hf.vel.copy(yf.vel);
+      FX.spray(tmp.copy(yf.pos).add(V(0, 1.2, 0)), V(0, 1, 0), COMET.trail); });   // (the water streaming off you as you come down)
     c.bounds = null;
-    const follow = c.shot('follow', {target:yf, back:6, up:2.5, dur:3.2, input:true});
+    c.shot('follow', {target:yf, back:6, up:2.5, dur:3.2, input:true});   // (till the street's shot takes over)
     c.hint('mash', true);
     let mashed = 0;
     (async () => { while (true){ const a = await c.input(['punch', 'kick', 'punch_hold', 'drive', 'turn', 'lift', 'floor'], {timeout:4}); if (!a) return; mashed++; FX.spray(yf.pos.clone().add(V(0, 1.4, 0)), V(0, 1, 0), 30); } })().catch(() => {});
+    await c.until(() => yf.pos.y < COMET.cut, {timeout:6});
+    c.shot('fixed', {at:V(yf.pos.x + COMET.off[0], COMET.off[1], Z0 + COMET.off[2]), look:yf, up:.6, dur:COMET.dur, fov:COMET.fov, input:true, scale:COMET.pace});   // (from the street, looking up)
     await c.until(() => yf.pos.y < 3, {timeout:6});
     fall(); c.mashed = mashed;
     yf.vel.set(0, 0, 0); hf.vel.set(0, 0, 0); yf.pos.y = 0; c.mark('comet');
-    c.flash(1, 1400); c.shake(1.6); FX.dust(V(yf.pos.x, .2, yf.pos.z)); FX.spray(V(yf.pos.x, .3, yf.pos.z), V(0, 1, 0), c.small ? 200 : 420);
+    c.flash(...COMET.flash); c.shake(1.6); FX.dust(V(yf.pos.x, .2, yf.pos.z)); FX.spray(V(yf.pos.x, .3, yf.pos.z), V(0, 1, 0), c.small ? 200 : 420);
+    FX.ring(V(yf.pos.x, .3, yf.pos.z), {flat:true, size:18, life:1.3, opacity:.55, thin:true});   // (the wall of water thrown out round it)
     if (mashed < 8) yf.hp = Math.max(.25, yf.hp - .1);
-    await follow;
+    await c.wait(1);
   },
 };
 

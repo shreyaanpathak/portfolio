@@ -179,11 +179,11 @@ BEAT = r"""async () => { const F = window.__film, C = F.combat, h = F.him.fighte
 # the strong key pulsing: with him in each state, the key of the category that lands strong on it (and only that one);
 # none with him in no state. {state: [the keys pulsing]}
 PULSE = r"""async () => {
-  const F = window.__film, C = F.combat, hm = F.him.fighter, wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+  const F = window.__film, C = F.combat, hm = F.him.fighter, wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, {boneFor} = await import('/main/events/fight/openings.js');
   F.ai.hold = true; await wait(800);
-  for (const name of ['open', 'off', 'spun', 'air', 'rising', null]){ hm.state = name ? {name, until:C.clock.t + 60} : null; await wait(400);
-    out[name || 'none'] = [...document.querySelectorAll('.fx-key.pulse')].map(k => k.dataset.cat); }
-  hm.state = null; return out; }"""
+  for (const cat of ['drive', 'turn', 'lift', 'floor', null]){ hm.exposed = cat ? {cat, bone:boneFor(cat), from:C.clock.t, until:C.clock.t + 60} : null; await wait(400);
+    out[cat || 'none'] = [...document.querySelectorAll('.fx-key.pulse')].map(k => k.dataset.cat); }
+  hm.exposed = null; return out; }"""
 
 # the guard broken (in the squall, him held and guarding, your heavy blow): a golden blast; he staggers back, really
 # moving back; time at its own pace through the stagger, then 1.5 s at 30%. {gold: golden blasts shown, back: metres
@@ -209,7 +209,7 @@ BROKEN = r"""async () => {
 # it began rising, rate: health a second while rising, full: back to full, after: health over the second after a hit}
 HEAL = r"""async () => {
   const F = window.__film, C = F.combat, y = F.you.fighter, A = y.autoBlock, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
-  const c0 = A.chance, e0 = A.every; A.every = 0; A.chance = 1; y.hp = .5; y.spared = 0; y.fought = false; let t0 = performance.now();
+  const r0 = A.roll, e0 = A.every; A.every = 0; A.roll = () => true; y.hp = .5; y.spared = 0; y.fought = false; let t0 = performance.now();   // (every blow of his blocked: the roll, as the film resets the chance every frame)
   while (performance.now() - t0 < 4000) await frame(); const idle = +y.hp.toFixed(3);   // (doing nothing: no heal)
   let n = F.events.length, mine = null; t0 = performance.now(); y.hp = .5;
   while (!mine && performance.now() - t0 < 6000){ await frame(); if (C.free(y)) C.start(y, 'cross'); mine = F.events.slice(n).find(e => e.type === 'hit' && e.from === y.id); }   // (one of yours landed: you're fighting back)
@@ -218,10 +218,10 @@ HEAL = r"""async () => {
     for (; n < F.events.length; n++){ const e = F.events[n]; if (e.type === 'block' && e.to === y.id || e.type === 'whiff' && e.f === F.him.fighter.id) blocks++; if (e.type === 'hit' && e.to === y.id) y.hp = .5; }
     if (rose === null && y.hp > .5005) rose = blocks; log.push([performance.now() / 1000, y.hp]); }
   const up = log.filter(([, h], i) => i && h > log[i - 1][1]), rate = up.length > 10 ? (up[up.length - 1][1] - up[0][1]) / (up[up.length - 1][0] - up[0][0]) : null;
-  const full = y.hp >= .999; A.chance = 0; n = F.events.length; let hit = null; t0 = performance.now();
+  const full = y.hp >= .999; A.roll = () => false; n = F.events.length; let hit = null; t0 = performance.now();
   while (!hit && performance.now() - t0 < 8000){ await frame(); hit = F.events.slice(n).find(e => e.type === 'hit' && e.to === y.id); }
   let after = null; if (hit){ const h0 = y.hp; await wait(1000); after = [+h0.toFixed(3), +y.hp.toFixed(3)]; }
-  A.chance = c0; A.every = e0; y.hp = 1e3;
+  A.roll = r0; A.every = e0; y.hp = 1e3;
   return {idle, landed:!!mine, spared:rose, rate:rate === null ? null : +rate.toFixed(3), full, after}; }"""
 
 # bullet time, charged by your focus (in the squall): your focus filled, so it comes at once, the combo in it; then
@@ -336,6 +336,8 @@ with sync_playwright() as p:
         t0 = time.time(); pg.wait_for_function(MARK('face'), timeout=30000); shot(pg, 'film_ch1_face')
         hud0 = pg.evaluate("() => { const o = s => +getComputedStyle(document.querySelector(s)).opacity; return {cut:document.querySelector('.ff').classList.contains('ff-cut'), lens:o('.fx-lens'), keys:o('.fx-keys')}; }")
         check(hud0['cut'] and hud0['lens'] < .05 and hud0['keys'] < .05, f"ch1: no HUD in the opening (the visor, the keys) ({hud0})", fails)
+        # (whether the HUD's off as you reach your stance: read in the page every frame till then, the squall turning it on right after)
+        pg.evaluate("() => { const F = window.__film; (function f(){ if (F.chapter !== 1) return; if (F.marks.some(m => m.name === 'stance')) window.__cutAtStance = document.querySelector('.ff').classList.contains('ff-cut'); requestAnimationFrame(f); })(); }")
         ok = True
         try: pg.wait_for_function("() => window.__film.chapter >= 2", timeout=max(1000, int((25 - (time.time() - t0)) * 1000)))
         except Exception: ok = False
@@ -343,7 +345,7 @@ with sync_playwright() as p:
         check(ok and s['mode'] == 'fp', f"ch1: with no input, the walk to face to face to your stance in under 25 s ({time.time() - t0:.1f} s; {s['t']}; then {s['move']}, {s['mode']})", fails)
         for m in ('walk', 'bolt', 'face', 'welcome', 'stance'):
             check(m in s['t'], f'ch1: {m} plays', fails)
-        check(pg.evaluate("() => document.querySelector('.ff').classList.contains('ff-cut')"), "ch1: still no HUD once you're in your stance (the fight hasn't begun)", fails)
+        check(pg.evaluate("() => window.__cutAtStance === true"), "ch1: still no HUD once you're in your stance (the fight hasn't begun)", fails)
         shot(pg, 'film_ch1_stance')
         check(not errs, f'ch1: no errors {errs[:2]}', fails); pg.close()
     if want('ch2'):
@@ -435,8 +437,9 @@ with sync_playwright() as p:
     if want('near'):
         # your own body, close to your eyes: how much of the view it covers (rendered alone, against magenta), each frame
         # of a cross, a jab and a hook; at most a fist's worth, never a sleeve filling the view, and never nothing
-        pg, errs = film(b, '&chapter=1')
-        pg.wait_for_function("() => window.__film.running && !window.__film.cine.active", timeout=60000); time.sleep(.5)
+        # (in the squall, a fight of your own: always your own eyes; chapter 1's walk cuts to a shot of you from behind)
+        pg, errs = film(b, '&chapter=2')
+        squall(pg); time.sleep(.5)
         r = pg.evaluate(NEAR)
         # (at most 15%: the punches are posed to happen in front of your eyes now, so a fist and forearm do show)
         check(r['max'] < .15 and r['seen'] > .002, f"near: your sleeve never fills the view as you punch (your body covers at most {r['max']:.1%} of it, at least {r['seen']:.2%}; {r['by']})", fails)
@@ -497,8 +500,8 @@ with sync_playwright() as p:
         pg, errs = film(b, '&chapter=2')
         squall(pg)
         r = pg.evaluate(PULSE)
-        want_p = {'open':['drive'], 'off':['turn'], 'spun':['lift'], 'air':['floor'], 'rising':['lift'], 'none':[]}
-        check(r == want_p, f"pulse: with him in a state, the key that lands strong on it pulses, and only that one ({r})", fails)
+        want_p = {'drive':['drive'], 'turn':['turn'], 'lift':['lift'], 'floor':['floor'], 'none':[]}
+        check(r == want_p, f"pulse: with a plate of his up, its key pulses, and only that one ({r})", fails)
         check(not errs, f'pulse: no errors {errs[:2]}', fails); pg.close()
     if want('broken'):
         pg, errs = film(b, '&chapter=2')
@@ -757,7 +760,7 @@ with sync_playwright() as p:
         except Exception: ok = False
         time.sleep(3); shot(pg, 'film_phone')
         n = pg.evaluate("() => document.querySelectorAll('.fx-touch button').length")
-        check(ok and n == 2, f'a phone: the fight runs, with its two touch buttons ({n})', fails)
+        check(ok and n == 0, f'a phone: the fight runs, no buttons on the screen (tap, two-finger tap and hold: controls.js) ({n})', fails)
         check(not errs, f'phone: no errors {errs[:2]}', fails); cx.close()
     if want('reduce2'):
         for n, steps in ((9, None), (11, None)):   # (9: his exchange fought by the bot, then the cannonball by itself)

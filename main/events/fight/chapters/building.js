@@ -7,10 +7,11 @@
      6 return   he stops in the rain and looks back at you in the hole, lit by a bolt; he comes back, you dive out to
                 meet him; click as you meet: windows shatter down the street and the lamp posts are torn out */
 import {markOf} from './health.js';
+import {WIDE} from './street.js';
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
-// the window blast's two shots: inside, BLAST.back m behind the window and BLAST.side to the side; outside, BLAST.out m
+// the window blast's two shots: inside, BLAST.back m in from the window (short of the brick walls) and BLAST.side to the side; outside, BLAST.out m
 // out in front of it (twice as far to the side), for BLAST.outFor s; the fight slowed to BLAST.pace through both
-const BLAST = {back:6.5, side:1.4, out:9, outFor:1.4, pace:.4};
+const BLAST = {back:2.4, side:1.4, out:9, outFor:1.4, pace:.4};
 const REACT = new Set(['stagger', 'spin_away', 'knockdown', 'hit_body', 'hit_head_back', 'hammer_thrown']);
 
 // both of you on the office floor, kept inside the room (and its walls, until they break)
@@ -86,10 +87,12 @@ export const inside = {
     let lined = false;   // (he's been carried to the window's front first, wherever the fury left him: by the hole, he'd go out by it)
     const through = () => lined && (hf.pos.x - (R.inX + s * .2)) * s <= 0;   // (he's reached the facade: on out from the window, never by the hole)
     const blast = c.tick(() => { if (!lined && hf.pos.distanceTo(front) < .6) lined = true; hf.vel.copy(tmp.subVectors(through() ? exit : lined ? pane : front, hf.pos).normalize().multiplyScalar(20)); });
-    // the blast as the film shows it, slowed (BLAST): from inside the room, behind, as he's driven back out through the
-    // glass; then from out in the rain in front of the window, looking back as he bursts out of it toward you
-    const depth = Math.abs(R.outX - R.inX), within = V(R.inX + s * Math.min(depth - .8, BLAST.back), F + 1.5, pane.z + BLAST.side);
-    c.shot('fixed', {at:within, look:hf, dur:3, scale:BLAST.pace}); c.mark('blast');
+    // the blast as the film shows it, slowed (BLAST): from inside the room, between the window and the brick walls,
+    // looking at the window as he's driven past and out through the glass; then from out in the rain in front of the
+    // window, looking back as he bursts out of it toward you
+    const within = V(R.inX + s * BLAST.back, F + 1.6, pane.z + BLAST.side);
+    if (!b.inside(within)) within.z = pane.z - BLAST.side;   // (the room's on the other side of the window: there)
+    c.shot('fixed', {at:within, look:pane, up:0, dur:3, fov:60, scale:BLAST.pace}); c.mark('blast');
     await c.until(through, {timeout:3});
     c.outAt = hf.pos.clone();   // (where he went through the facade)
     const outside = c.shot('fixed', {at:pane.clone().addScaledVector(deeper, -BLAST.out).add(V(0, .3, BLAST.side * 2)), look:hf, dur:BLAST.outFor, scale:BLAST.pace});
@@ -124,12 +127,13 @@ export const back = {
     await c.until(() => yf.pos.distanceTo(hf.pos) < 3.4, {timeout:6});
     c.mark('contact'); c.slow(.12, 8); c.hint('meet', true);
     const hit = await c.input(['punch', 'punch_hold', 'kick'], {timeout:c.reduce ? 3 : 2.4});
-    c.slow(1, 6); steer();
+    c.slow(1, 6); steer(); c.unhint();
     // the second collision: stronger. The glass down the street, the lamp posts torn out of the concrete
     const at = V().addVectors(yf.pos, hf.pos).multiplyScalar(.5);
     combat.start(yf, 'cross'); combat.start(hf, 'cross'); combat.clock.stop = c.reduce ? .05 : .36;
-    c.flash(1, 1000); c.U.uAb.value = 2.2; c.push(at, {r:48, k:5}); c.shake(1.5);
-    FX.ring(at, {size:22, life:1.4, opacity:.75, thin:true}); FX.ring(at, {size:12, life:.9, opacity:.5}); FX.spray(at, V(0, 0, 1), c.small ? 160 : 340); rings.ring(at, {size:3, life:.7});
+    c.flash(.6, 600); c.U.uAb.value = 2.2; c.push(at, {r:48, k:5}); c.shake(1.5);
+    c.shot('fixed', {at:V(at.x + WIDE.side, WIDE.up, at.z + WIDE.back * 1.3), look:at, up:0, dur:WIDE.dur, fov:WIDE.fov, scale:WIDE.pace});   // (the second's shell, from further down the street)
+    FX.shell(at, {size:26, life:1.5, opacity:.9}); FX.spray(at, V(0, 0, 1), c.small ? 160 : 340); rings.ring(at, {size:3, life:.7});   // (the shell of shocked rain, bigger: the second's stronger)
     c.ST.towers.children.forEach(t => { if (Math.abs(t.position.z - at.z) > 70) return; t.userData.base ??= t.material.emissiveIntensity; t.userData.flash = 1; const sx = Math.sign(t.position.x), face = t.position.x - sx * (t.geometry.parameters.width / 2);
       FX.shards(V(face, 5 + Math.random() * 14, t.position.z + (Math.random() * 8 - 4)), c.small ? 50 : 120, V(-sx, .2, 0)); });
     let torn = 0;

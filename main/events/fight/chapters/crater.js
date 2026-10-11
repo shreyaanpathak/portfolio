@@ -10,6 +10,12 @@
                      the uppercut throws you up and back across the crater into the mud */
 import {markOf} from './health.js';
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
+// the crater's shots: how far off he stands over you as you come to (m); "This is my world": the camera back from you,
+// off to your side (clear of you) and how low (m), how long (s), its lens (degrees), the twin bolts (m across from him, m behind him); the lapels: the
+// camera off to the side, how high (m), its lens
+// the cannonball: the camera off to the side of you both and how high (m), how long (s), its lens, the fight's pace
+const CANNON_SHOT = {side:1.8, up:1.45, dur:2.4, fov:28, pace:.15};
+const STANDS_OVER = 2.2, RAGE_SHOT = {back:1.2, side:1.6, low:.45, dur:2.8, fov:32, bolts:[4, 12]}, LAPELS_SHOT = {side:2.4, up:1.5, fov:40};
 
 // the crater open, the two of you on its floor (or the street round it)
 async function inCrater(c){
@@ -27,7 +33,7 @@ export const fallen = {
     const {you, him, V, Z0, combat} = c, yf = you.fighter, hf = him.fighter;
     const cr = await inCrater(c);
     you.at(V(0, 0, Z0), Math.PI); yf.pos.y = cr.floor(yf.pos); combat.start(yf, 'down'); you.pitch = 1.1;
-    him.at(V(.6, 0, Z0 - 6.2), 0); hf.pos.y = cr.floor(hf.pos); combat.start(hf, 'idle');
+    him.at(V(.3, 0, Z0 - STANDS_OVER), 0); hf.pos.y = cr.floor(hf.pos); combat.start(hf, 'idle');   // (standing over you, at your feet)
     c.free = false; c.bars(true); c.ai.stop(); you.lock(null);
     c.rim = c.crowd.gather(cr.rim(18), V(0, 0, Z0));
     c.ST.storm.level(.6);
@@ -39,6 +45,10 @@ export const fallen = {
     c.tick(dt => { c.U.uDark.value = Math.max(0, c.U.uDark.value - dt * .45); });
     await c.wait(2.4); c.mark('rim');
     hf.yaw = turnTo(hf, yf.pos);
+    // your eyes on him from the mud, past your own feet, the rim behind him, through his speech and your tries to get
+    // up (lying on your back your own view would be carried up into the sky): a camera at your eyes, a little toward him
+    const pov = out => { you.eye(out); const k = Math.hypot(hf.pos.x - out.x, hf.pos.z - out.z) || 1; return out.set(out.x + (hf.pos.x - out.x) / k * .3, out.y + .12, out.z + (hf.pos.z - out.z) / k * .3); };
+    c.shot('fixed', {at:pov, look:hf, up:1.6, dur:60, fov:60, input:true});
     await c.say(`Why, ${c.name}? Why get up? Why keep fighting?`, {ms:1400}); c.mark('why');
     // getting up: three tries, his speech going on over them (R2 2:30 to 3:30, paraphrased), each fall a line of it
     c.hint('getup', true);
@@ -50,7 +60,7 @@ export const fallen = {
       if (i < 2){ await c.wait(.55); combat.start(yf, 'knockdown'); c.shake(.3); c.say(falls[i], {ms:1800}); await c.wait(.9); combat.start(yf, 'down'); }
       else await c.wait(1.05);
     }
-    you.pitch = 0; you.at(yf.pos, turnTo(yf, hf.pos)); combat.start(yf, 'stance'); c.mark('up');
+    c.cut(); you.pitch = 0; you.at(yf.pos, turnTo(yf, hf.pos)); combat.start(yf, 'stance'); c.mark('up');
     await c.say("You must know you can't win. Why do you persist?", {ms:1400});
     await c.say('Because I choose to.', {you:true, ms:1300}); c.mark('choose');
   },
@@ -95,10 +105,13 @@ export const counter = {
     square();
     if (!(await c.input(['punch_release'], {timeout:6})) || yf.special){ square(); combat.act(yf, 'special_release'); }
     keep(); c.push(you.body.hand('R', V()), {r:14, k:3}); c.mark('cannon');
+    // the film's shot of it: in profile at your fists' height, close, time all but stopped (CANNON_SHOT)
+    { const across = V(-(hf.pos.z - yf.pos.z), 0, hf.pos.x - yf.pos.x).normalize(), mid = V().addVectors(yf.pos, hf.pos).multiplyScalar(.5), S = CANNON_SHOT;
+      c.shot('fixed', {at:mid.addScaledVector(across, S.side).add(V(0, S.up, 0)), look:hf, up:1.55, dur:S.dur, fov:S.fov, scale:S.pace}); }
     // his face knocked loose: a ripple through it
     const ripple = him.body.burn;
     c.on('hit', e => { if (e.from === yf.id && e.move === 'cannon_hit'){ ripple.uRipple.value.set(...him.body.headPos(V()).toArray(), 1); c.mark('ripple'); } });
-    c.tick(dt => { ripple.uRippleT.value += dt; ripple.uRipple.value.w = Math.max(0, ripple.uRipple.value.w - dt * .8); if (ripple.uRipple.value.w > 0) him.body.headPos(tmp) && ripple.uRipple.value.set(tmp.x, tmp.y, tmp.z, ripple.uRipple.value.w); });
+    c.tick(dt => { ripple.uRippleT.value += dt; ripple.uRipple.value.w = Math.max(0, ripple.uRipple.value.w - dt * .8); if (ripple.uRipple.value.w > 0 && him.body.headPos(tmp)) ripple.uRipple.value.set(tmp.x, tmp.y, tmp.z, ripple.uRipple.value.w); });
     await c.until(() => !yf.move || yf.move.name !== 'cannon_hit' || yf.t > yf.move.dur * .9, {timeout:3});
     // back to speed: he's dazed, head hanging, then looks up snarling; you step in, calm, and one punch (R2 4:02 to 4:09)
     combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;
@@ -138,6 +151,10 @@ export const rage = {
     cr.burst(wall); him.body.root.visible = true; hf.pos.copy(wall).add(V(0, 3, 0)); hf.air = true; hf.flying = true; combat.start(hf, 'fly_rise');
     c.flash(.6, 500); c.mark('burst');
     you.at(yf.pos, turnTo(yf, hf.pos));
+    // (the film's shot: low and wide, looking up at him hanging there, twin bolts behind him: RAGE_SHOT)
+    const toHim = V().subVectors(hf.pos, yf.pos).setY(0).normalize(), R = RAGE_SHOT, beside = V(-toHim.z, 0, toHim.x);
+    c.shot('fixed', {at:yf.pos.clone().addScaledVector(toHim, -R.back).addScaledVector(beside, R.side).add(V(0, R.low, 0)), look:hf, up:1.2, dur:R.dur, fov:R.fov});
+    for (const s of [-1, 1]) c.bolt({at:V(hf.pos.x + toHim.x * R.bolts[1] - toHim.z * s * R.bolts[0], 0, hf.pos.z + toHim.z * R.bolts[1] + toHim.x * s * R.bolts[0]), power:1.4});
     await c.say(`This is my world, ${c.name}. My world.`, {ms:1200}); c.mark('raging');
     // the battering: a bolt with every flurry; block what you can
     hf.flying = false; yf.scripted = true;
@@ -152,7 +169,8 @@ export const rage = {
     const d = V().subVectors(yf.pos, hf.pos).setY(0).normalize(); hf.yaw = turnTo(hf, yf.pos);
     combat.start(hf, 'lapels'); combat.start(yf, 'held_by_lapels');
     const lift = c.tick(() => { yf.pos.copy(hf.pos).addScaledVector(d, .62); yf.pos.y = hf.pos.y + .22; yf.vel.set(0, 0, 0); yf.yaw = turnTo(yf, hf.pos); });   // (just off your feet)
-    await c.shot('over', {him:hf, you:yf, dur:2.4}); c.mark('lapels');
+    const across = V(-d.z, 0, d.x), L = LAPELS_SHOT;
+    await c.shot('fixed', {at:hf.pos.clone().addScaledVector(d, .3).addScaledVector(across, L.side).add(V(0, L.up, 0)), look:out => out.copy(hf.pos).addScaledVector(d, .31), up:1.75, dur:2.4, fov:L.fov}); c.mark('lapels');
     // the uppercut: up and back across the crater, into the mud (R3 0:44 to 0:49)
     lift(); combat.start(hf, 'uppercut'); await c.wait(.2);
     c.mark('uppercut'); combat.start(yf, 'hammer_thrown'); c.flash(.5, 400); c.shake(1.5); c.H.red(.9, 700); yf.hp = Math.max(.2, yf.hp - .15);

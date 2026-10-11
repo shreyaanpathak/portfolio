@@ -6,7 +6,8 @@
    badge(at, key, word, dt, left): his opening, on him: the key that takes it on a gold plate, its word under it, its
    gold glow behind it and a gold circle round it, one piece, standing just off his body at that point (BADGE.off
    toward you, BADGE.size across), pulsing; the circle drains as the opening runs out (left: 1 to 0); badge(null) hides
-   it.
+   it. A counter plate (his flashy move's): {dim} till it's lit, {closing: 0..1} its circle closing in from outside (at
+   1 it touches: the plate's lit, its own circle shown).
    badgePop(): the opening taken: the badge, where it is, swells and fades at once (BADGE_POP), and gold code glyphs
    burst out of it across your view, flickering as they fall (GLYPH_BURST), acknowledging the key (call it before the badge is hidden; the next opening's badge shows meanwhile). */
 const VERT = `
@@ -122,7 +123,7 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
   }
 
   // his opening, on him (a sprite in the scene: it scales with him, catches the bloom, and his own limbs pass in front of it)
-  const BADGE = {size:.36, off:.2, pulse:4, swell:.025}, badgeTex = {};   // (pulse: rad/s; swell: how much it grows and shrinks)
+  const BADGE = {size:.36, off:.2, pulse:4, swell:.025, dim:.38, close:3.2}, badgeTex = {};   // (dim: a counter plate's opacity before it's lit; close: how big its closing circle starts, times its ring)   // (pulse: rad/s; swell: how much it grows and shrinks)
   // the key on the badge, in its 256 px texture: its size and top, its corners' radius, its letter's and its word's
   // sizes (px); the glow round it fills the whole texture, so the key can shrink and the halo keep its size
   const BADGE_KEY = {w:64, h:60, top:82, r:11, glyph:40, word:20};
@@ -142,6 +143,11 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
   const badgeS = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false, fog:false})); badgeS.visible = false; badgeS.renderOrder = 6; scene.add(badgeS);
   const ringC = document.createElement('canvas'); ringC.width = ringC.height = 128; const ringX = ringC.getContext('2d'), ringT = new THREE.CanvasTexture(ringC); ringT.colorSpace = THREE.SRGBColorSpace;
   const ringS = new THREE.Sprite(new THREE.SpriteMaterial({map:ringT, transparent:true, depthWrite:false, fog:false})); ringS.visible = false; ringS.renderOrder = 7; scene.add(ringS);
+  // the counter plate's circle, closing in on it: a full gold circle, drawn once
+  const closeC = document.createElement('canvas'); closeC.width = closeC.height = 128; const closeX = closeC.getContext('2d');
+  closeX.lineWidth = 3; closeX.strokeStyle = 'rgba(255,211,107,.9)'; closeX.shadowBlur = 6; closeX.shadowColor = 'rgba(255,200,80,.9)'; closeX.beginPath(); closeX.arc(64, 64, 56, 0, Math.PI * 2); closeX.stroke();
+  const closeT = new THREE.CanvasTexture(closeC); closeT.colorSpace = THREE.SRGBColorSpace;
+  const closeS = new THREE.Sprite(new THREE.SpriteMaterial({map:closeT, transparent:true, depthWrite:false, fog:false})); closeS.visible = false; closeS.renderOrder = 7; scene.add(closeS);
   // the badge popping: a copy of it where it was, swelling to BADGE_POP.grow times its size and fading over BADGE_POP.s
   const BADGE_POP = {s:.35, grow:1.9};
   const popS = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false, fog:false})); popS.visible = false; popS.renderOrder = 8; scene.add(popS);
@@ -198,14 +204,17 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
     ringT.needsUpdate = true; ringLeft = left;
   }
   return {
-    badge(at, key, word, dt = 0, left = 1){
-      if (!at){ badgeS.visible = ringS.visible = false; return; }
+    badge(at, key, word, dt = 0, left = 1, {dim = false, closing = null} = {}){
+      if (!at){ badgeS.visible = ringS.visible = closeS.visible = false; return; }
+      badgeS.material.opacity = dim ? BADGE.dim : 1;   // (a counter plate not yet lit: dimmed)
       const map = badgeTexture(key, word); if (badgeS.material.map !== map){ badgeS.material.map = map; badgeS.material.needsUpdate = true; }
       badgeT += dt; const k = reduce ? 1 : 1 - BADGE.swell + BADGE.swell * Math.sin(badgeT * BADGE.pulse);
       badgeS.position.copy(at); if (eye) badgeS.position.add(tmp.subVectors(eye, at).normalize().multiplyScalar(BADGE.off));   // (just off his body, toward you)
       badgeS.scale.setScalar(BADGE.size * k); badgeS.visible = true;
       left = Math.max(0, Math.min(1, left)); if (Math.abs(left - ringLeft) > .01) drawRing(left);
-      ringS.position.copy(badgeS.position); ringS.scale.setScalar(BADGE.size * .62); ringS.visible = true;
+      ringS.position.copy(badgeS.position); ringS.scale.setScalar(BADGE.size * .62); ringS.visible = closing === null || closing >= 1;
+      closeS.visible = closing !== null && closing < 1;   // (the counter's circle closing in on the plate, from BADGE.close times its ring's size)
+      if (closeS.visible){ closeS.position.copy(badgeS.position); closeS.scale.setScalar(BADGE.size * .62 * (1 + (BADGE.close - 1) * (1 - closing))); }
     },
     spray(at, dir, n = 120){
       for (let i = 0; i < (reduce ? n / 3 : n); i++){ cone(dir, .85, v); water.emit(at, v.multiplyScalar(rnd(2, 7.5)), {life:rnd(.45, 1.1), size:rnd(.012, .03), color:[.7, .86, .78], alpha:.9, fade:1.5}); }

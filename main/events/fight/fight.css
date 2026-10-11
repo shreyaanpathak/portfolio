@@ -123,9 +123,6 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 @keyframes fx-combo-in{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes fx-combo-pop{from{transform:scale(1);opacity:1}to{transform:scale(1.5);opacity:0}}
 @keyframes fx-combo-shake{0%,100%{transform:translateX(0);opacity:1}20%{transform:translateX(-24px)}40%{transform:translateX(24px)}60%{transform:translateX(-14px)}80%{transform:translateX(10px);opacity:.8}100%{opacity:0}}
-/* a wrong key forgiven (before the combo's first is in): the letter shakes a little, a red tinge, and stays */
-.fx-combo b.nudge{animation:fx-combo-nudge .3s linear}
-@keyframes fx-combo-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px);color:rgba(255,120,100,.4)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
 @media (prefers-reduced-motion:reduce){.fx-combo b{animation:none}}
 /* the glass: the visor's edge as a faint glow, and faint scanlines (no tint) */
 .fx-lens{position:absolute;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,rgba(150,255,190,.025) 0 1px,transparent 1px 3px)}

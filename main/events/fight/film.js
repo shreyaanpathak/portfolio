@@ -165,7 +165,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   resetTempo();   // (the beat's own tempo, till the music's beat map is in)
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
   ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); if (type === 'punish') sayPunish(e.why); if (duel) duel.hear(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
-  duel = createDuel({you:you.fighter, him:him.fighter, combat, ai, hud:H, moves, onTaken:() => FX.badgePop()});   // (one on one: Snaps, openings, the one in five, his telegraph's combo)
+  duel = createDuel({you:you.fighter, him:him.fighter, combat, ai, hud:H, moves, onTaken:() => FX.badgePop(), now:() => rt});   // (one on one: Snaps, plates, the counter, bullet time's combo; the lexicon: docs/fight-lexicon.md)
   const trace = makeTrace(THREE, scene, {reduce});
   ai.stop();
   you.lock(him.fighter);
@@ -218,13 +218,13 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tmp = V(), up = V(0, 1, 0);
   const towers = ST.towers.children.filter(t => Math.abs(t.position.z - Z0) < 40);
   const shown = {};   // how many times each state's hint has been said
-  // his punishment, explained in his voice: what he says when he punishes your Snapping on and on, or a combo you
-  // fumbled (the lines taken in turn; the first always said, then at most one every PUNISH_SAY.gap real seconds, never
+  // his punishment, explained in his voice: what he says when he punishes your Snapping on with a plate up, or the
+  // wrong key on it (the lines taken in turn; the first always said, then at most one every PUNISH_SAY.gap real seconds, never
   // over a cinematic)
   const PUNISH_SAY = {gap:10, ms:1500, lines:{
     snaps:[`You're predictable, ${NAME}.`, 'Again? I saw that one coming.', 'The same blow, over and over. How human.'],
-    combo:['Too slow.', `Hesitation, ${NAME}.`, 'You had me. And you let go.']}};
-  const punishSaid = {at:-Infinity, n:{snaps:0, combo:0}};
+    plate:['Wrong one.', `Not that, ${NAME}.`, 'You read me wrong.']}};
+  const punishSaid = {at:-Infinity, n:{snaps:0, plate:0}};
   function sayPunish(why = 'snaps'){
     const lines = PUNISH_SAY.lines[why]; if (!lines || cine.active || rt - punishSaid.at < PUNISH_SAY.gap) return;
     punishSaid.at = rt; H.say(lines[punishSaid.n[why]++ % lines.length], {ms:PUNISH_SAY.ms});
@@ -322,13 +322,16 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   }
   // bullet time, charged by your focus (never yours to call): your blows, parries and dodges fill it (combat.js's
   // focusGain); once it's full, the next quiet moment of a fight of your own slows the whole fight (everything together,
-  // so the beat, the rain and the ring keep in step) for BULLET.for real seconds, and it empties
-  const BULLET = {for:2.5, pace:.35};
+  // so the beat, the rain and the ring keep in step), the matrix ring bursts out between you (the matched punch's, as
+  // big), and it empties. One on one, its combo (duel.js) runs in it, you at your own pace, till it's done or broken
+  // (BULLET.max real seconds at most); in the brawl, it lasts BULLET.for. RING: the matrix ring's size and life
+  const BULLET = {for:2.5, max:12, pace:.35}, RING = {size:3.4, life:.65};
   const bullet = {until:0, on:false};
   function stepBullet(){
-    if (bullet.on){ if (rt >= bullet.until){ bullet.on = false; slow(1, 8); U.uSlow.value = 0; } return; }
+    if (bullet.on){ if (duel.comboOver || rt >= bullet.until){ bullet.on = false; duel.stopCombo(); slow(1, 8); } return; }
     if (you.fighter.focus < 1 || !running || !ctx.free || cine.active || long || broken) return;   // (full: it waits for a quiet moment)
-    bullet.on = true; bullet.until = rt + BULLET.for; slow(BULLET.pace, 12); U.uSlow.value = 1; you.fighter.focus = 0;
+    const combo = duel.startCombo(); bullet.on = true; bullet.until = rt + (combo ? BULLET.max : BULLET.for); slow(BULLET.pace, 12); you.fighter.focus = 0;
+    SND.play('slow_in'); rings.ring(V().addVectors(you.body.chest(V()), him.body.chest(V())).multiplyScalar(.5), RING);   // (the matrix ring, between you)
   }
   // a special landed (a category, strong: him into its state): a ripple through the air from him, and a moment of slow
   // motion (mild: SPECIAL), while the move itself knocks him back
@@ -355,16 +358,13 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   }
   // the keys of his opening's plate
   const KEY = {drive:['W', 'Drive'], turn:['A', 'Turn'], lift:['D', 'Lift'], floor:['S', 'Floor']};
-  // the duel's combo under way (duel.js): the fight held slowed (COMBO_PACE) and you at your own pace in it, each move of
-  // yours landing in slow motion (his body taking it at full speed a moment: the impact)
-  const COMBO_PACE = .3;
+  // bullet time's combo under way (duel.js): you at your own pace in the slowed fight, each move of yours landing in slow
+  // motion (his body taking it at full speed a moment: the impact)
   let comboSlow = false;
   function stepCombo(){
     const yf = you.fighter;
-    if (duel.combo && !comboSlow){ comboSlow = true; slow(COMBO_PACE, 30); U.uSlow.value = 1; }   // (bullet time's look over it too)
-    if (!comboSlow) return;
-    if (duel.combo){ yf.scale = 1 / Math.max(.05, slowK * paceTell); return; }
-    comboSlow = false; yf.scale = 1; if (!bullet.on) U.uSlow.value = 0; if (!broken && !bullet.on) slow(1, 10);
+    if (duel.combo){ comboSlow = true; yf.scale = 1 / Math.max(.05, slowK * paceTell); return; }
+    if (comboSlow){ comboSlow = false; yf.scale = 1; }
   }
   // where a blow on you came from: radians from your straight ahead, clockwise (the HUD's arcs)
   function blowAngle(e){ const g = combat.fighters.find(f => f.id === e.from) || him.fighter, y = you.fighter;
@@ -391,18 +391,23 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   }
   // his opening (the duel's): on him, the key that takes it on a gold plate, glowing (fx.js's badge)
   function stepOpening(real){
+    const cp = duel.counter, cb = cp && him.body.bones[cp.bone];   // (his flashy move's counter plate: dimmed, the circle closing in; lit, press it)
+    if (cb){ FX.badge(cb.getWorldPosition(tmp), ...KEY[cp.cat], real, 1, {dim:!cp.lit, closing:cp.k}); return cp.lit ? cp : null; }
     const open = duel.opening, b = open && him.body.bones[open.bone];
     if (!b){ FX.badge(null); return null; }
     FX.badge(b.getWorldPosition(tmp), ...KEY[open.cat], real, (open.until - combat.clock.t) / Math.max(.01, open.until - open.from)); return open;   // (left: the circle draining)
   }
   // his telegraph's look, along its bell (tk: the pace it's set): the colour drained and the picture dimmed as time
   // slows, and the air warping round his fist or foot all through it
-  let looked = false;
+  let looked = false, tellBell = 0;   // (tellBell: how far into its slow motion his telegraph is, 0..1)
+  // every slow-mo the same look as bullet time's (the colour drained, the picture dimmed): bullet time's, his telegraph's
+  // bell, and any other slowing of the fight (an impact, the Open strike's moment, a special), by how slow it is
+  const slowLook = () => Math.max(bullet.on ? 1 : 0, tellBell, Math.min(1, Math.max(0, (1 - slowK) / (1 - BULLET.pace))));
   function tellLook(tk, real){
     const on = !!(long && !long.struck && long.bone);
-    if (!on){ if (looked){ looked = false; U.uSlow.value = 0; U.uWarp.value = 0; SND.dull(0); droneLoop?.stop(.2); warbleLoop?.stop(.2); droneLoop = warbleLoop = null; SND.play('swing', {vol:.7, rate:.7}); } return; }
+    if (!on){ tellBell = 0; if (looked){ looked = false; U.uWarp.value = 0; SND.dull(0); droneLoop?.stop(.2); warbleLoop?.stop(.2); droneLoop = warbleLoop = null; SND.play('swing', {vol:.7, rate:.7}); } return; }
     looked = true; const bell = (1 - tk) / (1 - TELL.slowest); SND.dull(bell * .85);
-    U.uSlow.value = bell; U.uWarp.value = Math.min(1, .35 + bell) * (reduce ? .3 : 1); U.uWarpT.value += real;
+    tellBell = bell; U.uWarp.value = Math.min(1, .35 + bell) * (reduce ? .3 : 1); U.uWarpT.value += real;
     const p = long.bone.getWorldPosition(tmp).project(camera); U.uWarpC.value.set((p.x + 1) / 2, (p.y + 1) / 2);
     if (p.z > 1) U.uWarp.value = 0;   // (behind you: nothing to warp)
   }
@@ -502,7 +507,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       rt += real; pace(real);
       slowK += (slowGoal - slowK) * Math.min(1, real * slowRate * (reduce ? 3 : 1));
       const tk = long && !long.struck ? tellPace(Math.min(1, (long.rt += real) / TELL.real)) : 1;   // (his telegraph: time eased down and back)
-      stepBroken(); stepBullet(); const k = slowK * tk * cine.scale, dt = real * k; paceNow = k; paceTell = tk; ft += dt; tellLook(tk, real); stepRipple(real);
+      stepBroken(); stepBullet(); const k = slowK * tk * cine.scale, dt = real * k; paceNow = k; paceTell = tk; ft += dt; tellLook(tk, real); U.uSlow.value = slowLook(); stepRipple(real);
       for (let i = timers.length - 1; i >= 0; i--){ const x = timers[i]; if (x.t && x.t.dead){ timers.splice(i, 1); x.reject(STOP); continue; } if ((x.real ? rt : ft) >= x.at){ timers.splice(i, 1); x.resolve(); } }
       if (running){
         ai.update(dt); brawl.think(dt); orbit.update(dt);

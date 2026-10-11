@@ -18,7 +18,7 @@
   long: his long attack is written in code (the trace) at least 0.3 s before it lands, time at 40% through his wind-up
     replay: each chapter's a checkpoint, kept across visits: coming back you're offered to carry on (or start again); a
          chapter you've won before can be skipped (K); with no storage it simply starts at the beginning
-    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [near] [strip] [space] [taunt] [beat] [pulse] [broken] [heal] [view] [bullet] [duel] [combo] [sound] [reduce] [long] [replay]"""
+    python tests/film.py [ai] [cine] [ch1] [ch2] [ch3] [near] [strip] [space] [taunt] [beat] [pulse] [broken] [heal] [view] [bullet] [duel] [combo] [counter] [sound] [reduce] [long] [replay]"""
 import sys
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -229,20 +229,24 @@ HEAL = r"""async () => {
   A.chance = c0; A.every = e0; y.hp = 1e3;
   return {idle, landed:!!mine, spared:rose, rate:rate === null ? null : +rate.toFixed(3), full, after}; }"""
 
-# the bullet time, charged by your focus (in the squall): your focus filled, so it comes at once, then the clock's pace
-# through it and after, and your focus after it. {during, after: the clock's pace over real time; focus: yours after}
+# bullet time, charged by your focus (in the squall): your focus filled, so it comes at once, the combo in it; then
+# a wrong key, and it ends. {during, after: the clock's pace over real time; combo: its keys shown; ended: it's over
+# after the wrong key; focus: yours after}
 BULLET = r"""async () => {
-  const F = window.__film, C = F.combat, wait = ms => new Promise(r => setTimeout(r, ms));
-  F.you.fighter.hp = 1e3; F.ai.hold = true; await wait(500); F.you.fighter.focus = 1; await wait(900);
+  const F = window.__film, C = F.combat, y = F.you.fighter, wait = ms => new Promise(r => setTimeout(r, ms));
+  const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'};
+  y.hp = 1e3; F.ai.hold = true; await wait(500); y.focus = 1; await wait(900);
   const pace = async ms => { const c0 = C.clock.t, r0 = performance.now(); await wait(ms); return +((C.clock.t - c0) / ((performance.now() - r0) / 1000)).toFixed(3); };
-  const during = await pace(1000); await wait(1800); const after = await pace(600);
-  return {during, after, focus:+F.you.fighter.focus.toFixed(2)}; }"""
+  const during = await pace(1000), big = document.querySelector('.fx-combo.on b:not(.ghost)'), combo = !!(big && big.textContent);
+  const right = big && KEY[big.textContent]; F.input(right === 'drive' ? 'turn' : 'drive'); await wait(1800);
+  const ended = !F.bullet.on, after = await pace(600);
+  return {during, combo, ended, after, focus:+y.focus.toFixed(2)}; }"""
 
-# the duel (in the squall, a player Snapping between his attacks, taking openings with their keys, putting in his
-# telegraph's combos): every third of yours that lands opens him (a gold glow, its key on a plate), taking one lands
-# strong; his blows mostly blocked for you, one in five landing (none while you keep landing two between his
-# attacks); four Snaps without taking an opening and he punishes; down, you taunt him by yourself; your moves named
-# beside the middle, green landed, red missed. {opens, plate, strong, punished, onYou, blockedForYou, mine, marks, taunts}
+# the duel (in the squall, a player Snapping between his attacks, taking plates with their keys, countering his flashy
+# moves as their plates light, putting in bullet time's combos): your Open strikes and the chains give plates (a gold
+# glow, its key), taking one lands strong; his blows mostly blocked for you, one in three landing (none while you keep
+# landing two between his attacks); down, you taunt him by yourself; your moves named beside the middle, green landed,
+# red missed. {opens, plate, strong, punished, onYou, blockedForYou, mine, marks, taunts}
 DUEL = r"""async (snapMs) => {
   const F = window.__film, C = F.combat, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r));
   const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3;
@@ -253,29 +257,41 @@ DUEL = r"""async (snapMs) => {
     if (op) plate++;   // (the badge on him: shown while he's open)
     const m = document.querySelector('.fx-mark.on'); if (m) marks.add([...m.classList].filter(c => c !== 'fx-mark' && c !== 'on').join() + ':' + m.querySelector('b').textContent);
     const big = document.querySelector('.fx-combo.on b:not(.ghost)'); if (big && big.textContent){ if (now > keyAt){ keyAt = now + 180; F.input(KEY[big.textContent]); } continue; }
+    const cp = F.duel.counter; if (cp && cp.lit && now > keyAt){ keyAt = now + 400; F.input(cp.cat); continue; }   // (the counter plate, as it lights)
+    if (cp) continue;   // (not lit yet: nothing pressed)
     if (op && now > keyAt){ keyAt = now + 400; F.input(op.cat); continue; }
     if (now > next && !op){ next = now + snapMs; F.input('punch'); } }   // (never a Snap while he's open: after the Open, it's punished)
   const E = F.events.slice(n0);
   return {opens, plate, punished, marks:[...marks].slice(0, 12), strong:E.filter(e => e.type === 'state' && e.from === y.id).map(e => e.name), onYou:E.filter(e => e.type === 'hit' && e.to === y.id).length,
     blockedForYou:E.filter(e => e.type === 'block' && e.auto && e.to === y.id).length, mine:E.filter(e => e.type === 'hit' && e.from === y.id).length,
     taunts:E.filter(e => e.type === 'start' && e.f === y.id && e.move === 'beckon').length, grounds:E.filter(e => e.type === 'state' && e.name === 'ground' && e.from === y.id).length}; }"""
-# his telegraphed kick and its combo (in the squall): `good`, the keys put in as they come (each doing its move);
-# else a wrong one first. {shown: the keys as they came, pops: the green and red, mine: your blows landing, hit: a
-# blow of his landing on you, stumble: he staggered back, punished: his unblockable answer}
-COMBO = r"""async (mode) => {   // (mode: good, every key right; bad, the first right then a wrong one; nudge, a wrong one first (forgiven) then right)
-  const F = window.__film, C = F.combat, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
-  const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3; F.ai.stop(); await wait(1500); h.state = null; h.stun = 0; F.ai.go(); const n = F.events.length; F.ai.attack(['kick_spin_heel']);
-  let shown = [], keys = 0, t0 = performance.now(), keyAt = 0, wrong = false, put = 0, nudged = false; const prompts = new Set(), pops = new Set();
-  while (performance.now() - t0 < 10000){ await frame(); const cb = document.querySelector('.fx-combo.on'), big = cb && cb.firstChild.textContent; if (big && shown[shown.length - 1] !== big) shown.push(big); if (cb) keys = Math.max(keys, cb.lastChild.children.length);
-    cb && cb.querySelectorAll('.ghost').forEach(g => pops.add(g.classList.contains('good') ? 'good' : 'bad')); if (cb && cb.firstChild.classList.contains('nudge')) nudged = true;
-    const pr = document.querySelector('.fx-prompt.on'); if (pr) prompts.add(pr.textContent);
+# bullet time's combo (in the squall, your focus filled): `good`, the keys put in as they come (each doing its move);
+# `bad`, the first right and then a wrong one. {shown: the keys as they came, pops: the green and red, mine: your blows
+# landing, stumble: he staggered back, over: bullet time ended}
+COMBO = r"""async (mode) => {
+  const F = window.__film, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
+  const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3; await wait(500); const n = F.events.length; y.focus = 1;
+  let shown = [], keys = 0, t0 = performance.now(), keyAt = 0, wrong = false, put = 0, seen = false; const pops = new Set();
+  while (performance.now() - t0 < 9000){ await frame(); const cb = document.querySelector('.fx-combo.on'), big = cb && cb.firstChild.textContent; if (cb) seen = true; if (big && shown[shown.length - 1] !== big) shown.push(big); if (cb) keys = Math.max(keys, cb.lastChild.children.length);
+    cb && cb.querySelectorAll('.ghost').forEach(g => pops.add(g.classList.contains('good') ? 'good' : 'bad'));
+    if (seen && !F.bullet.on && performance.now() - t0 > 1500) break;
     if (big && performance.now() > keyAt){ keyAt = performance.now() + 200; const other = KEY[big] === 'drive' ? 'turn' : 'drive';
-      if (mode === 'good' || (mode === 'nudge' && wrong)){ F.input(KEY[big]); put++; }
-      else if (mode === 'nudge'){ wrong = true; F.input(other); }
-      else if (put === 0){ F.input(KEY[big]); put++; } else if (!wrong){ wrong = true; F.input(other); } } }
+      if (mode === 'good' || put === 0){ F.input(KEY[big]); put++; } else if (!wrong){ wrong = true; F.input(other); } } }
+  await wait(600); const E = F.events.slice(n);
+  return {shown, keys, pops:[...pops], mine:E.filter(e => e.type === 'hit' && e.from === y.id).length, stumble:E.some(e => e.type === 'start' && e.f === h.id && e.move === 'stagger_back'), over:!F.bullet.on,
+    punished:E.some(e => e.type === 'punish')}; }"""
+
+# his flashy move and its counter plate (in the squall: his spinning heel kick, answered by S): `good`, pressed as it
+# lights; `early`, pressed before. {plate, dim, lit, strong: yours landing strong, hit: his kick landing on you}
+COUNTER = r"""async (mode) => {
+  const F = window.__film, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
+  y.hp = 1e3; F.ai.stop(); await wait(1500); h.state = null; h.stun = 0; F.ai.go(); const n = F.events.length; F.ai.attack(['kick_spin_heel']);
+  let plate = null, dim = false, lit = false, pressed = false; const t0 = performance.now();
+  while (performance.now() - t0 < 6000){ await frame(); const cp = F.duel.counter; if (!cp) continue; plate = cp.cat;
+    if (!cp.lit) dim = true; else lit = true;
+    if (!pressed && ((mode === 'good' && cp.lit) || (mode === 'early' && !cp.lit && cp.k > .35))){ pressed = true; F.input(cp.cat); } }
   const E = F.events.slice(n);
-  return {shown, keys, nudged, pops:[...pops], mine:E.filter(e => e.type === 'hit' && e.from === y.id).length, hit:E.some((e, i) => e.type === 'hit' && e.to === y.id && (/kick_spin_heel/.test(e.move) || (E.findIndex(x => x.type === 'punish') >= 0 && i > E.findIndex(x => x.type === 'punish')))),   // (his kick, or his punishment after the wrong key)
-    stumble:E.some(e => e.type === 'start' && e.f === h.id && e.move === 'stagger_back'), punished:E.some(e => e.type === 'start' && e.f === h.id && F.ctx.moves.def(e.move) && !F.ctx.moves.def(e.move).does?.includes('snap') && !/^(r_|stance|tell_|stagger|block|blk_)/.test(e.move))}; }"""
+  return {plate, dim, lit, pressed, strong:E.some(e => e.type === 'state' && e.from === y.id), hit:E.some(e => e.type === 'hit' && e.to === y.id && /kick_spin_heel/.test(e.move))}; }"""
 
 MARK = lambda name: f"() => window.__film.marks.some(m => m.name === '{name}')"
 # a player, in the page: walks in, Snaps (a click) every so often, takes his openings with their keys, puts in his telegraph's
@@ -536,41 +552,47 @@ with sync_playwright() as p:
         pg, errs = film(b, '&chapter=2')
         squall(pg)
         r = pg.evaluate(BULLET)
-        check(.25 <= r['during'] <= .42 and abs(r['after'] - 1) <= .08, f"bullet: focus full, the whole fight slows (to 35% for 2.5 s), then back ({r})", fails)
+        check(.25 <= r['during'] <= .42 and r['combo'], f"bullet: focus full, the whole fight slows (to 35%), its combo up ({r})", fails)
+        check(r['ended'] and abs(r['after'] - 1) <= .08, f"bullet: a wrong key in its combo ends it, the fight back to speed ({r})", fails)
         check(r['focus'] < .5, f"bullet: it comes when your focus is full, and empties it ({r})", fails)
         check(not errs, f'bullet: no errors {errs[:2]}', fails); pg.close()
     if want('duel'):
         pg, errs = film(b, '&chapter=2')
         squall(pg)
         r = pg.evaluate(DUEL, 450)
-        check(r['opens'] >= 3 and r['plate'] > 20 and len(r['strong']) >= 2, f"duel: his openings come (after every second attack of his), glow with their key, and taking one lands strong ({r['opens']} opened, {r['plate']} frames, {r['strong']})", fails)
+        check(r['opens'] >= 3 and r['plate'] > 20 and len(r['strong']) >= 2, f"duel: his plates come (your Open strikes', the chains), glow with their key, and taking one lands strong ({r['opens']} opened, {r['plate']} frames, {r['strong']})", fails)
         check(r['blockedForYou'] >= 1 and r['onYou'] <= r['blockedForYou'] // 2 + r['punished'] + 1, f"duel: his blows mostly blocked for you, few landing besides his punishments ({r['blockedForYou']} blocked, {r['onYou']} landed, {r['punished']} punished)", fails)
         check(any(m.startswith('hit:') for m in r['marks']) and not any(m.endswith(':') for m in r['marks']), f"duel: your moves named beside the middle, green when they land, red when they miss ({r['marks']})", fails)
         check(r['blockedForYou'] == 0 or any(m.startswith('block:') for m in r['marks']), f"duel: his blows your block turns aside, named in blue ({r['blockedForYou']} blocked; {r['marks']})", fails)
         check(r['grounds'] == 0 or r['taunts'] >= 1, f"duel: down, you taunt him by yourself ({r['grounds']} times down, {r['taunts']} taunts)", fails)
         shot(pg, 'film_duel')
         check(not errs, f'duel: no errors {errs[:2]}', fails); pg.close()
-        # the Open strike (after 0 to 2 Snaps): the gold W on him; a Snap instead of it, punished
+        # the Open strike (after 1 or 2 Snaps): its plate, any key; one Snap with it up forgiven, a second punished
         pg, errs = film(b, '&chapter=2')
         squall(pg)
-        r = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = ms => new Promise(r => setTimeout(r, ms)); y.hp = 1e3; F.ai.stop(); await wait(800); F.ai.go(); y.exposed = null;
-          // (up to three tries: his telegraph's combo, if it comes just then, takes the place of any opening)
-          let n = F.events.length, opened = null, w = false;
-          for (let k = 0; k < 3 && !w; k++){ n = F.events.length; opened = null;
-            for (let i = 0; i < 8 && !opened; i++){ F.input('punch'); await wait(320); opened = F.events.slice(n).find(e => e.type === 'open' && e.from === y.id); }
-            const op = F.duel.opening; w = !!(op && op.cat === 'drive' && op.fromOpen); if (!w) await wait(2500); }
-          F.input('punch');
+        PLATE = """async (then) => { const F = window.__film, y = F.you.fighter, wait = ms => new Promise(r => setTimeout(r, ms)); y.hp = 1e3; F.ai.stop(); await wait(800); F.ai.go();
+          let n = F.events.length, opened = null, op = null;
+          for (let k = 0; k < 3 && !op; k++){ n = F.events.length; opened = null;   // (up to three tries: a flashy move of his, just then, takes the place of a plate)
+            for (let i = 0; i < 6 && !opened; i++){ F.input('punch'); await wait(320); opened = F.events.slice(n).find(e => e.type === 'open' && e.from === y.id); }
+            op = F.duel.opening; if (!op) await wait(2500); }
+          const m = F.events.length; let forgiven = null;
+          if (then === 'snaps'){ F.input('punch'); await wait(200); forgiven = !F.events.slice(m).some(e => e.type === 'punish'); F.input('punch'); }
+          else F.input(['drive', 'turn', 'floor', 'lift'].find(c => op && c !== op.cat));
           let said = ''; for (let i = 0; i < 30; i++){ await wait(100);   // (3 s: he recovers from the Open's stagger, closes in and strikes)
-            const el = document.querySelector('.ff-say'); if (el && /predictable/i.test(el.textContent)) said = el.textContent; }
-          const E = F.events.slice(n), p = E.find(e => e.type === 'punish');
-          return {opened:!!opened, w, punished:!!p, why:p && p.why, said, landed:!!p && E.some(e => (e.type === 'hit' && e.to === y.id && e.move.replace(/_m$/, '') === p.move.replace(/_m$/, '')) || (e.type === 'thrown' && e.f === y.id))}; }   // (a throw lands as thrown)""")
-        check(r['opened'] and r['w'], f"duel: the Open strike within a few Snaps, and the gold W on him at once ({r})", fails)
-        check(r['punished'] and r['landed'], f"duel: a Snap instead of the W, and he punishes: it lands ({r})", fails)
-        check(r['why'] == 'snaps' and r['said'], f"duel: he says why as he punishes it (his first: predictable) ({r['why']}, {r['said']!r})", fails)
+            const el = document.querySelector('.ff-say'); if (el && el.classList.contains('on') && el.textContent) said = el.textContent; }
+          const E = F.events.slice(m), p = E.find(e => e.type === 'punish');
+          return {opened:!!opened, plate:op && op.cat, forgiven, punished:!!p, why:p && p.why, said, landed:!!p && E.some(e => (e.type === 'hit' && e.to === y.id && e.move.replace(/_m$/, '') === p.move.replace(/_m$/, '')) || (e.type === 'thrown' && e.f === y.id))}; }"""
+        r = pg.evaluate(PLATE, 'snaps')
+        check(r['opened'] and r['plate'], f"duel: the Open strike within a Snap or two, and its plate on him at once ({r})", fails)
+        check(r['forgiven'] and r['punished'] and r['why'] == 'snaps' and r['landed'], f"duel: one Snap with the plate up forgiven, a second punished: it lands ({r})", fails)
+        check(bool(r['said']), f"duel: he says why as he punishes it ({r['said']!r})", fails)
+        pg.close(); pg, errs2 = film(b, '&chapter=2'); squall(pg); errs += errs2
+        r = pg.evaluate(PLATE, 'wrong')
+        check(r['plate'] and r['punished'] and r['why'] == 'plate', f"duel: the wrong key on a plate, and he punishes it ({r})", fails)
         # the gold key mid-move: it cuts in and lands strong at once (not waiting for your move to end)
         r2 = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = ms => new Promise(r => setTimeout(r, ms)); let ok = 0, tries = 0;
-          for (let k = 0; k < 5 && ok < 1; k++){ const t0 = performance.now(); while (!F.duel.opening && performance.now() - t0 < 9000) await wait(30); const op = F.duel.opening; if (!op) continue; tries++;
-            F.input(op.cat === 'drive' ? 'turn' : 'drive'); await wait(70); const n = F.events.length; F.input(op.cat); await wait(1200);
+          for (let k = 0; k < 5 && ok < 1; k++){ for (let i = 0; i < 6 && !F.duel.opening; i++){ F.input('punch'); await wait(320); } const op = F.duel.opening; if (!op){ await wait(2500); continue; } tries++;
+            F.input('punch'); await wait(70); const n = F.events.length; F.input(op.cat); await wait(1200);   // (a Snap, forgiven, and its key mid-swing)
             if (F.events.slice(n).some(e => e.type === 'state' && e.from === y.id)) ok++; }
           return {ok, tries}; }""")
         check(r2['ok'] >= 1, f"duel: the gold key pressed mid-move cuts in and lands strong ({r2})", fails)
@@ -578,11 +600,18 @@ with sync_playwright() as p:
     if want('combo'):
         pg, errs = film(b, '&chapter=2')
         squall(pg)
-        good = pg.evaluate(COMBO, 'good'); pg.wait_for_timeout(4000); bad = pg.evaluate(COMBO, 'bad'); pg.wait_for_timeout(4000); nudge = pg.evaluate(COMBO, 'nudge')
-        check(3 <= good['keys'] <= 4 and 'good' in good['pops'], f"combo: his telegraph shows a combo, a key at a time, each put in popping green ({good})", fails)
-        check(good['mine'] >= 2 and not good['hit'] and good['stumble'], f"combo: each key does its move into him, his kick never lands, and the last sends him stumbling back ({good})", fails)
-        check(bad['hit'] and 'bad' in bad['pops'], f"combo: once begun, a wrong key shakes red and his attack comes through ({bad})", fails)
-        check(nudge['nudged'] and 'bad' not in nudge['pops'] and nudge['stumble'], f"combo: a wrong key before the first is in is forgiven (the letter nudges), and the combo goes on ({nudge})", fails)
+        good = pg.evaluate(COMBO, 'good'); pg.wait_for_timeout(4000); bad = pg.evaluate(COMBO, 'bad')
+        check(3 <= good['keys'] <= 4 and 'good' in good['pops'], f"combo: bullet time brings a combo, a key at a time, each put in popping green ({good})", fails)
+        check(good['mine'] >= 2 and good['stumble'] and good['over'], f"combo: each key does its move into him, the last sends him stumbling back, and bullet time ends ({good})", fails)
+        check('bad' in bad['pops'] and bad['over'] and not bad['stumble'], f"combo: a wrong key shakes red and ends bullet time ({bad})", fails)
+        check(not errs, f'combo: no errors {errs[:2]}', fails); pg.close()
+    if want('counter'):
+        pg, errs = film(b, '&chapter=2')
+        squall(pg)
+        good = pg.evaluate(COUNTER, 'good'); pg.wait_for_timeout(3000); early = pg.evaluate(COUNTER, 'early')
+        check(good['plate'] == 'floor' and good['dim'] and good['lit'], f"counter: his spinning heel kick shows its counter plate (S), dimmed, then lit as the circle touches it ({good})", fails)
+        check(good['strong'] and not good['hit'], f"counter: pressed as it lights, you counter: yours lands strong, his kick never does ({good})", fails)
+        check(early['pressed'] and early['hit'] and not early['strong'], f"counter: pressed too early, his kick lands ({early})", fails)
         check(not errs, f'combo: no errors {errs[:2]}', fails); pg.close()
     if want('sound'):
         # the sound: every clip in main/sound/ loads and decodes; in the squall the rain plays, a blow plays its hit, his

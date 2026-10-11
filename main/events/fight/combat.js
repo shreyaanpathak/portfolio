@@ -16,6 +16,8 @@
    update(dt) moves every fighter on (their moves, their travel, falling, flying, being thrown); then pose the bodies;
    then resolve() finds the blows that land and what they do. on(type, e) hears about it all: start, hit, block, parry,
    guard_break, perfect_dodge, whiff, throw, thrown, stagger, down, up, lost, launch, focus_on, focus_off.
+   One on one (duel.js sets these): f.plain = {speed, damage}, your plain moves' pace and damage (not while f.plainOff,
+   bullet time's combo); f.snapDamage, your Snaps' share of damage; g.armor, what g's damage taken is divided by.
    A fighter: {id, side:'you'|'smith', pos, yaw, body, target}   (any number of them: a blow never lands on its own
    side; other(f) is f's target, else the nearest of the other side)
    Pressure and the clears (a fighter with f.crowd, in the brawl): f.pressure rises with the other side close (within
@@ -122,6 +124,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   function start(f, name, {at = 0} = {}){
     const d = def(name); if (!d) return false;
     if (f.opening && f.opening !== name) f.opening = null;   // an Open strike that's over without landing is spent
+    f.moveRate = 1; f.plainMove = null;   // (a plain move's pace and its name: set after, by choose)
     f.lunge = f.lungeNext || 0; f.lungeNext = 0;   // (the move a long step in was for: held at its start a moment)
     f.move = d; f.t = at; f.struck = new Set(); f.lastTravel = travelAt(d, at); f.held = 0;
     on('start', {f:f.id, move:name});
@@ -220,7 +223,8 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     stepIn(f, W ? W.reach : THROWS.includes(base) ? .8 : base === 'uppercut' ? .85 : 1, st ? 4.5 : W ? 2.6 : 2.4);   // (following him up: a dash in, if it has to be)
     const strong = !!st && (STRONG[st] || []).includes(cat);
     if (!W && THROWS.includes(base) && g && d <= RULES.grab + 1.4 && !g.down && g.iframes <= 0){ throwOn(f, g, pick, strong); if (g.air){ g.vel.set(0, -8, 0); } f.catFor = null; return; }
-    start(f, pick, {at}); f.catFor = st || null; f.catDoes = cat; f.catMove = f.move.name;   // (whether it's strong is the state he was in when you chose; catMove: the move it threw)
+    start(f, pick, {at}); f.catFor = st || null; f.catDoes = cat; f.catMove = f.move.name;
+    if (f.plain && !strong && !f.plainOff){ f.moveRate = f.plain.speed; f.plainMove = f.move.name; }   // (a plain move, one on one: slower, harder: duel.js)   // (whether it's strong is the state he was in when you chose; catMove: the move it threw)
   }
   // a choice that lands strong: him into its next state
   function into(g, f, does, dir){
@@ -305,7 +309,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
       if (f.down > 0 && !f.out){ f.down -= fdt; if (f.down <= 0){ f.down = 0; start(f, 'get_up'); f.stun = .9; f.poise = 1; if (f.state && f.state.name === 'ground') f.state = {name:'rising', until:clock.t + RULES.rising}; on('up', {f:f.id}); } }
       // the move
       if (f.move){
-        const d = f.move; if (f.lunge > 0) f.lunge -= fdt; else f.t += fdt * (d.speed || 1) * (ATTACKS.has(d.kind) ? f.attackSpeed || 1 : 1);   // (f.attackSpeed: his blows, faster)
+        const d = f.move; if (f.lunge > 0) f.lunge -= fdt; else f.t += fdt * (d.speed || 1) * (ATTACKS.has(d.kind) ? f.attackSpeed || 1 : 1) * (f.moveRate || 1);   // (f.attackSpeed: his blows, faster)
         if (d.name === 'heavy_wind' || d.name === 'cannon_wind') f.held += fdt;
         if (d.loop && f.t > d.dur) f.t %= d.dur;
         if (d.hold && f.t > d.dur) f.t = d.dur;
@@ -425,7 +429,8 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     // it lands
 
     const dmg = (h.force || 1) * RULES.damage[g.side === 'you' ? 'you' : 'smith'] * (f.counter > 0 ? RULES.counter : 1) * (clock.focusBy === f ? 1.2 : 1)
-      * (g.side !== 'you' && f.move.does === 'snap' ? RULES.snapDamage : 1);   // (your snaps are the setting up: the Open and your choices hurt him)
+      * (g.side !== 'you' && f.move.does === 'snap' ? f.snapDamage ?? RULES.snapDamage : 1)
+      * (f.plain && f.plainMove === f.move.name ? f.plain.damage : 1) / (g.armor || 1);   // (one on one, duel.js: your plain moves harder, his health double)   // (your snaps are the setting up: the Open and your choices hurt him)
     g.hp -= dmg; g.spared = 0; g.fought = false; if (f.side === 'you') f.fought = true; g.poise -= (h.force || 1) * .11; g.guard = false;
     f.focus = Math.min(1, f.focus + RULES.focusGain.hit);
     g.vel.addScaledVector(dir, (h.force || 1) * .7);

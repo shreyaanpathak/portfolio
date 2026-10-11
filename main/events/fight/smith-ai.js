@@ -6,7 +6,7 @@
    running and he covers up: he guards while you keep pressing, then parries one and comes back at you (you can't
    simply bury him in punches; the Open breaks the cover).
      makeSmithAI({combat, him, you, moves, on, rand, telegraph}) -> {update(dt), hear(type, e), profile(name), bolt(), stop(), go(),
-                                                          busy, plan, name, punish(why)}
+                                                          busy, plan, name, punish(why), interrupt()}
    punish(why): your Snapping on and on, or his telegraph's combo fumbled, answered (duel.js; why: 'snaps' or 'combo'):
    at once, a blow of his that isn't a Snap, untelegraphed and unblockable (him.unblockable while it's thrown); heard
    as 'punish' {f, move, why}.
@@ -325,6 +325,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     attack(names){ if (off || !names.length) return; if (plan) end(0); dropGuard(); begin('combo', names.slice()); },
     script(steps){ script = {steps:steps.map(s => ({...s, attack:s.attack && s.attack.slice()})), i:0}; if (plan) end(.4); dropGuard(); gap = .4; },
     get scripted(){ return !!script; },
+    interrupt(){ if (off) return; if (plan) end(.6); dropGuard(); },   // (his move stopped short: your counter, duel.js)
     punish(why = 'snaps'){ if (off) return; const ms = MOVE_SET.all.filter(n => !MOVE_SET.snap.includes(n) && first(def(n))); if (!ms.length) return; if (plan) end(0); dropGuard(); him.stun = 0; const m = ms[Math.floor(rand() * ms.length)]; begin('punish', [m], {tell:.1}); on('punish', {f:him.id, move:m, why}); },
     set hold(v){ held = !!v; if (held && plan && plan.phase !== 'strike' && plan.kind !== 'chase') end(.6); },
     get hold(){ return held; },

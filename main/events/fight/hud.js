@@ -15,8 +15,7 @@
    stopped): red, shaking, a red ring; 'block' (one of his blows your block turned aside): blue, fading in, no ring.
    combo(keys, at, how): his telegraph's combo, a key at a time, huge across the screen behind everything: the one to
    press now (keys[at]); one put in pops green and the next comes; how: 'done' (the last pops green and it goes),
-   'failed' (it shakes red and goes), 'nudge' (a wrong key forgiven: the letter shakes a little and stays), or nothing;
-   small marks under it count them off. combo(null) hides it.
+   'failed' (it shakes red and goes), or nothing; small marks under it count them off. combo(null) hides it.
    wave(on): a set piece waiting for your click: rings rippling out from the middle of the screen, over and over, while on.
    fade(then): the screen fades to black (FADE_MS), then() runs (the view switched), and it fades back. */
 import {UI_FONT} from '../../shared/fonts.js';
@@ -47,7 +46,6 @@ export function makeHUD(root, {reduce = false} = {}){
   function combo(keys, at = 0, how = null){
     clearTimeout(comboT);
     if (!keys){ comboEl.classList.remove('on'); comboKeys = ''; return; }
-    if (how === 'nudge'){ const b = comboEl.firstChild; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return; }   // (void: restarts it)
     const fresh = comboKeys !== keys.join(); if (fresh){ comboKeys = keys.join(); comboAt = 0; comboEl.lastChild.innerHTML = keys.map(() => '<s></s>').join(''); }
     const big = comboEl.firstChild;
     if (!fresh && at > comboAt) pop(keys[at - 1], 'good');   // (put in: it pops green)

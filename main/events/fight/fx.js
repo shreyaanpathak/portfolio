@@ -10,29 +10,67 @@
    1 it touches: the plate's lit, its own circle shown).
    badgePop(): the opening taken: the badge, where it is, swells and fades at once (BADGE_POP), and gold code glyphs
    burst out of it across your view, flickering as they fall (GLYPH_BURST), acknowledging the key (call it before the badge is hidden; the next opening's badge shows meanwhile). */
+// particles closer to the lens than NEAR.from (m) are gone, fading in by NEAR.to: none fill the view as a blob
+const NEAR = {from:.18, to:.7}, NEAR_FADE = `${NEAR.from.toFixed(3)}, ${NEAR.to.toFixed(3)}`;
 const VERT = `
   attribute float aSize, aAlpha; attribute vec3 aColor; varying vec3 vC; varying float vA; uniform float uPx;
-  void main(){ vC = aColor; vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = min(aSize * uPx / max(.3, -mv.z), 260.); }`;
+  void main(){ vC = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); vA = aAlpha * smoothstep(${NEAR_FADE}, -mv.z);
+    gl_Position = projectionMatrix * mv; gl_PointSize = min(aSize * uPx / max(.3, -mv.z), 260.); }`;
 const FRAG = `
   varying vec3 vC; varying float vA; uniform float uSoft;
   void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; float a = mix(1., 1. - smoothstep(.0, .5, d), uSoft); gl_FragColor = vec4(vC * a * vA, a * vA); }`;
 
-// a pool of points: each with a position, a velocity, a life, a size and a colour; drag and gravity per pool
-function pool(THREE, scene, N, {additive = true, soft = 1, gravity = -9.8, drag = .4} = {}){
-  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N), alpha = new Float32Array(N);
-  const P = Array.from({length:N}, () => ({life:0, max:1, v:new THREE.Vector3(), s:1, a:1, fade:1, grow:0, flick:0}));
+// a drop drawn as a streak: a thin quad from where it is back along its velocity (STREAK.s seconds of its travel, at
+// most STREAK.max m), across it its size; bright at its head, fading to its tail (the films' water off a blow: flung
+// lines, not round blobs). A drop barely moving is as long as it is wide
+const STREAK = {s:.035, max:.4, width:.45};
+const STREAK_VERT = `
+  attribute vec3 aPos, aVel, aColor; attribute float aSize, aAlpha; uniform float uS, uMax, uW;
+  varying vec3 vC; varying float vA; varying vec2 vUv;
+  void main(){
+    vC = aColor; vUv = position.xy; vec4 head = modelViewMatrix * vec4(aPos, 1.);
+    vec3 back = -(modelViewMatrix * vec4(aVel, 0.)).xyz * uS; float len = length(back);
+    vec3 along = len > 1e-5 ? back / len : vec3(0., 1., 0.); len = clamp(len, aSize, uMax);
+    vec3 side = cross(along, normalize(head.xyz)); side = length(side) > 1e-4 ? normalize(side) : vec3(1., 0., 0.);
+    vec3 p = head.xyz + along * len * position.y + side * aSize * uW * position.x;
+    vA = aAlpha * smoothstep(${NEAR_FADE}, -head.z); gl_Position = projectionMatrix * vec4(p, 1.); }`;
+const STREAK_FRAG = `
+  varying vec3 vC; varying float vA; varying vec2 vUv;
+  void main(){ float a = (1. - vUv.x * vUv.x) * pow(1. - vUv.y, 1.4) * vA; gl_FragColor = vec4(vC * a, a); }`;
+// the streaks' mesh: one quad (x across -1..1, y along 0..1), instanced, its attributes the pool's own arrays
+function streakMesh(THREE, N, {pos, vel, col, size, alpha}){
+  const g = new THREE.InstancedBufferGeometry(), q = new THREE.BufferGeometry();
+  q.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3)); q.setIndex([0, 1, 2, 2, 1, 3]);
+  g.index = q.index; g.setAttribute('position', q.getAttribute('position')); g.instanceCount = N;
+  const at = (a, n) => new THREE.InstancedBufferAttribute(a, n);
+  g.setAttribute('aPos', at(pos, 3)); g.setAttribute('aVel', at(vel, 3)); g.setAttribute('aColor', at(col, 3)); g.setAttribute('aSize', at(size, 1)); g.setAttribute('aAlpha', at(alpha, 1));
+  const m = new THREE.ShaderMaterial({uniforms:{uS:{value:STREAK.s}, uMax:{value:STREAK.max}, uW:{value:STREAK.width}}, vertexShader:STREAK_VERT,
+    fragmentShader:STREAK_FRAG, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending});
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; return {o, m, g, posName:'aPos'};
+}
+// the points' mesh: one point each, round and soft (POINT's VERT and FRAG)
+function pointMesh(THREE, N, {pos, col, size, alpha}, {additive, soft}){
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aSize', new THREE.BufferAttribute(size, 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
   const m = new THREE.ShaderMaterial({uniforms:{uPx:{value:innerHeight * .9}, uSoft:{value:soft}}, vertexShader:VERT, fragmentShader:FRAG, transparent:true, depthWrite:false,
     blending:additive ? THREE.AdditiveBlending : THREE.NormalBlending});
-  const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts);
+  const o = new THREE.Points(g, m); o.frustumCulled = false; return {o, m, g, posName:'position'};
+}
+
+// a pool of particles: each with a position, a velocity, a life, a size and a colour; drag and gravity per pool;
+// drawn as points (round, soft) or, streak, as streaks along their velocity
+function pool(THREE, scene, N, {additive = true, soft = 1, gravity = -9.8, drag = .4, streak = false} = {}){
+  const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N), alpha = new Float32Array(N);
+  const P = Array.from({length:N}, () => ({life:0, max:1, v:new THREE.Vector3(), s:1, a:1, fade:1, grow:0, flick:0}));
+  const arrays = {pos, vel, col, size, alpha};
+  const {o:pts, m, g, posName} = streak ? streakMesh(THREE, N, arrays) : pointMesh(THREE, N, arrays, {additive, soft}); scene.add(pts);
   let next = 0, live = 0, dirty = false;   // nothing to move or upload while none of them are alive
   return {
-    emit(at, vel, {life = 1, size: sz = 6, color = [1, 1, 1], alpha: al = 1, fade = 1, grow = 0, flick = 0} = {}){
+    emit(at, speed, {life = 1, size: sz = 6, color = [1, 1, 1], alpha: al = 1, fade = 1, grow = 0, flick = 0} = {}){
       const i = next; next = (next + 1) % N; const p = P[i]; live = N; dirty = true;
-      p.life = p.max = life; p.v.copy(vel); p.s = sz; p.a = al; p.fade = fade; p.grow = grow; p.flick = flick;
-      pos.set([at.x, at.y, at.z], i * 3); col.set(color, i * 3); size[i] = sz; alpha[i] = al;
+      p.life = p.max = life; p.v.copy(speed); p.s = sz; p.a = al; p.fade = fade; p.grow = grow; p.flick = flick;
+      pos.set([at.x, at.y, at.z], i * 3); speed.toArray(vel, i * 3); col.set(color, i * 3); size[i] = sz; alpha[i] = al;
     },
     update(dt){
       if (!live && !dirty) return;
@@ -42,12 +80,14 @@ function pool(THREE, scene, N, {additive = true, soft = 1, gravity = -9.8, drag 
         n++;
         p.life -= dt; p.v.y += gravity * dt; p.v.multiplyScalar(Math.exp(-drag * dt));
         pos[i * 3] += p.v.x * dt; pos[i * 3 + 1] += p.v.y * dt; pos[i * 3 + 2] += p.v.z * dt;
+        if (streak) p.v.toArray(vel, i * 3);
         if (pos[i * 3 + 1] < .01 && gravity < 0){ pos[i * 3 + 1] = .01; p.v.y *= -.2; p.v.x *= .5; p.v.z *= .5; }
         const u = Math.max(0, p.life / p.max);
         alpha[i] = p.a * Math.pow(u, p.fade) * (p.flick ? .55 + .45 * Math.sin(p.life * 40 + i) : 1); size[i] = p.s * (1 + p.grow * (1 - u));
       }
       live = n;
-      g.attributes.position.needsUpdate = g.attributes.aAlpha.needsUpdate = g.attributes.aSize.needsUpdate = true; g.attributes.aColor.needsUpdate = true;
+      g.attributes[posName].needsUpdate = g.attributes.aAlpha.needsUpdate = g.attributes.aSize.needsUpdate = g.attributes.aColor.needsUpdate = true;
+      if (streak) g.attributes.aVel.needsUpdate = true;
     },
     clear(){ P.forEach(p => p.life = 0); alpha.fill(0); g.attributes.aAlpha.needsUpdate = true; },
     mat:m, points:pts,
@@ -64,7 +104,7 @@ const GLYPH_BURST = {speed:[.9, 2.1], gravity:2.4, life:[.6, .95], flicker:.07, 
   kinds:{gold:{n:12, size:[.22, .44], fill:'#ffe9a8', glow:'rgba(255,190,60,.9)'}, green:{n:7, size:[.08, .16], fill:'#d2ffe0', glow:'rgba(80,255,140,.9)'}}};
 
 export function makeFX(THREE, scene, {reduce = false} = {}){
-  const water = pool(THREE, scene, 2400, {gravity:-9.8, drag:.6});
+  const water = pool(THREE, scene, 2400, {gravity:-9.8, drag:.6, streak:true});   // (flung drops: streaks along their flight)
   const mist = pool(THREE, scene, 300, {gravity:.3, drag:1.8, soft:1});
   const sparkP = pool(THREE, scene, 900, {gravity:-6, drag:1.2});
   const ember = pool(THREE, scene, 2600, {gravity:1.6, drag:.8});
@@ -107,7 +147,7 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
     for (let i = 0; i < p.count; i++){
       const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x);
       const n = .08 * Math.sin(a * 7 + r * 3) + .05 * Math.sin(a * 13 - r * 5);
-      let z = r < R ? -.55 * Math.pow(1 - r / R, 1.6) - n * (1 - r / R) : .22 * Math.exp(-Math.pow((r - R) * 1.6, 2)) + n * .5 * Math.exp(-(r - R));
+      const z = r < R ? -.55 * Math.pow(1 - r / R, 1.6) - n * (1 - r / R) : .22 * Math.exp(-Math.pow((r - R) * 1.6, 2)) + n * .5 * Math.exp(-(r - R));
       p.setZ(i, z);
     }
     geo.computeVertexNormals();

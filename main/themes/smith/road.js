@@ -20,6 +20,14 @@ import {BlurPass} from 'https://cdn.jsdelivr.net/npm/@pmndrs/vanilla@1.25.0/mate
 // the puddles: soft-edged blobs of standing water (white is road, black is water)
 // how flooded the road is (0: puddles in its dips; 1: one sheet of water): the films' street is ankle deep, end to end
 const FLOOD = .85;
+// the double yellow line down the road's middle (x = 0), as in the films (it runs under them where they meet): the gap
+// between its two stripes and each stripe's width (m), its paint (linear rgb), and how worn it is (0: fresh; 1: gone
+// in patches), its wear in blotches LINE.wearSize m across
+const LINE = {gap:.09, width:.11, paint:[.6, .45, .1], wear:.5, wearSize:1.6};
+const glsl = n => n.toFixed(4);
+// the flood's sheen: its colour (a pale grey, barely blue), how much of it (1: the sky's whole reflection, milky), and
+// the rain's white where it strikes
+const SHEEN = {colour:[.32, .36, .35], k:.35, speckle:.18};
 function puddleMask(THREE, seed = 7){
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
@@ -89,6 +97,11 @@ export function makeRoad(THREE, renderer, scene, camera, {HQ = true, W = 14, L =
         float pm = 1. - texture2D(tPuddle, vWorld.xz * vec2(.071, .05)).r; puddle = max(smoothstep(.34, .8, pm), uFlood * (.75 + .25 * pm)); rim = max(smoothstep(.12, .45, pm), uFlood);   // (flooded, as the films' street: water nearly everywhere, deepest in the dips)
         rip = (texture2D(tRipple, vWorld.xz * .45).rg * 2. - 1.) + (texture2D(tRipple, vWorld.xz * .27 + .37).rg * 2. - 1.) * .6;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        // the double yellow line: two stripes either side of the middle, worn in blotches, under the water like the rest
+        float ax = abs(vWorld.x), aa = fwidth(ax);
+        float paint = smoothstep(${glsl(LINE.gap)} - aa, ${glsl(LINE.gap)} + aa, ax) * (1. - smoothstep(${glsl(LINE.gap + LINE.width)} - aa, ${glsl(LINE.gap + LINE.width)} + aa, ax));
+        paint *= 1. - ${glsl(LINE.wear)} * smoothstep(.45, .8, 1. - texture2D(tPuddle, vWorld.xz / ${glsl(LINE.wearSize)}).r);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${LINE.paint.map(glsl).join(', ')}), paint * .9);
         diffuseColor.rgb *= mix(1., .42, uWet) * mix(1., .8, rim) * mix(1., .78, puddle);   // soaked: darker; drenched round the water, darker still under it`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(mix(roughnessFactor * mix(1., .34, uWet), roughnessFactor * .2, rim), .03, puddle);`)
@@ -103,10 +116,10 @@ export function makeRoad(THREE, renderer, scene, camera, {HQ = true, W = 14, L =
         float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), f0 = mix(.04, .02, puddle);
         float fres = f0 + (1. - f0) * pow(1. - nv, 5.);
         outgoingLight += refl * fres * mix(.6 * uWet, 1., max(puddle, rim * .6));
-        // the flood, as the films have it: pale with the overcast sky it reflects, and churned white where the rain
-        // strikes it (the ripples' peaks), not a dark mirror
-        outgoingLight += vec3(.30, .38, .34) * (.25 + fres) * puddle * uFlood;
-        outgoingLight += vec3(.55, .64, .60) * smoothstep(.55, 1.25, length(rip)) * .35 * uFlood;
+        // the flood: clear (the asphalt seen through it), with a slight pale sheen off the overcast sky it reflects,
+        // and a little white where the rain strikes it (the ripples' peaks)
+        outgoingLight += vec3(${SHEEN.colour.map(glsl).join(', ')}) * (.25 + fres) * puddle * uFlood * ${glsl(SHEEN.k)};
+        outgoingLight += vec3(.55, .6, .58) * smoothstep(.55, 1.25, length(rip)) * ${glsl(SHEEN.speckle)} * uFlood;
         outgoingLight = min(outgoingLight, vec3(48.));   // never past what a half-float target holds
         #include <opaque_fragment>`);
   };

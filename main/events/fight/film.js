@@ -539,7 +539,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     H.wave(running && !ctx.free && !cine.active && waiters.some(w => w.names.has('punch') || w.names.has('punch_hold')));   // (a set piece waiting for your click: the rings)
     { const open = stepOpening(real); controls.suggest(open ? open.cat : null); }   // (the key that lands strong on him now, pulsing)
     lap('world');
-    ST.update(W0 + ft, ft - wLast, false); wLast = ft; lap('street');
+    ST.update(W0 + ft, ft - wLast, false); wLast = ft; if (sky) sky.tint(ST.flash()); lap('street');   // (the sky's night over the storm's fog)
     stepSound();
     post.render(); lap('render'); PROF.cpu += (performance.now() - t0 - PROF.cpu) * .05;
     requestAnimationFrame(frame);
@@ -626,7 +626,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, get gold(){ return gold; }, get rt(){ return rt; }, bullet, boot:BOOT, load:LOAD, prof:PROF, post, rings, hud:H, vitals, events, marks, ctx, you, him, ai, brawl, duel, combat, cine, controls, ST, U, crowd, trace, sound:SND, input:press, ready:true};
+    get building(){ return building; }, get gold(){ return gold; }, get rt(){ return rt; }, bullet, boot:BOOT, load:LOAD, prof:PROF, post, rings, hud:H, vitals, events, marks, ctx, you, him, ai, brawl, duel, combat, cine, controls, ST, U, crowd, trace, sound:SND, fx:FX, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won'; if (!live){ SND.mute(true); if (music) music.stop(); }   // (the film's over: its sound with it)

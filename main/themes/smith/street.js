@@ -14,6 +14,7 @@ import {makeCode} from './code.js';
 import {gpu} from '../../events/siege/budget.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {agent} from './agent.js';
+import {model} from '../../models/use.js';
 
 const TEX = new URL('./tex/', import.meta.url).href;
 
@@ -55,6 +56,9 @@ function smithsIn(x, wx, wy, w, h, r){
   }
 }
 
+// a lamp post: its height (m), its model's own height (its units), and where its bulb is under the head (out from the
+// pole, up: m)
+const LAMP_POST = {h:7.5, modelH:.675, bulb:[1.95, 7.23]};
 const LAMP = .45;   // the street lamps' brightness, light and haze both (the films' street is lit by the overcast sky, the lamps only a touch)
 // lit: [zMin, zMax], the stretch of street whose lamps light the bodies (the others keep their bulbs and haze; fewer lights,
 // smaller shaders, a faster start); the two of them nearest its middle cast the shadows. null: all of them.
@@ -125,19 +129,29 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 7.5, 10), lampMat); pole.position.y = 3.75; pole.castShadow = HQ; g.add(pole);
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.2, 8), lampMat); arm.rotation.z = Math.PI / 2; arm.position.set(-s * 1.05, 7.4, 0); g.add(arm);
     const head = new THREE.Mesh(new THREE.BoxGeometry(.7, .14, .32), lampMat); head.position.set(-s * 2, 7.35, 0); g.add(head);
-    const bulb = new THREE.Mesh(new THREE.BoxGeometry(.55, .03, .22), bulbMat); bulb.position.set(-s * 2, 7.27, 0); g.add(bulb);
-    const light = new THREE.SpotLight(0xbfe6dc, (HQ ? 60 : 40) * LAMP, 22, .62, .55, 1.6); light.position.set(-s * 2, 7.2, 0); light.target.position.set(-s * 3, 0, 0);
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(.5, .03, .2), bulbMat); bulb.position.set(-s * LAMP_POST.bulb[0], LAMP_POST.bulb[1], 0); g.add(bulb);
+    const light = new THREE.SpotLight(0xbfe6dc, (HQ ? 60 : 40) * LAMP, 22, .62, .55, 1.6); light.position.set(-s * LAMP_POST.bulb[0], LAMP_POST.bulb[1] - .07, 0); light.target.position.set(-s * 3, 0, 0);
     const on = !lit || (z >= lit[0] && z <= lit[1]); light.visible = on;
     if (HQ && on && shadowed < 2 && (!lit || Math.abs(z - (lit[0] + lit[1]) / 2) < 11)){ light.castShadow = true; light.shadow.mapSize.set(1024, 1024); shadowed++; }
     g.add(light, light.target);
     const c = new THREE.Mesh(new THREE.ConeGeometry(3.4, 7.1, 48, 1, true), cone); c.position.set(-s * 2.4, 3.65, 0); c.layers.set(1); g.add(c);   // (a cone of haze has no reflection: overlapping and added up in the water, it blows out)
-    lamps.push({light, base:light.intensity, bulb, group:g, torn:null, rip(dir, force = 10){ this.torn = {v:dir.clone().setLength(force).add(new THREE.Vector3(0, force * .5, 0)), w:new THREE.Vector3((Math.random() - .5) * 6, (Math.random() - .5) * 3, (Math.random() - .5) * 6), rest:false}; } });
+    lamps.push({light, base:light.intensity, bulb, group:g, side:s, built:[pole, arm, head], torn:null, rip(dir, force = 10){ this.torn = {v:dir.clone().setLength(force).add(new THREE.Vector3(0, force * .5, 0)), w:new THREE.Vector3((Math.random() - .5) * 6, (Math.random() - .5) * 3, (Math.random() - .5) * 6), rest:false}; } });
   }
+
+  // the lamps' own model, once it's loaded (main/models: Kenney's curved street light, its cobra head over the road),
+  // in place of the pole, arm and head built above (kept if it can't be had)
+  model('street_lamp').then(gltf => {
+    let geo = null; if (gltf) gltf.scene.traverse(o => { if (o.isMesh && !geo) geo = o.geometry; }); if (!geo) return;
+    for (const l of lamps){
+      const m = new THREE.Mesh(geo, lampMat); m.scale.setScalar(LAMP_POST.h / LAMP_POST.modelH); m.rotation.y = l.side * Math.PI / 2; m.castShadow = HQ;
+      l.built.forEach(o => l.group.remove(o)); l.built = [m]; l.group.add(m);
+    }
+  });
 
   /* ---------- the rain: soft streaks, blurred by their fall, bright where they pass through a lamp's light ---------- */
   // (each drop is a thin quad turned to face you along its fall; far fewer than hard lines, and it's left out of the
   // puddles' reflection, layer 1, which would draw it all again)
-  const lampAt = lamps.map((l, i) => { const s = i % 2 ? 1 : -1, z = 4 - i * 11; return new THREE.Vector3(s * (W + .6) - s * 2, 7.27, z); });
+  const lampAt = lamps.map((l, i) => { const s = i % 2 ? 1 : -1, z = 4 - i * 11; return new THREE.Vector3(s * (W + .6) - s * LAMP_POST.bulb[0], LAMP_POST.bulb[1], z); });
   const rainU = {uT:{value:0}, uH:{value:20}, uFlash:{value:0}, uCam:{value:new THREE.Vector3()}, uPushC:{value:new THREE.Vector3()}, uPushR:{value:0}, uPushK:{value:0}, uGold:{value:0}, uAlpha:{value:1}, uLamps:{value:lampAt}, uCode:{value:0}, tGlyph:{value:null}};
   const RAIN_V = `attribute vec3 aOff; attribute float aSeed; uniform float uT, uH, uPushR, uPushK, uWide, uCode; uniform vec3 uCam, uPushC; uniform vec3 uLamps[6];
     varying float vA; varying vec2 vUv; varying float vLit; varying float vCode, vSeed;

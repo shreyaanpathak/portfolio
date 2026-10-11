@@ -112,5 +112,13 @@
     "license": "CC BY 4.0",
     "url": "https://sketchfab.com/3d-models/095e142550e643388b812508d3b1ec04",
     "bytes": 90104
+  },
+  "street_lamp": {
+    "file": "street_lamp.glb",
+    "title": "Light (curved), City Kit (Roads) 2.2",
+    "author": "Kenney",
+    "license": "CC0 1.0",
+    "url": "https://kenney.nl/assets/city-kit-roads",
+    "bytes": 9256
   }
 }

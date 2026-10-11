@@ -27,3 +27,4 @@ tools/.sounds-raw/
 
 # the music before its beat map was cut (tools/beatmap.py reads it)
 tools/.music-raw/
+tools/.assets-raw/

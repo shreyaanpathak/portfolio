@@ -37,16 +37,19 @@ export const fallen = {
     c.tick(dt => { c.U.uDark.value = Math.max(0, c.U.uDark.value - dt * .45); });
     await c.wait(2.4); c.mark('rim');
     hf.yaw = turnTo(hf, yf.pos);
-    await c.say(`Why, ${c.name}? Why do you persist?`, {ms:1400}); c.mark('why');
-    // getting up: three tries
+    await c.say(`Why, ${c.name}? Why get up? Why keep fighting?`, {ms:1400}); c.mark('why');
+    // getting up: three tries, his speech going on over them (R2 2:30 to 3:30, paraphrased), each fall a line of it
     c.hint('getup', true);
+    const falls = ['Do you think you fight for something more? Freedom? Truth? Peace? Love?',
+      `Illusions, ${c.name}. Only a human mind could dream up something as empty as love.`];
     for (let i = 0; i < 3; i++){
       await c.input(['jump'], {timeout:10});
       combat.start(yf, 'get_up');
-      if (i < 2){ await c.wait(.55); combat.start(yf, 'knockdown'); c.shake(.3); await c.wait(.9); combat.start(yf, 'down'); }
+      if (i < 2){ await c.wait(.55); combat.start(yf, 'knockdown'); c.shake(.3); c.say(falls[i], {ms:1800}); await c.wait(.9); combat.start(yf, 'down'); }
       else await c.wait(1.05);
     }
     you.pitch = 0; you.at(yf.pos, turnTo(yf, hf.pos)); combat.start(yf, 'stance'); c.mark('up');
+    await c.say("You must know you can't win. Why do you persist?", {ms:1400});
     await c.say('Because I choose to.', {you:true, ms:1300}); c.mark('choose');
   },
 };

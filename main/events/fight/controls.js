@@ -28,7 +28,7 @@ const HINTS = {
   jump:'Space to leap up to him.',
   cannon:'In bullet time, hold the left button and let go: everything into one punch.',
   ball:'Hold both buttons to gather it, then let go.',
-  getup:'Hold Space to get up.',
+  getup:'Press Space to get up.',
   mash:'Click as fast as you can to fight him off.',
   meet:'Click as you meet him.',
 };

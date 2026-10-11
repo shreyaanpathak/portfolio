@@ -1,6 +1,7 @@
 /* THE MAINFRAME (Act 6): the résumé during Smith's takeover. It's the one program he can't copy: gold, glowing.
    It's also the way through to the machines.
-     Click the gold name: the card parts like a pair of doors and there's a gold port behind it.
+     Click the gold name: the card tears apart down a jagged line and parts like a pair of doors, the port in the
+     light behind it (tear.js; the port drawn in gold code: port.js).
        before the siege is won   the port is dark: the machines are out of reach.
        after                     press and hold it (about 4 s) while black drops fall; letting go drains it.
                                  Then type your anomaly tag, spelled out in the port by the gold flicker.
@@ -13,6 +14,8 @@
    or refused, the swarm pouring together, and the reading.
    Before the takeover, and after he's beaten, the résumé is only the résumé. */
 import {sfx} from '../main/shared/sfx.js';
+import {split} from './tear.js';
+import {drawPort} from './port.js';
 
 const S = window.STATE, html = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,36 +23,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const $ = s => document.querySelector(s);
 const story = () => S.story.load();
 const takeover = () => { const a = story().smith.act; return typeof a === 'number' && a >= 2; };
-const el = (tag, cls, inner = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = inner; return e; };
+const el = (name, cls, inner = '') => { const e = document.createElement(name); if (cls) e.className = cls; e.innerHTML = inner; return e; };
 let busy = false;
 
-/* ---------- the card parts like a pair of doors ---------- */
-let twin = null;
-function part(open){
-  const sheet = $('.sheet');
-  sfx.play('part', {vol:.8, rate:open ? 1 : .85});
-  if (open){
-    twin = sheet.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); twin.removeAttribute('aria-label'); twin.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
-    const c0 = sheet.querySelector('canvas'), c1 = twin.querySelector('canvas'); c1.width = c0.width; c1.height = c0.height; c1.getContext('2d').drawImage(c0, 0, 0);   // a still of its code
-    Object.assign(twin.style, {left:sheet.offsetLeft + 'px', top:sheet.offsetTop + 'px', width:sheet.offsetWidth + 'px'});
-    sheet.after(twin); sheet.classList.add('mf-half', 'mf-l', 'mf-split'); twin.classList.add('mf-half', 'mf-r'); html.classList.add('mf-parted');
-    const d = Math.min(200, innerWidth * .42) / 2 + Math.min(130, innerWidth * .2);
-    requestAnimationFrame(() => requestAnimationFrame(() => { sheet.style.transform = `translateX(${-d}px)`; twin.style.transform = `translateX(${d}px)`; }));
-  } else {
-    sheet.style.transform = ''; if (twin) twin.style.transform = ''; html.classList.remove('mf-parted');
-    const t = twin; twin = null;
-    setTimeout(() => { t && t.remove(); sheet.classList.remove('mf-half', 'mf-l', 'mf-split'); }, reduce ? 0 : 950);
-  }
+/* ---------- the card torn apart, and put back (tear.js) ---------- */
+let cut = null;
+function part(opening){
+  sfx.play('part', {vol:.8, rate:opening ? 1 : .85});
+  if (opening){ if (!cut) cut = split($('.sheet'), {reduce}); } else if (cut){ cut.mend(); cut = null; }
 }
 
-/* ---------- the port ---------- */
+/* ---------- the port, in the gap (drawn in gold code: port.js) ---------- */
+const SOCK = 210;   // (px across)
 function port(){
   const p = el('div', 'mf-port', `<div class="sock" role="button" tabindex="0" aria-label="the port: press and hold to connect">
-      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="46"/><circle class="fg" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
-      ${Array.from({length:12}, (_, i) => `<i class="pin" style="transform:rotate(${i * 30}deg) translateY(-66px)"></i>`).join('')}
-      <div class="well" aria-hidden="true"></div></div><b>MAINFRAME</b><p class="msg" role="status" aria-live="polite"></p>`);
+      <canvas aria-hidden="true"></canvas><div class="well" aria-hidden="true"></div></div><b>MAINFRAME</b><p class="msg" role="status" aria-live="polite"></p>`);
   p.dataset.p = '0';
-  document.body.appendChild(p); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('on')));
+  if (cut) p.style.left = cut.x + 'px';
+  document.body.appendChild(p); drawPort(p.querySelector('canvas'), p, SOCK);
+  requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('on')));
   return p;
 }
 function closePort(p){ p.classList.remove('on'); part(false); setTimeout(() => { p.remove(); busy = false; }, reduce ? 0 : 700); }
@@ -72,13 +64,15 @@ async function open(){
   await hold(p, msg);
   await tag(p, msg, well);
   p.classList.add('lit'); msg.textContent = 'connecting…';
-  await wait(reduce ? 200 : 1100);
+  await wait(reduce ? 200 : 900);
+  if (cut) cut.through();   // (the gap floods with its light: the Deus comes out of it)
+  await wait(reduce ? 0 : 500);
   deus(p);
 }
 
 // press and hold: about 4 s while his drops fall; letting go drains it
 function hold(p, msg){
-  const sock = p.querySelector('.sock'), fg = p.querySelector('.ring .fg'), drops = reduce ? null : rainDrops();
+  const sock = p.querySelector('.sock'), drops = reduce ? null : rainDrops();
   const NEED = reduce ? 2.5 : 4;
   const charge = sfx.loop('charge', {vol:0, rate:.6});   // (rising with the ring, silent while you're not holding)
   let v = 0, on = false, last = performance.now();
@@ -91,7 +85,7 @@ function hold(p, msg){
   return new Promise(res => (function f(now){
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     v = Math.max(0, Math.min(1, v + (on ? dt / NEED : -dt / 1.6)));
-    fg.setAttribute('stroke-dashoffset', (289 * (1 - v)).toFixed(1)); p.dataset.p = v.toFixed(3);
+    p.dataset.p = v.toFixed(3);   // (the port's ring lights with it: port.js)
     msg.textContent = v >= 1 ? 'held.' : on ? 'hold on… the machines are listening' : v > 0 ? 'don’t let go' : 'press and hold';
     if (drops) drops.rate = on ? 1 : 0;
     charge.set({vol:on ? .5 : 0, rate:.6 + v * .9});
@@ -108,8 +102,8 @@ function hold(p, msg){
 function rainDrops(){
   const cv = el('canvas', 'mf-drops'); cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
   const dpr = Math.min(devicePixelRatio || 1, 2), c = cv.getContext('2d'); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; c.scale(dpr, dpr);
-  const D = [], api = {rate:0, stop(){ alive = false; setTimeout(() => cv.remove(), 1400); }};
   let alive = true, last = performance.now(), acc = 0;
+  const D = [], api = {rate:0, stop(){ alive = false; setTimeout(() => cv.remove(), 1400); }};
   (function f(now){
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     acc += dt * api.rate * 9;
@@ -220,7 +214,8 @@ async function read(cv, eyes, cap){
   const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ0123456789';
   const small = innerWidth < 700, fs = small ? 12 : 15, gap = small ? 210 : 260;
   const P = [], shown = [];   // glyphs in flight; lines on show before they break
-  let t0 = performance.now(), last = t0, n = 0;
+  const t0 = performance.now();
+  let last = t0, n = 0;
   return new Promise(res => (function f(now){
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const e = eyes(), sy = innerHeight - (small ? 170 : 210);

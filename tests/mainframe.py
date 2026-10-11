@@ -1,6 +1,6 @@
 """Group 7.3: the mainframe, on the résumé. Before Smith it's just the résumé. During the takeover it's gold and
 glowing with his ooze at the edges; before the siege is won the port says the machines are out of reach. After it:
-click the gold name, the card splits to a port; hold it about 4 s (letting go drains it); type the anomaly tag the gold
+click the gold name, the card tears apart (one jagged line, the same on both halves) to a port in the light of the gap; hold it about 4 s (letting go drains it); type the anomaly tag the gold
 flicker spells; the Deus Ex Machina asks what you want, and the only answer is "hire me"; it reads the résumé, and
 "go back" takes you to the Agent Smith world with the story at the fight."""
 import sys, time, json
@@ -52,6 +52,31 @@ with sync_playwright() as p:
         txt = pg.evaluate("() => (document.querySelector('.mf-port') || {}).textContent || ''")
         check('out of reach' in txt, f'before the siege is won the port says the machines are out of reach ({txt[:80]!r})', fails)
         check(not errs, f'early: no errors {errs[:3]}', fails); ctx.close()
+    if want('tear'):
+        # the split is the résumé torn apart: one jagged line, the same edge on both halves, the crack running down it in
+        # gold light; light in the gap; the port drawn in gold code (no pins of CSS), sitting in the gap
+        pg, errs, ctx = visit(b, WON)
+        pg.locator('#doc h1').click(); time.sleep(.15)
+        T = pg.evaluate("""() => { const pts = s => (s.match(/-?[\d.]+px -?[\d.]+px/g) || []).map(q => q.split(' ').map(parseFloat));
+          const l = document.querySelector('.sheet.mf-l'), r = document.querySelector('.sheet.mf-r');
+          const L = pts(getComputedStyle(l).clipPath), R = pts(getComputedStyle(r).clipPath);
+          const edge = L.filter(([x]) => x > 0), xs = edge.map(([x]) => x);
+          return {poly:getComputedStyle(l).clipPath.startsWith('polygon') && getComputedStyle(r).clipPath.startsWith('polygon'), n:edge.length,
+            shared:edge.every(([x, y]) => R.some(([a, b]) => Math.abs(a - x) < .5 && Math.abs(b - y) < .5)), jag:Math.max(...xs) - Math.min(...xs),
+            edges:document.querySelectorAll('.sheet .mf-edge').length, same:Math.abs(r.querySelector('.doc').getBoundingClientRect().top - l.querySelector('.doc').getBoundingClientRect().top) < 2}; }""")
+        check(T['poly'] and T['n'] >= 8 and T['shared'] and T['jag'] > 6 and T['edges'] == 2, f'the card tears along one jagged line, the same edge on both halves, glowing ({T})', fails)
+        check(T['same'], 'both halves are the same page: the text lines up across the tear', fails)
+        time.sleep(1.4)
+        G = pg.evaluate("""() => { const l = document.querySelector('.sheet.mf-l').getBoundingClientRect(), r = document.querySelector('.sheet.mf-r').getBoundingClientRect(),
+            gap = document.querySelector('.mf-gap'), sock = document.querySelector('.mf-port .sock').getBoundingClientRect(), mid = sock.left + sock.width / 2;
+          return {gap:!!gap && getComputedStyle(gap).opacity > .3, canvas:!!document.querySelector('.mf-port .sock canvas'), pins:document.querySelectorAll('.mf-port .pin, .mf-port svg.ring').length,
+            centred:Math.abs(mid - (l.left + l.width / 2 + r.left + r.width / 2) / 2) < 30}; }""")
+        check(G['gap'] and G['canvas'] and not G['pins'] and G['centred'], f'light in the gap, and the port in it drawn in gold code ({G})', fails)
+        shot(pg, 'mainframe_tear')
+        hold(pg, 4.6); pg.locator('.mf-tag input').fill('3fa2'); pg.keyboard.press('Enter'); time.sleep(1.4)
+        F = pg.evaluate("() => ({through:document.documentElement.classList.contains('mf-through'), gap:document.querySelector('.mf-gap') && document.querySelector('.mf-gap').getBoundingClientRect().width})")
+        check(F['through'] and (F['gap'] or 0) > 600, f'connecting, the gap floods with its light and the Deus comes out of it ({F})', fails)
+        check(not errs, f'tear: no errors {errs[:3]}', fails); ctx.close()
     if want('connect'):
         pg, errs, ctx = visit(b, WON)
         name(pg)

@@ -409,8 +409,9 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     // an Open: through a guard or not, he's open (and it lands, if he wasn't guarding)
     const opening = f.opening && f.opening === f.move.name; if (opening) f.opening = null;
     if (opening && g.guard){ stop(h); open(g, f, def('stagger_back') ? 'stagger_back' : 'stagger'); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
-    // guarded
-    if (g.guard && !h.unblockable && !f.unblockable && !f.rage){   // (f.rage: his flurries in the crater go through a guard)
+    // guarded (not against a strong follow-up: the opening taken, or the chain's next, goes through)
+    const strongNow = !!(f.cats && f.catDoes && f.catFor && (STRONG[f.catFor] || []).includes(f.catDoes));
+    if (g.guard && !strongNow && !h.unblockable && !f.unblockable && !f.rage){   // (f.rage: his flurries in the crater go through a guard)
       if (h.guardBreak){ g.guard = false; knock(g, def('stagger_back') ? 'stagger_back' : 'stagger', .5); g.vel.addScaledVector(dir, 1);   // (the stagger back carries him back itself)
         stop(h); on('guard_break', {from:f.id, to:g.id, move:f.move.name, point}); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
       if (now - g.guardT <= RULES.parry){ f.stun = RULES.open; g.counter = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.parry); start(g, h.limb === 'hL' || h.limb === 'fL' ? 'parry_r' : 'parry_l');

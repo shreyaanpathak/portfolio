@@ -77,7 +77,8 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // start-up, timed: each step's milliseconds (BOOT.steps: [name, ms]), for the tests and for finding what's slow
   const BOOT = {t0:performance.now(), last:performance.now(), steps:[]}, boot = name => { const n = performance.now(); BOOT.steps.push([name, Math.round(n - BOOT.last)]); BOOT.last = n; };
   const small = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-  const root = document.createElement('div'); root.className = 'ff ff-cut';   // (ff-cut: no HUD while it loads and until the fight's begun) root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The fight with Agent Smith.');
+  const root = document.createElement('div'); root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The fight with Agent Smith.');
+  root.className = 'ff ff-cut';   // (ff-cut: no HUD while it loads and until the fight's begun)
   root.innerHTML = `<canvas class="ff-cv"></canvas><canvas class="ff-crack"></canvas><canvas class="ff-burn"></canvas><i class="ff-red"></i><i class="ff-flash"></i>
     <div class="ff-hud"><div class="ff-help" role="status"></div><div class="ff-count" aria-hidden="true"></div><canvas class="ff-dram" role="img"></canvas><div class="ff-say" role="status" aria-live="polite"></div>
     <button type="button" class="ff-let" disabled>Let him in</button></div>
@@ -360,10 +361,10 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   let comboSlow = false;
   function stepCombo(){
     const yf = you.fighter;
-    if (duel.combo && !comboSlow){ comboSlow = true; slow(COMBO_PACE, 30); }
+    if (duel.combo && !comboSlow){ comboSlow = true; slow(COMBO_PACE, 30); U.uSlow.value = 1; }   // (bullet time's look over it too)
     if (!comboSlow) return;
     if (duel.combo){ yf.scale = 1 / Math.max(.05, slowK * paceTell); return; }
-    comboSlow = false; yf.scale = 1; if (!broken && !bullet.on) slow(1, 10);
+    comboSlow = false; yf.scale = 1; if (!bullet.on) U.uSlow.value = 0; if (!broken && !bullet.on) slow(1, 10);
   }
   // where a blow on you came from: radians from your straight ahead, clockwise (the HUD's arcs)
   function blowAngle(e){ const g = combat.fighters.find(f => f.id === e.from) || him.fighter, y = you.fighter;
@@ -374,7 +375,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function markYours(type, e){
     if (!duel || !duel.on) return;   // (one on one, a fight of your own; and nothing before the fight's begun)
     const show = (how, m) => { const n = moveName(m, moves.def(String(m))); if (n) H.mark(how, n.name, n.style); };
-    if (type === 'hit' && e.from === you.fighter.id) show('hit', e.move);
+    if (type === 'hit' && e.from === you.fighter.id){ show('hit', e.move); FX.codeBurst(e.point || him.body.chest(V())); }   // (green code out of it, with its ring)
     else if (type === 'whiff' && e.f === you.fighter.id) show('miss', e.move);
     else if (type === 'block' && e.from === you.fighter.id && !e.broken) show('miss', e.move);
     else if (type === 'block' && e.to === you.fighter.id && e.name) show('block', e.name);
@@ -392,7 +393,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function stepOpening(real){
     const open = duel.opening, b = open && him.body.bones[open.bone];
     if (!b){ FX.badge(null); return null; }
-    FX.badge(b.getWorldPosition(tmp), ...KEY[open.cat], real, (open.until - combat.clock.t) / Math.max(.01, open.until - open.from)); return open;
+    FX.badge(b.getWorldPosition(tmp), ...KEY[open.cat], real); return open;
   }
   // his telegraph's look, along its bell (tk: the pace it's set): the colour drained and the picture dimmed as time
   // slows, and the air warping round his fist or foot all through it

@@ -2,10 +2,10 @@
    through the rain, sparks and a scored groove where a body skids across the asphalt, glass shards from windows the
    midair clash blows in, the crater and its dust, and (for the burn) embers and ash.
      makeFX(THREE, scene, {reduce}) -> {spray(at, dir, n), ring(at, {flat, size, color}), sparks(at, dir, n), gouge(from, to),
-       shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), badge(at, key, word, dt), badgePop(), update(dt, cam), clear()}
-   badge(at, key, word, dt, left): his opening, on him: the key that takes it on a gold plate, its word under it, its
-   gold glow behind it, one piece, standing just off his body at that point (BADGE.off toward you, BADGE.size across),
-   pulsing; a thin ring round it draining as the opening runs out (left: 1 to 0); badge(null) hides it.
+       shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), badge(at, key, word, dt), badgePop(), codeBurst(at), update(dt, cam), clear()}
+   badge(at, key, word, dt): his opening, on him: the key that takes it on a gold plate, its word under it, its gold
+   glow behind it and a gold circle round it, one piece, standing just off his body at that point (BADGE.off toward
+   you, BADGE.size across), pulsing; badge(null) hides it.
    badgePop(): the opening taken: the badge, where it is, swells and fades at once (BADGE_POP), and gold code glyphs
    burst out of it across your view, flickering as they fall (GLYPH_BURST), acknowledging the key (call it before the badge is hidden; the next opening's badge shows meanwhile). */
 const VERT = `
@@ -57,7 +57,9 @@ const KANA = CODE.replace(/[0-9]/g, '');   // (the burst draws the code's kataka
 
 // the gold key's burst of code: how many glyphs, how fast they fly out across the view (m/s) and fall (m/s²), how
 // long each lives (s), its size (m), how often it flickers to another glyph (s), and the glyphs drawn (a few, reused)
-const GLYPH_BURST = {n:12, speed:[.9, 2.1], gravity:2.4, life:[.6, .95], size:[.22, .44], flicker:.07, drawn:12};
+const GLYPH_BURST = {speed:[.9, 2.1], gravity:2.4, life:[.6, .95], flicker:.07, drawn:12,
+  // each kind: how many, their size (m), their fill and glow: the gold key's, and your landed blow's (green, smaller)
+  kinds:{gold:{n:12, size:[.22, .44], fill:'#ffe9a8', glow:'rgba(255,190,60,.9)'}, green:{n:7, size:[.08, .16], fill:'#d2ffe0', glow:'rgba(80,255,140,.9)'}}};
 
 export function makeFX(THREE, scene, {reduce = false} = {}){
   const water = pool(THREE, scene, 2400, {gravity:-9.8, drag:.6});
@@ -142,34 +144,32 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
   // the badge popping: a copy of it where it was, swelling to BADGE_POP.grow times its size and fading over BADGE_POP.s
   const BADGE_POP = {s:.35, grow:1.9};
   const popS = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false, fog:false})); popS.visible = false; popS.renderOrder = 8; scene.add(popS);
-  let badgeT = 0, eye = null, camQ = null, ringLeft = -1, popT = -1;
+  let badgeT = 0, eye = null, camQ = null, popT = -1;
   // gold code glyphs, each a sprite of a glyph drawn once (GLYPH_BURST.drawn of them), bursting across the view
-  const glyphMaps = [];
-  function drawGlyphs(){   // (once, at the first burst: drawn at start-up, before the fonts for the katakana, they come out blank)
-    for (let i = 0; i < GLYPH_BURST.drawn; i++) glyphMaps.push(drawGlyph());
-  }
-  function drawGlyph(){
+  const glyphMaps = {};   // (each kind's, drawn at its first burst: drawn at start-up, before the fonts for the katakana, they come out blank)
+  function drawGlyphs(kind){ glyphMaps[kind] = Array.from({length:GLYPH_BURST.drawn}, () => drawGlyph(GLYPH_BURST.kinds[kind])); }
+  function drawGlyph(K){
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');   // (big enough that a thin stroke survives being drawn small)
     x.font = '300 100px "Yu Gothic", "Meiryo", "MS Gothic", "Hiragino Sans", "Noto Sans JP", monospace';   // (fonts with the katakana)
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.shadowColor = 'rgba(255,190,60,.9)'; x.shadowBlur = 10;   // (thin strokes, a soft glow)
-    x.fillStyle = '#ffe9a8'; x.fillText(KANA[Math.floor(Math.random() * KANA.length)], 64, 68);
+    x.shadowColor = K.glow; x.shadowBlur = 10;   // (thin strokes, a soft glow)
+    x.fillStyle = K.fill; x.fillText(KANA[Math.floor(Math.random() * KANA.length)], 64, 68);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;   // (no mipmaps: they'd average the strokes away)
   }
-  const glyphs = Array.from({length:GLYPH_BURST.n * 2}, () => {   // (a pool: room for two bursts at once)
+  const glyphs = Array.from({length:40}, () => {   // (a pool: room for a few bursts at once)
     const s = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false, fog:false}));   // (drawn over, not added: it reads on a lit sky too)
-    s.visible = false; s.renderOrder = 9; scene.add(s); return {s, v:new THREE.Vector3(), life:0, age:0, flick:0};
+    s.visible = false; s.renderOrder = 9; scene.add(s); return {s, v:new THREE.Vector3(), life:0, age:0, flick:0, kind:'gold'};
   });
-  const pickMap = () => glyphMaps[Math.floor(Math.random() * glyphMaps.length)];
-  function glyphBurst(at){
-    if (!glyphMaps.length) drawGlyphs();
-    let n = 0;
+  const pickMap = kind => glyphMaps[kind][Math.floor(Math.random() * glyphMaps[kind].length)];
+  function glyphBurst(at, kind = 'gold'){
+    if (!glyphMaps[kind]) drawGlyphs(kind);
+    const K = GLYPH_BURST.kinds[kind]; let n = 0;
     for (const g of glyphs){
-      if (g.s.visible) continue; if (n++ >= GLYPH_BURST.n) break;
+      if (g.s.visible) continue; if (n++ >= K.n) break;
       const a = Math.random() * Math.PI * 2, sp = rnd(...GLYPH_BURST.speed) * (reduce ? .4 : 1);
       g.v.set(Math.cos(a) * sp, Math.sin(a) * sp + .5, rnd(.2, .6)); if (camQ) g.v.applyQuaternion(camQ);   // (out across your view, a little toward you)
-      g.s.position.copy(at); g.s.material.map = pickMap(); g.s.material.needsUpdate = true; g.s.material.opacity = 1;
-      const [lo, hi] = GLYPH_BURST.size; g.s.scale.setScalar(lo + (hi - lo) * Math.random() ** 2);   // (varying sizes: most small, a few large)
+      g.kind = kind; g.s.position.copy(at); g.s.material.map = pickMap(kind); g.s.material.needsUpdate = true; g.s.material.opacity = 1;
+      const [lo, hi] = K.size; g.s.scale.setScalar(lo + (hi - lo) * Math.random() ** 2);   // (varying sizes: most small, a few large)
       g.life = rnd(...GLYPH_BURST.life); g.age = 0; g.flick = 0; g.s.visible = true;
     }
   }
@@ -178,7 +178,7 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
       if (!g.s.visible) continue;
       g.age += dt; if (g.age >= g.life){ g.s.visible = false; continue; }
       g.v.y -= GLYPH_BURST.gravity * dt; g.s.position.addScaledVector(g.v, dt);
-      g.flick += dt; if (g.flick >= GLYPH_BURST.flicker){ g.flick = 0; g.s.material.map = pickMap(); }   // (the code flickering, as it does)
+      g.flick += dt; if (g.flick >= GLYPH_BURST.flicker){ g.flick = 0; g.s.material.map = pickMap(g.kind); }   // (the code flickering, as it does)
       const u = g.age / g.life; g.s.material.opacity = u < .5 ? 1 : 1 - (u - .5) / .5;
     }
   }
@@ -189,19 +189,16 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
     const grow = reduce ? 1 : 1 + (BADGE_POP.grow - 1) * (1 - (1 - u) ** 3);
     popS.scale.setScalar(BADGE.size * grow); popS.material.opacity = (1 - u) ** 2;
   }
-  function drawRing(left){   // (the time left, as an arc from the top, clockwise)
-    ringX.clearRect(0, 0, 128, 128); ringX.lineWidth = 2.2; ringX.strokeStyle = 'rgba(255,215,110,.12)'; ringX.beginPath(); ringX.arc(64, 64, 56, 0, Math.PI * 2); ringX.stroke();
-    ringX.strokeStyle = 'rgba(255,211,107,.7)'; ringX.shadowBlur = 3; ringX.shadowColor = 'rgba(255,200,80,.9)'; ringX.beginPath(); ringX.arc(64, 64, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ringX.stroke(); ringX.shadowBlur = 0;
-    ringT.needsUpdate = true; ringLeft = left;
-  }
+  // the gold circle round the badge, drawn once
+  { ringX.lineWidth = 3; ringX.strokeStyle = 'rgba(255,211,107,.85)'; ringX.shadowBlur = 5; ringX.shadowColor = 'rgba(255,200,80,.9)';
+    ringX.beginPath(); ringX.arc(64, 64, 56, 0, Math.PI * 2); ringX.stroke(); ringT.needsUpdate = true; }
   return {
-    badge(at, key, word, dt = 0, left = 1){
+    badge(at, key, word, dt = 0){
       if (!at){ badgeS.visible = ringS.visible = false; return; }
       const map = badgeTexture(key, word); if (badgeS.material.map !== map){ badgeS.material.map = map; badgeS.material.needsUpdate = true; }
       badgeT += dt; const k = reduce ? 1 : 1 - BADGE.swell + BADGE.swell * Math.sin(badgeT * BADGE.pulse);
       badgeS.position.copy(at); if (eye) badgeS.position.add(tmp.subVectors(eye, at).normalize().multiplyScalar(BADGE.off));   // (just off his body, toward you)
       badgeS.scale.setScalar(BADGE.size * k); badgeS.visible = true;
-      left = Math.max(0, Math.min(1, left)); if (Math.abs(left - ringLeft) > .01) drawRing(left);
       ringS.position.copy(badgeS.position); ringS.scale.setScalar(BADGE.size * .62); ringS.visible = true;
     },
     spray(at, dir, n = 120){
@@ -221,6 +218,7 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
       for (let i = 0; i < n; i++){ tmp.set(rnd(-.35, .35), rnd(0, 1.8), rnd(-.35, .35)).add(at); v.set(rnd(-.5, .5), rnd(.3, 1.4), rnd(-.5, .5)); ashP.emit(tmp, v, {life:rnd(2, 4.5), size:rnd(.02, .05), color:[.05, .05, .045], alpha:.85, fade:.6}); }
     },
     get burst(){ return glyphs.filter(g => g.s.visible).length; },   // (the gold glyphs flying now: the tests read it)
+    codeBurst(at){ glyphBurst(at, 'green'); },   // (a blow of yours landing: green code out of it, smaller than the gold key's)
     badgePop(){
       if (!badgeS.visible) return;
       popS.material.map = badgeS.material.map; popS.material.needsUpdate = true; popS.position.copy(badgeS.position);

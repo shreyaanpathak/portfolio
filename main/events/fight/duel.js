@@ -3,11 +3,13 @@
    (two) since his last attack began: then the count starts over, so pressing him well you take nothing.
    Your click, between his attacks, is a Snap; after DUEL.openSnaps of them (0 to 2, at random), your click is the
    Open strike (combat.js: a heavy blow that breaks his guard). Landed, it opens him: the gold W (Drive) opening on
-   him at once, for DUEL.openFor seconds; take it. A Snap instead, while it's up, and he punishes it: a blow of his
+   him at once; take it. A Snap instead, while it's up, and he punishes it: a blow of his
    that isn't a Snap, unblockable. After every DUEL.openEvery'th attack of his (every second), the moment its blow is
    spent, he's open too (never while his telegraph's combo is up: the two never show together): a gold opening
-   (openings.js) for DUEL.openFor seconds, its category at random; its key takes it (landing strong, him into that
-   category's state), and then, half the time (DUEL.follow), the next opens: the strong next on that state.
+   (openings.js), its category at random; its key takes it (landing strong, him into that
+   category's state), and then, half the time (DUEL.follow), the next opens: the strong next on that state. No clock
+   on any of them: an opening stays till you take it or his next attack begins, and taking it always lands (its move
+   steps you in and goes through his guard: combat.js).
    His telegraphed attack: a random combo (DUEL.combo keys of W, A, S, D and Click) to put in, in its slow motion: each
    key does its move, one after another into him, each landing before the next begins (keys put in faster wait their
    turn, so every one of them lands; the first stops his attack; a wrong key before the first is in is
@@ -21,7 +23,7 @@
        his, or null */
 import {AS_STATE, STATE_CAT, boneFor} from './openings.js';
 
-export const DUEL = {every:5, reset:2, openEvery:2, openSnaps:[0, 2], follow:.5, openFor:.8, combo:[3, 4], stall:1.6};
+export const DUEL = {every:5, reset:2, openEvery:2, openSnaps:[0, 2], follow:.5, combo:[3, 4], stall:1.6};
 const BLOWS = new Set(['punch', 'kick', 'special', 'combo']);
 const KEY_OF = {punch:'Click', drive:'W', turn:'A', floor:'S', lift:'D'}, COMBO_KEYS = Object.values(KEY_OF);
 const CATS = Object.keys(AS_STATE);
@@ -30,7 +32,7 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
   let on = false, landed = 0, attacks = 0, spent = null, combo = null, lastCat = null;
   const A = () => you.autoBlock, def = n => moves.def(n);
   const pick = list => list[Math.floor(rand() * list.length)];
-  function open(cat){ lastCat = cat; him.exposed = {cat, bone:boneFor(cat, rand), from:combat.clock.t, until:combat.clock.t + DUEL.openFor}; }
+  function open(cat){ lastCat = cat; him.exposed = {cat, bone:boneFor(cat, rand), from:combat.clock.t, until:Infinity}; }   // (until: no clock; it goes when taken or as he attacks)
   function close(){ him.exposed = null; }
   // the combo's next move, once the one before it has landed its blow (or has none): whatever you were in the middle
   // of is cut short and it's thrown
@@ -53,7 +55,8 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
       if (!on) return;
       const mine = e.from === you.id && e.to === him.id;
       // his attack beginning: the count of yours landed starts again
-      if (type === 'start' && e.f === him.id){ const d = def(e.move); if (d && BLOWS.has(d.kind)){ landed = 0; if (++attacks >= DUEL.openEvery){ attacks = 0; spent = d; } } }   // (every third: open when it's spent)
+      if (type === 'start' && e.f === him.id){ const d = def(e.move); if (d && BLOWS.has(d.kind)){ landed = 0; close();   // (his attack: any opening of his goes)
+        if (++attacks >= DUEL.openEvery){ attacks = 0; spent = d; } } }   // (every third: open when it's spent)
       // yours landing (or met by his guard): two of them since his last attack, and the one-in-five starts over
       if ((type === 'hit' || type === 'block') && mine){ if (++landed >= DUEL.reset && A()) A().count = 0; }
       // an opening taken (strong: him into its state): the next, half the time

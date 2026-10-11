@@ -554,8 +554,12 @@ with sync_playwright() as p:
         pg, errs = film(b, '&chapter=2')
         squall(pg)
         r = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = ms => new Promise(r => setTimeout(r, ms)); y.hp = 1e3; F.ai.stop(); await wait(800); F.ai.go(); y.exposed = null;
-          const n = F.events.length; let opened = null; for (let i = 0; i < 8 && !opened; i++){ F.input('punch'); await wait(320); opened = F.events.slice(n).find(e => e.type === 'open' && e.from === y.id); }
-          const op = F.duel.opening, w = !!(op && op.cat === 'drive' && op.fromOpen); F.input('punch');
+          // (up to three tries: his telegraph's combo, if it comes just then, takes the place of any opening)
+          let n = F.events.length, opened = null, w = false;
+          for (let k = 0; k < 3 && !w; k++){ n = F.events.length; opened = null;
+            for (let i = 0; i < 8 && !opened; i++){ F.input('punch'); await wait(320); opened = F.events.slice(n).find(e => e.type === 'open' && e.from === y.id); }
+            const op = F.duel.opening; w = !!(op && op.cat === 'drive' && op.fromOpen); if (!w) await wait(2500); }
+          F.input('punch');
           let said = ''; for (let i = 0; i < 30; i++){ await wait(100);   // (3 s: he recovers from the Open's stagger, closes in and strikes)
             const el = document.querySelector('.ff-say'); if (el && /predictable/i.test(el.textContent)) said = el.textContent; }
           const E = F.events.slice(n), p = E.find(e => e.type === 'punish');

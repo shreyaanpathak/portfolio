@@ -1,234 +1,1279 @@
 /* the interface font: Satoshi (shared/fonts.js loads it) */
-:root{--term-font:"IBM Plex Mono",ui-monospace,monospace;--ui-font:"Satoshi","IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+:root {
+  --term-font: "IBM Plex Mono", ui-monospace, monospace;
+  --ui-font: "Satoshi", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
 /* THE FIGHT (events/fight/film.js): full screen over the Agent Smith world. Every word plain, sentence case. */
-.ff{position:fixed;inset:0;z-index:9700;background:#000;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:none;opacity:0;transition:opacity .9s}
-.ff.on{opacity:1}
-html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street isn't painted while it's up */
-.ff.wave,.ff.wave *{cursor:none!important}
-.ff canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.ff .ff-crack,.ff .ff-burn{pointer-events:none}
-.ff-hud{position:absolute;inset:0;pointer-events:none;font-family:var(--ui-font)}
+.ff {
+  position: fixed;
+  inset: 0;
+  z-index: 9700;
+  background: #000;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+.ff.on {
+  opacity: 1;
+}
+html.ff-on body > :not(.ff) {
+  visibility: hidden;
+} /* the page under the street isn't painted while it's up */
+.ff.wave,
+.ff.wave * {
+  cursor: none !important;
+}
+.ff canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ff .ff-crack,
+.ff .ff-burn {
+  pointer-events: none;
+}
+.ff-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--ui-font);
+}
 /* his lines and yours: subtitles */
-.ff-say{position:absolute;left:50%;bottom:clamp(40px,10vh,110px);transform:translateX(-50%);width:min(820px,calc(100vw - 32px));text-align:center;
-  font:400 clamp(17px,2vw,21px)/1.45 var(--term-font);color:#e8f4ec;text-shadow:0 1px 2px #000,0 0 14px rgba(0,0,0,.9);opacity:0;transition:opacity .3s}
-.ff-say.on{opacity:1}
-.ff-say.you{color:#fff;font-style:italic}
-.ff-help{position:absolute;left:50%;top:clamp(18px,4vh,40px);transform:translateX(-50%);font:400 14px var(--term-font);color:rgba(228,242,232,.85);text-shadow:0 1px 3px #000;opacity:0;transition:opacity .4s;white-space:nowrap}
-.ff-help.on{opacity:1}
-.ff-count{position:absolute;right:22px;top:18px;font:400 13px var(--term-font);color:rgba(228,242,232,.6)}
-.ff-dram{position:absolute!important;left:50%!important;top:18%!important;width:min(880px,92vw)!important;height:auto!important;aspect-ratio:880/150;transform:translateX(-50%);opacity:0;transition:opacity .8s;
-  border:1px solid rgba(62,138,87,.55);background:rgba(0,6,2,.82);border-radius:8px;box-shadow:0 0 50px -10px rgba(62,138,87,.6)}
-.ff-dram.on{opacity:1}
-.ff-let{position:absolute;left:50%;bottom:clamp(110px,20vh,190px);transform:translateX(-50%) scale(.96);pointer-events:auto;opacity:0;transition:opacity .6s,transform .6s,scale .2s;
-  font:500 16px var(--ui-font);color:#041008;background:#dcefe2;border:0;border-radius:8px;height:48px;padding:0 26px;cursor:pointer;box-shadow:0 0 30px -6px rgba(150,255,190,.6)}
-.ff-let.on{opacity:1;transform:translateX(-50%) scale(1)}
-.ff-let:hover{background:#fff;scale:1.05}
-.fx-skip:hover{background:rgba(0,18,8,.75);border-color:#dcefe2;scale:1.05}
-.fx-skip{transition:background .2s,border-color .2s,scale .2s}
-.ff-let:focus-visible{outline:2px solid #fff;outline-offset:4px}
-.ff-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:screen}
-.ff-red{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(180,10,10,.6))}
-.ff-msg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));text-align:center;color:#DCFFE6;font-size:15px;line-height:1.6}
-@media (prefers-reduced-motion:reduce){ .ff,.ff-say,.ff-help,.ff-dram,.ff-let{transition-duration:.01s} }
+.ff-say {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(40px, 10vh, 110px);
+  transform: translateX(-50%);
+  width: min(820px, calc(100vw - 32px));
+  text-align: center;
+  font: 400 clamp(17px, 2vw, 21px)/1.45 var(--term-font);
+  color: #e8f4ec;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 14px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.ff-say.on {
+  opacity: 1;
+}
+.ff-say.you {
+  color: #fff;
+  font-style: italic;
+}
+.ff-help {
+  position: absolute;
+  left: 50%;
+  top: clamp(18px, 4vh, 40px);
+  transform: translateX(-50%);
+  font: 400 14px var(--term-font);
+  color: rgba(228, 242, 232, 0.85);
+  text-shadow: 0 1px 3px #000;
+  opacity: 0;
+  transition: opacity 0.4s;
+  white-space: nowrap;
+}
+.ff-help.on {
+  opacity: 1;
+}
+.ff-count {
+  position: absolute;
+  right: 22px;
+  top: 18px;
+  font: 400 13px var(--term-font);
+  color: rgba(228, 242, 232, 0.6);
+}
+.ff-dram {
+  position: absolute !important;
+  left: 50% !important;
+  top: 18% !important;
+  width: min(880px, 92vw) !important;
+  height: auto !important;
+  aspect-ratio: 880/150;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.8s;
+  border: 1px solid rgba(62, 138, 87, 0.55);
+  background: rgba(0, 6, 2, 0.82);
+  border-radius: 8px;
+  box-shadow: 0 0 50px -10px rgba(62, 138, 87, 0.6);
+}
+.ff-dram.on {
+  opacity: 1;
+}
+.ff-let {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(110px, 20vh, 190px);
+  transform: translateX(-50%) scale(0.96);
+  pointer-events: auto;
+  opacity: 0;
+  transition:
+    opacity 0.6s,
+    transform 0.6s,
+    scale 0.2s;
+  font: 500 16px var(--ui-font);
+  color: #041008;
+  background: #dcefe2;
+  border: 0;
+  border-radius: 8px;
+  height: 48px;
+  padding: 0 26px;
+  cursor: pointer;
+  box-shadow: 0 0 30px -6px rgba(150, 255, 190, 0.6);
+}
+.ff-let.on {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+.ff-let:hover {
+  background: #fff;
+  scale: 1.05;
+}
+.fx-skip:hover {
+  background: rgba(0, 18, 8, 0.75);
+  border-color: #dcefe2;
+  scale: 1.05;
+}
+.fx-skip {
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    scale 0.2s;
+}
+.ff-let:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+.ff-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.ff-red {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 45%,
+    rgba(180, 10, 10, 0.6)
+  );
+}
+.ff-msg {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100vw - 32px));
+  text-align: center;
+  color: #dcffe6;
+  font-size: 15px;
+  line-height: 1.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ff,
+  .ff-say,
+  .ff-help,
+  .ff-dram,
+  .ff-let {
+    transition-duration: 0.01s;
+  }
+}
 
 /* the film fight's hint line and pause (controls.js): plain words, sentence case, nothing tracked out */
-.fx-hint{position:absolute;left:50%;bottom:136px;transform:translateX(-50%);max-width:min(620px,86vw);padding:8px 14px;font:400 15px/1.45 var(--term-font);color:#e4f2e8;text-align:center;
-  background:rgba(4,10,6,.55);border-radius:6px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:5}
-.fx-hint.on{opacity:1}
-.fx-pause{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:6px;background:rgba(0,4,2,.5);color:#e4f2e8;font:400 17px/1.4 var(--term-font);z-index:6;cursor:pointer}
-.fx-pause small{font-size:13px;color:rgba(228,242,232,.7)}
-.fx-paused .fx-pause{display:grid}
+.fx-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 136px;
+  transform: translateX(-50%);
+  max-width: min(620px, 86vw);
+  padding: 8px 14px;
+  font: 400 15px/1.45 var(--term-font);
+  color: #e4f2e8;
+  text-align: center;
+  background: rgba(4, 10, 6, 0.55);
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+  z-index: 5;
+}
+.fx-hint.on {
+  opacity: 1;
+}
+.fx-pause {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  background: rgba(0, 4, 2, 0.5);
+  color: #e4f2e8;
+  font: 400 17px/1.4 var(--term-font);
+  z-index: 6;
+  cursor: pointer;
+}
+.fx-pause small {
+  font-size: 13px;
+  color: rgba(228, 242, 232, 0.7);
+}
+.fx-paused .fx-pause {
+  display: grid;
+}
 
 /* the film (film.js): the two health bars, the goal line, and losing a round: one line and one button */
-.fx-bars{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:flex;gap:28px;width:min(720px,calc(100vw - 32px));opacity:0;transition:opacity .5s;pointer-events:none;z-index:4;
-  font:400 13px/1.3 var(--ui-font);color:#e4f2e8}
-.fx-bars.on{opacity:1}
-.fx-bar{flex:1;position:relative;display:flex;align-items:flex-end;gap:12px;padding:8px 12px 10px}
-.fx-bar-in{flex:1;display:grid;grid-template-rows:18px auto;gap:5px}
-.fx-bar span{font:600 13px/18px var(--term-font);color:rgba(216,255,228,.85)}
-.fx-bar.him .fx-bar-in{text-align:right}
-.fx-bar canvas.fx-code{position:static;display:block;width:100%;height:66px;margin-bottom:-44px}   /* (the row on top; the rest is room for the glyphs knocked loose to fall) */
+.fx-bars {
+  position: absolute;
+  left: 50%;
+  top: 52px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 28px;
+  width: min(720px, calc(100vw - 32px));
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+  z-index: 4;
+  font: 400 13px/1.3 var(--ui-font);
+  color: #e4f2e8;
+}
+.fx-bars.on {
+  opacity: 1;
+}
+.fx-bar {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 8px 12px 10px;
+}
+.fx-bar-in {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 18px auto;
+  gap: 5px;
+}
+.fx-bar span {
+  font: 600 13px/18px var(--term-font);
+  color: rgba(216, 255, 228, 0.85);
+}
+.fx-bar.him .fx-bar-in {
+  text-align: right;
+}
+.fx-bar canvas.fx-code {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 66px;
+  margin-bottom: -44px;
+} /* (the row on top; the rest is room for the glyphs knocked loose to fall) */
 /* the bars' panels (chamfered, as a heads-up display's), each health's number beside its bar, your focus on its dial */
-.fx-panel{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.fx-panel path{fill:rgba(0,20,8,.32);stroke:rgba(150,255,190,.32);stroke-width:1;vector-effect:non-scaling-stroke}
-.fx-pct{position:relative;font:700 28px/1 var(--term-font);font-style:normal;color:#d8ffe4;text-shadow:0 0 10px rgba(150,255,190,.6);min-width:2.6ch;text-align:right}
-.fx-bar.him .fx-pct{text-align:left;color:#b5e8c6}
-.fx-pct::after{content:'%';font-size:13px;margin-left:2px;opacity:.7}
-.fx-pct.drop{animation:fx-pct-drop .5s ease-out}
-@keyframes fx-pct-drop{0%{color:#ff6a5a;text-shadow:0 0 14px rgba(255,74,58,.9)}100%{}}
-.fx-goal{position:absolute;left:50%;top:58px;transform:translateX(-50%);margin:0;font:400 14px/1.4 var(--term-font);color:rgba(228,242,232,.82);opacity:0;transition:opacity .4s;pointer-events:none;z-index:4}
-.fx-goal.on{opacity:1}
-.fx-lost{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:18px;z-index:7;background:rgba(0,3,1,.45)}
-.fx-lost.on{display:grid}
-.fx-lost p{margin:0;font:400 19px/1.4 var(--term-font);color:#eef6f0}
-.fx-lost button{font:500 15px var(--ui-font);color:#041008;background:#dcefe2;border:0;border-radius:8px;height:44px;padding:0 22px;cursor:pointer}
-.fx-lost button:hover{background:#fff;scale:1.05}
-.fx-lost button{transition:background .2s,scale .2s}
-.fx-lost button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.fx-resume div{display:flex;gap:12px}
-.fx-resume .on-start{background:transparent;color:#dcefe2;border:1px solid rgba(220,239,226,.5)}
-.fx-skip{position:absolute;right:18px;bottom:18px;display:none;z-index:6;font:500 14px var(--ui-font);color:#dcefe2;background:rgba(0,18,8,.5);border:1px solid rgba(220,239,226,.4);border-radius:8px;height:38px;padding:0 16px;cursor:pointer}
-.fx-skip.on{display:block}
+.fx-panel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fx-panel path {
+  fill: rgba(0, 20, 8, 0.32);
+  stroke: rgba(150, 255, 190, 0.32);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.fx-pct {
+  position: relative;
+  font: 700 28px/1 var(--term-font);
+  font-style: normal;
+  color: #d8ffe4;
+  text-shadow: 0 0 10px rgba(150, 255, 190, 0.6);
+  min-width: 2.6ch;
+  text-align: right;
+}
+.fx-bar.him .fx-pct {
+  text-align: left;
+  color: #b5e8c6;
+}
+.fx-pct::after {
+  content: "%";
+  font-size: 13px;
+  margin-left: 2px;
+  opacity: 0.7;
+}
+.fx-pct.drop {
+  animation: fx-pct-drop 0.5s ease-out;
+}
+@keyframes fx-pct-drop {
+  0% {
+    color: #ff6a5a;
+    text-shadow: 0 0 14px rgba(255, 74, 58, 0.9);
+  }
+  100% {
+  }
+}
+.fx-goal {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  transform: translateX(-50%);
+  margin: 0;
+  font: 400 14px/1.4 var(--term-font);
+  color: rgba(228, 242, 232, 0.82);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+  z-index: 4;
+}
+.fx-goal.on {
+  opacity: 1;
+}
+.fx-lost {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  z-index: 7;
+  background: rgba(0, 3, 1, 0.45);
+}
+.fx-lost.on {
+  display: grid;
+}
+.fx-lost p {
+  margin: 0;
+  font: 400 19px/1.4 var(--term-font);
+  color: #eef6f0;
+}
+.fx-lost button {
+  font: 500 15px var(--ui-font);
+  color: #041008;
+  background: #dcefe2;
+  border: 0;
+  border-radius: 8px;
+  height: 44px;
+  padding: 0 22px;
+  cursor: pointer;
+}
+.fx-lost button:hover {
+  background: #fff;
+  scale: 1.05;
+}
+.fx-lost button {
+  transition:
+    background 0.2s,
+    scale 0.2s;
+}
+.fx-lost button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.fx-resume div {
+  display: flex;
+  gap: 12px;
+}
+.fx-resume .on-start {
+  background: transparent;
+  color: #dcefe2;
+  border: 1px solid rgba(220, 239, 226, 0.5);
+}
+.fx-skip {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: none;
+  z-index: 6;
+  font: 500 14px var(--ui-font);
+  color: #dcefe2;
+  background: rgba(0, 18, 8, 0.5);
+  border: 1px solid rgba(220, 239, 226, 0.4);
+  border-radius: 8px;
+  height: 38px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+.fx-skip.on {
+  display: block;
+}
 /* the category keys: a square each, its key in the middle, three words under; the one used glows */
-.fx-keys{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;z-index:5;pointer-events:none}
-.fx-key{width:74px;display:grid;justify-items:center;gap:6px;font:500 11px/1.25 var(--ui-font);color:rgba(220,239,226,.75);text-align:center}
-.fx-key b{display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(220,239,226,.4);border-radius:8px;background:rgba(0,18,8,.5);font:600 15px var(--ui-font);color:#dcefe2;transition:background .25s,border-color .25s,box-shadow .25s,color .25s}
-.fx-key[data-cat="snap"] b{font-size:12px}
+.fx-keys {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 5;
+  pointer-events: none;
+}
+.fx-key {
+  width: 74px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font: 500 11px/1.25 var(--ui-font);
+  color: rgba(220, 239, 226, 0.75);
+  text-align: center;
+}
+.fx-key b {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(220, 239, 226, 0.4);
+  border-radius: 8px;
+  background: rgba(0, 18, 8, 0.5);
+  font: 600 15px var(--ui-font);
+  color: #dcefe2;
+  transition:
+    background 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s,
+    color 0.25s;
+}
+.fx-key[data-cat="snap"] b {
+  font-size: 12px;
+}
 /* the key that lands strong on him now: pulsing, a suggestion */
-.fx-key.pulse b{animation:fx-pulse 1s ease-in-out infinite}
-@keyframes fx-pulse{0%,100%{border-color:rgba(220,239,226,.4);box-shadow:0 0 0 rgba(156,255,192,0)}50%{border-color:#9CFFC0;box-shadow:0 0 16px rgba(156,255,192,.6)}}
-.fx-key.on b{background:rgba(156,255,192,.32);border-color:#9CFFC0;box-shadow:0 0 18px rgba(156,255,192,.65);color:#fff}
+.fx-key.pulse b {
+  animation: fx-pulse 1s ease-in-out infinite;
+}
+@keyframes fx-pulse {
+  0%,
+  100% {
+    border-color: rgba(220, 239, 226, 0.4);
+    box-shadow: 0 0 0 rgba(156, 255, 192, 0);
+  }
+  50% {
+    border-color: #9cffc0;
+    box-shadow: 0 0 16px rgba(156, 255, 192, 0.6);
+  }
+}
+.fx-key.on b {
+  background: rgba(156, 255, 192, 0.32);
+  border-color: #9cffc0;
+  box-shadow: 0 0 18px rgba(156, 255, 192, 0.65);
+  color: #fff;
+}
 /* a set piece waiting for your click: rings rippling out from the middle, over and over */
-.fx-wave{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .25s}
-.fx-wave.on{opacity:1}
-.fx-wave i{position:absolute;left:0;top:0;width:220px;height:220px;margin:-110px 0 0 -110px;border:2px solid rgba(222,245,230,.8);border-radius:50%;box-shadow:0 0 14px rgba(150,235,180,.45);transform:scale(.1);opacity:0}
-.fx-wave.on i{animation:fx-wave 1.2s ease-out infinite}
-.fx-wave.on i:nth-child(2){animation-delay:.6s}
-@keyframes fx-wave{0%{transform:scale(.1);opacity:.95}100%{transform:scale(1);opacity:0}}
-@media (prefers-reduced-motion:reduce){.fx-wave.on i{animation:none;transform:scale(.6);opacity:.6}}
+.fx-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.fx-wave.on {
+  opacity: 1;
+}
+.fx-wave i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  border: 2px solid rgba(222, 245, 230, 0.8);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(150, 235, 180, 0.45);
+  transform: scale(0.1);
+  opacity: 0;
+}
+.fx-wave.on i {
+  animation: fx-wave 1.2s ease-out infinite;
+}
+.fx-wave.on i:nth-child(2) {
+  animation-delay: 0.6s;
+}
+@keyframes fx-wave {
+  0% {
+    transform: scale(0.1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-wave.on i {
+    animation: none;
+    transform: scale(0.6);
+    opacity: 0.6;
+  }
+}
 /* what your move did: a ring flashing out from the middle, green landed, red missed; its name to the right, the same
    colour, centred between him and the visor's right edge, at its middle height */
-.fx-mark{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:6;opacity:0}   /* (over the gold plate, always) */
-.fx-mark.on{opacity:1;animation:fx-mark-out 1.6s ease-out forwards}   /* (as long as hud.js's MARK_MS) */
-.fx-mark i{position:absolute;left:0;top:0;width:96px;height:96px;transform:translate(-50%,-50%) scale(.4);border:4px solid transparent;border-radius:50%;box-sizing:border-box}
-.fx-mark.on i{animation:fx-mark-ring .45s ease-out forwards}
-.fx-mark.hit i{border-color:#7dffa8;box-shadow:0 0 22px rgba(110,255,160,.85),inset 0 0 12px rgba(110,255,160,.5)}
-.fx-mark.block i{display:none}   /* (a block: no ring) */
-.fx-mark.miss i{border-color:#ff4a3a;box-shadow:0 0 18px rgba(255,74,58,.75)}
-.fx-mark span{position:absolute;left:22vw;top:0;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:8px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.6)}
-.fx-mark span b{font:700 20px var(--term-font);text-shadow:0 0 8px currentColor,0 1px 3px #000}
-.fx-mark span small{font:500 12px var(--term-font);opacity:.75;letter-spacing:.02em}
-.fx-mark.hit span{color:#7dffa8}
-.fx-mark.gold span{color:#ffd36b}
-.fx-mark.gold i{border-color:#ffd36b;box-shadow:0 0 22px rgba(255,200,80,.85),inset 0 0 12px rgba(255,200,80,.5)}   /* (a plate taken: the ring and the name in gold) */
-.fx-mark.block span{color:#7cc6ff;filter:drop-shadow(0 0 6px rgba(110,180,255,.3))}
+.fx-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+} /* (over the gold plate, always) */
+.fx-mark.on {
+  opacity: 1;
+  animation: fx-mark-out 1.6s ease-out forwards;
+} /* (as long as hud.js's MARK_MS) */
+.fx-mark i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 96px;
+  transform: translate(-50%, -50%) scale(0.4);
+  border: 4px solid transparent;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.fx-mark.on i {
+  animation: fx-mark-ring 0.45s ease-out forwards;
+}
+.fx-mark.hit i {
+  border-color: #7dffa8;
+  box-shadow:
+    0 0 22px rgba(110, 255, 160, 0.85),
+    inset 0 0 12px rgba(110, 255, 160, 0.5);
+}
+.fx-mark.block i {
+  display: none;
+} /* (a block: no ring) */
+.fx-mark.miss i {
+  border-color: #ff4a3a;
+  box-shadow: 0 0 18px rgba(255, 74, 58, 0.75);
+}
+.fx-mark span {
+  position: absolute;
+  left: 22vw;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 12px rgba(0, 0, 0, 0.6);
+}
+.fx-mark span b {
+  font: 700 20px var(--term-font);
+  text-shadow:
+    0 0 8px currentColor,
+    0 1px 3px #000;
+}
+.fx-mark span small {
+  font: 500 12px var(--term-font);
+  opacity: 0.75;
+  letter-spacing: 0.02em;
+}
+.fx-mark.hit span {
+  color: #7dffa8;
+}
+.fx-mark.gold span {
+  color: #ffd36b;
+}
+.fx-mark.gold i {
+  border-color: #ffd36b;
+  box-shadow:
+    0 0 22px rgba(255, 200, 80, 0.85),
+    inset 0 0 12px rgba(255, 200, 80, 0.5);
+} /* (a plate taken: the ring and the name in gold) */
+.fx-mark.block span {
+  color: #7cc6ff;
+  filter: drop-shadow(0 0 6px rgba(110, 180, 255, 0.3));
+}
 /* how each comes in: a landed move pops, a block fades in, a missed move shakes (the name's place kept: translate) */
-.fx-mark.on:is(.hit,.gold) span{animation:fx-mark-pop .32s cubic-bezier(.2,1.6,.4,1)}
-.fx-mark.on.block span{animation:fx-mark-fade .3s ease-out}
-.fx-mark.on.miss span{animation:fx-mark-shake .4s linear}
-@keyframes fx-mark-pop{0%{transform:translate(-50%,-50%) scale(1.45);opacity:.3}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
-@keyframes fx-mark-fade{0%{transform:translate(-50%,-50%) translateY(5px);opacity:0}100%{transform:translate(-50%,-50%);opacity:1}}
-@keyframes fx-mark-shake{0%,100%{transform:translate(-50%,-50%)}20%{transform:translate(calc(-50% - 10px),-50%)}40%{transform:translate(calc(-50% + 9px),-50%)}60%{transform:translate(calc(-50% - 6px),-50%)}80%{transform:translate(calc(-50% + 3px),-50%)}}
-.fx-mark.miss span{color:#ff6a5a}
-@keyframes fx-mark-ring{from{transform:translate(-50%,-50%) scale(.4);opacity:1}to{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
-@keyframes fx-mark-out{0%,78%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.fx-mark.on i,.fx-mark.on span{animation:none}}
+.fx-mark.on:is(.hit, .gold) span {
+  animation: fx-mark-pop 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.fx-mark.on.block span {
+  animation: fx-mark-fade 0.3s ease-out;
+}
+.fx-mark.on.miss span {
+  animation: fx-mark-shake 0.4s linear;
+}
+@keyframes fx-mark-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(1.45);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes fx-mark-fade {
+  0% {
+    transform: translate(-50%, -50%) translateY(5px);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+}
+@keyframes fx-mark-shake {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  20% {
+    transform: translate(calc(-50% - 10px), -50%);
+  }
+  40% {
+    transform: translate(calc(-50% + 9px), -50%);
+  }
+  60% {
+    transform: translate(calc(-50% - 6px), -50%);
+  }
+  80% {
+    transform: translate(calc(-50% + 3px), -50%);
+  }
+}
+.fx-mark.miss span {
+  color: #ff6a5a;
+}
+@keyframes fx-mark-ring {
+  from {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.3);
+    opacity: 0;
+  }
+}
+@keyframes fx-mark-out {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-mark.on i,
+  .fx-mark.on span {
+    animation: none;
+  }
+}
 /* his telegraph's combo: a key at a time, huge across the screen behind everything; put in, it pops green; wrong, it
    shakes red; small marks under it count them off */
-.fx-combo{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2;opacity:0;transition:opacity .12s}
-.fx-combo.on{opacity:1}
-.fx-combo b{grid-area:1/1;font:800 min(42vw,46vh)/1 var(--term-font);color:rgba(216,255,228,.26);text-shadow:0 0 40px rgba(150,255,190,.4);animation:fx-combo-in .16s ease-out}   /* (the keycaps' glyph, huge and faint) */
-.fx-combo b:empty{display:none}
-.fx-combo b.word{font-size:min(17vw,20vh)}
-.fx-combo b.ghost.good{color:rgba(125,255,168,.75);text-shadow:0 0 50px rgba(110,255,160,.7);animation:fx-combo-pop .45s ease-out forwards}
-.fx-combo b.ghost.bad{color:rgba(255,74,58,.8);text-shadow:0 0 40px rgba(255,74,58,.6);animation:fx-combo-shake .45s linear forwards}
-.fx-combo i{grid-area:1/1;transform:translateY(calc(min(21vw,23vh) + 14px));display:flex;gap:10px}
-.fx-combo s{width:12px;height:12px;border-radius:50%;border:2px solid rgba(150,255,190,.55);text-decoration:none}
-.fx-combo s.in{background:#7dffa8;border-color:#7dffa8;box-shadow:0 0 10px rgba(110,255,160,.8)}
-@keyframes fx-combo-in{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes fx-combo-pop{from{transform:scale(1);opacity:1}to{transform:scale(1.5);opacity:0}}
-@keyframes fx-combo-shake{0%,100%{transform:translateX(0);opacity:1}20%{transform:translateX(-24px)}40%{transform:translateX(24px)}60%{transform:translateX(-14px)}80%{transform:translateX(10px);opacity:.8}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.fx-combo b{animation:none}}
+.fx-combo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.fx-combo.on {
+  opacity: 1;
+}
+.fx-combo b {
+  grid-area: 1/1;
+  font: 800 min(42vw, 46vh)/1 var(--term-font);
+  color: rgba(216, 255, 228, 0.26);
+  text-shadow: 0 0 40px rgba(150, 255, 190, 0.4);
+  animation: fx-combo-in 0.16s ease-out;
+} /* (the keycaps' glyph, huge and faint) */
+.fx-combo b:empty {
+  display: none;
+}
+.fx-combo b.word {
+  font-size: min(17vw, 20vh);
+}
+.fx-combo b.ghost.good {
+  color: rgba(125, 255, 168, 0.75);
+  text-shadow: 0 0 50px rgba(110, 255, 160, 0.7);
+  animation: fx-combo-pop 0.45s ease-out forwards;
+}
+.fx-combo b.ghost.bad {
+  color: rgba(255, 74, 58, 0.8);
+  text-shadow: 0 0 40px rgba(255, 74, 58, 0.6);
+  animation: fx-combo-shake 0.45s linear forwards;
+}
+.fx-combo i {
+  grid-area: 1/1;
+  transform: translateY(calc(min(21vw, 23vh) + 14px));
+  display: flex;
+  gap: 10px;
+}
+.fx-combo s {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(150, 255, 190, 0.55);
+  text-decoration: none;
+}
+.fx-combo s.in {
+  background: #7dffa8;
+  border-color: #7dffa8;
+  box-shadow: 0 0 10px rgba(110, 255, 160, 0.8);
+}
+@keyframes fx-combo-in {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes fx-combo-pop {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes fx-combo-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  20% {
+    transform: translateX(-24px);
+  }
+  40% {
+    transform: translateX(24px);
+  }
+  60% {
+    transform: translateX(-14px);
+  }
+  80% {
+    transform: translateX(10px);
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-combo b {
+    animation: none;
+  }
+}
 /* the glass: the visor's edge as a faint glow, and faint scanlines (no tint) */
-.fx-lens{position:absolute;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,rgba(150,255,190,.025) 0 1px,transparent 1px 3px)}
-.fx-lens svg{position:absolute;inset:0;width:100%;height:100%}
-.fx-lens .fx-frame{stroke:rgba(170,255,205,.14);transition:stroke .5s,filter .5s}
-.fx-lens.hit .fx-frame{stroke:rgba(255,64,44,.95);filter:drop-shadow(0 0 6px rgba(255,50,30,.9));transition:none}   /* (a blow landed: the whole frame flashes red) */
+.fx-lens {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(150, 255, 190, 0.025) 0 1px,
+    transparent 1px 3px
+  );
+}
+.fx-lens svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fx-lens .fx-frame {
+  stroke: rgba(170, 255, 205, 0.14);
+  transition:
+    stroke 0.5s,
+    filter 0.5s;
+}
+.fx-lens.hit .fx-frame {
+  stroke: rgba(255, 64, 44, 0.95);
+  filter: drop-shadow(0 0 6px rgba(255, 50, 30, 0.9));
+  transition: none;
+} /* (a blow landed: the whole frame flashes red) */
 /* the vitals (vitals.js): your body in the chair, readouts with no panel behind them, outside the visor (its edge runs
    from 52% down at the sides to 28% and 72% in the middle: hud.js's LENS_PATH): the brain (and your focus) over the
    heart in the bottom left corner, the blood in the bottom right */
-.fx-vitals{position:absolute;inset:0;opacity:0;transition:opacity .5s;pointer-events:none;z-index:4;font:500 11px/1.2 var(--term-font);color:rgba(170,255,200,.62)}
-.fx-vitals.on{opacity:1}
-.fx-v-panel{filter:drop-shadow(0 0 6px rgba(120,255,170,.18));text-shadow:0 1px 2px rgba(0,0,0,.85)}
-.fx-v-stack{position:absolute;left:4.5vw;bottom:7vh;width:min(230px,18vw);display:grid;gap:2px}   /* (under the visor's lower edge, right of the frame's corner) */
-.fx-v-panel.blood{position:absolute;right:4.5vw;bottom:7vh;width:min(250px,20vw)}
-.fx-v-panel header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid rgba(150,255,190,.16)}
-.fx-v-panel header b{font:600 12px var(--term-font);color:rgba(216,255,228,.9)}
-.fx-v-panel header b.val{font-weight:700;color:#d8ffe4;text-shadow:0 0 8px rgba(150,255,190,.5)}
-.fx-v-panel.brain header b.val{color:#b8f6ff;transition:color .4s}
+.fx-vitals {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+  z-index: 4;
+  font: 500 11px/1.2 var(--term-font);
+  color: rgba(170, 255, 200, 0.62);
+}
+.fx-vitals.on {
+  opacity: 1;
+}
+.fx-v-panel {
+  filter: drop-shadow(0 0 6px rgba(120, 255, 170, 0.18));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.fx-v-stack {
+  position: absolute;
+  left: 4.5vw;
+  bottom: 7vh;
+  width: min(230px, 18vw);
+  display: grid;
+  gap: 2px;
+} /* (under the visor's lower edge, right of the frame's corner) */
+.fx-v-panel.blood {
+  position: absolute;
+  right: 4.5vw;
+  bottom: 7vh;
+  width: min(250px, 20vw);
+}
+.fx-v-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(150, 255, 190, 0.16);
+}
+.fx-v-panel header b {
+  font: 600 12px var(--term-font);
+  color: rgba(216, 255, 228, 0.9);
+}
+.fx-v-panel header b.val {
+  font-weight: 700;
+  color: #d8ffe4;
+  text-shadow: 0 0 8px rgba(150, 255, 190, 0.5);
+}
+.fx-v-panel.brain header b.val {
+  color: #b8f6ff;
+  transition: color 0.4s;
+}
 /* focus near full (the brain's wave is its meter: vitals.js): gold, as the wave turns */
-.fx-v-panel.brain.gold header b.val,.fx-v-panel.brain.gold footer .more{color:#ffe08a;text-shadow:0 0 8px rgba(255,200,90,.6),0 1px 2px #000;opacity:1}
-.fx-v-panel header span{display:flex;align-items:center;gap:6px}
-.fx-v-panel header i{width:6px;height:6px;border-radius:50%;background:#9cffc0;box-shadow:0 0 6px #9cffc0;animation:fx-v-live 1.6s ease-in-out infinite}   /* (live) */
-@keyframes fx-v-live{50%{opacity:.25}}
-.ff .fx-v-trace{position:static;inset:auto;display:block;width:100%;height:24px;border:1px solid rgba(150,255,190,.14);border-radius:2px;background:rgba(120,255,170,.035)}
-.ff .fx-v-trace.heart{height:46px;min-width:0}
-.fx-v-panel footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px}
-.fx-v-panel footer .word{color:rgba(216,255,228,.85)}
-.fx-v-panel footer .more{opacity:.7}
-.fx-v-row{display:grid;grid-template-columns:62px minmax(0,1fr);gap:9px;align-items:center}
-.fx-v-dial{position:relative;width:62px;height:62px}
-.fx-v-dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.fx-v-dial circle{fill:none}
-.fx-v-dial .track{stroke:rgba(150,255,190,.14);stroke-width:5}
-.fx-v-dial .zone{stroke-width:1.6}
-.fx-v-dial .zone.amber{stroke:rgba(255,200,90,.55)}
-.fx-v-dial .zone.red{stroke:rgba(255,80,60,.7)}
-.fx-v-dial .ticks line{stroke:rgba(170,255,205,.3);stroke-width:.7}
-.fx-v-dial .ticks line.mj{stroke:rgba(170,255,205,.6);stroke-width:1}
-.fx-v-dial .scale text{fill:rgba(170,255,205,.5);font:500 6.5px var(--term-font);text-anchor:middle}
-.fx-v-dial .val{stroke:#9cffc0;stroke-width:5;filter:drop-shadow(0 0 3px rgba(150,255,190,.8));transition:stroke-dasharray .25s,stroke .3s}
-.fx-v-dial .needle{transition:transform .25s}
-.fx-v-dial .needle line{stroke:#eafff0;stroke-width:1.4;stroke-linecap:round}
-.fx-v-dial .heart{fill:#9cffc0;transform-origin:50px 88px;transition:fill .3s}
-.fx-v-dial.beat .heart{animation:fx-v-beat .3s ease-out}
-@keyframes fx-v-beat{0%{transform:scale(1.5);filter:drop-shadow(0 0 4px #9cffc0)}100%{transform:scale(1)}}
-.fx-v-dial em{position:absolute;left:0;right:0;top:21px;text-align:center;font:700 17px/1 var(--term-font);font-style:normal;color:#d8ffe4;text-shadow:0 0 10px rgba(150,255,190,.6);transition:color .3s}
-.fx-v-dial small{position:absolute;left:0;right:0;top:38px;text-align:center;font-size:9px}
-.fx-v-dial.amber .val{stroke:#ffd36b}.fx-v-dial.amber .heart{fill:#ffd36b}.fx-v-dial.amber em{color:#ffe7a8}
-.fx-v-dial.red .val{stroke:#ff5a46}.fx-v-dial.red .heart{fill:#ff5a46}.fx-v-dial.red em{color:#ffb4a8}
-.fx-v-cells{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.fx-v-cells>div{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:4px;align-items:baseline}
-.fx-v-cells span{grid-column:1/-1;margin-bottom:3px}
-.fx-v-cells b{font:700 18px/1 var(--term-font);color:#d8ffe4;text-shadow:0 0 8px rgba(150,255,190,.5);transition:color .6s}
-.fx-v-cells small{font-size:10px}
-.fx-v-cells i{grid-column:1/-1;position:relative;display:block;margin-top:6px;height:4px;background:rgba(150,255,190,.12);border-radius:1px}
-.fx-v-cells u{position:absolute;left:0;top:0;bottom:0;display:block;background:#9cffc0;box-shadow:0 0 4px rgba(150,255,190,.8)}
-.fx-v-cells .pressure u{width:30%;transition:width .4s}
-.fx-v-cells .oxygen u{width:20%}   /* (the pulse at the finger, each beat) */
+.fx-v-panel.brain.gold header b.val,
+.fx-v-panel.brain.gold footer .more {
+  color: #ffe08a;
+  text-shadow:
+    0 0 8px rgba(255, 200, 90, 0.6),
+    0 1px 2px #000;
+  opacity: 1;
+}
+.fx-v-panel header span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fx-v-panel header i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9cffc0;
+  box-shadow: 0 0 6px #9cffc0;
+  animation: fx-v-live 1.6s ease-in-out infinite;
+} /* (live) */
+@keyframes fx-v-live {
+  50% {
+    opacity: 0.25;
+  }
+}
+.ff .fx-v-trace {
+  position: static;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: 24px;
+  border: 1px solid rgba(150, 255, 190, 0.14);
+  border-radius: 2px;
+  background: rgba(120, 255, 170, 0.035);
+}
+.ff .fx-v-trace.heart {
+  height: 46px;
+  min-width: 0;
+}
+.fx-v-panel footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+.fx-v-panel footer .word {
+  color: rgba(216, 255, 228, 0.85);
+}
+.fx-v-panel footer .more {
+  opacity: 0.7;
+}
+.fx-v-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+}
+.fx-v-dial {
+  position: relative;
+  width: 62px;
+  height: 62px;
+}
+.fx-v-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fx-v-dial circle {
+  fill: none;
+}
+.fx-v-dial .track {
+  stroke: rgba(150, 255, 190, 0.14);
+  stroke-width: 5;
+}
+.fx-v-dial .zone {
+  stroke-width: 1.6;
+}
+.fx-v-dial .zone.amber {
+  stroke: rgba(255, 200, 90, 0.55);
+}
+.fx-v-dial .zone.red {
+  stroke: rgba(255, 80, 60, 0.7);
+}
+.fx-v-dial .ticks line {
+  stroke: rgba(170, 255, 205, 0.3);
+  stroke-width: 0.7;
+}
+.fx-v-dial .ticks line.mj {
+  stroke: rgba(170, 255, 205, 0.6);
+  stroke-width: 1;
+}
+.fx-v-dial .scale text {
+  fill: rgba(170, 255, 205, 0.5);
+  font: 500 6.5px var(--term-font);
+  text-anchor: middle;
+}
+.fx-v-dial .val {
+  stroke: #9cffc0;
+  stroke-width: 5;
+  filter: drop-shadow(0 0 3px rgba(150, 255, 190, 0.8));
+  transition:
+    stroke-dasharray 0.25s,
+    stroke 0.3s;
+}
+.fx-v-dial .needle {
+  transition: transform 0.25s;
+}
+.fx-v-dial .needle line {
+  stroke: #eafff0;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.fx-v-dial .heart {
+  fill: #9cffc0;
+  transform-origin: 50px 88px;
+  transition: fill 0.3s;
+}
+.fx-v-dial.beat .heart {
+  animation: fx-v-beat 0.3s ease-out;
+}
+@keyframes fx-v-beat {
+  0% {
+    transform: scale(1.5);
+    filter: drop-shadow(0 0 4px #9cffc0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.fx-v-dial em {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 21px;
+  text-align: center;
+  font: 700 17px/1 var(--term-font);
+  font-style: normal;
+  color: #d8ffe4;
+  text-shadow: 0 0 10px rgba(150, 255, 190, 0.6);
+  transition: color 0.3s;
+}
+.fx-v-dial small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38px;
+  text-align: center;
+  font-size: 9px;
+}
+.fx-v-dial.amber .val {
+  stroke: #ffd36b;
+}
+.fx-v-dial.amber .heart {
+  fill: #ffd36b;
+}
+.fx-v-dial.amber em {
+  color: #ffe7a8;
+}
+.fx-v-dial.red .val {
+  stroke: #ff5a46;
+}
+.fx-v-dial.red .heart {
+  fill: #ff5a46;
+}
+.fx-v-dial.red em {
+  color: #ffb4a8;
+}
+.fx-v-cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.fx-v-cells > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 4px;
+  align-items: baseline;
+}
+.fx-v-cells span {
+  grid-column: 1/-1;
+  margin-bottom: 3px;
+}
+.fx-v-cells b {
+  font: 700 18px/1 var(--term-font);
+  color: #d8ffe4;
+  text-shadow: 0 0 8px rgba(150, 255, 190, 0.5);
+  transition: color 0.6s;
+}
+.fx-v-cells small {
+  font-size: 10px;
+}
+.fx-v-cells i {
+  grid-column: 1/-1;
+  position: relative;
+  display: block;
+  margin-top: 6px;
+  height: 4px;
+  background: rgba(150, 255, 190, 0.12);
+  border-radius: 1px;
+}
+.fx-v-cells u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: block;
+  background: #9cffc0;
+  box-shadow: 0 0 4px rgba(150, 255, 190, 0.8);
+}
+.fx-v-cells .pressure u {
+  width: 30%;
+  transition: width 0.4s;
+}
+.fx-v-cells .oxygen u {
+  width: 20%;
+} /* (the pulse at the finger, each beat) */
 /* a blow landed: the heart's and the blood's green numbers and parts (not their labels) flash red; the traces too (vitals.js) (as long as the trace's: --v-flash, and held full red the same 35%: VITALS.flash, vitals.js) */
-.fx-v-panel.hit :is(.fx-v-dial em,.fx-v-cells b){animation:fx-v-hit-text var(--v-flash) ease-out}   /* (the numbers; never the labels, the words or the clock) */
-.fx-v-panel.hit :is(.val,.track,.ticks line,.needle line){animation:fx-v-hit-stroke var(--v-flash) ease-out}
-.fx-v-panel.hit .heart{animation:fx-v-hit-fill var(--v-flash) ease-out}
-.fx-v-panel.hit u{animation:fx-v-hit-bg var(--v-flash) ease-out}
-.fx-v-panel.hit :is(header,.fx-v-trace){animation:fx-v-hit-line var(--v-flash) ease-out}
-@keyframes fx-v-hit-text{0%,35%{color:#ff5a46;text-shadow:0 0 10px rgba(255,60,40,.9),0 1px 2px #000}}
-@keyframes fx-v-hit-stroke{0%,35%{stroke:#ff3a2a}}
-@keyframes fx-v-hit-fill{0%,35%{fill:#ff3a2a}}
-@keyframes fx-v-hit-bg{0%,35%{background:#ff3a2a;box-shadow:0 0 6px rgba(255,60,40,.9)}}
-@keyframes fx-v-hit-line{0%,35%{border-color:rgba(255,70,50,.8)}}
-.fx-v-cells .oxygen.low b{color:#ff8a7a}
-@media (prefers-reduced-motion:reduce){.fx-v-panel header i,.fx-v-dial.beat .heart{animation:none}}
+.fx-v-panel.hit :is(.fx-v-dial em, .fx-v-cells b) {
+  animation: fx-v-hit-text var(--v-flash) ease-out;
+} /* (the numbers; never the labels, the words or the clock) */
+.fx-v-panel.hit :is(.val, .track, .ticks line, .needle line) {
+  animation: fx-v-hit-stroke var(--v-flash) ease-out;
+}
+.fx-v-panel.hit .heart {
+  animation: fx-v-hit-fill var(--v-flash) ease-out;
+}
+.fx-v-panel.hit u {
+  animation: fx-v-hit-bg var(--v-flash) ease-out;
+}
+.fx-v-panel.hit :is(header, .fx-v-trace) {
+  animation: fx-v-hit-line var(--v-flash) ease-out;
+}
+@keyframes fx-v-hit-text {
+  0%,
+  35% {
+    color: #ff5a46;
+    text-shadow:
+      0 0 10px rgba(255, 60, 40, 0.9),
+      0 1px 2px #000;
+  }
+}
+@keyframes fx-v-hit-stroke {
+  0%,
+  35% {
+    stroke: #ff3a2a;
+  }
+}
+@keyframes fx-v-hit-fill {
+  0%,
+  35% {
+    fill: #ff3a2a;
+  }
+}
+@keyframes fx-v-hit-bg {
+  0%,
+  35% {
+    background: #ff3a2a;
+    box-shadow: 0 0 6px rgba(255, 60, 40, 0.9);
+  }
+}
+@keyframes fx-v-hit-line {
+  0%,
+  35% {
+    border-color: rgba(255, 70, 50, 0.8);
+  }
+}
+.fx-v-cells .oxygen.low b {
+  color: #ff8a7a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-v-panel header i,
+  .fx-v-dial.beat .heart {
+    animation: none;
+  }
+}
 /* projected on the glass: the HUD's light glows a little */
-.fx-bars,.fx-mark span,.ff-help,.fx-hint{filter:drop-shadow(0 0 6px rgba(120,255,170,.25))}
+.fx-bars,
+.fx-mark span,
+.ff-help,
+.fx-hint {
+  filter: drop-shadow(0 0 6px rgba(120, 255, 170, 0.25));
+}
 /* a blow landed on you: a short, tightly curved red arc on the side it came from (its border's top, cut to 70 degrees by the mask) */
-@keyframes fx-arc{0%{opacity:0}10%{opacity:calc(.8 + .2 * var(--k))}100%{opacity:0}}
-.fx-arc{position:absolute;left:50%;top:50%;width:min(34vw,34vh);height:min(34vw,34vh);border-radius:50%;pointer-events:none;z-index:4;
-  -webkit-mask:conic-gradient(from -35deg,#000 0deg 70deg,transparent 70deg);mask:conic-gradient(from -35deg,#000 0deg 70deg,transparent 70deg);
-  border:calc(10px * var(--k)) solid transparent;border-top-color:#ff3424;filter:blur(1px) drop-shadow(0 0 12px rgba(255,40,20,.95));
-  transform:translate(-50%,-50%) rotate(var(--a));animation:fx-arc linear forwards}
+@keyframes fx-arc {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: calc(0.8 + 0.2 * var(--k));
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fx-arc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(34vw, 34vh);
+  height: min(34vw, 34vh);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  -webkit-mask: conic-gradient(from -35deg, #000 0deg 70deg, transparent 70deg);
+  mask: conic-gradient(from -35deg, #000 0deg 70deg, transparent 70deg);
+  border: calc(10px * var(--k)) solid transparent;
+  border-top-color: #ff3424;
+  filter: blur(1px) drop-shadow(0 0 12px rgba(255, 40, 20, 0.95));
+  transform: translate(-50%, -50%) rotate(var(--a));
+  animation: fx-arc linear forwards;
+}
 /* V: the view switching under a quick fade to black */
-.fx-fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6;transition-property:opacity;transition-timing-function:ease-in-out}
-.fx-fade.on{opacity:1}
+.fx-fade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+  transition-property: opacity;
+  transition-timing-function: ease-in-out;
+}
+.fx-fade.on {
+  opacity: 1;
+}
 /* the keys: glass keycaps on a gentle curve low in the visor (data-look) */
-.fx-keys[data-look=lens]{bottom:11vh;gap:16px;align-items:flex-start}   /* (by their caps: the labels hang below, one, two or three lines) */
+.fx-keys[data-look="lens"] {
+  bottom: 11vh;
+  gap: 16px;
+  align-items: flex-start;
+} /* (by their caps: the labels hang below, one, two or three lines) */
 /* his lines and the hints above the keys while they show (the key row's top: 11vh up, and about 118 px of caps, their curve and labels), under them in a shot,
    as subtitles */
-:root{--keys-top:calc(11vh + 118px)}
-.ff:not(.ff-cut) .ff-say{bottom:var(--keys-top)}
-.ff:not(.ff-cut) .fx-hint{bottom:calc(var(--keys-top) + 70px)}
-.fx-keys[data-look=lens] .fx-key{width:64px;font:500 10px/1.25 var(--term-font);color:rgba(170,255,200,.55)}
-.fx-keys[data-look=lens] .fx-key b{width:46px;height:46px;border-radius:12px;border:1px solid rgba(150,255,190,.35);font:700 17px var(--term-font);color:#d8ffe4;
-  background:linear-gradient(180deg,rgba(150,255,190,.12),rgba(0,22,9,.55));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -6px 12px rgba(0,0,0,.35),0 0 14px rgba(120,255,170,.12)}
-.fx-keys[data-look=lens] .fx-key[data-cat=snap] b{font-size:12px}
-.fx-keys[data-look=lens] .fx-key:nth-child(1){transform:rotate(-9deg) translateY(4px)}
-.fx-keys[data-look=lens] .fx-key:nth-child(2){transform:rotate(-4deg) translateY(-6px)}
-.fx-keys[data-look=lens] .fx-key:nth-child(3){transform:translateY(-10px)}
-.fx-keys[data-look=lens] .fx-key:nth-child(4){transform:rotate(4deg) translateY(-6px)}
-.fx-keys[data-look=lens] .fx-key:nth-child(5){transform:rotate(9deg) translateY(4px)}
-.fx-keys{transition:opacity .3s}
-.fx-keys.held{opacity:0}
+:root {
+  --keys-top: calc(11vh + 118px);
+}
+.ff:not(.ff-cut) .ff-say {
+  bottom: var(--keys-top);
+}
+.ff:not(.ff-cut) .fx-hint {
+  bottom: calc(var(--keys-top) + 70px);
+}
+.fx-keys[data-look="lens"] .fx-key {
+  width: 64px;
+  font: 500 10px/1.25 var(--term-font);
+  color: rgba(170, 255, 200, 0.55);
+}
+.fx-keys[data-look="lens"] .fx-key b {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(150, 255, 190, 0.35);
+  font: 700 17px var(--term-font);
+  color: #d8ffe4;
+  background: linear-gradient(
+    180deg,
+    rgba(150, 255, 190, 0.12),
+    rgba(0, 22, 9, 0.55)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.35),
+    0 0 14px rgba(120, 255, 170, 0.12);
+}
+.fx-keys[data-look="lens"] .fx-key[data-cat="snap"] b {
+  font-size: 12px;
+}
+.fx-keys[data-look="lens"] .fx-key:nth-child(1) {
+  transform: rotate(-9deg) translateY(4px);
+}
+.fx-keys[data-look="lens"] .fx-key:nth-child(2) {
+  transform: rotate(-4deg) translateY(-6px);
+}
+.fx-keys[data-look="lens"] .fx-key:nth-child(3) {
+  transform: translateY(-10px);
+}
+.fx-keys[data-look="lens"] .fx-key:nth-child(4) {
+  transform: rotate(4deg) translateY(-6px);
+}
+.fx-keys[data-look="lens"] .fx-key:nth-child(5) {
+  transform: rotate(9deg) translateY(4px);
+}
+.fx-keys {
+  transition: opacity 0.3s;
+}
+.fx-keys.held {
+  opacity: 0;
+}
 
 /* the HUD off while a shot runs, and while a chapter keeps it off (the walk): the visor, the bars, the vitals, the keys,
    the cracks, the marks; his lines and the hints stay */
-.ff.ff-cut :is(.fx-lens,.fx-bars,.fx-vitals,.fx-keys,.ff-crack,.fx-mark,.fx-combo,.fx-arc){opacity:0 !important;transition:opacity .35s}   /* (fading out; back in on each one's own) */
+.ff.ff-cut
+  :is(
+    .fx-lens,
+    .fx-bars,
+    .fx-vitals,
+    .fx-keys,
+    .ff-crack,
+    .fx-mark,
+    .fx-combo,
+    .fx-arc
+  ) {
+  opacity: 0 !important;
+  transition: opacity 0.35s;
+} /* (fading out; back in on each one's own) */

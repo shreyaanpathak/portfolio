@@ -1,13 +1,47 @@
-<!doctype html><html><head><meta charset="utf-8"><title>fight</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-<style>html,body{margin:0;background:#000;color:#9cffc0;font-family:"Satoshi","IBM Plex Sans",system-ui,sans-serif}</style></head><body>
-<p id="r">loading…</p>
-<!-- the fight on its own: ?chapter=N starts at that chapter (left out: the checkpoint you'd reached). You're the visitor this browser has met (their name, as the
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>fight</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+        color: #9cffc0;
+        font-family: "Satoshi", "IBM Plex Sans", system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="r">loading…</p>
+    <!-- the fight on its own: ?chapter=N starts at that chapter (left out: the checkpoint you'd reached). You're the visitor this browser has met (their name, as the
      site keeps it), or a stranger. -->
-<script type="module">
-import {store} from '../../matrix/visitor.js';
-const q = new URLSearchParams(location.search), v = store.load();
-await import('./film.js');
-window.RESULT = null; FIGHT.start({name:(v && v.name) || 'stranger', from:q.get('chapter') ? +q.get('chapter') : undefined}).then(r => { window.RESULT = r; document.getElementById('r').textContent = 'result: ' + r; });
-</script></body></html>
+    <script type="module">
+      import { store } from "../../matrix/visitor.js";
+      const q = new URLSearchParams(location.search),
+        v = store.load();
+      await import("./film.js");
+      window.RESULT = null;
+      FIGHT.start({
+        name: (v && v.name) || "stranger",
+        from: q.get("chapter") ? +q.get("chapter") : undefined,
+      }).then((r) => {
+        window.RESULT = r;
+        document.getElementById("r").textContent = "result: " + r;
+      });
+    </script>
+  </body>
+</html>

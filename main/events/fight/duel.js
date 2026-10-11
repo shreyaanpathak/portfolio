@@ -19,91 +19,242 @@
        onTaken(opening): a plate of his taken (its key landed strong), as it closes. press: true if the press was taken
        by the duel (no move of its own). opening: the plate showing, or null. combo: you're in bullet time's combo.
        comboOver: its combo has ended (finished or broken), once. */
-import {AS_STATE, STATE_CAT, boneFor} from './openings.js';
+import { AS_STATE, STATE_CAT, boneFor } from "./openings.js";
 
-export const DUEL = {every:3, reset:2, openSnaps:[1, 2], follow:.5, openFor:.8, takeFor:1.5, combo:[3, 4], snapsAllowed:1};   // (takeFor: s a plate's blow has to land once its key's pressed)
+export const DUEL = {
+  every: 3,
+  reset: 2,
+  openSnaps: [1, 2],
+  follow: 0.5,
+  openFor: 0.8,
+  takeFor: 1.5,
+  combo: [3, 4],
+  snapsAllowed: 1,
+}; // (takeFor: s a plate's blow has to land once its key's pressed)
 // your plain moves, one on one: their pace (a share of their own) and their damage (times their own); Snaps' damage
-const PLAIN = {speed:1 / 1.5, damage:2}, SNAP_DAMAGE = .25, ARMOR = 2;
-const KEY_OF = {punch:'Click', drive:'W', turn:'A', floor:'S', lift:'D'}, COMBO_KEYS = Object.values(KEY_OF);
+const PLAIN = { speed: 1 / 1.5, damage: 2 },
+  SNAP_DAMAGE = 0.25,
+  ARMOR = 2;
+const KEY_OF = { punch: "Click", drive: "W", turn: "A", floor: "S", lift: "D" },
+  COMBO_KEYS = Object.values(KEY_OF);
 const CATS = Object.keys(AS_STATE);
 
-export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random, onTaken = () => {}}){
-  let on = false, landed = 0, combo = null, comboOver = false, plateSnaps = 0, tough = 1;
-  const A = () => you.autoBlock, def = n => moves.def(n);
-  const pick = list => list[Math.floor(rand() * list.length)];
+export function createDuel({
+  you,
+  him,
+  combat,
+  ai,
+  hud,
+  moves,
+  rand = Math.random,
+  onTaken = () => {},
+}) {
+  let on = false,
+    landed = 0,
+    combo = null,
+    comboOver = false,
+    plateSnaps = 0,
+    tough = 1;
+  const A = () => you.autoBlock,
+    def = (n) => moves.def(n);
+  const pick = (list) => list[Math.floor(rand() * list.length)];
   // a plate of his: its category, where it shows on him, its clock
-  function open(cat){ const t = combat.clock.t; him.exposed = {cat, bone:boneFor(cat, rand), from:t, until:t + DUEL.openFor}; plateSnaps = 0; }
-  function close(){ him.exposed = null; plateSnaps = 0; }
+  function open(cat) {
+    const t = combat.clock.t;
+    him.exposed = {
+      cat,
+      bone: boneFor(cat, rand),
+      from: t,
+      until: t + DUEL.openFor,
+    };
+    plateSnaps = 0;
+  }
+  function close() {
+    him.exposed = null;
+    plateSnaps = 0;
+  }
   // the plate showing: in its time, or being taken (its key pressed: it stays, wherever it was, till that blow lands)
-  const shown = () => him.exposed && (him.exposed.taking || combat.clock.t < him.exposed.until) ? him.exposed : null;
+  const shown = () =>
+    him.exposed && (him.exposed.taking || combat.clock.t < him.exposed.until)
+      ? him.exposed
+      : null;
   // the combo's next move, once the one before it has landed its blow (or has none): whatever you were in the middle
   // of is cut short and it's thrown
-  function swinging(){ const m = you.move, d = m && combo.playing === m.name && def(m.name), h = d && d.hits && d.hits[0]; return !!(h && you.t < h.t1); }
-  function playNext(){
+  function swinging() {
+    const m = you.move,
+      d = m && combo.playing === m.name && def(m.name),
+      h = d && d.hits && d.hits[0];
+    return !!(h && you.t < h.t1);
+  }
+  function playNext() {
     if (!combo || !combo.queue.length || swinging()) return;
-    const a = combo.queue.shift(); combat.cut(you); combat.act(you, a); combo.playing = you.move && you.move.name;
+    const a = combo.queue.shift();
+    combat.cut(you);
+    combat.act(you, a);
+    combo.playing = you.move && you.move.name;
   }
   // the combo over: 'failed' (a wrong key: it shakes red), 'done' (its last landed: its pop already shown), or quietly
-  function comboEnd(how){ if (!combo) return; if (how === 'failed') hud.combo(combo.keys, combo.i, 'failed'); else if (!how) hud.combo(null); combo = null; comboOver = true; you.plainOff = false; }
+  function comboEnd(how) {
+    if (!combo) return;
+    if (how === "failed") hud.combo(combo.keys, combo.i, "failed");
+    else if (!how) hud.combo(null);
+    combo = null;
+    comboOver = true;
+    you.plainOff = false;
+  }
   return {
-    get opening(){ return on && !combo ? shown() : null; },
-    get on(){ return on; },
-    set on(v){
-      v = !!v; if (v === on) return; on = v; him.openingsOnly = on;
-      const a = A(); if (a) a.every = on ? DUEL.every : 0;
-      you.openSnaps = on ? DUEL.openSnaps : null; you.openAt = null;   // (the Open sooner, one on one: combat.js)
-      you.plain = on ? PLAIN : null; you.snapDamage = on ? SNAP_DAMAGE : null; him.armor = on ? ARMOR * tough : 1; him.longGuarded = on;   // (combat.js)
-      if (!on){ close(); comboEnd(null); hud.combo(null); }
+    get opening() {
+      return on && !combo ? shown() : null;
     },
-    hear(type, e){
+    get on() {
+      return on;
+    },
+    set on(v) {
+      v = !!v;
+      if (v === on) return;
+      on = v;
+      him.openingsOnly = on;
+      const a = A();
+      if (a) a.every = on ? DUEL.every : 0;
+      you.openSnaps = on ? DUEL.openSnaps : null;
+      you.openAt = null; // (the Open sooner, one on one: combat.js)
+      you.plain = on ? PLAIN : null;
+      you.snapDamage = on ? SNAP_DAMAGE : null;
+      him.armor = on ? ARMOR * tough : 1;
+      him.longGuarded = on; // (combat.js)
+      if (!on) {
+        close();
+        comboEnd(null);
+        hud.combo(null);
+      }
+    },
+    hear(type, e) {
       if (!on) return;
       const mine = e.from === you.id && e.to === him.id;
       // his attack beginning: the count of yours landed starts again
-      if (type === 'start' && e.f === him.id){ const d = def(e.move); if (d && d.hits && d.hits.length) landed = 0; }
+      if (type === "start" && e.f === him.id) {
+        const d = def(e.move);
+        if (d && d.hits && d.hits.length) landed = 0;
+      }
       // yours landing (or met by his guard): two of them since his last attack, and the one-in-three starts over
-      if ((type === 'hit' || type === 'block') && mine){ if (++landed >= DUEL.reset && A()) A().count = 0; }
+      if ((type === "hit" || type === "block") && mine) {
+        if (++landed >= DUEL.reset && A()) A().count = 0;
+      }
       // a plate taken (strong: him into its state): the next, half the time (the chain plate)
-      if (type === 'state' && e.f === him.id && e.from === you.id && e.name !== 'open'){ if (him.exposed) onTaken(him.exposed); close(); const next = STATE_CAT[e.name]; if (next && !combo && rand() < DUEL.follow) open(next); }
+      if (
+        type === "state" &&
+        e.f === him.id &&
+        e.from === you.id &&
+        e.name !== "open"
+      ) {
+        if (him.exposed) onTaken(him.exposed);
+        close();
+        const next = STATE_CAT[e.name];
+        if (next && !combo && rand() < DUEL.follow) open(next);
+      }
       // your Open strike landed: an Open plate, any key
-      if (type === 'open' && e.from === you.id && e.to === him.id && !combo) open(pick(CATS));
+      if (type === "open" && e.from === you.id && e.to === him.id && !combo)
+        open(pick(CATS));
       // the combo's last move landing: he staggers back, and it's over
-      if (type === 'hit' && mine && combo && combo.finishing && !combo.queue.length){ comboEnd('done'); combat.start(him, 'stagger_back'); }
+      if (
+        type === "hit" &&
+        mine &&
+        combo &&
+        combo.finishing &&
+        !combo.queue.length
+      ) {
+        comboEnd("done");
+        combat.start(him, "stagger_back");
+      }
     },
-    press(action){
+    press(action) {
       if (!on) return false;
       // bullet time's combo: each key its move, in turn; a wrong one ends it
-      if (combo && !combo.finishing){
-        const k = KEY_OF[action]; if (!k) return false;
-        if (k !== combo.keys[combo.i]){ comboEnd('failed'); return true; }
-        if (++combo.i >= combo.keys.length){ combo.finishing = true; hud.combo(combo.keys, combo.i, 'done'); }
-        else hud.combo(combo.keys, combo.i);
-        combo.queue.push(action); playNext(); return true;   // (the duel plays it: at once, or as your last one lands)
+      if (combo && !combo.finishing) {
+        const k = KEY_OF[action];
+        if (!k) return false;
+        if (k !== combo.keys[combo.i]) {
+          comboEnd("failed");
+          return true;
+        }
+        if (++combo.i >= combo.keys.length) {
+          combo.finishing = true;
+          hud.combo(combo.keys, combo.i, "done");
+        } else hud.combo(combo.keys, combo.i);
+        combo.queue.push(action);
+        playNext();
+        return true; // (the duel plays it: at once, or as your last one lands)
       }
       if (combo) return false;
-      const x = shown(); if (!x) return false;
+      const x = shown();
+      if (!x) return false;
       // a plate: its key takes it, at once, whatever you're in (a blow of yours, or reeling from his)
-      if (x.taking) return false;   // (being taken: nothing else pressed counts against it)
-      if (action === x.cat && you.down <= 0 && you.thrown <= 0){ x.taking = true; x.takeBy = combat.clock.t + DUEL.takeFor; combat.cut(you); you.stun = 0; return false; }
-      if (AS_STATE[action]){ close(); ai.punish('plate'); return false; }   // (the wrong one: he punishes it)
-      if (action === 'punch' && ++plateSnaps > DUEL.snapsAllowed){ close(); ai.punish('snaps'); }   // (two Snaps in a row with it up: he punishes it)
+      if (x.taking) return false; // (being taken: nothing else pressed counts against it)
+      if (action === x.cat && you.down <= 0 && you.thrown <= 0) {
+        x.taking = true;
+        x.takeBy = combat.clock.t + DUEL.takeFor;
+        combat.cut(you);
+        you.stun = 0;
+        return false;
+      }
+      if (AS_STATE[action]) {
+        close();
+        ai.punish("plate");
+        return false;
+      } // (the wrong one: he punishes it)
+      if (action === "punch" && ++plateSnaps > DUEL.snapsAllowed) {
+        close();
+        ai.punish("snaps");
+      } // (two Snaps in a row with it up: he punishes it)
       return false;
     },
-    get combo(){ return !!(on && combo); },
-    // how much tougher his bar is than in the squall (chapters/health.js: after the brawl)
-    set tough(k){ tough = k; if (on) him.armor = ARMOR * tough; },
-    get taking(){ return !!(on && him.exposed && him.exposed.taking); },   // (a plate's key pressed, its blow on the way: film.js marks it gold)
-    // bullet time's combo begun (film.js, your focus full): its keys
-    startCombo(){
-      if (!on) return false; close(); comboOver = false; you.plainOff = true;
-      const n = DUEL.combo[0] + Math.floor(rand() * (DUEL.combo[1] - DUEL.combo[0] + 1));
-      combo = {keys:Array.from({length:n}, () => pick(COMBO_KEYS)), i:0, finishing:false, queue:[], playing:null}; hud.combo(combo.keys, 0); return true;
+    get combo() {
+      return !!(on && combo);
     },
-    get comboOver(){ const o = comboOver; comboOver = false; return o; },
-    stopCombo(){ comboEnd(null); },   // (bullet time over before the combo is: it goes)
-    update(){
+    // how much tougher his bar is than in the squall (chapters/health.js: after the brawl)
+    set tough(k) {
+      tough = k;
+      if (on) him.armor = ARMOR * tough;
+    },
+    get taking() {
+      return !!(on && him.exposed && him.exposed.taking);
+    }, // (a plate's key pressed, its blow on the way: film.js marks it gold)
+    // bullet time's combo begun (film.js, your focus full): its keys
+    startCombo() {
+      if (!on) return false;
+      close();
+      comboOver = false;
+      you.plainOff = true;
+      const n =
+        DUEL.combo[0] +
+        Math.floor(rand() * (DUEL.combo[1] - DUEL.combo[0] + 1));
+      combo = {
+        keys: Array.from({ length: n }, () => pick(COMBO_KEYS)),
+        i: 0,
+        finishing: false,
+        queue: [],
+        playing: null,
+      };
+      hud.combo(combo.keys, 0);
+      return true;
+    },
+    get comboOver() {
+      const o = comboOver;
+      comboOver = false;
+      return o;
+    },
+    stopCombo() {
+      comboEnd(null);
+    }, // (bullet time over before the combo is: it goes)
+    update() {
       if (!on) return;
       if (combo) playNext();
-      if (him.exposed && him.exposed.taking && combat.clock.t > him.exposed.takeBy) close();   // (its blow never landed)
+      if (
+        him.exposed &&
+        him.exposed.taking &&
+        combat.clock.t > him.exposed.takeBy
+      )
+        close(); // (its blow never landed)
     },
   };
 }

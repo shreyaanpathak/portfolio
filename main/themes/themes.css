@@ -1,6 +1,18 @@
 /* The nav's place for the way between worlds (the Navigate button: themes.js and chart.css draw it), and leaving a world. */
-.th-switch{position:relative}
+.th-switch {
+  position: relative;
+}
 
 /* leaving a world: a short fade to black (themes.js go()) */
-.th-fade{position:fixed;inset:0;z-index:9999;background:#000;opacity:0;pointer-events:none;transition:opacity .35s ease-in}
-.th-fade.on{opacity:1}
+.th-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease-in;
+}
+.th-fade.on {
+  opacity: 1;
+}

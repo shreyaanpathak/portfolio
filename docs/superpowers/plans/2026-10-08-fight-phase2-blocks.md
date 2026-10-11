@@ -41,8 +41,8 @@ straight, hook), `blk_pluck` (monkey: straight; opens .35), `blk_cover` (monkey:
 `blk_taichi` (tai chi, no answers). Each with its mirror.
 
 - [ ] Test (`moves.py tags`): all twenty there, each a block with its style, playing cleanly, the nineteen automatic
-  ones with what they answer. (`moves.py picker`): `close` among the kinds; over 600 fresh picks every fresh style
-  comes up (wing chun, crane, tiger, snake, dragon, mantis, eagle); the knee is a `close` blow.
+      ones with what they answer. (`moves.py picker`): `close` among the kinds; over 600 fresh picks every fresh style
+      comes up (wing chun, crane, tiger, snake, dragon, mantis, eagle); the knee is a `close` blow.
 - [ ] Implement; the contact sheet, checked by eye: each reads as its style, nothing through the body.
 - [ ] Core suite; commit and push.
 
@@ -51,5 +51,5 @@ straight, hook), `blk_pluck` (monkey: straight; opens .35), `blk_cover` (monkey:
 **Files:** `main/events/fight/combat.js` (the perfect dodge), `tests/combat.py`.
 
 - [ ] Test (`combat.py taichi`): dodging his long attack at the right instant plays `blk_taichi` on you and leaves him
-  open (`state` 'open', the `open` event), carried on past you.
+      open (`state` 'open', the `open` event), carried on past you.
 - [ ] Implement; core suite; commit and push.

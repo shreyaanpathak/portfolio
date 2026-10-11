@@ -39,15 +39,15 @@ and `long` (boolean); `M.path(name, body)` returns `{points (body space, forward
 move (cached per body kind), from `trace.js`'s `pathOf`, its main blow (the furthest-reaching hit), from
 `max(0, land - .55)` to `land`, travel included.
 
-| does | moves |
-|---|---|
-| snap | jab, cross, hook_l, hook_r, kick_body, knee |
-| open | elbow, palm |
-| drive | teep, kick_front, kick_side, kick_back |
-| turn | kick_round, kick_spin_heel |
-| lift | uppercut, kick_jump_front |
-| floor | sweep, kick_round_low, takedown, takedown_single, hip_throw |
-| finish | kick_jump_spin, kick_axe |
+| does   | moves                                                       |
+| ------ | ----------------------------------------------------------- |
+| snap   | jab, cross, hook_l, hook_r, kick_body, knee                 |
+| open   | elbow, palm                                                 |
+| drive  | teep, kick_front, kick_side, kick_back                      |
+| turn   | kick_round, kick_spin_heel                                  |
+| lift   | uppercut, kick_jump_front                                   |
+| floor  | sweep, kick_round_low, takedown, takedown_single, hip_throw |
+| finish | kick_jump_spin, kick_axe                                    |
 
 Long (his, never auto-blocked): kick_spin_heel, kick_jump_spin, kick_jump_front, kick_axe, sweep, kick_round_low,
 takedown, takedown_single, hip_throw, slam, heavy_hit, cannon_hit, ball_slam (and their `_m`).
@@ -59,8 +59,8 @@ The ten blocks for this phase (hand-keyed, kind `block`, about 0.45 s, `does: 'b
 `blk_casual` (one-handed, anything ordinary).
 
 - [ ] Test (`moves.py`, part `tags`): every move named above has its `does`; every long move has `long` and a path of
-  at least 10 points whose last point is within 5 cm of the limb at `land` when the clip plays; all ten blocks exist,
-  play without NaN or a bone changing length.
+      at least 10 points whose last point is within 5 cm of the limb at `land` when the clip plays; all ten blocks exist,
+      play without NaN or a bone changing length.
 - [ ] Implement; run `python tests/moves.py`. Expected: all ok.
 - [ ] Commit.
 
@@ -78,7 +78,7 @@ drunken; three or more close: monkey; five clean in a row: `blk_casual`); a styl
 seven a wildcard; never the same block twice running.
 
 - [ ] Test: over 200 of his ordinary blows at you, standing still (seeded), 70% to 90% are auto-blocked; none of 30
-  long attacks is; mid-strike, a blow lands; no block twice in a row; at hp 0.25 the drunken style is picked most.
+      long attacks is; mid-strike, a blow lands; no block twice in a row; at hp 0.25 the drunken style is picked most.
 - [ ] Implement; run `python tests/arena.py autoblock` and the whole of `arena.py`. Expected: ok.
 - [ ] Commit.
 
@@ -92,8 +92,8 @@ seven a wildcard; never the same block twice running.
 `RULES.windSlow` through the wind-up, consumes the trace as the blow comes, fades it if the attack is cut short.
 
 - [ ] Test: in the squall, force a long attack (`move:kick_spin_heel` through the AI's plan); a trace is showing at
-  least 0.3 s (fight time) before the hit window opens; time runs at 40% (±5%) during the wind-up and back to 1 after;
-  no trace is left 1 s after.
+      least 0.3 s (fight time) before the hit window opens; time runs at 40% (±5%) during the wind-up and back to 1 after;
+      no trace is left 1 s after.
 - [ ] Implement; run `python tests/film.py long ch2`. Expected: ok.
 - [ ] Commit.
 
@@ -116,7 +116,7 @@ palm further); an Open landing or blocked breaks his guard: `g.state = {name:'op
 {from, to})`, time to 50% for 0.3 s; the hold-to-charge heavy is gone from your side.
 
 - [ ] Test: six Snaps in two chains, then a seventh: it's an Open strike, and `open` fires; holding the left button
-  does no heavy blow.
+      does no heavy blow.
 - [ ] Implement; run `python tests/arena.py`. Expected: ok.
 - [ ] Commit.
 
@@ -131,7 +131,7 @@ ground: finish, lift as he rises); a move that isn't strong plays but changes no
 `on('state', {f, name})`; `film.js` shows one quiet line per state, each line at most three times.
 
 - [ ] Test: from `open`, Drive then Turn then Lift each land and set `off`, `spun`, `air`; Lift straight from nothing
-  sets no state; a plain right click from `off` gives Turn.
+      sets no state; a plain right click from `off` gives Turn.
 - [ ] Implement; run `python tests/arena.py`. Expected: ok.
 - [ ] Commit.
 
@@ -167,7 +167,7 @@ of nonstop punching: he covers, gets his blows in, isn't finished).
 **Files:** `smith-ai.js`, `chapters/street.js`, `tests/film.py` (ch2).
 
 - [x] Test (`film.py ch2`): no goal line shows; his attacks come in the script's order; when it's done the matched
-  punch plays; doing nothing at a quarter of your health still loses.
+      punch plays; doing nothing at a quarter of your health still loses.
 - [x] Implement; run the core suite: `moves.py`, `models.py`, `combat.py`, `arena.py`, `film.py`, `fight.py`.
 - [ ] Screenshots: an auto-block, a long attack's trace from your eyes, an Open, each state's hint.
 - [ ] Commit and push.

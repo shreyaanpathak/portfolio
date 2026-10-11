@@ -30,29 +30,29 @@ Found by checking the code against the original tables (the block menu and the c
 Every block must look clearly different from every other one. (Done: all twenty-one built, posed up in your view and
 checked distinct: `tests/blocks.py`.)
 
-| | Style | Block | What you see | Answers | In the code now |
-|---|---|---|---|---|---|
-| [ ] | Crane | Crane's wing | A wide sweep of the arm outward, like a wing | Hooks | yes |
-| [ ] | Crane | One-leg crane | A knee raised, standing on one leg, arms out | Low kicks | yes |
-| [ ] | Tiger | Tiger claw | A clawed hand slams down onto his arm, pinning it | Punches to the body | yes |
-| [ ] | Snake | Coiling snake | Your arm spirals round his and slides in to his throat | Straight punches | yes |
-| [ ] | Dragon | Dragon circle | A big circular arm sweep that turns him away | Kicks to the body | yes |
-| [ ] | Mantis | Mantis hook | A hooked hand catches his wrist and drags him on | Punches | yes |
-| [ ] | Eagle claw | Claw grip | You catch his wrist in a claw and twist it | Grabs | yes (answers the wrong blows) |
-| [ ] | Tai chi | Rolling back | A soft circle that adds to his momentum and sends him stumbling past | His charges | only on a dodge |
-| [ ] | Wing chun | Slap | Crisp, close, efficient | Anything | yes |
-| [ ] | Wing chun | Outward turn | Crisp, close, efficient | Anything | yes |
-| [ ] | Wing chun | Low sweep | Crisp, close, efficient | Anything | yes |
-| [ ] | Drunken | Holding the cup | The hand curled round an imaginary cup; the forearm rolls his punch aside as you totter away | Straight punches | yes |
-| [ ] | Drunken | The sway | You lean far back, almost falling, let it pass, and spring back up | Head punches, hooks | yes |
-| [ ] | Drunken | Leaning in | You stumble into him, a shoulder against his chest so the blow has no room | Hooks, close blows | yes |
-| [ ] | Drunken | Draped arm | Your arm flops loosely over his, then pulls him off balance | Punches, grabs | yes |
-| [ ] | Drunken | The drunk fall | You topple to the ground under the blow and kick up from there | His long attacks | **no** |
-| [ ] | Monkey | Duck and come up inside | You drop low, hands by your face, and pop up inside his guard | Hooks, high kicks | yes |
-| [ ] | Monkey | Monkey slaps | Quick flicking slaps knock his arm off line | Fast punches | yes |
-| [ ] | Monkey | Pluck | You snatch his wrist and yank him past you | Straight punches | yes |
-| [ ] | Monkey | Monkey cover | Forearms curled over your head and ears | Flurries | yes |
-| [ ] | Monkey | Hop and roll | A sideways hop or roll out of reach | His long attacks | **no** |
+|     | Style      | Block                   | What you see                                                                                 | Answers             | In the code now               |
+| --- | ---------- | ----------------------- | -------------------------------------------------------------------------------------------- | ------------------- | ----------------------------- |
+| [ ] | Crane      | Crane's wing            | A wide sweep of the arm outward, like a wing                                                 | Hooks               | yes                           |
+| [ ] | Crane      | One-leg crane           | A knee raised, standing on one leg, arms out                                                 | Low kicks           | yes                           |
+| [ ] | Tiger      | Tiger claw              | A clawed hand slams down onto his arm, pinning it                                            | Punches to the body | yes                           |
+| [ ] | Snake      | Coiling snake           | Your arm spirals round his and slides in to his throat                                       | Straight punches    | yes                           |
+| [ ] | Dragon     | Dragon circle           | A big circular arm sweep that turns him away                                                 | Kicks to the body   | yes                           |
+| [ ] | Mantis     | Mantis hook             | A hooked hand catches his wrist and drags him on                                             | Punches             | yes                           |
+| [ ] | Eagle claw | Claw grip               | You catch his wrist in a claw and twist it                                                   | Grabs               | yes (answers the wrong blows) |
+| [ ] | Tai chi    | Rolling back            | A soft circle that adds to his momentum and sends him stumbling past                         | His charges         | only on a dodge               |
+| [ ] | Wing chun  | Slap                    | Crisp, close, efficient                                                                      | Anything            | yes                           |
+| [ ] | Wing chun  | Outward turn            | Crisp, close, efficient                                                                      | Anything            | yes                           |
+| [ ] | Wing chun  | Low sweep               | Crisp, close, efficient                                                                      | Anything            | yes                           |
+| [ ] | Drunken    | Holding the cup         | The hand curled round an imaginary cup; the forearm rolls his punch aside as you totter away | Straight punches    | yes                           |
+| [ ] | Drunken    | The sway                | You lean far back, almost falling, let it pass, and spring back up                           | Head punches, hooks | yes                           |
+| [ ] | Drunken    | Leaning in              | You stumble into him, a shoulder against his chest so the blow has no room                   | Hooks, close blows  | yes                           |
+| [ ] | Drunken    | Draped arm              | Your arm flops loosely over his, then pulls him off balance                                  | Punches, grabs      | yes                           |
+| [ ] | Drunken    | The drunk fall          | You topple to the ground under the blow and kick up from there                               | His long attacks    | **no**                        |
+| [ ] | Monkey     | Duck and come up inside | You drop low, hands by your face, and pop up inside his guard                                | Hooks, high kicks   | yes                           |
+| [ ] | Monkey     | Monkey slaps            | Quick flicking slaps knock his arm off line                                                  | Fast punches        | yes                           |
+| [ ] | Monkey     | Pluck                   | You snatch his wrist and yank him past you                                                   | Straight punches    | yes                           |
+| [ ] | Monkey     | Monkey cover            | Forearms curled over your head and ears                                                      | Flurries            | yes                           |
+| [ ] | Monkey     | Hop and roll            | A sideways hop or roll out of reach                                                          | His long attacks    | **no**                        |
 
 - [x] The style of each block is truly random every time: no weighting by your state, no style sticking, the same
       block may come twice in a row.
@@ -61,15 +61,15 @@ checked distinct: `tests/blocks.py`.)
 
 ## 2. The categories (as agreed)
 
-| | Category | What it does to him | Moves |
-|---|---|---|---|
-| [ ] | Snap | Snaps his head or doubles him over; quick, chains | jab, cross, hooks, body kick, knee |
-| [ ] | Open | Breaks his guard; he staggers, open for a moment | heavy hit, elbow, axe kick |
-| [ ] | Drive | Knocks him metres back, into walls or across the street | palm, teep, front kick, side kick, back kick |
-| [ ] | Turn | Spins him away, showing his back | roundhouse, spinning heel kick, jumping spin kick |
-| [ ] | Lift | Launches him into the air to follow up | uppercut, jumping front kick |
-| [ ] | Floor | Puts him on the ground | sweep, low roundhouse, both takedowns, hip throw, slam |
-| [ ] | Finisher | Chapter set pieces; costs focus | cannonball, hammer spin, comet, the ball, the throat |
+|     | Category | What it does to him                                     | Moves                                                  |
+| --- | -------- | ------------------------------------------------------- | ------------------------------------------------------ |
+| [ ] | Snap     | Snaps his head or doubles him over; quick, chains       | jab, cross, hooks, body kick, knee                     |
+| [ ] | Open     | Breaks his guard; he staggers, open for a moment        | heavy hit, elbow, axe kick                             |
+| [ ] | Drive    | Knocks him metres back, into walls or across the street | palm, teep, front kick, side kick, back kick           |
+| [ ] | Turn     | Spins him away, showing his back                        | roundhouse, spinning heel kick, jumping spin kick      |
+| [ ] | Lift     | Launches him into the air to follow up                  | uppercut, jumping front kick                           |
+| [ ] | Floor    | Puts him on the ground                                  | sweep, low roundhouse, both takedowns, hip throw, slam |
+| [ ] | Finisher | Chapter set pieces; costs focus                         | cannonball, hammer spin, comet, the ball, the throat   |
 
 - [x] The table above is exactly as you sent it: no move added to it, moved or taken out of it.
 - [x] The Open comes automatically every 3 to 6 Snaps (a new random number after each Open).
@@ -90,41 +90,41 @@ checked distinct: `tests/blocks.py`.)
 Each style gets attacks of its own, placed in the categories above. A first draft (how many, and which plays:
 section 14):
 
-| | Style | Attack | What you see | Category |
-|---|---|---|---|---|
-| [ ] | Wing chun | Chain punches | Fast straight punches rolling down the centre line | Snap |
-| [ ] | Wing chun | Pak sau strike | Slap his guard down and punch through in one beat | Open |
-| [ ] | Wing chun | Front heel kick | A straight kick into his belly | Drive |
-| [ ] | Wing chun | Lap sau pull | Yank his wrist so he spins past you | Turn |
-| [ ] | Crane | Crane's beak | Fingertips pecking at his eyes and throat | Snap |
-| [ ] | Crane | Wing strike | A wide backhand of the whole arm | Turn |
-| [ ] | Crane | Crane kick | On one leg, a snapping kick up under his chin | Lift |
-| [ ] | Tiger | Tiger rake | A clawed hand raked down his face | Snap |
-| [ ] | Tiger | Double tiger claw | Both palms driven into his chest | Drive |
-| [ ] | Tiger | Tiger pounce | Dive in, claw his collar, bear him down | Floor |
-| [ ] | Snake | Snake strike | A fingertip jab to the throat, fast as a whip | Snap |
-| [ ] | Snake | Coiling arm | Spiral up his arm and burst through his guard | Open |
-| [ ] | Snake | Snake sweep | Drop low and hook his ankle out | Floor |
-| [ ] | Dragon | Dragon palm | A heavy rising palm to the chest | Drive |
-| [ ] | Dragon | Rising dragon | A corkscrew uppercut that launches him | Lift |
-| [ ] | Dragon | Dragon tail | A low spinning sweep | Floor |
-| [ ] | Mantis | Mantis hooks | Hooking hands that trap and strike, two and three at a time | Snap |
-| [ ] | Mantis | Mantis stamp | A low stamping kick to his knee | Open |
-| [ ] | Mantis | Hook and pull | Catch his wrist and drag him round | Turn |
-| [ ] | Eagle claw | Eagle's talon | A claw to his face | Snap |
-| [ ] | Eagle claw | Wrist twist | Lock his wrist and turn him with it | Turn |
-| [ ] | Eagle claw | Joint lock takedown | Twist the lock and put him on the ground | Floor |
-| [ ] | Tai chi | Push | A short burst from both palms that sends him metres back | Drive |
-| [ ] | Tai chi | Single whip | A hooked hand and an open palm swept out | Turn |
-| [ ] | Tai chi | Roll back and throw | Draw him in and throw him down | Floor |
-| [ ] | Drunken | Cup fist | Jabs with the curled cup hand while tottering | Snap |
-| [ ] | Drunken | Drunken shoulder | Stumble into him, shoulder first | Drive |
-| [ ] | Drunken | Staggering backfist | A wobbly turn into a backfist | Turn |
-| [ ] | Drunken | Falling kick | Fall back and kick up from the ground | Lift |
-| [ ] | Monkey | Monkey flurry | Slaps and pokes, too fast to follow | Snap |
-| [ ] | Monkey | Hop round | Hop behind him and shove | Turn |
-| [ ] | Monkey | Leaping knee | Spring up into his chin | Lift |
-| [ ] | Monkey | Roll and trip | Tumble into his legs | Floor |
+|     | Style      | Attack              | What you see                                                | Category |
+| --- | ---------- | ------------------- | ----------------------------------------------------------- | -------- |
+| [ ] | Wing chun  | Chain punches       | Fast straight punches rolling down the centre line          | Snap     |
+| [ ] | Wing chun  | Pak sau strike      | Slap his guard down and punch through in one beat           | Open     |
+| [ ] | Wing chun  | Front heel kick     | A straight kick into his belly                              | Drive    |
+| [ ] | Wing chun  | Lap sau pull        | Yank his wrist so he spins past you                         | Turn     |
+| [ ] | Crane      | Crane's beak        | Fingertips pecking at his eyes and throat                   | Snap     |
+| [ ] | Crane      | Wing strike         | A wide backhand of the whole arm                            | Turn     |
+| [ ] | Crane      | Crane kick          | On one leg, a snapping kick up under his chin               | Lift     |
+| [ ] | Tiger      | Tiger rake          | A clawed hand raked down his face                           | Snap     |
+| [ ] | Tiger      | Double tiger claw   | Both palms driven into his chest                            | Drive    |
+| [ ] | Tiger      | Tiger pounce        | Dive in, claw his collar, bear him down                     | Floor    |
+| [ ] | Snake      | Snake strike        | A fingertip jab to the throat, fast as a whip               | Snap     |
+| [ ] | Snake      | Coiling arm         | Spiral up his arm and burst through his guard               | Open     |
+| [ ] | Snake      | Snake sweep         | Drop low and hook his ankle out                             | Floor    |
+| [ ] | Dragon     | Dragon palm         | A heavy rising palm to the chest                            | Drive    |
+| [ ] | Dragon     | Rising dragon       | A corkscrew uppercut that launches him                      | Lift     |
+| [ ] | Dragon     | Dragon tail         | A low spinning sweep                                        | Floor    |
+| [ ] | Mantis     | Mantis hooks        | Hooking hands that trap and strike, two and three at a time | Snap     |
+| [ ] | Mantis     | Mantis stamp        | A low stamping kick to his knee                             | Open     |
+| [ ] | Mantis     | Hook and pull       | Catch his wrist and drag him round                          | Turn     |
+| [ ] | Eagle claw | Eagle's talon       | A claw to his face                                          | Snap     |
+| [ ] | Eagle claw | Wrist twist         | Lock his wrist and turn him with it                         | Turn     |
+| [ ] | Eagle claw | Joint lock takedown | Twist the lock and put him on the ground                    | Floor    |
+| [ ] | Tai chi    | Push                | A short burst from both palms that sends him metres back    | Drive    |
+| [ ] | Tai chi    | Single whip         | A hooked hand and an open palm swept out                    | Turn     |
+| [ ] | Tai chi    | Roll back and throw | Draw him in and throw him down                              | Floor    |
+| [ ] | Drunken    | Cup fist            | Jabs with the curled cup hand while tottering               | Snap     |
+| [ ] | Drunken    | Drunken shoulder    | Stumble into him, shoulder first                            | Drive    |
+| [ ] | Drunken    | Staggering backfist | A wobbly turn into a backfist                               | Turn     |
+| [ ] | Drunken    | Falling kick        | Fall back and kick up from the ground                       | Lift     |
+| [ ] | Monkey     | Monkey flurry       | Slaps and pokes, too fast to follow                         | Snap     |
+| [ ] | Monkey     | Hop round           | Hop behind him and shove                                    | Turn     |
+| [ ] | Monkey     | Leaping knee        | Spring up into his chin                                     | Lift     |
+| [ ] | Monkey     | Roll and trip       | Tumble into his legs                                        | Floor    |
 
 ## 4. Controls
 
@@ -289,9 +289,9 @@ section 14):
 ### Answered on 2026-10-09 (fourth round)
 
 - [x] Seeing your kicks, knee and low moves from your eyes: **a glance down**: the view stays 90 degrees, and during a kick,
-  the knee or a low move your eyes dip to follow the leg for that moment, then come back up to his face.
+      the knee or a low move your eyes dip to follow the leg for that moment, then come back up to his face.
 - [x] **Every kick chambers**: the knee up first (hip height or above), then the strike, then the knee back before the foot
-  comes down, corrected on top of the motion capture.
+      comes down, corrected on top of the motion capture.
 - 14.12 The crowd: **more of your clears, firing more often, and more Smiths attacking at once** (four at a time, of
   about twelve round you, unless you say otherwise).
 - 14.16 The pending fixes: **your leg blocking the view in the jump kick, and the tackle seen from your eyes; not the
@@ -374,28 +374,29 @@ section 14):
 - [x] The beat circle slows down with the slowdown too.
 - [x] The Smith theme's background: the 3D road taken out.
 - [x] The code trail on Smith's attacks doesn't show up properly: fix it.
-  Answered: **the whole 3D street** goes from behind the page (his falling code over the dark stays); the trail is
-  **in the wrong place** (not following his hand or foot) and **cut off or flickering**.
+      Answered: **the whole 3D street** goes from behind the page (his falling code over the dark stays); the trail is
+      **in the wrong place** (not following his hand or foot) and **cut off or flickering**.
 - [x] (Answered: the trails are his: the path his telegraphed blow is about to take.)
 - [x] The Jump and Slow buttons (the touch controls) taken out.
 - [x] The lights on the set a bit less bright.
 - [x] Sound: every effect on the list (15e), from real sound files, found and downloaded (not made in code), each file
       named with its source and size before it's downloaded.
 - [x] The beat circle lights up when you click on the beat, and does something else when you click off it.
-  Answered: V is **behind and above** (like the crowd fight's view), V again back to your eyes; the heal **20% a
-  second** once you've gone two of his blows without being hit, stopping the moment you're hit; the siege is turned
-  away only on a touch-only device (**any size with a mouse**).
-  Then: your mistimed blows are blocked and countered **one on one only** (the crowd's copies take them); when he
-  can't block (staggered, open, down, mid-blow), the blow lands and **does more damage the better it's timed** (my
-  reading: full on the beat, down to half at the furthest from one, a quarter second); the sounds come from **free
-  sound files** (CC0, each download asked first).
-  The heal against doing nothing: **the heal runs only while you're fighting back** (you've landed a blow since he
-  last landed one), so doing nothing still loses.
+      Answered: V is **behind and above** (like the crowd fight's view), V again back to your eyes; the heal **20% a
+      second** once you've gone two of his blows without being hit, stopping the moment you're hit; the siege is turned
+      away only on a touch-only device (**any size with a mouse**).
+      Then: your mistimed blows are blocked and countered **one on one only** (the crowd's copies take them); when he
+      can't block (staggered, open, down, mid-blow), the blow lands and **does more damage the better it's timed** (my
+      reading: full on the beat, down to half at the furthest from one, a quarter second); the sounds come from **free
+      sound files** (CC0, each download asked first).
+      The heal against doing nothing: **the heal runs only while you're fighting back** (you've landed a blow since he
+      last landed one), so doing nothing still loses.
 
 Status: everything ticked here is built; the whole suite runs at the end, all together (as you asked), and anything it
 turns up comes back here. Sound waits on your picks from 15e.
 
 Build order for this round (after the beat's pieces 1 to 3, which are done):
+
 1. The rain (and the street with it) runs on the film's slowed clock.
 2. The telegraph, more obvious: 3.5 s, slowest 15% (done); colour drains and the screen dims along the bell; the trail
    bolder; the warp from his fist or foot.
@@ -437,6 +438,7 @@ the blows, the street) would be its own piece of work.
 ## 15e. Sound effects: proposed, for you to go through (free CC0 files, each download asked first)
 
 The siege, in its order:
+
 1. On the pad: the dock's low hum and machinery, the ship's engines idling, a radio crackle under the operator's lines.
 2. The quake: a deep rumble, rock grinding, debris falling.
 3. The breach: the wall bursting in, the drill's whine, the alarm.
@@ -451,6 +453,7 @@ The siege, in its order:
     for losing.
 
 The fight:
+
 1. Always: the rain, thunder with each bolt, the city far off.
 2. Bodies moving: splashes underfoot, the coat flapping in a spin or a kick.
 3. Blows: punches landing (light and heavy), kicks landing, the whoosh of a swing, a miss.
@@ -493,7 +496,7 @@ one only** (the crowd as it is). **His telegraphed attacks stay.**
 
 Your words:
 
-> Firstly the trail is it in front of the attack or behind the attack. Secondly the slowdown should say click to block. The slowdown make it 1.5s. There will be a circle which you have to click to block in random timing (so the timing gets switched up) but it will be much slower. Then it makes him stumble and then  another slow down (with counter text and then hint text for which allows you to do the wads full combo in a row during the slowdown). You will be always able to click but the rate of attacks will keep changing every now and then so you have to keep switching the rhythm. Clicking will do attacking or blocking (randomly in a sequence of every), it has to be close to exact little bit before or a little bit after is ok (unlike little bit before only). As he does his moves, figure out which moves of smith will leave which areas open. The areas open then should have a very visible gold sparkle and a small hint next to it which key (category) to press which is the proper attack to take advantage of that opening and then hints for combos. Answer the question first then implement
+> Firstly the trail is it in front of the attack or behind the attack. Secondly the slowdown should say click to block. The slowdown make it 1.5s. There will be a circle which you have to click to block in random timing (so the timing gets switched up) but it will be much slower. Then it makes him stumble and then another slow down (with counter text and then hint text for which allows you to do the wads full combo in a row during the slowdown). You will be always able to click but the rate of attacks will keep changing every now and then so you have to keep switching the rhythm. Clicking will do attacking or blocking (randomly in a sequence of every), it has to be close to exact little bit before or a little bit after is ok (unlike little bit before only). As he does his moves, figure out which moves of smith will leave which areas open. The areas open then should have a very visible gold sparkle and a small hint next to it which key (category) to press which is the proper attack to take advantage of that opening and then hints for combos. Answer the question first then implement
 
 Answered: the trail is in front of his attack (the path his limb is about to take, to where it lands; it fades just
 ahead of the limb as the blow comes through). Smith's, not yours.
@@ -575,49 +578,49 @@ The punishment: **4 Snaps without taking an opening**, with "any non snap" of hi
 
 ## 16. Your feedback, line by line, against this list
 
-| What you said | Where |
-|---|---|
-| All of these blocks should be here (the twenty-one) | 0, 1 |
-| Create equivalent attacks in every kung fu style | 3, 14.1, 14.2 |
-| The category table (Snap, Open, Drive, Turn, Lift, Floor, Finisher); don't change it | 0, 2, 14.1 |
-| Style completely random, not weighted by the situation; get rid of the extra block | 1 |
-| Square keys for all the categories, letter in the middle, three-word effect, glowing when used | 5, 14.13 |
-| Smith too close; 1.4 m and 90 degrees | 10 |
-| One key per attack category instead of right click plus a direction | 4 |
-| Open every 3 to 6 | 2 |
-| Original moves removed, categories changed | 0, 2 |
-| Smith's order follows the outline, not the exact script | 8 |
-| A massive diversity of attacks | 8, 14.8 |
-| The telegraph 2 s real time, a bell across the first 80% | 7, 14.7 |
-| All the big attacks telegraphed | 7 |
-| No easy, medium, hard | 12 |
-| Health back after the first Smith, before the crowd; healing after two blows in a row not hit | 12, 14.9 |
-| Smith's attacks 1.5 times faster, with a beat indicator for the rhythm | 6, 8, 14.4 |
-| No dodge | 4 |
-| No manual block; automatic at 80%, the other 20% land | 6 |
-| Click in rhythm to block a telegraphed attack, the fitting block plays; late and you're hit | 6, 14.3 |
-| You can stop his attack with a timed combo, but you're told to block | 6 |
-| After a block, any special attack for free | 6, 14.5 |
-| Smith only blocks if you mistime | 6 |
-| Smith has the same move set as you | 8 |
-| No effect for ordinary contact; the guard break and specials get a ripple, a brief slow motion, him staggered back | 9 |
-| The screen crack fades in 2 s; the rest of a hit stays | 9 |
-| The ring on his hand and the graphics tip removed | 7, 9 |
-| Remove grab; skip as a button in a corner; what are bullet time and G | 4, 14.6 |
-| The circle wave when you're meant to click in a set piece | 4 |
-| Not for phones | 4 |
-| Everything automatic, you only pick attacks, never move; in the air too | 11 |
-| Repose everything to happen in your view | 1, 2 |
-| No finisher done automatically; what are the states | 2, 14.10, 14.11 |
-| Never a blow from behind you | 8 |
-| The crowd: no script, more clears and big attacks, about 12, reinforcements | 13, 14.12 |
-| The siege: drill from the top; every bay occupied but yours; a mix of ships | 15, 14.14, 14.15 |
-| Every animation completely smooth, no snapping between poses | 2 |
-| Visual indicators added without running them by you | 0, 9 |
-| Noticeably different animations for every move (earlier) | 1, 2 |
-| The code ring at every contact isn't good (earlier) | 9 |
-| Neo should heal (earlier) | 12 |
-| Where is the long attack's code arc (earlier) | 7 |
+| What you said                                                                                                      | Where            |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| All of these blocks should be here (the twenty-one)                                                                | 0, 1             |
+| Create equivalent attacks in every kung fu style                                                                   | 3, 14.1, 14.2    |
+| The category table (Snap, Open, Drive, Turn, Lift, Floor, Finisher); don't change it                               | 0, 2, 14.1       |
+| Style completely random, not weighted by the situation; get rid of the extra block                                 | 1                |
+| Square keys for all the categories, letter in the middle, three-word effect, glowing when used                     | 5, 14.13         |
+| Smith too close; 1.4 m and 90 degrees                                                                              | 10               |
+| One key per attack category instead of right click plus a direction                                                | 4                |
+| Open every 3 to 6                                                                                                  | 2                |
+| Original moves removed, categories changed                                                                         | 0, 2             |
+| Smith's order follows the outline, not the exact script                                                            | 8                |
+| A massive diversity of attacks                                                                                     | 8, 14.8          |
+| The telegraph 2 s real time, a bell across the first 80%                                                           | 7, 14.7          |
+| All the big attacks telegraphed                                                                                    | 7                |
+| No easy, medium, hard                                                                                              | 12               |
+| Health back after the first Smith, before the crowd; healing after two blows in a row not hit                      | 12, 14.9         |
+| Smith's attacks 1.5 times faster, with a beat indicator for the rhythm                                             | 6, 8, 14.4       |
+| No dodge                                                                                                           | 4                |
+| No manual block; automatic at 80%, the other 20% land                                                              | 6                |
+| Click in rhythm to block a telegraphed attack, the fitting block plays; late and you're hit                        | 6, 14.3          |
+| You can stop his attack with a timed combo, but you're told to block                                               | 6                |
+| After a block, any special attack for free                                                                         | 6, 14.5          |
+| Smith only blocks if you mistime                                                                                   | 6                |
+| Smith has the same move set as you                                                                                 | 8                |
+| No effect for ordinary contact; the guard break and specials get a ripple, a brief slow motion, him staggered back | 9                |
+| The screen crack fades in 2 s; the rest of a hit stays                                                             | 9                |
+| The ring on his hand and the graphics tip removed                                                                  | 7, 9             |
+| Remove grab; skip as a button in a corner; what are bullet time and G                                              | 4, 14.6          |
+| The circle wave when you're meant to click in a set piece                                                          | 4                |
+| Not for phones                                                                                                     | 4                |
+| Everything automatic, you only pick attacks, never move; in the air too                                            | 11               |
+| Repose everything to happen in your view                                                                           | 1, 2             |
+| No finisher done automatically; what are the states                                                                | 2, 14.10, 14.11  |
+| Never a blow from behind you                                                                                       | 8                |
+| The crowd: no script, more clears and big attacks, about 12, reinforcements                                        | 13, 14.12        |
+| The siege: drill from the top; every bay occupied but yours; a mix of ships                                        | 15, 14.14, 14.15 |
+| Every animation completely smooth, no snapping between poses                                                       | 2                |
+| Visual indicators added without running them by you                                                                | 0, 9             |
+| Noticeably different animations for every move (earlier)                                                           | 1, 2             |
+| The code ring at every contact isn't good (earlier)                                                                | 9                |
+| Neo should heal (earlier)                                                                                          | 12               |
+| Where is the long attack's code arc (earlier)                                                                      | 7                |
 
 ## 17. Unchanged unless you say otherwise
 
@@ -670,13 +673,13 @@ Every message from this discussion, as you wrote it.
 >
 > Please create equivalent attacks in every single kung fu style as well that we discussed above.
 >
-> Snap	Snaps his head or doubles him over; quick, chains	jab, cross, hooks, body kick, knee
-> Open	Breaks his guard; he staggers, open for a moment	heavy hit, elbow, axe kick
-> Drive	Knocks him metres back, into walls or across the street	palm, teep, front kick, side kick, back kick
-> Turn	Spins him away, showing his back	roundhouse, spinning heel kick, jumping spin kick
-> Lift	Launches him into the air to follow up	uppercut, jumping front kick
-> Floor	Puts him on the ground	sweep, low roundhouse, both takedowns, hip throw, slam
-> Finisher	Chapter set pieces; costs focus	cannonball, hammer spin, comet, the ball, the throat
+> Snap Snaps his head or doubles him over; quick, chains jab, cross, hooks, body kick, knee
+> Open Breaks his guard; he staggers, open for a moment heavy hit, elbow, axe kick
+> Drive Knocks him metres back, into walls or across the street palm, teep, front kick, side kick, back kick
+> Turn Spins him away, showing his back roundhouse, spinning heel kick, jumping spin kick
+> Lift Launches him into the air to follow up uppercut, jumping front kick
+> Floor Puts him on the ground sweep, low roundhouse, both takedowns, hip throw, slam
+> Finisher Chapter set pieces; costs focus cannonball, hammer spin, comet, the ball, the throat
 >
 > Just get rid of the still weighted by the situation style for us and keep it completely random. The UI should describe what to do better Ex. Have like 4 or how many ever square keys for categories that persistently with the letter in the middle to show the effect they do. When they do one that key should glow. Smith is too close to you almost looks like hugging. Maybe increase the fov more. It should be only one key for all the attacks instead of right click +. Open should be every 3-6. you also got rid of a lot of the original moves we discussed and you changed the categories. Smiths attack order do not need to follow the script exactly as long as the outline is the same. Make it so you see a massive diversity of attacks. The telegraph slowdown needs to be 2 seconds, also not a uniform slowdown like a bell curve uptil 80% of the attack is wound up then back to normal speed. Get rid of easy medium hard difficulty. Health doesn't come back after you kill smith once and then the masses attack you? Lets increase the speed of the smith attacks and make the slow motion parts happen more often. There shouldn't be any dodge. You cannot block manually, blocks will be done automatically but only 80% so the rest 20% will just be you taking damage that you can't stop other than attacking him, which is why we need the heal. The only ones you can block are the slow motion telegraphed, or you can do a drive or something. Smith should have same move set as you. No effect for normal collisions, only for when you successfully break his guard, and do special attacks, that too it should be less disturbing. No walking whatsoever. In the air you just rotate and follow with Agent smith manually. No manual moving, the game auto moves for you. You just decide how to do the attack and fighting. So the moving should be exactly like the movie fight scenes
 >
@@ -691,15 +694,15 @@ Every message from this discussion, as you wrote it.
 
 > what are the attacks please write them here in the text
 
-> First can you quickly update the hints for the locations  because they are quite vague that no one can figure it out on their own
+> First can you quickly update the hints for the locations because they are quite vague that no one can figure it out on their own
 
 > its a bit too obvious now, also no sentinel in lost city, except during event
 
 > Mint is good was good from how it was before this. White world: Follow the white rabbit... Black and green: After the siege, find the gold program and connect to the mainframe. Gold: Defeat Smith on his world. Amber: Take down sentinels tracking you first . Green: Peer through the cracks in the matrix and see what's truly behind. Violet: You truly did something dangerous and all you can ask is for help. Keymaker reset should reset even when smith took control..
 
-> red one  make it: You take the red pill and you stay in Wonderland and I show you how deep the rabbit-hole goes
+> red one make it: You take the red pill and you stay in Wonderland and I show you how deep the rabbit-hole goes
 
-> no keymaker reset resets everything not reset.  (Mint Mobil Ave should be the version before this version you have there right now)
+> no keymaker reset resets everything not reset. (Mint Mobil Ave should be the version before this version you have there right now)
 
 > no before that what was there for mint
 
@@ -858,7 +861,6 @@ Every message from this discussion, as you wrote it.
 > Sometimes smith is staggered and after a long pause he is knocked back without slowmo which means something is broken, he should not be staggered in the scarecrow position paused like that which looks like something in the game broke to the user. Also the open/chain plate when hit most of the time doesn't have the gold plate popping effect with the golden glyphs, instead it only shows the default green circle. This is wrong behavior as an additional improvement keep the circle as well as an additional visual effect but make it gold instead of green when the open/chain plate is hit during an opening. Not slow mo counter phase
 
 > Ok the not slow mo counter phase might trip you up I mean do not change anything in that phase for right now
-
 
 > what about the better lamp. The take down reaction animation of smith is really weird. Why does the group fight start without smith's health at 0%. Smith's fancy movements feel really out of place, i think its best to remove the fancy move slowdown and whole thing and instead make it so the smith punish attack are usually the fancy moves. Also I prefer the previous more transparent color of the road water, the one right now is way too blue. Also it looks weird because the feet don't splash on it or interact with the water etc. Also the group smiths right now glide over instead of actually stepping/walking towards you
 

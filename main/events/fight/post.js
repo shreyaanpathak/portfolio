@@ -6,17 +6,35 @@
      makePost(THREE, renderer, scene, camera) -> {U (uFlash, uRed, uAb, uSlow, uDark, uGold, uWarp, uWarpC, uWarpT, uAspect),
                                                   render(), resize(), dispose()}
    uWarp: 0..1, how strong; uWarpC: where, in screen uv (0..1, y up); uWarpT: seconds, to run the rings; uAspect: width / height */
-import {EffectComposer, RenderPass, EffectPass, Effect, EffectAttribute, BlendFunction, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect}
-  from 'https://cdn.jsdelivr.net/npm/postprocessing@6.39.5/build/index.js';
+import {
+  EffectComposer,
+  RenderPass,
+  EffectPass,
+  Effect,
+  EffectAttribute,
+  BlendFunction,
+  BloomEffect,
+  ToneMappingEffect,
+  ToneMappingMode,
+  SMAAEffect,
+} from "https://cdn.jsdelivr.net/npm/postprocessing@6.39.5/build/index.js";
 
 // the films' look (Revolutions' last fight, read from the clips: docs/fight-choreography.md, the audit's colour
 // numbers): a cool green-cyan cast, oranges pulled back, the blacks lifted a little toward cyan, a touch brighter,
 // a gentle vignette. tint: the midtones' multiplier (r, g, b); warmCut: how far an orange is pulled toward the grey
 // green (0..1); lift: added to the shadows (display 0..1, fading out by a quarter of the way up); exposure: the
 // whole picture's multiplier; vignette: how far the corners darken (0..1)
-export const LOOK = {tint:[.84, 1.02, .95], warmCut:.4, lift:[.012, .03, .026], exposure:1.12, vignette:.36};
-const f = n => n.toFixed(3), v3 = a => `vec3(${a.map(f).join(', ')})`;
-const CLAMP = 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){ vec4 c = inputColor; if (any(isnan(c))) c = vec4(0.); outputColor = min(c, vec4(6.)); }';
+export const LOOK = {
+  tint: [0.84, 1.02, 0.95],
+  warmCut: 0.4,
+  lift: [0.012, 0.03, 0.026],
+  exposure: 1.12,
+  vignette: 0.36,
+};
+const f = (n) => n.toFixed(3),
+  v3 = (a) => `vec3(${a.map(f).join(", ")})`;
+const CLAMP =
+  "void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){ vec4 c = inputColor; if (any(isnan(c))) c = vec4(0.); outputColor = min(c, vec4(6.)); }";
 // (the grade works in display colours, as it always has: into them, the grade, and back out for the output)
 const GRADE = `
   uniform float uFlash, uRed, uAb, uSlow, uDark, uGold, uWarp, uWarpT, uAspect; uniform vec2 uWarpC;
@@ -47,20 +65,76 @@ const GRADE = `
     outputColor = vec4(toL(clamp(c, 0., 1.)), 1.);
   }`;
 
-export function makePost(THREE, renderer, scene, camera){
-  const composer = new EffectComposer(renderer, {frameBufferType:THREE.HalfFloatType});
-  const U = Object.fromEntries(['uFlash', 'uRed', 'uAb', 'uSlow', 'uDark', 'uGold', 'uWarp', 'uWarpT', 'uAspect'].map(k => [k, new THREE.Uniform(0)]));
-  U.uWarpC = new THREE.Uniform(new THREE.Vector2(.5, .5)); U.uAspect.value = 1;
+export function makePost(THREE, renderer, scene, camera) {
+  const composer = new EffectComposer(renderer, {
+    frameBufferType: THREE.HalfFloatType,
+  });
+  const U = Object.fromEntries(
+    [
+      "uFlash",
+      "uRed",
+      "uAb",
+      "uSlow",
+      "uDark",
+      "uGold",
+      "uWarp",
+      "uWarpT",
+      "uAspect",
+    ].map((k) => [k, new THREE.Uniform(0)]),
+  );
+  U.uWarpC = new THREE.Uniform(new THREE.Vector2(0.5, 0.5));
+  U.uAspect.value = 1;
   // (the films have little bloom but on the lightning: only the brightest, softly, so the lamps' puddles don't halo the hands)
-  const bloom = new BloomEffect({mipmapBlur:true, levels:7, intensity:1.3, radius:.85, luminanceThreshold:.95, luminanceSmoothing:.02});
+  const bloom = new BloomEffect({
+    mipmapBlur: true,
+    levels: 7,
+    intensity: 1.3,
+    radius: 0.85,
+    luminanceThreshold: 0.95,
+    luminanceSmoothing: 0.02,
+  });
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new EffectPass(camera, new Effect('Clamp', CLAMP, {blendFunction:BlendFunction.SRC})));
-  composer.addPass(new EffectPass(camera, bloom, new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC})));
+  composer.addPass(
+    new EffectPass(
+      camera,
+      new Effect("Clamp", CLAMP, { blendFunction: BlendFunction.SRC }),
+    ),
+  );
+  composer.addPass(
+    new EffectPass(
+      camera,
+      bloom,
+      new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }),
+    ),
+  );
   composer.addPass(new EffectPass(camera, new SMAAEffect()));
-  composer.addPass(new EffectPass(camera, new Effect('Grade', GRADE, {blendFunction:BlendFunction.SRC, attributes:EffectAttribute.CONVOLUTION, uniforms:new Map(Object.entries(U))})));
+  composer.addPass(
+    new EffectPass(
+      camera,
+      new Effect("Grade", GRADE, {
+        blendFunction: BlendFunction.SRC,
+        attributes: EffectAttribute.CONVOLUTION,
+        uniforms: new Map(Object.entries(U)),
+      }),
+    ),
+  );
   const size = new THREE.Vector2();
   // (the renderer's own size and pixel ratio: the fight lowers the pixel ratio on a slow machine, then calls this)
-  const resize = () => { renderer.getSize(size); composer.setSize(size.x, size.y, false); U.uAspect.value = size.x / Math.max(1, size.y); };
+  const resize = () => {
+    renderer.getSize(size);
+    composer.setSize(size.x, size.y, false);
+    U.uAspect.value = size.x / Math.max(1, size.y);
+  };
   resize();
-  return {U, bloom, render(){ composer.render(); }, resize, dispose(){ composer.dispose(); }};
+  return {
+    U,
+    bloom,
+    render() {
+      composer.render();
+    },
+    resize,
+    dispose() {
+      composer.dispose();
+    },
+  };
 }

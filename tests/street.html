@@ -1,46 +1,151 @@
-<!doctype html><html><head><meta charset="utf-8"><title>street</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas>
-<script type="module">
-// the fight's street alone, from where the fight stands, the view shaking a little (as it does when blows land):
-// ?q=high|low  &shake=0..1  &post=1 (drawn through the fight's post chain: bloom, the NaN clamp, the reflection every
-// other frame, as fight.js did it before the road was rebuilt)  &crowd=1 (the Smiths watching: crowd.js)
-import * as THREE from 'three';
-import {createStreet} from '/main/themes/smith/street.js';
-const q = new URLSearchParams(location.search), shake = +(q.get('shake') ?? .6);
-const ST = createStreet({canvas:document.getElementById('c'), quality:q.get('q') || 'high', agents:0});
-await Promise.race([ST.ready, new Promise(r => setTimeout(r, 4000))]);
-const Z0 = -26, cam = ST.camera; cam.fov = 58; cam.far = 260; cam.updateProjectionMatrix();
-let crowd = null;
-if (q.get('crowd')){
-  const {model} = await import('/main/models/use.js'), {makeCrowd} = await import('/main/events/fight/crowd.js'), {gpu} = await import('/main/events/siege/budget.js');
-  const G = gpu(ST.renderer); crowd = makeCrowd(THREE, ST.scene, await model('smith'), {count:G.dedicated ? 360 : 140, W:14, z0:Z0 + 24, z1:Z0 - 56});
-  window.CROWD = crowd; window.GPU = G;
-}
-let t = 0, last = performance.now(), n = 0, draw = () => ST.renderer.render(ST.scene, cam);
-if (q.get('post')){
-  const {EffectComposer} = await import('three/addons/postprocessing/EffectComposer.js'), {RenderPass} = await import('three/addons/postprocessing/RenderPass.js');
-  const {ShaderPass} = await import('three/addons/postprocessing/ShaderPass.js'), {UnrealBloomPass} = await import('three/addons/postprocessing/UnrealBloomPass.js'), {OutputPass} = await import('three/addons/postprocessing/OutputPass.js');
-  const C = new EffectComposer(ST.renderer); C.addPass(new RenderPass(ST.scene, cam));
-  C.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}}, vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader:'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.); gl_FragColor = min(c, vec4(6.)); }'}));   // (the old clamp, kept here to prove the road no longer overflows)
-  C.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .55, .4, .82)); C.addPass(new OutputPass());
-  C.setSize(innerWidth, innerHeight); addEventListener('resize', () => C.setSize(innerWidth, innerHeight));
-  if (ST.reflector && ST.reflector.onBeforeRender){ const r = ST.reflector, before = r.onBeforeRender; let k = 0; r.onBeforeRender = function(...a){ if ((k++ & 1) === 0) before.apply(this, a); }; }
-  draw = () => C.render();
-}
-const at = new THREE.Vector3(0, 1.72, Z0 + 7.2), look = new THREE.Vector3(0, 1.6, Z0 - 20);
-window.VIEW = (p, l) => { at.set(...p); look.set(...l); };   // (for screenshots from elsewhere)
-function frame(now){
-  const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; n++;
-  const s = shake * (.5 + .5 * Math.sin(t * 1.3));
-  cam.position.copy(at).add(new THREE.Vector3((Math.random() - .5) * .06 * s, (Math.random() - .5) * .05 * s, 0));
-  cam.lookAt(look.x + (Math.random() - .5) * .4 * s, look.y + (Math.random() - .5) * .3 * s, look.z);
-  if (crowd) crowd.update(dt, cam.position);
-  ST.update(t + 1000, dt, false); draw();
-  window.FRAMES = n; requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-addEventListener('resize', () => ST.resize());
-window.ST = ST; window.THREE = THREE; window.READY = true;
-</script></body></html>
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>street</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+          "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script type="module">
+      // the fight's street alone, from where the fight stands, the view shaking a little (as it does when blows land):
+      // ?q=high|low  &shake=0..1  &post=1 (drawn through the fight's post chain: bloom, the NaN clamp, the reflection every
+      // other frame, as fight.js did it before the road was rebuilt)  &crowd=1 (the Smiths watching: crowd.js)
+      import * as THREE from "three";
+      import { createStreet } from "/main/themes/smith/street.js";
+      const q = new URLSearchParams(location.search),
+        shake = +(q.get("shake") ?? 0.6);
+      const ST = createStreet({
+        canvas: document.getElementById("c"),
+        quality: q.get("q") || "high",
+        agents: 0,
+      });
+      await Promise.race([ST.ready, new Promise((r) => setTimeout(r, 4000))]);
+      const Z0 = -26,
+        cam = ST.camera;
+      cam.fov = 58;
+      cam.far = 260;
+      cam.updateProjectionMatrix();
+      let crowd = null;
+      if (q.get("crowd")) {
+        const { model } = await import("/main/models/use.js"),
+          { makeCrowd } = await import("/main/events/fight/crowd.js"),
+          { gpu } = await import("/main/events/siege/budget.js");
+        const G = gpu(ST.renderer);
+        crowd = makeCrowd(THREE, ST.scene, await model("smith"), {
+          count: G.dedicated ? 360 : 140,
+          W: 14,
+          z0: Z0 + 24,
+          z1: Z0 - 56,
+        });
+        window.CROWD = crowd;
+        window.GPU = G;
+      }
+      let t = 0,
+        last = performance.now(),
+        n = 0,
+        draw = () => ST.renderer.render(ST.scene, cam);
+      if (q.get("post")) {
+        const { EffectComposer } =
+            await import("three/addons/postprocessing/EffectComposer.js"),
+          { RenderPass } =
+            await import("three/addons/postprocessing/RenderPass.js");
+        const { ShaderPass } =
+            await import("three/addons/postprocessing/ShaderPass.js"),
+          { UnrealBloomPass } =
+            await import("three/addons/postprocessing/UnrealBloomPass.js"),
+          { OutputPass } =
+            await import("three/addons/postprocessing/OutputPass.js");
+        const C = new EffectComposer(ST.renderer);
+        C.addPass(new RenderPass(ST.scene, cam));
+        C.addPass(
+          new ShaderPass({
+            uniforms: { tDiffuse: { value: null } },
+            vertexShader:
+              "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+            fragmentShader:
+              "uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.); gl_FragColor = min(c, vec4(6.)); }",
+          }),
+        ); // (the old clamp, kept here to prove the road no longer overflows)
+        C.addPass(
+          new UnrealBloomPass(
+            new THREE.Vector2(innerWidth / 2, innerHeight / 2),
+            0.55,
+            0.4,
+            0.82,
+          ),
+        );
+        C.addPass(new OutputPass());
+        C.setSize(innerWidth, innerHeight);
+        addEventListener("resize", () => C.setSize(innerWidth, innerHeight));
+        if (ST.reflector && ST.reflector.onBeforeRender) {
+          const r = ST.reflector,
+            before = r.onBeforeRender;
+          let k = 0;
+          r.onBeforeRender = function (...a) {
+            if ((k++ & 1) === 0) before.apply(this, a);
+          };
+        }
+        draw = () => C.render();
+      }
+      const at = new THREE.Vector3(0, 1.72, Z0 + 7.2),
+        look = new THREE.Vector3(0, 1.6, Z0 - 20);
+      window.VIEW = (p, l) => {
+        at.set(...p);
+        look.set(...l);
+      }; // (for screenshots from elsewhere)
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        t += dt;
+        n++;
+        const s = shake * (0.5 + 0.5 * Math.sin(t * 1.3));
+        cam.position
+          .copy(at)
+          .add(
+            new THREE.Vector3(
+              (Math.random() - 0.5) * 0.06 * s,
+              (Math.random() - 0.5) * 0.05 * s,
+              0,
+            ),
+          );
+        cam.lookAt(
+          look.x + (Math.random() - 0.5) * 0.4 * s,
+          look.y + (Math.random() - 0.5) * 0.3 * s,
+          look.z,
+        );
+        if (crowd) crowd.update(dt, cam.position);
+        ST.update(t + 1000, dt, false);
+        draw();
+        window.FRAMES = n;
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      addEventListener("resize", () => ST.resize());
+      window.ST = ST;
+      window.THREE = THREE;
+      window.READY = true;
+    </script>
+  </body>
+</html>

@@ -1,12 +1,61 @@
 /* Agent Smith in the terminal (smith.js): the monitor going quiet, the sickly green, his sunglasses in the glass. */
-.out.quiet{opacity:0;transition:opacity .6s}
+.out.quiet {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
 /* his green: darker, sicker, regimented */
-body.smith{--g:#3E8A57;--ink:#7FB28C;--hi:#B8D9BE;transition:--g 1s}
-body.smith .term{text-shadow:0 0 6px rgba(62,138,87,.4)}
-body.smith .screen{background:radial-gradient(120% 100% at 50% 45%,#0A140C,#030604 70%,#010201);transition:background 1.2s}
-body.smith .badge i{background:#3E8A57;box-shadow:0 0 8px #3E8A57}
-.smith-line{color:#A7CBB0;letter-spacing:.02em}
-.smith-shades{position:absolute;left:50%;top:38%;z-index:4;width:min(380px,60%);transform:translate(-62%,-50%);opacity:0;pointer-events:none;mix-blend-mode:multiply;transition:opacity .5s,transform 2.2s cubic-bezier(.3,.1,.3,1)}
-.smith-shades.on{opacity:.55;transform:translate(-38%,-50%)}
-.smith-shades svg{display:block;width:100%;height:auto;filter:blur(1.2px)}
-@media (prefers-reduced-motion:reduce){ .smith-shades{transition:opacity .5s} }
+body.smith {
+  --g: #3e8a57;
+  --ink: #7fb28c;
+  --hi: #b8d9be;
+  transition: --g 1s;
+}
+body.smith .term {
+  text-shadow: 0 0 6px rgba(62, 138, 87, 0.4);
+}
+body.smith .screen {
+  background: radial-gradient(
+    120% 100% at 50% 45%,
+    #0a140c,
+    #030604 70%,
+    #010201
+  );
+  transition: background 1.2s;
+}
+body.smith .badge i {
+  background: #3e8a57;
+  box-shadow: 0 0 8px #3e8a57;
+}
+.smith-line {
+  color: #a7cbb0;
+  letter-spacing: 0.02em;
+}
+.smith-shades {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 4;
+  width: min(380px, 60%);
+  transform: translate(-62%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  transition:
+    opacity 0.5s,
+    transform 2.2s cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+.smith-shades.on {
+  opacity: 0.55;
+  transform: translate(-38%, -50%);
+}
+.smith-shades svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: blur(1.2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .smith-shades {
+    transition: opacity 0.5s;
+  }
+}

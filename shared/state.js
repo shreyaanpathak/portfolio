@@ -11,50 +11,130 @@
 //                 stays silent and the games (the fight, the siege) play theirs
 // The terminal's `reset` clears the journey (STATE.forget); the preference stays.
 (() => {
-  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
-  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const IDS = ['depth', 'fields', 'lastcity', 'room303', 'white', 'mobil', 'city', 'smith', 'source'];
+  const read = (k) => {
+    try {
+      return JSON.parse(localStorage.getItem(k)) || null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const write = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {}
+  };
+  const IDS = [
+    "depth",
+    "fields",
+    "lastcity",
+    "room303",
+    "white",
+    "mobil",
+    "city",
+    "smith",
+    "source",
+  ];
 
   const themes = {
-    ids:IDS,
-    load(){ const v = read('themes.v1') || {}; v.unlocked = [...new Set(['depth', ...(v.unlocked || [])])].filter(id => IDS.includes(id)); v.current = IDS.includes(v.current) && v.unlocked.includes(v.current) ? v.current : 'depth'; v.pending = (v.pending || []).filter(id => IDS.includes(id)); return v; },
-    save(v){ write('themes.v1', v); },
-    has(id){ return this.load().unlocked.includes(id); },
-    // returns true if it's new; `announce` leaves it pending so the main page shows its coordinates next time
-    unlock(id, announce = false){
-      const v = this.load(); if (!IDS.includes(id) || v.unlocked.includes(id)) return false;
-      v.unlocked.push(id); if (announce && !v.pending.includes(id)) v.pending.push(id); this.save(v); return true;
+    ids: IDS,
+    load() {
+      const v = read("themes.v1") || {};
+      v.unlocked = [...new Set(["depth", ...(v.unlocked || [])])].filter((id) =>
+        IDS.includes(id),
+      );
+      v.current =
+        IDS.includes(v.current) && v.unlocked.includes(v.current)
+          ? v.current
+          : "depth";
+      v.pending = (v.pending || []).filter((id) => IDS.includes(id));
+      return v;
     },
-    set(id){ const v = this.load(); if (!v.unlocked.includes(id)) return false; v.current = id; this.save(v); return true; },
-    current(){ return this.load().current; },
+    save(v) {
+      write("themes.v1", v);
+    },
+    has(id) {
+      return this.load().unlocked.includes(id);
+    },
+    // returns true if it's new; `announce` leaves it pending so the main page shows its coordinates next time
+    unlock(id, announce = false) {
+      const v = this.load();
+      if (!IDS.includes(id) || v.unlocked.includes(id)) return false;
+      v.unlocked.push(id);
+      if (announce && !v.pending.includes(id)) v.pending.push(id);
+      this.save(v);
+      return true;
+    },
+    set(id) {
+      const v = this.load();
+      if (!v.unlocked.includes(id)) return false;
+      v.current = id;
+      this.save(v);
+      return true;
+    },
+    current() {
+      return this.load().current;
+    },
   };
 
   const story = {
-    load(){ const v = read('story.v1') || {}; v.smith = Object.assign({act:0, taken:[], at:0, away:0}, v.smith); return v; },
-    save(v){ write('story.v1', v); },
-    patch(fn){ const v = this.load(); fn(v); this.save(v); return v; },
+    load() {
+      const v = read("story.v1") || {};
+      v.smith = Object.assign({ act: 0, taken: [], at: 0, away: 0 }, v.smith);
+      return v;
+    },
+    save(v) {
+      write("story.v1", v);
+    },
+    patch(fn) {
+      const v = this.load();
+      fn(v);
+      this.save(v);
+      return v;
+    },
   };
 
-  const PAGES = ['main', 'terminal', 'resume', 'simulation'];
+  const PAGES = ["main", "terminal", "resume", "simulation"];
   const place = {
-    at(page){ if (PAGES.includes(page) && window.top === window) write('place.v1', {page, t:Date.now()}); },   // (not from inside a frame: a preview isn't a visit)
-    last(){ const v = read('place.v1'); return v && PAGES.includes(v.page) ? v.page : null; },
+    at(page) {
+      if (PAGES.includes(page) && window.top === window)
+        write("place.v1", { page, t: Date.now() });
+    }, // (not from inside a frame: a preview isn't a visit)
+    last() {
+      const v = read("place.v1");
+      return v && PAGES.includes(v.page) ? v.page : null;
+    },
   };
 
   const sound = {
-    on(){ return {on:true, off:false}[read('sound.v1')] ?? null; },   // (null: not chosen)
-    set(on){ write('sound.v1', on ? 'on' : 'off'); },
+    on() {
+      return { on: true, off: false }[read("sound.v1")] ?? null;
+    }, // (null: not chosen)
+    set(on) {
+      write("sound.v1", on ? "on" : "off");
+    },
   };
 
-  const visitor = () => read('architect.v1');
-  const tag = v => v && typeof v.id === 'number' ? '0x' + (v.id >>> 16).toString(16).toUpperCase().padStart(4, '0') : '0x0000';
+  const visitor = () => read("architect.v1");
+  const tag = (v) =>
+    v && typeof v.id === "number"
+      ? "0x" + (v.id >>> 16).toString(16).toUpperCase().padStart(4, "0")
+      : "0x0000";
 
-  function forget(){
+  function forget() {
     try {
-      ['architect.v1', 'themes.v1', 'story.v1', 'place.v1'].forEach(k => localStorage.removeItem(k));
-      ['redpill', 'mx.awaken', 'architect.counted', 'cinematic', 'travel', 'smith.arrive'].forEach(k => sessionStorage.removeItem(k));
+      ["architect.v1", "themes.v1", "story.v1", "place.v1"].forEach((k) =>
+        localStorage.removeItem(k),
+      );
+      [
+        "redpill",
+        "mx.awaken",
+        "architect.counted",
+        "cinematic",
+        "travel",
+        "smith.arrive",
+      ].forEach((k) => sessionStorage.removeItem(k));
     } catch (e) {}
   }
 
-  window.STATE = {themes, story, place, sound, visitor, tag, forget};
+  window.STATE = { themes, story, place, sound, visitor, tag, forget };
 })();

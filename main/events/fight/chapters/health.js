@@ -8,8 +8,19 @@
      toughAt(n) -> number  how much tougher his bar is in chapter n than in the squall */
 // later: his bar after the brawl, times the squall's; take: each chapter's free part, the share of his health it takes;
 // brawl: the chapter whose brawl he gets up from tougher
-export const HEALTH = {later:2.25, take:{2:1, 4:.25, 5:.33, 7:.4, 9:.5}, brawl:2};
+export const HEALTH = {
+  later: 2.25,
+  take: { 2: 1, 4: 0.25, 5: 0.33, 7: 0.4, 9: 0.5 },
+  brawl: 2,
+};
 
-export const hisAt = n => n <= HEALTH.brawl + 1 ? 1 : Object.entries(HEALTH.take).reduce((hp, [k, share]) => +k > HEALTH.brawl && +k < n ? hp * (1 - share) : hp, 1);
-export const markOf = n => hisAt(n) * (1 - (HEALTH.take[n] ?? 0));
-export const toughAt = n => n > HEALTH.brawl ? HEALTH.later : 1;
+export const hisAt = (n) =>
+  n <= HEALTH.brawl + 1
+    ? 1
+    : Object.entries(HEALTH.take).reduce(
+        (hp, [k, share]) =>
+          +k > HEALTH.brawl && +k < n ? hp * (1 - share) : hp,
+        1,
+      );
+export const markOf = (n) => hisAt(n) * (1 - (HEALTH.take[n] ?? 0));
+export const toughAt = (n) => (n > HEALTH.brawl ? HEALTH.later : 1);

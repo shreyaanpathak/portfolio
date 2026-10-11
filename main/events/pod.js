@@ -9,12 +9,14 @@
    Heard (window.SFX, shared/sfx.js): each punch a wet thud, the tear, the liquid draining away.
    window.POD.play() -> Promise, run by the Matrix layer's arrival (matrix/grid.js) when sessionStorage.redpill = 'pod'. */
 (() => {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const PUNCHES = 5;
-  const sound = (name, o) => { if (window.SFX) window.SFX.play(name, o); };
+  const sound = (name, o) => {
+    if (window.SFX) window.SFX.play(name, o);
+  };
 
-  const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+  const VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
   const FRAG = `precision highp float;
 uniform vec2 uRes; uniform float uTime, uTear, uFlood, uDrain, uShake;   // uTear: the last crack; uFlood: liquid in; uDrain: liquid out
 uniform vec4 uHit[5];            // x, y (aspect-corrected 0..1), time of the hit, strength
@@ -99,88 +101,233 @@ void main(){
   gl_FragColor = vec4(col, 1.);
 }`;
 
-  function gl(cv){
-    const g = cv.getContext('webgl', {premultipliedAlpha:false, alpha:true, antialias:false});
+  function gl(cv) {
+    const g = cv.getContext("webgl", {
+      premultipliedAlpha: false,
+      alpha: true,
+      antialias: false,
+    });
     if (!g) return null;
-    const sh = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); return s; };
-    const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VERT)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FRAG)); g.linkProgram(pr);
-    if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(pr));
+    const sh = (type, src) => {
+      const s = g.createShader(type);
+      g.shaderSource(s, src);
+      g.compileShader(s);
+      if (!g.getShaderParameter(s, g.COMPILE_STATUS))
+        throw new Error(g.getShaderInfoLog(s));
+      return s;
+    };
+    const pr = g.createProgram();
+    g.attachShader(pr, sh(g.VERTEX_SHADER, VERT));
+    g.attachShader(pr, sh(g.FRAGMENT_SHADER, FRAG));
+    g.linkProgram(pr);
+    if (!g.getProgramParameter(pr, g.LINK_STATUS))
+      throw new Error(g.getProgramInfoLog(pr));
     g.useProgram(pr);
-    const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
-    const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
-    const u = n => g.getUniformLocation(pr, n);
-    return {g, U:{res:u('uRes'), time:u('uTime'), tear:u('uTear'), flood:u('uFlood'), drain:u('uDrain'), shake:u('uShake'), hit:u('uHit'), tearAt:u('uTearAt')}};
+    const buf = g.createBuffer();
+    g.bindBuffer(g.ARRAY_BUFFER, buf);
+    g.bufferData(
+      g.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      g.STATIC_DRAW,
+    );
+    const a = g.getAttribLocation(pr, "a");
+    g.enableVertexAttribArray(a);
+    g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+    const u = (n) => g.getUniformLocation(pr, n);
+    return {
+      g,
+      U: {
+        res: u("uRes"),
+        time: u("uTime"),
+        tear: u("uTear"),
+        flood: u("uFlood"),
+        drain: u("uDrain"),
+        shake: u("uShake"),
+        hit: u("uHit"),
+        tearAt: u("uTearAt"),
+      },
+    };
   }
 
-  async function play(){
-    const box = document.createElement('div'); box.className = 'pod'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-label', 'You are inside a pod. Push to break out: click or press Space five times.');
-    box.innerHTML = '<canvas aria-hidden="true"></canvas><div class="pod-word" aria-hidden="true"><b>push</b><span></span></div><div class="pod-live" role="status"></div>';
+  async function play() {
+    const box = document.createElement("div");
+    box.className = "pod";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute(
+      "aria-label",
+      "You are inside a pod. Push to break out: click or press Space five times.",
+    );
+    box.innerHTML =
+      '<canvas aria-hidden="true"></canvas><div class="pod-word" aria-hidden="true"><b>push</b><span></span></div><div class="pod-live" role="status"></div>';
     document.body.appendChild(box);
-    const cv = box.querySelector('canvas'), word = box.querySelector('.pod-word'), count = word.querySelector('span'), live = box.querySelector('.pod-live');
+    const cv = box.querySelector("canvas"),
+      word = box.querySelector(".pod-word"),
+      count = word.querySelector("span"),
+      live = box.querySelector(".pod-live");
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    let W = 0, H = 0, R = null;
-    try { R = gl(cv); } catch (e) { R = null; console.warn('pod: drawing the plain membrane', e); }
-    if (!R) box.classList.add('flat');
-    const size = () => { W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr * (R ? .75 : 1)); cv.height = Math.round(H * dpr * (R ? .75 : 1)); };
-    size(); addEventListener('resize', size);
-    const hits = new Float32Array(20), t0 = performance.now();
-    let n = 0, tear = 0, flood = 0, drain = 0, shake = 0, done = false, frame = 0;
+    let W = 0,
+      H = 0,
+      R = null;
+    try {
+      R = gl(cv);
+    } catch (e) {
+      R = null;
+      console.warn("pod: drawing the plain membrane", e);
+    }
+    if (!R) box.classList.add("flat");
+    const size = () => {
+      W = innerWidth;
+      H = innerHeight;
+      cv.width = Math.round(W * dpr * (R ? 0.75 : 1));
+      cv.height = Math.round(H * dpr * (R ? 0.75 : 1));
+    };
+    size();
+    addEventListener("resize", size);
+    const hits = new Float32Array(20),
+      t0 = performance.now();
+    let n = 0,
+      tear = 0,
+      flood = 0,
+      drain = 0,
+      shake = 0,
+      done = false,
+      frame = 0;
     const now = () => (performance.now() - t0) / 1000;
-    (function draw(){
+    (function draw() {
       if (done) return;
       frame = requestAnimationFrame(draw);
-      shake *= .9;
-      if (!R){ box.style.setProperty('--drain', drain.toFixed(3)); box.style.setProperty('--tear', tear.toFixed(3)); return; }
-      const {g, U} = R;
+      shake *= 0.9;
+      if (!R) {
+        box.style.setProperty("--drain", drain.toFixed(3));
+        box.style.setProperty("--tear", tear.toFixed(3));
+        return;
+      }
+      const { g, U } = R;
       g.viewport(0, 0, cv.width, cv.height);
-      g.uniform2f(U.res, cv.width, cv.height); g.uniform1f(U.time, now()); g.uniform1f(U.tear, tear); g.uniform1f(U.flood, flood); g.uniform1f(U.drain, drain); g.uniform1f(U.shake, reduce ? 0 : shake);
-      g.uniform4fv(U.hit, hits); g.uniform2f(U.tearAt, hits[(Math.max(1, n) - 1) * 4], hits[(Math.max(1, n) - 1) * 4 + 1]);
+      g.uniform2f(U.res, cv.width, cv.height);
+      g.uniform1f(U.time, now());
+      g.uniform1f(U.tear, tear);
+      g.uniform1f(U.flood, flood);
+      g.uniform1f(U.drain, drain);
+      g.uniform1f(U.shake, reduce ? 0 : shake);
+      g.uniform4fv(U.hit, hits);
+      g.uniform2f(
+        U.tearAt,
+        hits[(Math.max(1, n) - 1) * 4],
+        hits[(Math.max(1, n) - 1) * 4 + 1],
+      );
       g.drawArrays(g.TRIANGLES, 0, 3);
     })();
     await wait(reduce ? 0 : 600);
-    document.documentElement.classList.remove('redpill');   // the page is under the membrane now, not under black
-    box.classList.add('awake');
+    document.documentElement.classList.remove("redpill"); // the page is under the membrane now, not under black
+    box.classList.add("awake");
     // five punches
-    await new Promise(res => {
+    await new Promise((res) => {
       const punch = (x, y) => {
         if (n >= PUNCHES) return;
-        const px = (x / W - .5) * W / H + .5, py = 1 - y / H;
-        hits.set([px, py, now(), .5 + n * .08], n * 4); n++; shake = 1;
-        count.textContent = n < PUNCHES ? '·'.repeat(n) : '';
-        word.classList.toggle('harder', n >= 2);
-        word.querySelector('b').textContent = ['push', 'harder', 'harder', 'again', ''][n] || '';
-        live.textContent = n < PUNCHES ? `The membrane gives a little. ${PUNCHES - n} more.` : 'It tears.';
-        box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit'); sound('slime', {vol:.4 + n * .08, rate:1.1 - n * .05});
-        if (n >= PUNCHES){ box.removeEventListener('pointerdown', onPtr); removeEventListener('keydown', onKey); res(); }
+        const px = ((x / W - 0.5) * W) / H + 0.5,
+          py = 1 - y / H;
+        hits.set([px, py, now(), 0.5 + n * 0.08], n * 4);
+        n++;
+        shake = 1;
+        count.textContent = n < PUNCHES ? "·".repeat(n) : "";
+        word.classList.toggle("harder", n >= 2);
+        word.querySelector("b").textContent =
+          ["push", "harder", "harder", "again", ""][n] || "";
+        live.textContent =
+          n < PUNCHES
+            ? `The membrane gives a little. ${PUNCHES - n} more.`
+            : "It tears.";
+        box.classList.remove("hit");
+        void box.offsetWidth;
+        box.classList.add("hit");
+        sound("slime", { vol: 0.4 + n * 0.08, rate: 1.1 - n * 0.05 });
+        if (n >= PUNCHES) {
+          box.removeEventListener("pointerdown", onPtr);
+          removeEventListener("keydown", onKey);
+          res();
+        }
       };
-      function onPtr(e){ e.preventDefault(); punch(e.clientX, e.clientY); }
-      function onKey(e){ if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); punch(W * (.4 + Math.random() * .2), H * (.4 + Math.random() * .2)); } }
-      box.addEventListener('pointerdown', onPtr); addEventListener('keydown', onKey);
-      box.tabIndex = -1; box.focus({preventScroll:true});
+      function onPtr(e) {
+        e.preventDefault();
+        punch(e.clientX, e.clientY);
+      }
+      function onKey(e) {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          punch(
+            W * (0.4 + Math.random() * 0.2),
+            H * (0.4 + Math.random() * 0.2),
+          );
+        }
+      }
+      box.addEventListener("pointerdown", onPtr);
+      addEventListener("keydown", onKey);
+      box.tabIndex = -1;
+      box.focus({ preventScroll: true });
     });
     // the last punch cracks it; the liquid floods down over everything and hides it; then it washes away, and the
     // page is there behind it
-    word.classList.add('gone'); sound('crack', {vol:.8, rate:.7});
-    await ramp(v => { tear = v; }, reduce ? 0 : 450, v => 1 - (1 - v) ** 3);
-    await ramp(v => { flood = v; }, reduce ? 0 : 950, v => v * v);
-    await wait(reduce ? 0 : 300); sound('drain', {vol:.7});
-    await ramp(v => { drain = v; }, reduce ? 0 : 1700, v => v * v * (3 - 2 * v));
-    done = true; cancelAnimationFrame(frame); removeEventListener('resize', size);
-    if (R){ const ext = R.g.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); }
+    word.classList.add("gone");
+    sound("crack", { vol: 0.8, rate: 0.7 });
+    await ramp(
+      (v) => {
+        tear = v;
+      },
+      reduce ? 0 : 450,
+      (v) => 1 - (1 - v) ** 3,
+    );
+    await ramp(
+      (v) => {
+        flood = v;
+      },
+      reduce ? 0 : 950,
+      (v) => v * v,
+    );
+    await wait(reduce ? 0 : 300);
+    sound("drain", { vol: 0.7 });
+    await ramp(
+      (v) => {
+        drain = v;
+      },
+      reduce ? 0 : 1700,
+      (v) => v * v * (3 - 2 * v),
+    );
+    done = true;
+    cancelAnimationFrame(frame);
+    removeEventListener("resize", size);
+    if (R) {
+      const ext = R.g.getExtension("WEBGL_lose_context");
+      if (ext) ext.loseContext();
+    }
     box.remove();
-    if (window.STATE) STATE.story.patch(v => { v.pod = true; });
+    if (window.STATE)
+      STATE.story.patch((v) => {
+        v.pod = true;
+      });
     // you woke up in the Fields: it's already yours, and already where you are (the head set it before the pod played)
-    if (window.STATE) STATE.themes.unlock('fields');
+    if (window.STATE) STATE.themes.unlock("fields");
     // the operator's warning waits for the first Sentinel that finds you here (matrix/hunt.js)
-    if (window.STATE) STATE.story.patch(v => { v.fieldsWarn = true; });
+    if (window.STATE)
+      STATE.story.patch((v) => {
+        v.fieldsWarn = true;
+      });
   }
-  function ramp(set, ms, ease = v => v){
-    return new Promise(res => {
-      if (!ms){ set(1); return res(); }
+  function ramp(set, ms, ease = (v) => v) {
+    return new Promise((res) => {
+      if (!ms) {
+        set(1);
+        return res();
+      }
       const t0 = performance.now();
-      (function step(t){ const v = Math.min(1, (t - t0) / ms); set(ease(v)); if (v < 1) requestAnimationFrame(step); else res(); })(t0);
+      (function step(t) {
+        const v = Math.min(1, (t - t0) / ms);
+        set(ease(v));
+        if (v < 1) requestAnimationFrame(step);
+        else res();
+      })(t0);
     });
   }
-  window.POD = {play};
+  window.POD = { play };
 })();

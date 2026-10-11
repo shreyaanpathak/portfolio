@@ -52,7 +52,7 @@ film-faithful looks.
    - **Everything burns:** gold light cracks out where the cursor was; every Smith ignites from the inside and burns
      away like paper, embers and ash rising through the rain; the rain turns to gold sparks, then stops; the Smith skin
      burns off every component, revealing gold. Smith beaten: the infection is cured everywhere, **The Source** unlocks
-   and is applied, the Agent Smith world stays with his remains.
+     and is applied, the Agent Smith world stays with his remains.
 
 ## Group 1: quick fixes
 
@@ -98,17 +98,17 @@ film-faithful looks.
 Every load of a world plays that world's entrance (it replaces the green code reveal). Leaving a world is a short
 fade, then the destination's entrance.
 
-| World | Entrance |
-|---|---|
-| The White Room | blinding white light that slowly fades until the room is seen |
-| Mobil Ave | a large subway train sweeps across the whole screen, very fast |
+| World                     | Entrance                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| The White Room            | blinding white light that slowly fades until the room is seen                         |
+| Mobil Ave                 | a large subway train sweeps across the whole screen, very fast                        |
 | Broadcast Depth (tunnels) | total darkness; the hovercraft's searchlight sweeps and the page is found in its beam |
-| The Fields | black, then the pod towers light row by row in red until the page is lit |
-| Last City | the dock gate's halves part and amber light pours through |
-| Room 303 | the corridor resolves out of falling green code |
-| 01 Machine City | breaking through the storm clouds with lightning |
-| The Source | a gold door opens and light spills across the page |
-| Agent Smith | rain and darkness; a lightning flash reveals the page |
+| The Fields                | black, then the pod towers light row by row in red until the page is lit              |
+| Last City                 | the dock gate's halves part and amber light pours through                             |
+| Room 303                  | the corridor resolves out of falling green code                                       |
+| 01 Machine City           | breaking through the storm clouds with lightning                                      |
+| The Source                | a gold door opens and light spills across the page                                    |
+| Agent Smith               | rain and darkness; a lightning flash reveals the page                                 |
 
 ## Group 6: worlds
 

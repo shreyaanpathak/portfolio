@@ -12,22 +12,47 @@
    them, and he's who your blows go to (your target): whoever's coming at you, else the nearest; it stays on him till
    he's down, or another comes at you while he isn't, or another's much nearer. ai(f):
    makes a fighter's AI (smith-ai.js); director.js gives them their turns (`turns` at a time). */
-import {makeHim} from './him.js';
+import { makeHim } from "./him.js";
 // the crowd at its fullest: full bodies round you at once, and how many of them come at you at once
-export const CROWD = {max:12, turns:4};
-import {makeDirector} from './director.js';
+export const CROWD = { max: 12, turns: 4 };
+import { makeDirector } from "./director.js";
 
-const LIE_AFTER = 1.6;   // seconds down before a beaten one becomes a lying copy (his fall played out)
+const LIE_AFTER = 1.6; // seconds down before a beaten one becomes a lying copy (his fall played out)
 
-export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, look = null, hp = 1 / 3, you = null, ai = null, rand = Math.random, turns = 2} = {}){
-  const pool = [], live = [];   // every body made; those in the road now
-  const director = you ? makeDirector({you:you.fighter, rand, turns}) : null;
+export function makeBrawl(
+  THREE,
+  scene,
+  gltf,
+  moves,
+  combat,
+  crowd,
+  {
+    max = 6,
+    look = null,
+    hp = 1 / 3,
+    you = null,
+    ai = null,
+    rand = Math.random,
+    turns = 2,
+  } = {},
+) {
+  const pool = [],
+    live = []; // every body made; those in the road now
+  const director = you ? makeDirector({ you: you.fighter, rand, turns }) : null;
   // a free body (made the first time it's needed)
-  function free(){
-    let h = pool.find(him => !him.inUse);
-    if (!h && pool.length < max){
-      h = makeHim(THREE, scene, gltf, moves, combat, {look, id:'brawl' + pool.length}); combat.remove(h.fighter); h.body.root.visible = false;
-      if (ai){ h.ai = ai(h.fighter); h.ai.stop(); }
+  function free() {
+    let h = pool.find((him) => !him.inUse);
+    if (!h && pool.length < max) {
+      h = makeHim(THREE, scene, gltf, moves, combat, {
+        look,
+        id: "brawl" + pool.length,
+      });
+      combat.remove(h.fighter);
+      h.body.root.visible = false;
+      if (ai) {
+        h.ai = ai(h.fighter);
+        h.ai.stop();
+      }
       pool.push(h);
     }
     return h || null;
@@ -35,49 +60,118 @@ export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, lo
   // who you're on: whoever's coming at you (his AI's begun, or he's mid-blow), else the nearest; kept till he's down,
   // or another comes at you while he isn't, or another's much nearer
   let on = null;
-  const near = f => Math.hypot(f.pos.x - you.fighter.pos.x, f.pos.z - you.fighter.pos.z);
-  const coming = f => { const h = live.find(him => him.fighter === f); return !!(h && h.ai && h.ai.plan) || !!(f.move && f.move.hits && f.move.hits.length && f.t < f.move.dur); };
-  function aim(){
-    const up = live.map(h => h.fighter).filter(f => !f.out && !f.skyward && f.down <= 0);
-    if (!up.length) return on = null;
-    const attackers = up.filter(coming), best = (attackers.length ? attackers : up).reduce((a, b) => near(a) <= near(b) ? a : b);
-    if (!on || !up.includes(on) || (!coming(on) && coming(best)) || near(best) < near(on) * .6) on = best;
+  const near = (f) =>
+    Math.hypot(f.pos.x - you.fighter.pos.x, f.pos.z - you.fighter.pos.z);
+  const coming = (f) => {
+    const h = live.find((him) => him.fighter === f);
+    return (
+      !!(h && h.ai && h.ai.plan) ||
+      !!(f.move && f.move.hits && f.move.hits.length && f.t < f.move.dur)
+    );
+  };
+  function aim() {
+    const up = live
+      .map((h) => h.fighter)
+      .filter((f) => !f.out && !f.skyward && f.down <= 0);
+    if (!up.length) return (on = null);
+    const attackers = up.filter(coming),
+      best = (attackers.length ? attackers : up).reduce((a, b) =>
+        near(a) <= near(b) ? a : b,
+      );
+    if (
+      !on ||
+      !up.includes(on) ||
+      (!coming(on) && coming(best)) ||
+      near(best) < near(on) * 0.6
+    )
+      on = best;
     return on;
   }
-  function gone(h, i){ combat.remove(h.fighter); h.body.root.visible = false; h.inUse = false; if (h.ai) h.ai.stop(); live.splice(i, 1); }
+  function gone(h, i) {
+    combat.remove(h.fighter);
+    h.body.root.visible = false;
+    h.inUse = false;
+    if (h.ai) h.ai.stop();
+    live.splice(i, 1);
+  }
   return {
     director,
-    enter(n, at){
-      const out = [], spots = crowd.stepOut(Math.max(0, Math.min(n, max - live.length)), at);
-      for (const s of spots){
-        const h = free(); if (!h) break;
-        const f = h.fighter; h.inUse = true; h.downFor = 0;
-        Object.assign(f, {hp, out:false, state:null, target:null, snaps:0, openAt:null, holds:true, holding:null}); combat.add(f);   // (they grab and hold on)
-        h.at(s.pos, s.yaw); h.body.root.visible = true; live.push(h); out.push(f);
-        if (h.ai){ h.ai.profile('brawl'); h.ai.go(); }
+    enter(n, at) {
+      const out = [],
+        spots = crowd.stepOut(Math.max(0, Math.min(n, max - live.length)), at);
+      for (const s of spots) {
+        const h = free();
+        if (!h) break;
+        const f = h.fighter;
+        h.inUse = true;
+        h.downFor = 0;
+        Object.assign(f, {
+          hp,
+          out: false,
+          state: null,
+          target: null,
+          snaps: 0,
+          openAt: null,
+          holds: true,
+          holding: null,
+        });
+        combat.add(f); // (they grab and hold on)
+        h.at(s.pos, s.yaw);
+        h.body.root.visible = true;
+        live.push(h);
+        out.push(f);
+        if (h.ai) {
+          h.ai.profile("brawl");
+          h.ai.go();
+        }
       }
       return out;
     },
-    think(dt){
-      if (!you || !live.length) return;   // (no one out: your view's the chapter's)
-      you.fighter.target = aim(); you.lock(you.fighter.target);
+    think(dt) {
+      if (!you || !live.length) return; // (no one out: your view's the chapter's)
+      you.fighter.target = aim();
+      you.lock(you.fighter.target);
       if (!director) return;
-      const them = live.filter(h => h.ai && !h.fighter.out).map(h => ({f:h.fighter, ai:h.ai}));
-      director.update(dt, them); them.forEach(x => x.ai.update(dt));
+      const them = live
+        .filter((h) => h.ai && !h.fighter.out)
+        .map((h) => ({ f: h.fighter, ai: h.ai }));
+      director.update(dt, them);
+      them.forEach((x) => x.ai.update(dt));
     },
-    update(dt){
-      for (let i = live.length - 1; i >= 0; i--){
-        const h = live[i], f = h.fighter; h.pose(dt);
+    update(dt) {
+      for (let i = live.length - 1; i >= 0; i--) {
+        const h = live[i],
+          f = h.fighter;
+        h.pose(dt);
         if (!f.out) continue;
-        h.downFor += dt; if (h.downFor < LIE_AFTER) continue;
-        crowd.lie(f.pos, f.yaw); gone(h, i);
+        h.downFor += dt;
+        if (h.downFor < LIE_AFTER) continue;
+        crowd.lie(f.pos, f.yaw);
+        gone(h, i);
       }
     },
-    aiOf(f){ const h = live.find(him => him.fighter === f); return h ? h.ai : null; },
-    hear(type, e){ live.forEach(h => { if (h.ai) h.ai.hear(type, e); }); },
-    clear(){ for (let i = live.length - 1; i >= 0; i--) gone(live[i], i); on = null; if (you) you.fighter.target = null; },
-    get fighters(){ return live.map(h => h.fighter); },
-    get standing(){ return live.filter(h => !h.fighter.out).map(h => h.fighter); },
-    get bodies(){ return live.length; },
+    aiOf(f) {
+      const h = live.find((him) => him.fighter === f);
+      return h ? h.ai : null;
+    },
+    hear(type, e) {
+      live.forEach((h) => {
+        if (h.ai) h.ai.hear(type, e);
+      });
+    },
+    clear() {
+      for (let i = live.length - 1; i >= 0; i--) gone(live[i], i);
+      on = null;
+      if (you) you.fighter.target = null;
+    },
+    get fighters() {
+      return live.map((h) => h.fighter);
+    },
+    get standing() {
+      return live.filter((h) => !h.fighter.out).map((h) => h.fighter);
+    },
+    get bodies() {
+      return live.length;
+    },
   };
 }

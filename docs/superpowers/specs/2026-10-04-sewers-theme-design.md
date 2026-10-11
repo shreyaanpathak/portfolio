@@ -49,23 +49,23 @@ sent two stills: the sewer-tunnel concept art and the Nebuchadnezzar's operator 
 
 ## Components
 
-| Component | Sewers version |
-|---|---|
-| Nav | The ship's deck plate, recoloured cold, with a thin cold edge light; links unchanged |
-| System bus | A riveted conduit pipe (metal shading, joints every ~150 px, rust stains) with a narrow glass channel down the middle |
-| Scroll packet | A light travelling inside the glass channel; it still hides under junction boxes and still shows the scroll address |
-| Lanes | Four rubber cables per section, zip-tied together (ties every ~70 px) into the component; pulses travel inside them |
-| Chips | Steel junction boxes, bolted corners, stencilled label plate, a green status light; the die wiring shows as a fuse panel behind a grille; pipe flanges where the conduit enters |
-| Hero DRAM bank | One of the operator's green CRTs: phosphor dots spell the name and fade as charge leaks; the bus-triggered refresh is a bright line sweeping down; scanlines and a curved bezel |
-| Latency panel | Four analogue pressure gauges (p50, p95, p99, max) with needles, plus a green oscilloscope trace (red dashed p95) |
-| SIMD | Registers as pipes with four sight-glass chambers (fill with blue liquid when written); the ALU row is four valve handwheels that spin when they fire; the program listing is on a green CRT |
-| Projects | Blue painted-metal lockers bolted to the wall: vent slats, rivets, stencilled names; photos lit cold |
+| Component                  | Sewers version                                                                                                                                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nav                        | The ship's deck plate, recoloured cold, with a thin cold edge light; links unchanged                                                                                                                                                                                                                   |
+| System bus                 | A riveted conduit pipe (metal shading, joints every ~150 px, rust stains) with a narrow glass channel down the middle                                                                                                                                                                                  |
+| Scroll packet              | A light travelling inside the glass channel; it still hides under junction boxes and still shows the scroll address                                                                                                                                                                                    |
+| Lanes                      | Four rubber cables per section, zip-tied together (ties every ~70 px) into the component; pulses travel inside them                                                                                                                                                                                    |
+| Chips                      | Steel junction boxes, bolted corners, stencilled label plate, a green status light; the die wiring shows as a fuse panel behind a grille; pipe flanges where the conduit enters                                                                                                                        |
+| Hero DRAM bank             | One of the operator's green CRTs: phosphor dots spell the name and fade as charge leaks; the bus-triggered refresh is a bright line sweeping down; scanlines and a curved bezel                                                                                                                        |
+| Latency panel              | Four analogue pressure gauges (p50, p95, p99, max) with needles, plus a green oscilloscope trace (red dashed p95)                                                                                                                                                                                      |
+| SIMD                       | Registers as pipes with four sight-glass chambers (fill with blue liquid when written); the ALU row is four valve handwheels that spin when they fire; the program listing is on a green CRT                                                                                                           |
+| Projects                   | Blue painted-metal lockers bolted to the wall: vent slats, rivets, stencilled names; photos lit cold                                                                                                                                                                                                   |
 | Skills (iceberg → cistern) | A flooded cistern: level 1 cages hang just under the waterline (front yard), level 2 are two overflow channels (backyard, emptier wins), level 3 are drain grates with real chains (chained hashing); murky water, light shafts from a grate above, bubbles. Copy becomes "Skills, sunk in a cistern." |
-| WAL | Records as spray-stencilled tunnel markers (`LSN 0004 · 2023`); the checkpoint is a maintenance logbook on a clipboard |
-| DiskANN | A tunnel map: junctions are manholes, edges are tunnels, the search is the ship's route; the memory panel is the hovercraft's nav console |
-| FAQ / KV cache | A transmission log (`RX-01` …); KV blocks are storage lockers |
-| Contact | A caged hardline wall phone that rings (handset shakes); answering lifts the handset |
-| Sector markers | Each section gets a faint stencilled `SECTOR 0N · CHIP` on the bulkhead |
+| WAL                        | Records as spray-stencilled tunnel markers (`LSN 0004 · 2023`); the checkpoint is a maintenance logbook on a clipboard                                                                                                                                                                                 |
+| DiskANN                    | A tunnel map: junctions are manholes, edges are tunnels, the search is the ship's route; the memory panel is the hovercraft's nav console                                                                                                                                                              |
+| FAQ / KV cache             | A transmission log (`RX-01` …); KV blocks are storage lockers                                                                                                                                                                                                                                          |
+| Contact                    | A caged hardline wall phone that rings (handset shakes); answering lifts the handset                                                                                                                                                                                                                   |
+| Sector markers             | Each section gets a faint stencilled `SECTOR 0N · CHIP` on the bulkhead                                                                                                                                                                                                                                |
 
 ## Matrix layer in the tunnels
 
@@ -120,12 +120,12 @@ The fly-through tunnel canvas was blurry, too 3D and heavy; the first build's te
 were right, its warm bunker look was not. Middle ground: the first build's construction (static, full-resolution
 photo textures, drips, steam, haze, water), graded cold, dressed with the film's props, and arranged as a descent.
 
-| Depth | Sections | Walls / top / floor | Ambience |
-|---|---|---|---|
-| 1 · On deck | Hero, Right now | welded hull plates (`metal_plate_02`); a riveted frame with cable masses and fluorescent tubes; a diamond-plate deck strip (`metal_plate`) | tube flicker, conduit steam, rare drips |
-| 2 · Below decks | Projects | the same hull, darker and rustier; one failing tube; a grated floor over water; ends at an **open floor hatch with a ladder** | more drips, ripples under the grate |
-| 3 · The sewers | Skills, Experience, Writing | wet brick vault (`plaster_brick_01`); overhead grates with searchlight beams; a channel of dark water | drips and ripples, drifting haze, an occasional sweeping beam; the ladder arrives at the top of Skills; the cistern's basin is wet brick (`castle_brick_01`) |
-| 4 · The deep | FAQ, Contact | darker wet brick (`castle_brick_01`); the water band is deeper; dark openings with red eyes | heaviest drips, thickest haze; water spills over a grate from Writing into FAQ |
+| Depth           | Sections                    | Walls / top / floor                                                                                                                        | Ambience                                                                                                                                                     |
+| --------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 · On deck     | Hero, Right now             | welded hull plates (`metal_plate_02`); a riveted frame with cable masses and fluorescent tubes; a diamond-plate deck strip (`metal_plate`) | tube flicker, conduit steam, rare drips                                                                                                                      |
+| 2 · Below decks | Projects                    | the same hull, darker and rustier; one failing tube; a grated floor over water; ends at an **open floor hatch with a ladder**              | more drips, ripples under the grate                                                                                                                          |
+| 3 · The sewers  | Skills, Experience, Writing | wet brick vault (`plaster_brick_01`); overhead grates with searchlight beams; a channel of dark water                                      | drips and ripples, drifting haze, an occasional sweeping beam; the ladder arrives at the top of Skills; the cistern's basin is wet brick (`castle_brick_01`) |
+| 4 · The deep    | FAQ, Contact                | darker wet brick (`castle_brick_01`); the water band is deeper; dark openings with red eyes                                                | heaviest drips, thickest haze; water spills over a grate from Writing into FAQ                                                                               |
 
 - Every texture is recoloured cold (luminosity blend over a cold base) over a fallback colour. Blue is UI, green
   is screens, red is Sentinels. No canvas backdrop; only small things move. `tunnel.js` is removed.

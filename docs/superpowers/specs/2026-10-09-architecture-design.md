@@ -38,18 +38,18 @@ events/    one folder per event (the fight, the siege, the Smith takeover, the p
 
 ### 2.1 `core/`
 
-| Module | Holds |
-|---|---|
-| `env.js` | `reducedMotion`, `wait(ms, {motion})`, `nextFrame`, `seededRandom(seed)`, `randomInt`, `pickOne`, `pickWeighted`, `clamp`, `smoothstep01`, `bump` |
-| `geom.js` | angles and the fight's conventions: `wrapAngle`, `yawTo`, `flatDistance`, `forwardOf`, `rightOf`, `toLocal` (metres, y up, +z forward) |
-| `dom.js` | `$`, `$$`, `escapeHtml`, `useStyle(href)` (one way to load CSS), `onScreen` |
-| `store.js` | every saved key, local and session, behind one API: `get`, `set`, `patch`, `forget` (clears all of them); `STATE` becomes a view of it |
-| `bus.js` | named events: `on(name, fn)`, `emit(name, data)`, `once(name)`; the list of names and what they carry in one table |
-| `load.js` | one cache for models (meshopt and Draco), modules, styles, sounds and JSON |
-| `gfx.js` | `createRenderer`, the WebGL check, `createPost` (the one post-processing chain, configured by each user), the frame budget (`budget.js`) |
-| `audio.js` | the sound (today's `shared/sound.js`) |
-| `fonts.js` | the interface font |
-| `debug.js` | `window.__debug`: the one handle tests use (`__debug.film`, `__debug.siege`, `__debug.world`) |
+| Module     | Holds                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `env.js`   | `reducedMotion`, `wait(ms, {motion})`, `nextFrame`, `seededRandom(seed)`, `randomInt`, `pickOne`, `pickWeighted`, `clamp`, `smoothstep01`, `bump` |
+| `geom.js`  | angles and the fight's conventions: `wrapAngle`, `yawTo`, `flatDistance`, `forwardOf`, `rightOf`, `toLocal` (metres, y up, +z forward)            |
+| `dom.js`   | `$`, `$$`, `escapeHtml`, `useStyle(href)` (one way to load CSS), `onScreen`                                                                       |
+| `store.js` | every saved key, local and session, behind one API: `get`, `set`, `patch`, `forget` (clears all of them); `STATE` becomes a view of it            |
+| `bus.js`   | named events: `on(name, fn)`, `emit(name, data)`, `once(name)`; the list of names and what they carry in one table                                |
+| `load.js`  | one cache for models (meshopt and Draco), modules, styles, sounds and JSON                                                                        |
+| `gfx.js`   | `createRenderer`, the WebGL check, `createPost` (the one post-processing chain, configured by each user), the frame budget (`budget.js`)          |
+| `audio.js` | the sound (today's `shared/sound.js`)                                                                                                             |
+| `fonts.js` | the interface font                                                                                                                                |
+| `debug.js` | `window.__debug`: the one handle tests use (`__debug.film`, `__debug.siege`, `__debug.world`)                                                     |
 
 ### 2.2 `site/`
 
@@ -92,17 +92,17 @@ entrance, quiet the hunt, the dialog, run, write the result, unlock, go). An eve
 
 ## 3. Inside the fight (`events/fight/`)
 
-| Folder | Holds |
-|---|---|
-| `app.js` | wiring only: makes the parts, hands each what it needs |
-| `time/` | `clock.js` (real, fight and world time; every slowdown named: guard break, special, bullet, cine), `beat.js` |
-| `rules/` | `combat.js` split into systems (`act`, `move`, `contact`, `strike`, `states`, `clears`, `heal`) over tables (`RULES` in named, unit-suffixed groups; state effects; hit stops; clears) |
-| `moves/` | data (`hand.js` poses, `styles.js`, `reactions.js`, `blocks.js`, the motion-capture table) apart from baking (`bake.js`) |
-| `bodies/` | `body.js`, `animator.js`, `coat.js`, `you.js`, `him.js`, locomotion shared by both |
-| `ai/` | `smith-ai.js` split (`plan`, `spacing`, `tell`, `script`), `director.js`, `brawl.js` |
-| `stage/` | the street (moved here from `themes/smith/`), the sets, the crowd, the pole |
-| `show/` | presentation: one table from combat events to their effects (sound, HUD, camera knock, post, FX), the HUD, the cine, the trace |
-| `story/` | the runner (chapters, checkpoints, retries, the lose and resume dialogs) and `chapters/`, each given a small named context |
+| Folder    | Holds                                                                                                                                                                                  |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app.js`  | wiring only: makes the parts, hands each what it needs                                                                                                                                 |
+| `time/`   | `clock.js` (real, fight and world time; every slowdown named: guard break, special, bullet, cine), `beat.js`                                                                           |
+| `rules/`  | `combat.js` split into systems (`act`, `move`, `contact`, `strike`, `states`, `clears`, `heal`) over tables (`RULES` in named, unit-suffixed groups; state effects; hit stops; clears) |
+| `moves/`  | data (`hand.js` poses, `styles.js`, `reactions.js`, `blocks.js`, the motion-capture table) apart from baking (`bake.js`)                                                               |
+| `bodies/` | `body.js`, `animator.js`, `coat.js`, `you.js`, `him.js`, locomotion shared by both                                                                                                     |
+| `ai/`     | `smith-ai.js` split (`plan`, `spacing`, `tell`, `script`), `director.js`, `brawl.js`                                                                                                   |
+| `stage/`  | the street (moved here from `themes/smith/`), the sets, the crowd, the pole                                                                                                            |
+| `show/`   | presentation: one table from combat events to their effects (sound, HUD, camera knock, post, FX), the HUD, the cine, the trace                                                         |
+| `story/`  | the runner (chapters, checkpoints, retries, the lose and resume dialogs) and `chapters/`, each given a small named context                                                             |
 
 The siege gets the same split (`time`, `rules`, `stage`, `show`, `story`), with `siege-fx.js` and `siege-foes.js`
 moved into it and its post chain replaced by `core/gfx`.

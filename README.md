@@ -7,27 +7,27 @@ pill leads to the simulation (a work in progress). Static HTML, CSS and JavaScri
 
 ## Pages
 
-| Path | What |
-|---|---|
-| `intro/` | The connect screen and the cinematic, then the choice of pills. |
-| `main/` | The portfolio. |
-| `terminal/` | A console on an old CRT, unlocked by opening a crack on the main page. |
-| `resume/` | The résumé, in gold code. |
-| `simulation/` | The blue pill (placeholder: its spec is still being written). |
-| `404.html` | The real 404 page, as Mobil Ave: the platform from the third film, where a train stops and stepping on takes you back to the site. |
-| `index.html` | The front door: a first visit goes to `intro/`; a returning visitor goes back to the page they were on last. |
+| Path          | What                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `intro/`      | The connect screen and the cinematic, then the choice of pills.                                                                    |
+| `main/`       | The portfolio.                                                                                                                     |
+| `terminal/`   | A console on an old CRT, unlocked by opening a crack on the main page.                                                             |
+| `resume/`     | The résumé, in gold code.                                                                                                          |
+| `simulation/` | The blue pill (placeholder: its spec is still being written).                                                                      |
+| `404.html`    | The real 404 page, as Mobil Ave: the platform from the third film, where a train stops and stepping on takes you back to the site. |
+| `index.html`  | The front door: a first visit goes to `intro/`; a returning visitor goes back to the page they were on last.                       |
 
 ## How `main/` is put together
 
-| Folder | What |
-|---|---|
-| `page/` | One module and stylesheet per component (bus, DRAM, latency, SIMD, projects, cistern, WAL, writing, FAQ, contact). |
-| `matrix/` | One module per Matrix effect (the code grid, glitches, the impossible loop, section swaps, cracks, the white rabbit, the Architect's room, the way into the terminal, Sentinels). |
-| `themes/` | The worlds: `themes.js` (registry, unlocks, travel), `chart.js` (the Navigate chart) and a `<id>.css` + `<id>.js` per world. |
-| `events/` | The story's set pieces: the pod, the siege of the Last City, Agent Smith's takeover, the fight. |
-| `shared/` | What several pages share: the sound (`sound.js`, and `sfx.js`, the site's sound layer and its speaker button), the fonts. |
-| `sound/` | The clips, built by `tools/sounds.py` (credits in `sound/CREDITS.txt`). |
-| `sentinel.js`, `models/` | The 3D Sentinel and the other models (three.js; `models/manifest.json` lists them). |
+| Folder                   | What                                                                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page/`                  | One module and stylesheet per component (bus, DRAM, latency, SIMD, projects, cistern, WAL, writing, FAQ, contact).                                                                |
+| `matrix/`                | One module per Matrix effect (the code grid, glitches, the impossible loop, section swaps, cracks, the white rabbit, the Architect's room, the way into the terminal, Sentinels). |
+| `themes/`                | The worlds: `themes.js` (registry, unlocks, travel), `chart.js` (the Navigate chart) and a `<id>.css` + `<id>.js` per world.                                                      |
+| `events/`                | The story's set pieces: the pod, the siege of the Last City, Agent Smith's takeover, the fight.                                                                                   |
+| `shared/`                | What several pages share: the sound (`sound.js`, and `sfx.js`, the site's sound layer and its speaker button), the fonts.                                                         |
+| `sound/`                 | The clips, built by `tools/sounds.py` (credits in `sound/CREDITS.txt`).                                                                                                           |
+| `sentinel.js`, `models/` | The 3D Sentinel and the other models (three.js; `models/manifest.json` lists them).                                                                                               |
 
 Every folder has a `README.md` listing its files.
 

@@ -12,8 +12,10 @@ WHERE p.handle = 'shrey'
 GROUP BY p.id;`;
 
 // scale 1 = 20k profiles / 60k projects
-export function seedSql(scale = 1){
-  const profiles = Math.round(20000 * scale), projects = Math.round(60000 * scale), exp = Math.round(50000 * scale);
+export function seedSql(scale = 1) {
+  const profiles = Math.round(20000 * scale),
+    projects = Math.round(60000 * scale),
+    exp = Math.round(50000 * scale);
   return `
   CREATE TABLE profiles   (id serial PRIMARY KEY, handle text UNIQUE NOT NULL, name text, title text);
   CREATE TABLE projects   (id serial PRIMARY KEY, profile_id int REFERENCES profiles(id), name text, year int);
@@ -54,56 +56,95 @@ export const INDEX_SQL = `
   WHERE ns.nspname = 'public'`;
 
 // Parse EXPLAIN (ANALYZE, BUFFERS) text output into a tree.
-export function parsePlan(lines){
-  const NODE = /^(\s*)(?:->\s+)?(.+?)\s+\(cost=[\d.]+\.\.[\d.]+ rows=\d+ width=\d+\) \(actual time=([\d.]+)\.\.([\d.]+) rows=([\d.]+) loops=(\d+)\)/;
-  const root = { children: [] }, stack = [{ indent: -1, node: root }];
-  let section = 'exec', last = null;
+export function parsePlan(lines) {
+  const NODE =
+    /^(\s*)(?:->\s+)?(.+?)\s+\(cost=[\d.]+\.\.[\d.]+ rows=\d+ width=\d+\) \(actual time=([\d.]+)\.\.([\d.]+) rows=([\d.]+) loops=(\d+)\)/;
+  const root = { children: [] },
+    stack = [{ indent: -1, node: root }];
+  let section = "exec",
+    last = null;
   const planning = {};
-  const numbers = s => Object.fromEntries([...s.matchAll(/(\w[\w ]*?)=([\d.]+)/g)].map(m => [m[1].trim(), +m[2]]));
-  for (const line of lines){
+  const numbers = (s) =>
+    Object.fromEntries(
+      [...s.matchAll(/(\w[\w ]*?)=([\d.]+)/g)].map((m) => [m[1].trim(), +m[2]]),
+    );
+  for (const line of lines) {
     const m = line.match(NODE);
-    if (m){
-      const indent = m[1].length, label = m[2];
+    if (m) {
+      const indent = m[1].length,
+        label = m[2];
       const node = {
         op: label.split(/ using | on /)[0],
         using: (label.match(/ using (\S+)/) || [])[1] || null,
         on: (label.match(/ on (\S+(?: \S+)?)$/) || [])[1] || null,
-        startMs: +m[3], totalMs: +m[4], rows: +m[5], loops: +m[6], hit: 0, read: 0, ioReadMs: 0, children: [],
+        startMs: +m[3],
+        totalMs: +m[4],
+        rows: +m[5],
+        loops: +m[6],
+        hit: 0,
+        read: 0,
+        ioReadMs: 0,
+        children: [],
       };
       while (stack.at(-1).indent >= indent) stack.pop();
       stack.at(-1).node.children.push(node);
       stack.push({ indent, node });
-      last = node; continue;
+      last = node;
+      continue;
     }
-    if (/^Planning:/.test(line)){ section = 'planning'; continue; }
-    const target = section === 'planning' ? planning : last;
+    if (/^Planning:/.test(line)) {
+      section = "planning";
+      continue;
+    }
+    const target = section === "planning" ? planning : last;
     if (!target) continue;
     const b = line.match(/Buffers: shared (.*)$/);
-    if (b){ const n = numbers(b[1]); target.hit = n.hit || 0; target.read = n.read || 0; }
+    if (b) {
+      const n = numbers(b[1]);
+      target.hit = n.hit || 0;
+      target.read = n.read || 0;
+    }
     const io = line.match(/I\/O Timings: shared read=([\d.]+)/);
     if (io) target.ioReadMs = +io[1];
   }
-  const num = re => { const l = lines.find(x => re.test(x)); return l ? +l.match(/[\d.]+/)[0] : 0; };
-  return { tree: root.children[0], planning, execMs: num(/^Execution Time/), planMs: num(/^Planning Time/) };
+  const num = (re) => {
+    const l = lines.find((x) => re.test(x));
+    return l ? +l.match(/[\d.]+/)[0] : 0;
+  };
+  return {
+    tree: root.children[0],
+    planning,
+    execMs: num(/^Execution Time/),
+    planMs: num(/^Planning Time/),
+  };
 }
 
-export function tagIndexes(node, indexes){
-  if (node.using) node.index = indexes.find(ix => ix.name === node.using) || null;
-  node.children.forEach(ch => tagIndexes(ch, indexes));
+export function tagIndexes(node, indexes) {
+  if (node.using)
+    node.index = indexes.find((ix) => ix.name === node.using) || null;
+  node.children.forEach((ch) => tagIndexes(ch, indexes));
 }
 
 // Seed, empty the buffer cache (pg_buffercache_evict_all), turn on track_io_timing, run, parse.
 // db must be a PGlite instance created with the pg_buffercache extension.
-export async function runPlan(db, scale){
+export async function runPlan(db, scale) {
   await db.exec(seedSql(scale));
   await db.exec(`CHECKPOINT; CREATE EXTENSION IF NOT EXISTS pg_buffercache;`);
   await db.query(`SELECT * FROM pg_buffercache_evict_all()`);
   await db.exec(`SET track_io_timing = on;`);
   const res = await db.query(`EXPLAIN (ANALYZE, BUFFERS) ${QUERY}`);
-  const lines = res.rows.map(r => r['QUERY PLAN']);
+  const lines = res.rows.map((r) => r["QUERY PLAN"]);
   const { rows: indexes } = await db.query(INDEX_SQL);
-  const { rows: [v] } = await db.query('SELECT version()');
+  const {
+    rows: [v],
+  } = await db.query("SELECT version()");
   const parsed = parsePlan(lines);
   tagIndexes(parsed.tree, indexes);
-  return { query: QUERY, lines, ...parsed, version: (v.version.match(/PostgreSQL [\d.]+/) || [v.version])[0], scale };
+  return {
+    query: QUERY,
+    lines,
+    ...parsed,
+    version: (v.version.match(/PostgreSQL [\d.]+/) || [v.version])[0],
+    scale,
+  };
 }

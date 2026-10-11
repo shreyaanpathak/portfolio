@@ -5,221 +5,1106 @@
    bases of towers with lit vents; the packet is a bead of ball lightning.
    Colour: indigo-ultramarine night (#07061A), violet haze (#2C2472), cold blue-white for current and lightning
    (#C9D3FF), tiny ember lights only deep in the city's art, never UI. Electric violet-blue is the accent. */
-:root{
-  --bg:#05040F; --surface:#0B0A20; --surface-2:#100E2C; --surface-3:#161338;
-  --line:rgba(160,165,255,.11); --line-2:rgba(160,165,255,.22);
-  --text:#E8EAFF; --text-2:#A3A6CC; --muted:#6B6D96;
-  --accent:#8C9BFF; --acc-rgb:140,155,255; --accent-soft:rgba(140,155,255,.14); --accent-glow:rgba(140,155,255,.45); --on-accent:#05040F;
-  --hi:#C9D3FF; --hi-rgb:201,211,255; --hi-2:#EEF1FF; --ink-rgb:160,165,255; --bg-rgb:5,4,15;
-  --ok:#8FB4FF; --warn:#C59BFF; --hot:#E7A0FF; --bad:#FF6A7A;
-  --rim:linear-gradient(90deg,transparent,rgba(201,211,255,.55) 20%,rgba(235,240,255,.85) 50%,rgba(201,211,255,.55) 80%,transparent);
-  --carapace:polygon(0 10px,10px 0,calc(100% - 26px) 0,calc(100% - 18px) 6px,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px));
+:root {
+  --bg: #05040f;
+  --surface: #0b0a20;
+  --surface-2: #100e2c;
+  --surface-3: #161338;
+  --line: rgba(160, 165, 255, 0.11);
+  --line-2: rgba(160, 165, 255, 0.22);
+  --text: #e8eaff;
+  --text-2: #a3a6cc;
+  --muted: #6b6d96;
+  --accent: #8c9bff;
+  --acc-rgb: 140, 155, 255;
+  --accent-soft: rgba(140, 155, 255, 0.14);
+  --accent-glow: rgba(140, 155, 255, 0.45);
+  --on-accent: #05040f;
+  --hi: #c9d3ff;
+  --hi-rgb: 201, 211, 255;
+  --hi-2: #eef1ff;
+  --ink-rgb: 160, 165, 255;
+  --bg-rgb: 5, 4, 15;
+  --ok: #8fb4ff;
+  --warn: #c59bff;
+  --hot: #e7a0ff;
+  --bad: #ff6a7a;
+  --rim: linear-gradient(
+    90deg,
+    transparent,
+    rgba(201, 211, 255, 0.55) 20%,
+    rgba(235, 240, 255, 0.85) 50%,
+    rgba(201, 211, 255, 0.55) 80%,
+    transparent
+  );
+  --carapace: polygon(
+    0 10px,
+    10px 0,
+    calc(100% - 26px) 0,
+    calc(100% - 18px) 6px,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
 }
-html{background:#05040F}
-body{background:transparent}
-.city-sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
-main{overflow-x:clip}
-main > section{background:none}
-footer{position:relative;z-index:1;background:linear-gradient(180deg,rgba(5,4,15,0),rgba(5,4,15,.92) 40%);color:var(--muted)}
+html {
+  background: #05040f;
+}
+body {
+  background: transparent;
+}
+.city-sky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+main {
+  overflow-x: clip;
+}
+main > section {
+  background: none;
+}
+footer {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 4, 15, 0),
+    rgba(5, 4, 15, 0.92) 40%
+  );
+  color: var(--muted);
+}
 
 /* the nav: a dark ledge with the storm's rim along its edge */
-.nav{background:linear-gradient(180deg,rgba(7,6,22,.88),rgba(7,6,22,.72));border-bottom:1px solid rgba(160,165,255,.14);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.nav::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--rim);opacity:.5;pointer-events:none}
-.btn{border-radius:4px}
-.btn-primary{background:linear-gradient(180deg,#B3BDFF,#7E8DFF);color:#05040F;box-shadow:0 0 0 1px rgba(201,211,255,.5),0 10px 30px -10px rgba(140,155,255,.8)}
-.btn-primary:hover{background:linear-gradient(180deg,#D2D9FF,#97A4FF)}
-.btn-ghost{background:rgba(7,6,22,.6);border-color:rgba(160,165,255,.28)}
-.field input{background:rgba(5,4,15,.85);border-color:rgba(160,165,255,.22);border-radius:4px}
-.chips button{background:rgba(7,6,22,.6)}
+.nav {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 6, 22, 0.88),
+    rgba(7, 6, 22, 0.72)
+  );
+  border-bottom: 1px solid rgba(160, 165, 255, 0.14);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.nav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--rim);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn {
+  border-radius: 4px;
+}
+.btn-primary {
+  background: linear-gradient(180deg, #b3bdff, #7e8dff);
+  color: #05040f;
+  box-shadow:
+    0 0 0 1px rgba(201, 211, 255, 0.5),
+    0 10px 30px -10px rgba(140, 155, 255, 0.8);
+}
+.btn-primary:hover {
+  background: linear-gradient(180deg, #d2d9ff, #97a4ff);
+}
+.btn-ghost {
+  background: rgba(7, 6, 22, 0.6);
+  border-color: rgba(160, 165, 255, 0.28);
+}
+.field input {
+  background: rgba(5, 4, 15, 0.85);
+  border-color: rgba(160, 165, 255, 0.22);
+  border-radius: 4px;
+}
+.chips button {
+  background: rgba(7, 6, 22, 0.6);
+}
 
 /* panels: dark wet metal, a segmented edge, a cold rim of storm light along the top */
-.panel,.lat,.card,.qa,.rec.ckpt,.ice-stage{position:relative;border:none;border-radius:0;clip-path:var(--carapace);
-  background:linear-gradient(170deg,rgba(40,36,104,.42),rgba(10,9,30,.9) 38%,rgba(6,5,18,.96)),
-    repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 2px,transparent 2px 7px),#0A0920;
-  box-shadow:inset 0 0 0 1px rgba(160,165,255,.16),inset 0 1px 0 rgba(220,228,255,.25),inset 0 -30px 60px -40px rgba(0,0,0,.9)}
-.panel::before,.lat::before,.card::before,.rec.ckpt::before,.qa::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--rim);pointer-events:none;z-index:2}
+.panel,
+.lat,
+.card,
+.qa,
+.rec.ckpt,
+.ice-stage {
+  position: relative;
+  border: none;
+  border-radius: 0;
+  clip-path: var(--carapace);
+  background:
+    linear-gradient(
+      170deg,
+      rgba(40, 36, 104, 0.42),
+      rgba(10, 9, 30, 0.9) 38%,
+      rgba(6, 5, 18, 0.96)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.012) 0 2px,
+      transparent 2px 7px
+    ),
+    #0a0920;
+  box-shadow:
+    inset 0 0 0 1px rgba(160, 165, 255, 0.16),
+    inset 0 1px 0 rgba(220, 228, 255, 0.25),
+    inset 0 -30px 60px -40px rgba(0, 0, 0, 0.9);
+}
+.panel::before,
+.lat::before,
+.card::before,
+.rec.ckpt::before,
+.qa::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 1px;
+  background: var(--rim);
+  pointer-events: none;
+  z-index: 2;
+}
 /* a sheen of wet metal running down from the rim */
-.panel::after,.lat::after,.card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(201,211,255,.07),transparent 22%),linear-gradient(105deg,transparent 40%,rgba(201,211,255,.04) 48%,transparent 56%)}
-html.city-lit .panel,html.city-lit .lat,html.city-lit .card{box-shadow:inset 0 0 0 1px rgba(201,211,255,.45),inset 0 1px 0 #fff,0 0 40px -10px rgba(201,211,255,.6)}
-html.city-dim .panel,html.city-dim .card{filter:brightness(.8)}
-html.city-out .panel,html.city-out .card,html.city-out .lat{filter:brightness(.55)}
+.panel::after,
+.lat::after,
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(201, 211, 255, 0.07), transparent 22%),
+    linear-gradient(
+      105deg,
+      transparent 40%,
+      rgba(201, 211, 255, 0.04) 48%,
+      transparent 56%
+    );
+}
+html.city-lit .panel,
+html.city-lit .lat,
+html.city-lit .card {
+  box-shadow:
+    inset 0 0 0 1px rgba(201, 211, 255, 0.45),
+    inset 0 1px 0 #fff,
+    0 0 40px -10px rgba(201, 211, 255, 0.6);
+}
+html.city-dim .panel,
+html.city-dim .card {
+  filter: brightness(0.8);
+}
+html.city-out .panel,
+html.city-out .card,
+html.city-out .lat {
+  filter: brightness(0.55);
+}
 
 /* the bus: the city's power spine, vertebrae with blue current crawling up it */
-.bus{width:18px;margin-left:-9px;background:
-  repeating-linear-gradient(180deg,#0B0A22 0 18px,#1A1746 18px 21px,#0B0A22 21px 24px,transparent 24px 26px),
-  linear-gradient(90deg,#05040F,#1D1A4D 35%,#2A2670 50%,#1D1A4D 65%,#05040F);
-  box-shadow:0 0 22px -6px rgba(140,155,255,.6)}
-.bus::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:linear-gradient(180deg,rgba(201,211,255,.15),rgba(201,211,255,.6) 50%,rgba(201,211,255,.15));
-  box-shadow:0 0 8px rgba(160,180,255,.9);animation:cityCurrent 2.4s linear infinite;background-size:100% 220px}
-@keyframes cityCurrent{from{background-position:0 0}to{background-position:0 -220px}}
-.traces .tr{stroke:rgba(140,155,255,.22);stroke-width:1.4}
-section.on > .traces .tr{stroke:rgba(160,175,255,.55)}
-.traces .sig{stroke:#EEF1FF;filter:drop-shadow(0 0 4px #9AA8FF)}
-.traces .pad{fill:#2C2472}
-section.on > .traces .pad{fill:#C9D3FF}
+.bus {
+  width: 18px;
+  margin-left: -9px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      #0b0a22 0 18px,
+      #1a1746 18px 21px,
+      #0b0a22 21px 24px,
+      transparent 24px 26px
+    ),
+    linear-gradient(
+      90deg,
+      #05040f,
+      #1d1a4d 35%,
+      #2a2670 50%,
+      #1d1a4d 65%,
+      #05040f
+    );
+  box-shadow: 0 0 22px -6px rgba(140, 155, 255, 0.6);
+}
+.bus::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: linear-gradient(
+    180deg,
+    rgba(201, 211, 255, 0.15),
+    rgba(201, 211, 255, 0.6) 50%,
+    rgba(201, 211, 255, 0.15)
+  );
+  box-shadow: 0 0 8px rgba(160, 180, 255, 0.9);
+  animation: cityCurrent 2.4s linear infinite;
+  background-size: 100% 220px;
+}
+@keyframes cityCurrent {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 -220px;
+  }
+}
+.traces .tr {
+  stroke: rgba(140, 155, 255, 0.22);
+  stroke-width: 1.4;
+}
+section.on > .traces .tr {
+  stroke: rgba(160, 175, 255, 0.55);
+}
+.traces .sig {
+  stroke: #eef1ff;
+  filter: drop-shadow(0 0 4px #9aa8ff);
+}
+.traces .pad {
+  fill: #2c2472;
+}
+section.on > .traces .pad {
+  fill: #c9d3ff;
+}
 /* the chips: the dark bases of towers, lit vents, veins of light for wiring */
-.chip .pkg{border-radius:0;clip-path:polygon(18% 0,82% 0,100% 22%,100% 100%,0 100%,0 22%);border:none;
-  background:linear-gradient(180deg,#1C1850,#0A0920 60%),#0A0920;box-shadow:inset 0 0 0 1px rgba(160,165,255,.3),inset 0 2px 0 rgba(201,211,255,.4)}
-.chip .die{border-radius:0;background:#05040F;border-color:rgba(160,165,255,.25)}
-.die .w{stroke:rgba(140,155,255,.35)} .die .blk{stroke:rgba(140,155,255,.35);fill:rgba(60,50,160,.15)} .die .bp{fill:rgba(160,175,255,.6)}
-.die .cur{stroke:#EEF1FF}
-.chip b{font-family:var(--mono);letter-spacing:.14em;color:#C9D3FF}
-.chip .led{border-radius:0;width:12px;height:2px;margin-left:-6px;left:50%;top:6px;background:rgba(140,155,255,.4)}
-section.on > .chip .pkg{box-shadow:inset 0 0 0 1px rgba(201,211,255,.7),inset 0 2px 0 #fff,0 0 34px -4px rgba(140,155,255,.8)}
-section.on > .chip .led{background:#EEF1FF;box-shadow:0 0 10px #C9D3FF}
+.chip .pkg {
+  border-radius: 0;
+  clip-path: polygon(18% 0, 82% 0, 100% 22%, 100% 100%, 0 100%, 0 22%);
+  border: none;
+  background: linear-gradient(180deg, #1c1850, #0a0920 60%), #0a0920;
+  box-shadow:
+    inset 0 0 0 1px rgba(160, 165, 255, 0.3),
+    inset 0 2px 0 rgba(201, 211, 255, 0.4);
+}
+.chip .die {
+  border-radius: 0;
+  background: #05040f;
+  border-color: rgba(160, 165, 255, 0.25);
+}
+.die .w {
+  stroke: rgba(140, 155, 255, 0.35);
+}
+.die .blk {
+  stroke: rgba(140, 155, 255, 0.35);
+  fill: rgba(60, 50, 160, 0.15);
+}
+.die .bp {
+  fill: rgba(160, 175, 255, 0.6);
+}
+.die .cur {
+  stroke: #eef1ff;
+}
+.chip b {
+  font-family: var(--mono);
+  letter-spacing: 0.14em;
+  color: #c9d3ff;
+}
+.chip .led {
+  border-radius: 0;
+  width: 12px;
+  height: 2px;
+  margin-left: -6px;
+  left: 50%;
+  top: 6px;
+  background: rgba(140, 155, 255, 0.4);
+}
+section.on > .chip .pkg {
+  box-shadow:
+    inset 0 0 0 1px rgba(201, 211, 255, 0.7),
+    inset 0 2px 0 #fff,
+    0 0 34px -4px rgba(140, 155, 255, 0.8);
+}
+section.on > .chip .led {
+  background: #eef1ff;
+  box-shadow: 0 0 10px #c9d3ff;
+}
 /* the packet: a bead of ball lightning on the spine */
-.bus-pkt{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle,#fff 0 20%,#C9D3FF 35%,rgba(140,155,255,.5) 60%,rgba(140,155,255,0) 72%);
-  box-shadow:0 0 18px 4px rgba(140,155,255,.75),0 0 40px 10px rgba(110,100,255,.3);animation:cityBall .18s steps(2) infinite}
-.bus-pkt::before{width:2px;height:120px;margin-left:-1px;background:linear-gradient(180deg,rgba(201,211,255,0),rgba(201,211,255,.6))}
-@keyframes cityBall{50%{box-shadow:0 0 24px 7px rgba(160,175,255,.9),0 0 46px 14px rgba(110,100,255,.35)}}
+.bus-pkt {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff 0 20%,
+    #c9d3ff 35%,
+    rgba(140, 155, 255, 0.5) 60%,
+    rgba(140, 155, 255, 0) 72%
+  );
+  box-shadow:
+    0 0 18px 4px rgba(140, 155, 255, 0.75),
+    0 0 40px 10px rgba(110, 100, 255, 0.3);
+  animation: cityBall 0.18s steps(2) infinite;
+}
+.bus-pkt::before {
+  width: 2px;
+  height: 120px;
+  margin-left: -1px;
+  background: linear-gradient(
+    180deg,
+    rgba(201, 211, 255, 0),
+    rgba(201, 211, 255, 0.6)
+  );
+}
+@keyframes cityBall {
+  50% {
+    box-shadow:
+      0 0 24px 7px rgba(160, 175, 255, 0.9),
+      0 0 46px 14px rgba(110, 100, 255, 0.35);
+  }
+}
 /* a small bolt from the tower into its component when the bus delivers */
-.city-bolt{position:fixed;inset:0;width:100vw;height:100vh;z-index:3;pointer-events:none;overflow:visible}
-.city-bolt path{fill:none;stroke:rgba(160,175,255,.5);stroke-width:4;filter:blur(1.5px);animation:cityZap .5s steps(1) forwards}
-.city-bolt path.core{stroke:#F4F6FF;stroke-width:1.2;filter:none}
-@keyframes cityZap{0%{opacity:1}30%{opacity:.2}45%{opacity:1}100%{opacity:0}}
+.city-bolt {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 3;
+  pointer-events: none;
+  overflow: visible;
+}
+.city-bolt path {
+  fill: none;
+  stroke: rgba(160, 175, 255, 0.5);
+  stroke-width: 4;
+  filter: blur(1.5px);
+  animation: cityZap 0.5s steps(1) forwards;
+}
+.city-bolt path.core {
+  stroke: #f4f6ff;
+  stroke-width: 1.2;
+  filter: none;
+}
+@keyframes cityZap {
+  0% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.2;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 
 /* the tower marker on each section: TOWER 04 · DPU */
-.city-tower{position:absolute;right:max(16px,calc((100% - var(--max)) / 2 + 40px));bottom:26px;z-index:1;pointer-events:none;font:500 11px var(--mono);letter-spacing:.24em;color:rgba(201,211,255,.32)}
-.city-tower b{font-weight:600;color:rgba(201,211,255,.5)}
+.city-tower {
+  position: absolute;
+  right: max(16px, calc((100% - var(--max)) / 2 + 40px));
+  bottom: 26px;
+  z-index: 1;
+  pointer-events: none;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.24em;
+  color: rgba(201, 211, 255, 0.32);
+}
+.city-tower b {
+  font-weight: 600;
+  color: rgba(201, 211, 255, 0.5);
+}
 
 /* the hero: the DRAM bank as the human fields */
-.bank-h b,.bank-h #dAddr{font-family:var(--mono)}
-.bank-h .live,.bank-h #dAddr{color:#C9D3FF}
-.bank-h .live::before{background:#C9D3FF;box-shadow:0 0 8px #C9D3FF}
-#dram{background:radial-gradient(120% 90% at 50% 30%,#120F36,#05040F 70%);border-radius:0;box-shadow:inset 0 0 0 1px rgba(160,165,255,.2)}
-.hero h1 em{background:linear-gradient(90deg,#9AA8FF,#E8ECFF);-webkit-background-clip:text;background-clip:text}
+.bank-h b,
+.bank-h #dAddr {
+  font-family: var(--mono);
+}
+.bank-h .live,
+.bank-h #dAddr {
+  color: #c9d3ff;
+}
+.bank-h .live::before {
+  background: #c9d3ff;
+  box-shadow: 0 0 8px #c9d3ff;
+}
+#dram {
+  background: radial-gradient(120% 90% at 50% 30%, #120f36, #05040f 70%);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px rgba(160, 165, 255, 0.2);
+}
+.hero h1 em {
+  background: linear-gradient(90deg, #9aa8ff, #e8ecff);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
 
 /* latency: four energy pylons, the strip a strike log */
-.gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
-.gauge.pylon{text-align:center;font-family:var(--mono)}
-.gauge.pylon svg{display:block;width:100%;max-width:64px;height:auto;margin:0 auto;overflow:visible}
-.py-leg,.py-brace,.py-arm{fill:none;stroke:rgba(150,160,230,.5);stroke-width:1.1}
-.py-brace{stroke:rgba(150,160,230,.25);stroke-width:.7}
-.py-ins rect{fill:#2C2472}
-.py-tube{fill:rgba(5,4,15,.9);stroke:rgba(160,165,255,.4);stroke-width:.8}
-.py-lvl{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
-.py-arc{fill:none;stroke:#F4F6FF;stroke-width:.9;opacity:0}
-.py-cap{fill:#C9D3FF}
-.gauge.pylon.hot .py-arc{animation:cityZap .6s steps(1) infinite;opacity:1}
-.gauge.pylon.hot .py-cap{fill:#fff;filter:drop-shadow(0 0 4px #C9D3FF)}
-.py-n{display:block;margin-top:4px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-.gauge.pylon b{display:block;font-size:11.5px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
-#spark{height:46px;background:rgba(5,4,15,.8);border-radius:0}
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.gauge.pylon {
+  text-align: center;
+  font-family: var(--mono);
+}
+.gauge.pylon svg {
+  display: block;
+  width: 100%;
+  max-width: 64px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.py-leg,
+.py-brace,
+.py-arm {
+  fill: none;
+  stroke: rgba(150, 160, 230, 0.5);
+  stroke-width: 1.1;
+}
+.py-brace {
+  stroke: rgba(150, 160, 230, 0.25);
+  stroke-width: 0.7;
+}
+.py-ins rect {
+  fill: #2c2472;
+}
+.py-tube {
+  fill: rgba(5, 4, 15, 0.9);
+  stroke: rgba(160, 165, 255, 0.4);
+  stroke-width: 0.8;
+}
+.py-lvl {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.py-arc {
+  fill: none;
+  stroke: #f4f6ff;
+  stroke-width: 0.9;
+  opacity: 0;
+}
+.py-cap {
+  fill: #c9d3ff;
+}
+.gauge.pylon.hot .py-arc {
+  animation: cityZap 0.6s steps(1) infinite;
+  opacity: 1;
+}
+.gauge.pylon.hot .py-cap {
+  fill: #fff;
+  filter: drop-shadow(0 0 4px #c9d3ff);
+}
+.py-n {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gauge.pylon b {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+#spark {
+  height: 46px;
+  background: rgba(5, 4, 15, 0.8);
+  border-radius: 0;
+}
 
 /* SIMD: four spires, a bolt forking into all four */
-.asm{background:rgba(5,4,15,.6)}
-.asm .l .k{color:#C9D3FF}
-.asm .l.pc{background:rgba(140,155,255,.14);box-shadow:inset 2px 0 #C9D3FF}
-.regrow .bar{border-radius:0;border-color:rgba(160,165,255,.25);background:linear-gradient(180deg,#0E0C2A,#07061A)}
-.reg-lane{clip-path:polygon(0 100%,8% 0,92% 0,100% 100%);border-left-color:rgba(160,165,255,.15)}
-.reg-lane.full code{color:#C9D3FF}
-.reg-lane.fire{background:linear-gradient(180deg,rgba(201,211,255,.35),rgba(140,155,255,.08));box-shadow:none}
-.alu.fire::before{background:#F4F6FF;box-shadow:0 0 10px #C9D3FF}
-.alu.fire b{border-color:#C9D3FF;color:#fff;box-shadow:0 0 18px -2px #8C9BFF}
+.asm {
+  background: rgba(5, 4, 15, 0.6);
+}
+.asm .l .k {
+  color: #c9d3ff;
+}
+.asm .l.pc {
+  background: rgba(140, 155, 255, 0.14);
+  box-shadow: inset 2px 0 #c9d3ff;
+}
+.regrow .bar {
+  border-radius: 0;
+  border-color: rgba(160, 165, 255, 0.25);
+  background: linear-gradient(180deg, #0e0c2a, #07061a);
+}
+.reg-lane {
+  clip-path: polygon(0 100%, 8% 0, 92% 0, 100% 100%);
+  border-left-color: rgba(160, 165, 255, 0.15);
+}
+.reg-lane.full code {
+  color: #c9d3ff;
+}
+.reg-lane.fire {
+  background: linear-gradient(
+    180deg,
+    rgba(201, 211, 255, 0.35),
+    rgba(140, 155, 255, 0.08)
+  );
+  box-shadow: none;
+}
+.alu.fire::before {
+  background: #f4f6ff;
+  box-shadow: 0 0 10px #c9d3ff;
+}
+.alu.fire b {
+  border-color: #c9d3ff;
+  color: #fff;
+  box-shadow: 0 0 18px -2px #8c9bff;
+}
 
 /* projects: dark monolithic plates lit from behind, photos graded indigo, lightning across them on hover */
-.card .media{background:#07061A}
-.card.a .body{flex:none}
-.card .media::after{background:linear-gradient(180deg,rgba(120,110,255,.12),rgba(5,4,15,.55))}
-.card .media img{filter:none;mix-blend-mode:normal}
-.card[data-graded="css"] .media img,.card .media img[data-graded="css"]{filter:grayscale(1) sepia(1) hue-rotate(205deg) saturate(2.4) brightness(.7)}
-.card:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px rgba(201,211,255,.5),inset 0 1px 0 #fff,0 0 50px -12px rgba(140,155,255,.7)}
-.card:hover .media::after{background:linear-gradient(180deg,rgba(201,211,255,.25),rgba(5,4,15,.4));animation:cityZap .5s steps(1)}
-.card .kind{font:500 10.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#9AA8FF}
-.card .meta span{border-radius:0;border-color:rgba(160,165,255,.3)}
+.card .media {
+  background: #07061a;
+}
+.card.a .body {
+  flex: none;
+}
+.card .media::after {
+  background: linear-gradient(
+    180deg,
+    rgba(120, 110, 255, 0.12),
+    rgba(5, 4, 15, 0.55)
+  );
+}
+.card .media img {
+  filter: none;
+  mix-blend-mode: normal;
+}
+.card[data-graded="css"] .media img,
+.card .media img[data-graded="css"] {
+  filter: grayscale(1) sepia(1) hue-rotate(205deg) saturate(2.4) brightness(0.7);
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 1px rgba(201, 211, 255, 0.5),
+    inset 0 1px 0 #fff,
+    0 0 50px -12px rgba(140, 155, 255, 0.7);
+}
+.card:hover .media::after {
+  background: linear-gradient(
+    180deg,
+    rgba(201, 211, 255, 0.25),
+    rgba(5, 4, 15, 0.4)
+  );
+  animation: cityZap 0.5s steps(1);
+}
+.card .kind {
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #9aa8ff;
+}
+.card .meta span {
+  border-radius: 0;
+  border-color: rgba(160, 165, 255, 0.3);
+}
 
 /* skills: the great spire (city/parts.js draws it) */
-.ice-stage{background:#07061A}
-.cs-rib{fill:none;stroke:rgba(160,165,255,.14);stroke-width:1}
-.cs-light{fill:rgba(220,228,255,.75)} .cs-light.ember{fill:#FF7A4A}
-.cs-cloud{animation:cityCloud 8s ease-in-out infinite alternate}
-@keyframes cityCloud{to{transform:translateX(-30px)}}
-.cs-arc{animation:cityZap 3s steps(1) infinite}
-.cs-cap{font:12px var(--mono);fill:rgba(201,211,255,.6)}
-.ice-stage .link{fill:none;stroke:rgba(255,140,90,.55);stroke-width:1.2} .ice-stage rect.link{fill:rgba(255,140,90,.55);stroke:none}
-.ice-chip{border-radius:2px;background:rgba(7,6,22,.9);border-color:rgba(160,165,255,.32);color:#DDE2FF}
-.ice-chip.found{background:#C9D3FF;color:#05040F;border-color:#fff;box-shadow:0 0 18px #8C9BFF}
-.ice-blk{border-radius:0;border-color:rgba(160,165,255,.22)}
-.ice-blk.probe{border-color:#C9D3FF;background:rgba(140,155,255,.16);box-shadow:0 0 24px rgba(140,155,255,.5)}
-.ice-bkt{border-radius:0;border-color:rgba(255,140,90,.5);background:rgba(30,10,8,.85);color:#FFD0B8}
-.ice-lvl b{font-family:var(--mono);letter-spacing:.16em;text-transform:uppercase}
+.ice-stage {
+  background: #07061a;
+}
+.cs-rib {
+  fill: none;
+  stroke: rgba(160, 165, 255, 0.14);
+  stroke-width: 1;
+}
+.cs-light {
+  fill: rgba(220, 228, 255, 0.75);
+}
+.cs-light.ember {
+  fill: #ff7a4a;
+}
+.cs-cloud {
+  animation: cityCloud 8s ease-in-out infinite alternate;
+}
+@keyframes cityCloud {
+  to {
+    transform: translateX(-30px);
+  }
+}
+.cs-arc {
+  animation: cityZap 3s steps(1) infinite;
+}
+.cs-cap {
+  font: 12px var(--mono);
+  fill: rgba(201, 211, 255, 0.6);
+}
+.ice-stage .link {
+  fill: none;
+  stroke: rgba(255, 140, 90, 0.55);
+  stroke-width: 1.2;
+}
+.ice-stage rect.link {
+  fill: rgba(255, 140, 90, 0.55);
+  stroke: none;
+}
+.ice-chip {
+  border-radius: 2px;
+  background: rgba(7, 6, 22, 0.9);
+  border-color: rgba(160, 165, 255, 0.32);
+  color: #dde2ff;
+}
+.ice-chip.found {
+  background: #c9d3ff;
+  color: #05040f;
+  border-color: #fff;
+  box-shadow: 0 0 18px #8c9bff;
+}
+.ice-blk {
+  border-radius: 0;
+  border-color: rgba(160, 165, 255, 0.22);
+}
+.ice-blk.probe {
+  border-color: #c9d3ff;
+  background: rgba(140, 155, 255, 0.16);
+  box-shadow: 0 0 24px rgba(140, 155, 255, 0.5);
+}
+.ice-bkt {
+  border-radius: 0;
+  border-color: rgba(255, 140, 90, 0.5);
+  background: rgba(30, 10, 8, 0.85);
+  color: #ffd0b8;
+}
+.ice-lvl b {
+  font-family: var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
 
 /* experience: lit floors climbing a tower's flank, fsync a strike grounding into each */
-.wal::before{left:5px;width:3px;background:linear-gradient(180deg,#C9D3FF,rgba(140,155,255,.3) 30%,rgba(140,155,255,.12));box-shadow:0 0 10px rgba(140,155,255,.5)}
-.rec::before{border-radius:0;width:13px;height:5px;left:-28px;top:24px;border:none;background:#2C2472;box-shadow:0 0 0 1px rgba(160,165,255,.4)}
-.rec.in::before{background:#C9D3FF;box-shadow:0 0 12px #8C9BFF;animation:cityZap .5s steps(1)}
-.rec .lsn{font-family:var(--mono);letter-spacing:.1em}
-.rec .lsn b{color:#C9D3FF}
-.rec .sync::before{background:#C9D3FF;box-shadow:0 0 6px #C9D3FF}
-.rec.ckpt{padding:26px 24px}
+.wal::before {
+  left: 5px;
+  width: 3px;
+  background: linear-gradient(
+    180deg,
+    #c9d3ff,
+    rgba(140, 155, 255, 0.3) 30%,
+    rgba(140, 155, 255, 0.12)
+  );
+  box-shadow: 0 0 10px rgba(140, 155, 255, 0.5);
+}
+.rec::before {
+  border-radius: 0;
+  width: 13px;
+  height: 5px;
+  left: -28px;
+  top: 24px;
+  border: none;
+  background: #2c2472;
+  box-shadow: 0 0 0 1px rgba(160, 165, 255, 0.4);
+}
+.rec.in::before {
+  background: #c9d3ff;
+  box-shadow: 0 0 12px #8c9bff;
+  animation: cityZap 0.5s steps(1);
+}
+.rec .lsn {
+  font-family: var(--mono);
+  letter-spacing: 0.1em;
+}
+.rec .lsn b {
+  color: #c9d3ff;
+}
+.rec .sync::before {
+  background: #c9d3ff;
+  box-shadow: 0 0 6px #c9d3ff;
+}
+.rec.ckpt {
+  padding: 26px 24px;
+}
 
 /* writing: the city's grid from above at night, power lines along the streets */
-.graph{background:linear-gradient(rgba(140,155,255,.05) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(140,155,255,.05) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(ellipse at center,rgba(60,50,160,.25),transparent 70%)}
-.tun{fill:none;stroke:rgba(140,155,255,.07);stroke-width:9;stroke-linecap:round}
-.edge{fill:none;stroke:rgba(140,155,255,.22);stroke-width:1.4}
-.edge.hot{stroke:rgba(201,211,255,.6)}
-.hop{stroke:#F4F6FF;filter:drop-shadow(0 0 6px #9AA8FF)}
-.gn i{border-radius:2px;background:#0E0C2A;border-color:rgba(160,165,255,.5)}
-.gn.visited i{background:#C9D3FF;border-color:#fff;box-shadow:0 0 16px #8C9BFF}
-.gn span{background:rgba(5,4,15,.85)}
-.tier,.hits li,.slot,.sec-b,.pq,.cpu-out{border-radius:0;border-color:rgba(160,165,255,.16);background:rgba(5,4,15,.55)}
-.tier b,.cpu-out b{color:#C9D3FF}
-.sec-b.reading{background:#C9D3FF;color:#05040F}
+.graph {
+  background:
+    linear-gradient(rgba(140, 155, 255, 0.05) 1px, transparent 1px) 0 0/40px
+      40px,
+    linear-gradient(90deg, rgba(140, 155, 255, 0.05) 1px, transparent 1px) 0
+      0/40px 40px,
+    radial-gradient(
+      ellipse at center,
+      rgba(60, 50, 160, 0.25),
+      transparent 70%
+    );
+}
+.tun {
+  fill: none;
+  stroke: rgba(140, 155, 255, 0.07);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.edge {
+  fill: none;
+  stroke: rgba(140, 155, 255, 0.22);
+  stroke-width: 1.4;
+}
+.edge.hot {
+  stroke: rgba(201, 211, 255, 0.6);
+}
+.hop {
+  stroke: #f4f6ff;
+  filter: drop-shadow(0 0 6px #9aa8ff);
+}
+.gn i {
+  border-radius: 2px;
+  background: #0e0c2a;
+  border-color: rgba(160, 165, 255, 0.5);
+}
+.gn.visited i {
+  background: #c9d3ff;
+  border-color: #fff;
+  box-shadow: 0 0 16px #8c9bff;
+}
+.gn span {
+  background: rgba(5, 4, 15, 0.85);
+}
+.tier,
+.hits li,
+.slot,
+.sec-b,
+.pq,
+.cpu-out {
+  border-radius: 0;
+  border-color: rgba(160, 165, 255, 0.16);
+  background: rgba(5, 4, 15, 0.55);
+}
+.tier b,
+.cpu-out b {
+  color: #c9d3ff;
+}
+.sec-b.reading {
+  background: #c9d3ff;
+  color: #05040f;
+}
 
 /* FAQ: the Deus Ex Machina above the questions, the KV blocks as swarm clusters */
-.city-faqcol{display:grid;gap:14px}
-.city-dem{position:relative;margin:0;height:220px;clip-path:var(--carapace);background:radial-gradient(ellipse at 50% 45%,rgba(60,50,160,.3),rgba(5,4,15,.9) 70%);box-shadow:inset 0 0 0 1px rgba(160,165,255,.16)}
-.city-dem canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.city-dem figcaption{position:absolute;left:14px;right:14px;bottom:10px;display:flex;justify-content:space-between;font:500 10.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:rgba(201,211,255,.55)}
-.city-dem .st{color:#C9D3FF}
-.kb{border-radius:0;border-color:rgba(160,165,255,.14);background:rgba(5,4,15,.5)}
-.kb.used{border-color:rgba(140,155,255,.4);background:rgba(60,50,160,.15)}
-.kb.write{background:rgba(140,155,255,.35);border-color:#C9D3FF}
-.kb.hit{border-color:#C9D3FF;box-shadow:0 0 18px -4px #8C9BFF}
-.qa.open{box-shadow:inset 0 0 0 1px rgba(201,211,255,.4),inset 0 1px 0 #fff}
-.qa .txt .tk.new{background:#C9D3FF;color:#05040F}
+.city-faqcol {
+  display: grid;
+  gap: 14px;
+}
+.city-dem {
+  position: relative;
+  margin: 0;
+  height: 220px;
+  clip-path: var(--carapace);
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(60, 50, 160, 0.3),
+    rgba(5, 4, 15, 0.9) 70%
+  );
+  box-shadow: inset 0 0 0 1px rgba(160, 165, 255, 0.16);
+}
+.city-dem canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.city-dem figcaption {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(201, 211, 255, 0.55);
+}
+.city-dem .st {
+  color: #c9d3ff;
+}
+.kb {
+  border-radius: 0;
+  border-color: rgba(160, 165, 255, 0.14);
+  background: rgba(5, 4, 15, 0.5);
+}
+.kb.used {
+  border-color: rgba(140, 155, 255, 0.4);
+  background: rgba(60, 50, 160, 0.15);
+}
+.kb.write {
+  background: rgba(140, 155, 255, 0.35);
+  border-color: #c9d3ff;
+}
+.kb.hit {
+  border-color: #c9d3ff;
+  box-shadow: 0 0 18px -4px #8c9bff;
+}
+.qa.open {
+  box-shadow:
+    inset 0 0 0 1px rgba(201, 211, 255, 0.4),
+    inset 0 1px 0 #fff;
+}
+.qa .txt .tk.new {
+  background: #c9d3ff;
+  color: #05040f;
+}
 
 /* contact: the phone is a sphere of the swarm */
-.phone{position:relative;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(60,50,160,.35),rgba(5,4,15,0) 70%);box-shadow:none;color:inherit;padding:0}
-.phone:active{transform:scale(.97)}
-.city-swarm{position:absolute;inset:0;width:100%;height:100%;display:block}
-.city-ph-ring{position:absolute;inset:6px;border-radius:50%;border:1px solid rgba(160,175,255,.4);animation:ripple 2.4s ease-out infinite;pointer-events:none}
-.phone.answered .city-ph-ring{animation:none;opacity:0}
-.callid i{background:#C9D3FF;box-shadow:0 0 10px #C9D3FF}
+.phone {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(60, 50, 160, 0.35),
+    rgba(5, 4, 15, 0) 70%
+  );
+  box-shadow: none;
+  color: inherit;
+  padding: 0;
+}
+.phone:active {
+  transform: scale(0.97);
+}
+.city-swarm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.city-ph-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px solid rgba(160, 175, 255, 0.4);
+  animation: ripple 2.4s ease-out infinite;
+  pointer-events: none;
+}
+.phone.answered .city-ph-ring {
+  animation: none;
+  opacity: 0;
+}
+.callid i {
+  background: #c9d3ff;
+  box-shadow: 0 0 10px #c9d3ff;
+}
 
 /* the world's events: lightning, and Neo's sight */
-.city-flash{position:fixed;inset:0;z-index:9050;pointer-events:none;background:radial-gradient(ellipse at var(--fx,50%) 0,rgba(230,236,255,.55),rgba(160,170,255,.18) 50%,rgba(120,110,255,0) 80%);animation:cityFlash .7s steps(1) forwards}
-@keyframes cityFlash{0%{opacity:1}10%{opacity:.25}16%{opacity:.9}26%{opacity:.15}40%,100%{opacity:0}}
-html.city-sight main > section > .wrap,html.city-sight .nav,html.city-sight footer,html.city-sight .bus,html.city-sight .chip{filter:brightness(.35) sepia(1) saturate(4) hue-rotate(-12deg) contrast(1.4);transition:filter .5s}
-html.city-sight .gold-link{position:relative;z-index:9060;filter:none;color:#FFD27A!important;border-color:#FFC24A!important;box-shadow:0 0 30px -2px rgba(255,190,60,.9)!important}
-.city-say{position:fixed;left:50%;bottom:44px;z-index:9070;transform:translate(-50%,8px);font:500 15px var(--mono);letter-spacing:.06em;color:#FFE2A6;text-shadow:0 0 14px rgba(255,190,60,.8);opacity:0;transition:opacity .6s,transform .6s;pointer-events:none;white-space:nowrap}
-.city-say.on{opacity:1;transform:translate(-50%,0)}
+.city-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 9050;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at var(--fx, 50%) 0,
+    rgba(230, 236, 255, 0.55),
+    rgba(160, 170, 255, 0.18) 50%,
+    rgba(120, 110, 255, 0) 80%
+  );
+  animation: cityFlash 0.7s steps(1) forwards;
+}
+@keyframes cityFlash {
+  0% {
+    opacity: 1;
+  }
+  10% {
+    opacity: 0.25;
+  }
+  16% {
+    opacity: 0.9;
+  }
+  26% {
+    opacity: 0.15;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+html.city-sight main > section > .wrap,
+html.city-sight .nav,
+html.city-sight footer,
+html.city-sight .bus,
+html.city-sight .chip {
+  filter: brightness(0.35) sepia(1) saturate(4) hue-rotate(-12deg) contrast(1.4);
+  transition: filter 0.5s;
+}
+html.city-sight .gold-link {
+  position: relative;
+  z-index: 9060;
+  filter: none;
+  color: #ffd27a !important;
+  border-color: #ffc24a !important;
+  box-shadow: 0 0 30px -2px rgba(255, 190, 60, 0.9) !important;
+}
+.city-say {
+  position: fixed;
+  left: 50%;
+  bottom: 44px;
+  z-index: 9070;
+  transform: translate(-50%, 8px);
+  font: 500 15px var(--mono);
+  letter-spacing: 0.06em;
+  color: #ffe2a6;
+  text-shadow: 0 0 14px rgba(255, 190, 60, 0.8);
+  opacity: 0;
+  transition:
+    opacity 0.6s,
+    transform 0.6s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.city-say.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
 
 /* the Matrix effects here */
-.city-emi{animation:cityEmi .6s steps(3) both}
-@keyframes cityEmi{0%{filter:none;transform:none}20%{filter:brightness(2) hue-rotate(20deg);transform:translateX(-4px) skewX(-6deg);box-shadow:0 0 0 1px #C9D3FF}40%{filter:contrast(3) brightness(.6);transform:translateX(5px)}70%{filter:brightness(1.6);transform:translateX(-2px)}100%{filter:none;transform:none}}
-.mx-swap.live.city-emi-strip > *{filter:drop-shadow(2px 0 rgba(201,211,255,.7)) drop-shadow(-2px 0 rgba(110,100,255,.8))}
-.mx-swap.live.city-emi-strip::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(201,211,255,.12) 0 2px,transparent 2px 7px);animation:cityEmi .4s steps(2) infinite}
-.mx-truth.city-flashlit::after{background:radial-gradient(90% 70% at 50% 0%,rgba(230,236,255,.35),rgba(140,155,255,.1) 70%)}
-.city-crack{overflow:visible}
-.city-crack .glow{fill:none;stroke:rgba(140,160,255,.6);stroke-width:4;filter:blur(2px)}
-.city-crack .core{fill:none;stroke:#F4F6FF;stroke-width:1.1}
-.city-crack .hole{fill:#000;stroke:#C9D3FF;stroke-width:1}
-.city-rabbit{color:#fff;text-shadow:0 0 10px #C9D3FF,0 0 24px #8C9BFF}
-.city-arc{fill:none;stroke:#F4F6FF;stroke-width:1.4;filter:drop-shadow(0 0 4px #9AA8FF);animation:cityZap .8s steps(1) infinite}
-/* breaking through the storm on the way in */
-.city-storm{position:fixed;inset:0;z-index:9990;pointer-events:none;background:#06051A;overflow:hidden;transition:opacity .9s}
-.city-storm i{position:absolute;inset:-20%;background:url(city/clouds.webp) center/cover;opacity:.9;filter:brightness(.6) saturate(1.4);transition:transform 1.4s cubic-bezier(.6,0,.4,1),opacity 1.2s}
-.city-storm .c2{transform:scale(1.4) rotate(8deg);opacity:.6;background-image:url(city/clouds-lit.webp)}
-.city-storm .c3{transform:scale(1.8) rotate(-6deg);opacity:.4}
-.city-storm.go i{transform:scale(3.4);opacity:0}
-.city-storm.gone{opacity:0}
-
-@media (max-width:860px){
-  .city-tower{display:none}
-  .city-dem{height:170px}
-  .phone{width:110px;height:110px}
-  .city-say{white-space:normal;width:calc(100vw - 32px);text-align:center}
+.city-emi {
+  animation: cityEmi 0.6s steps(3) both;
 }
-@media (prefers-reduced-motion:reduce){ .bus::after,.bus-pkt,.cs-cloud,.cs-arc,.city-ph-ring,.city-arc{animation:none} }
+@keyframes cityEmi {
+  0% {
+    filter: none;
+    transform: none;
+  }
+  20% {
+    filter: brightness(2) hue-rotate(20deg);
+    transform: translateX(-4px) skewX(-6deg);
+    box-shadow: 0 0 0 1px #c9d3ff;
+  }
+  40% {
+    filter: contrast(3) brightness(0.6);
+    transform: translateX(5px);
+  }
+  70% {
+    filter: brightness(1.6);
+    transform: translateX(-2px);
+  }
+  100% {
+    filter: none;
+    transform: none;
+  }
+}
+.mx-swap.live.city-emi-strip > * {
+  filter: drop-shadow(2px 0 rgba(201, 211, 255, 0.7))
+    drop-shadow(-2px 0 rgba(110, 100, 255, 0.8));
+}
+.mx-swap.live.city-emi-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(201, 211, 255, 0.12) 0 2px,
+    transparent 2px 7px
+  );
+  animation: cityEmi 0.4s steps(2) infinite;
+}
+.mx-truth.city-flashlit::after {
+  background: radial-gradient(
+    90% 70% at 50% 0%,
+    rgba(230, 236, 255, 0.35),
+    rgba(140, 155, 255, 0.1) 70%
+  );
+}
+.city-crack {
+  overflow: visible;
+}
+.city-crack .glow {
+  fill: none;
+  stroke: rgba(140, 160, 255, 0.6);
+  stroke-width: 4;
+  filter: blur(2px);
+}
+.city-crack .core {
+  fill: none;
+  stroke: #f4f6ff;
+  stroke-width: 1.1;
+}
+.city-crack .hole {
+  fill: #000;
+  stroke: #c9d3ff;
+  stroke-width: 1;
+}
+.city-rabbit {
+  color: #fff;
+  text-shadow:
+    0 0 10px #c9d3ff,
+    0 0 24px #8c9bff;
+}
+.city-arc {
+  fill: none;
+  stroke: #f4f6ff;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 4px #9aa8ff);
+  animation: cityZap 0.8s steps(1) infinite;
+}
+/* breaking through the storm on the way in */
+.city-storm {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: none;
+  background: #06051a;
+  overflow: hidden;
+  transition: opacity 0.9s;
+}
+.city-storm i {
+  position: absolute;
+  inset: -20%;
+  background: url(city/clouds.webp) center/cover;
+  opacity: 0.9;
+  filter: brightness(0.6) saturate(1.4);
+  transition:
+    transform 1.4s cubic-bezier(0.6, 0, 0.4, 1),
+    opacity 1.2s;
+}
+.city-storm .c2 {
+  transform: scale(1.4) rotate(8deg);
+  opacity: 0.6;
+  background-image: url(city/clouds-lit.webp);
+}
+.city-storm .c3 {
+  transform: scale(1.8) rotate(-6deg);
+  opacity: 0.4;
+}
+.city-storm.go i {
+  transform: scale(3.4);
+  opacity: 0;
+}
+.city-storm.gone {
+  opacity: 0;
+}
+
+@media (max-width: 860px) {
+  .city-tower {
+    display: none;
+  }
+  .city-dem {
+    height: 170px;
+  }
+  .phone {
+    width: 110px;
+    height: 110px;
+  }
+  .city-say {
+    white-space: normal;
+    width: calc(100vw - 32px);
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bus::after,
+  .bus-pkt,
+  .cs-cloud,
+  .cs-arc,
+  .city-ph-ring,
+  .city-arc {
+    animation: none;
+  }
+}

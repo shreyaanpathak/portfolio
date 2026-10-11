@@ -1,56 +1,80 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shreyaan Pathak · Systems engineer</title>
-<meta name="description" content="Portfolio of Shreyaan Pathak: storage, databases and retrieval, explained through the memory systems they run on.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,300;0,400;1,300&family=Big+Shoulders+Stencil+Display:wght@600;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-<link rel="stylesheet" href="page/base.css">
-<link rel="stylesheet" href="page/nav.css">
-<link rel="stylesheet" href="page/bus.css">
-<link rel="stylesheet" href="page/hero.css">
-<link rel="stylesheet" href="page/latency.css">
-<link rel="stylesheet" href="page/simd.css">
-<link rel="stylesheet" href="page/projects.css">
-<link rel="stylesheet" href="page/cistern.css">
-<link rel="stylesheet" href="page/wal.css">
-<link rel="stylesheet" href="page/writing.css">
-<link rel="stylesheet" href="page/faq.css">
-<link rel="stylesheet" href="page/contact.css">
-<link rel="stylesheet" href="matrix.css">
-<link rel="stylesheet" href="matrix/room.css">
-<link rel="stylesheet" href="themes/themes.css">
-<link rel="stylesheet" href="themes/chart.css">
-<link rel="stylesheet" href="page/hover.css">
-<link rel="stylesheet" href="events/pod.css">
-<link rel="stylesheet" href="events/smith/smith.css">
-<script src="../shared/state.js"></script>
-<script>STATE.place.at('main');</script>
-<script>
-/* Which world this page is: the visitor's current theme (themes.v1), or ?theme=<id> to preview one. Its stylesheet is
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shreyaan Pathak · Systems engineer</title>
+    <meta
+      name="description"
+      content="Portfolio of Shreyaan Pathak: storage, databases and retrieval, explained through the memory systems they run on."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,300;0,400;1,300&family=Big+Shoulders+Stencil+Display:wght@600;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="page/base.css" />
+    <link rel="stylesheet" href="page/nav.css" />
+    <link rel="stylesheet" href="page/bus.css" />
+    <link rel="stylesheet" href="page/hero.css" />
+    <link rel="stylesheet" href="page/latency.css" />
+    <link rel="stylesheet" href="page/simd.css" />
+    <link rel="stylesheet" href="page/projects.css" />
+    <link rel="stylesheet" href="page/cistern.css" />
+    <link rel="stylesheet" href="page/wal.css" />
+    <link rel="stylesheet" href="page/writing.css" />
+    <link rel="stylesheet" href="page/faq.css" />
+    <link rel="stylesheet" href="page/contact.css" />
+    <link rel="stylesheet" href="matrix.css" />
+    <link rel="stylesheet" href="matrix/room.css" />
+    <link rel="stylesheet" href="themes/themes.css" />
+    <link rel="stylesheet" href="themes/chart.css" />
+    <link rel="stylesheet" href="page/hover.css" />
+    <link rel="stylesheet" href="events/pod.css" />
+    <link rel="stylesheet" href="events/smith/smith.css" />
+    <script src="../shared/state.js"></script>
+    <script>
+      STATE.place.at("main");
+    </script>
+    <script>
+      /* Which world this page is: the visitor's current theme (themes.v1), or ?theme=<id> to preview one. Its stylesheet is
    written in here so it loads before anything paints, and the page stays covered while it resolves out of the code
    (the red pill, the pod, travelling between worlds, and every load once the pod is broken). */
-(() => {
-  const ids = STATE.themes.ids, q = new URLSearchParams(location.search).get('theme');
-  let id = STATE.themes.current();
-  // breaking out of a pod (the first red pill, cinematic watched) wakes you in the Fields: that's where you start
-  try { if (sessionStorage.getItem('redpill') === 'pod'){ STATE.themes.unlock('fields'); STATE.themes.set('fields'); id = 'fields'; } } catch (e) {}
-  if (q && ids.includes(q)) id = q;
-  // read by another page (the intro copies pieces of this one into its fall): always the default world
-  if (window.top !== window) id = 'depth';
-  window.THEME_ID = id; document.documentElement.dataset.theme = id;
-  document.write('<link rel="stylesheet" href="themes/' + id + '.css">');
-  // covered until the world's entrance starts (every load plays it: matrix/grid.js arrive())
-  if (window.top === window) document.documentElement.classList.add('redpill');
-})();
-</script>
-<!--
+      (() => {
+        const ids = STATE.themes.ids,
+          q = new URLSearchParams(location.search).get("theme");
+        let id = STATE.themes.current();
+        // breaking out of a pod (the first red pill, cinematic watched) wakes you in the Fields: that's where you start
+        try {
+          if (sessionStorage.getItem("redpill") === "pod") {
+            STATE.themes.unlock("fields");
+            STATE.themes.set("fields");
+            id = "fields";
+          }
+        } catch (e) {}
+        if (q && ids.includes(q)) id = q;
+        // read by another page (the intro copies pieces of this one into its fall): always the default world
+        if (window.top !== window) id = "depth";
+        window.THEME_ID = id;
+        document.documentElement.dataset.theme = id;
+        document.write('<link rel="stylesheet" href="themes/' + id + '.css">');
+        // covered until the world's entrance starts (every load plays it: matrix/grid.js arrive())
+        if (window.top === window)
+          document.documentElement.classList.add("redpill");
+      })();
+    </script>
+    <!--
   Design read: developer portfolio for engineers and recruiters. Every section is a memory-system idea (DRAM, SIMD,
   Iceberg hashing, WAL, DiskANN, PagedAttention), illustrated, not implemented. The page is one world at a time:
   page/ is its layout and behaviour (one module per component); themes/<id>.css and themes/<id>.js are the world it's in
@@ -58,261 +82,673 @@
   matrix/ is the Matrix intruding (one module per effect); events/ are the story's set pieces. Elements marked data-intro-fragment are
   what the intro cinematic copies into its fall.
 -->
-</head>
-<body>
-
-<nav class="nav" aria-label="Primary" data-intro-fragment>
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Shreyaan Pathak, home">
-      <svg class="logo" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><g class="lg"><polygon class="lg-a" points="1.00,23.39 25.00,23.39 21.00,21.08 7.67,21.08 13.00,11.85 11.67,9.54 5.00,21.08"/><polygon class="lg-b" points="25.00,23.39 13.00,2.61 13.00,7.23 19.67,18.77 9.00,18.77 7.67,21.08 21.00,21.08"/><polygon class="lg-c" points="13.00,2.61 1.00,23.39 5.00,21.08 11.67,9.54 17.00,18.77 19.67,18.77 13.00,7.23"/></g></svg>
-      Shreyaan Pathak
-    </a>
-    <ul>
-      <li><a href="#projects">Projects</a></li>
-      <li><a href="#skills">Skills</a></li>
-      <li><a href="#experience">Experience</a></li>
-      <li><a href="#writing">Writing</a></li>
-      <li><a href="#faq">FAQ</a></li>
-      <li><a href="../resume/">Résumé</a></li>
-    </ul>
-    <div class="nav-r">
-      <div class="th-switch" id="themeSwitch"></div>
-      <button class="con-btn" id="conBtn" type="button" aria-label="Open the console (or press the ` key)" hidden>&gt;_</button>
-      <a class="btn btn-primary" href="#contact">Write to me</a>
-    </div>
-  </div>
-</nav>
-
-<main id="top">
-  <div class="bus" aria-hidden="true"></div>
-
-  <!-- HERO -->
-  <section id="hero" data-depth="deck" data-chip="DRAM" data-sub="DDR5" data-name="Home">
-    <div class="wrap hero">
-      <div>
-        <h1 class="rv" data-intro-fragment>Follow the code <em>all the way down.</em></h1>
-        <p class="rv">Shreyaan Pathak, computer science senior at Northeastern. Databases, caches and memory for LLM training, built from the bits up.</p>
-        <div class="ctas rv">
-          <a class="btn btn-primary" href="#projects">See the work <i class="ph ph-arrow-down-right"></i></a>
-          <a class="btn btn-ghost gold-link" id="resumeBtn" href="../resume/">Résumé</a>
-        </div>
-        <!-- LATENCY DASHBOARD: measured live in this tab -->
-        <aside class="lat rv" id="lat" aria-label="Live latency, measured in this tab">
-          <div class="lat-h"><span><i class="dot"></i>latency, live</span><span>this tab</span></div>
-          <div class="gauges" id="gauges"></div>
-          <div class="strip"><canvas id="spark" aria-hidden="true"></canvas></div>
-          <div class="lat-f"><span id="reqLine">requests …</span><span id="fN">0 frames</span></div>
-        </aside>
-      </div>
-      <figure class="panel bank rv">
-        <div class="bank-h"><b>DRAM bank 0</b><span id="dAddr">REF 0x0000</span><span class="live">refreshing</span></div>
-        <canvas id="dram" role="img" aria-label="The name Shreyaan Pathak stored as memory cells with row addresses. Cells slowly lose charge until a refresh sweeps over them. Move the cursor to write cells."></canvas>
-        <div class="bank-f">
-          <div><b id="dRow">0x0000</b>refresh address</div>
-          <div><b id="dLive">0</b>bits holding</div>
-          <div><b id="dLost">0</b>bits leaking</div>
-          <div><b>64 ms</b>refresh period</div>
-        </div>
-      </figure>
-    </div>
-  </section>
-
-  <!-- SIMD -->
-  <section id="now" data-depth="deck" class="sec" data-chip="CPU" data-sub="AVX-512" data-name="Right now">
-    <div class="wrap">
-      <span class="kicker rv">Right now</span>
-      <h2 class="rv">Building in-memory <em>Bε-trees,</em> for better caching.</h2>
-      <p class="lede rv">One vpaddq adds four 64-bit lanes in a single instruction. Each lane is a field I work in: what I'm learning plus what I'm building is what I ship. Lane 0 is what I'm on right now. The hex is the real bytes and the real sum.</p>
-      <div class="panel simd rv" id="simd" data-intro-fragment>
-        <div class="asm"><div class="asm-h"><span>program</span><span id="asmMode">AVX-512</span></div><div id="asm"></div></div>
-        <div class="rf">
-          <div class="ruler"><div></div><div class="cells" id="ruler"></div></div>
-          <div class="regrow"><div class="nm">zmm1<small>learning</small></div><div class="bar" data-r="0"></div></div>
-          <div class="regrow"><div class="nm">zmm2<small>building</small></div><div class="bar" data-r="1"></div></div>
-          <div class="alurow"><div class="nm">4 × ALU</div><div class="cells" id="alus"></div></div>
-          <div class="regrow out"><div class="nm">zmm0<small>shipping</small></div><div class="bar" data-r="2"></div></div>
-        </div>
-      </div>
-      <div class="simd-ctl rv">
-        <div class="seg" role="group" aria-label="Execution mode"><button type="button" class="on" data-m="simd">SIMD, one instruction</button><button type="button" data-m="scalar">Scalar loop</button></div>
-        <div class="cycles" id="cycles" aria-live="polite">Press run to execute.</div>
-        <button class="btn btn-primary" id="run" type="button"><i class="ph ph-play"></i> Run</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- PROJECTS -->
-  <section id="projects" data-depth="hold" class="sec tight" data-chip="PCH" data-sub="I/O hub" data-name="Projects">
-    <div class="wrap">
-      <span class="kicker rv">Research</span>
-      <h2 class="rv">Close to the <em>memory.</em></h2>
-      <div class="bento" id="bento"></div>
-    </div>
-  </section>
-
-  <!-- SKILLS: iceberg hashing, drawn as a flooded cistern -->
-  <section id="skills" data-depth="sewer" class="sec" data-chip="DPU" data-sub="SmartNIC" data-name="Skills">
-    <div class="wrap">
-      <span class="kicker rv">Iceberg hashing</span>
-      <h2 class="rv">Skills, sunk in a <em>cistern.</em></h2>
-      <p class="lede rv">Every key hashes to one block in the wide front yard. If that block is full it gets two choices in the backyard and takes the emptier bin. Only when both are full does it sink to the chained lists at the very bottom.</p>
-      <div class="ice-top">
-        <form class="rv" id="iceForm" novalidate>
-          <div class="field"><input id="iceKey" autocomplete="off" spellcheck="false" placeholder="python" aria-label="Skill to look up"><button class="btn btn-primary" type="submit">Look up</button></div>
-          <div class="chips" id="iceChips"></div>
-        </form>
-        <div class="panel ice-res rv" id="iceRes" aria-live="polite" data-intro-fragment>
-          <div class="path">pick a skill, or type one</div>
-          <div class="know">Where does it live?</div>
-          <p>Every lookup starts at the surface and sinks only as deep as it has to.</p>
-        </div>
-      </div>
-      <div class="ice-stage rv" id="ice"></div>
-      <div class="ice-list" id="iceList"></div>
-    </div>
-  </section>
-
-  <!-- WAL -->
-  <section id="experience" data-depth="sewer" class="sec tight" data-chip="SSD" data-sub="controller" data-name="Experience">
-    <div class="wrap wal-wrap">
-      <div class="intro">
-        <h2 class="rv">Experience, append-only.</h2>
-        <p class="lede rv">Written like a write-ahead log: every record is made durable before the next one goes in.</p>
-        <button class="btn btn-ghost rv" id="walReplay" type="button" style="margin-top:22px"><i class="ph ph-arrow-counter-clockwise"></i> Replay the log</button>
-      </div>
-      <div class="wal" id="wal"></div>
-    </div>
-  </section>
-
-  <!-- DISKANN -->
-  <section id="writing" data-depth="sewer" class="sec tight" data-chip="NAND" data-sub="NVMe flash" data-name="Writing">
-    <div class="wrap">
-      <h2 class="rv">Writing, found the way <em>DiskANN</em> finds vectors.</h2>
-      <p class="lede rv">The graph lives on the SSD. Only compressed vectors sit in RAM, so each hop costs one disk read, and the CPU decides where to hop next.</p>
-      <div class="panel ann rv">
-        <form class="q" id="annForm">
-          <div class="field"><input id="annQ" autocomplete="off" placeholder="how do databases survive crashes" aria-label="Search my writing"><button class="btn btn-primary" type="submit">Search</button></div>
-          <div class="chips" id="annChips"></div>
-        </form>
-        <div class="graph" id="graph"><svg id="gsvg" viewBox="0 0 1000 656" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-        <aside>
-          <div class="tiers">
-            <div class="tier"><span>Hops<small>one SSD read each</small></span><b id="aHops">0</b></div>
-            <div class="tier"><span>Compared in RAM<small>compressed vectors</small></span><b id="aCmp">0</b></div>
-            <div class="tier"><span>Query latency<small>mostly disk</small></span><b id="aLat">0 µs</b></div>
-          </div>
-          <div class="side-h">Closest matches</div>
-          <ol class="hits" id="hits"></ol>
-        </aside>
-        <div class="mem" id="mem">
-          <div class="mem-h"><span>Memory hierarchy, this query</span><span id="mStep">idle</span></div>
-          <div class="mrow"><div class="th"><b>CPU</b><small>~1 ns · distance math</small></div><div class="cpu-out" id="mCpu">Waiting for a query.</div></div>
-          <div class="mrow"><div class="th"><b>RAM</b><small>~100 ns · PQ codes + buffer</small></div>
-            <div class="ramrow"><div class="pq" id="mPq"><small>PQ codes, all 13 nodes, always resident</small></div><div class="beam" id="mBeam"></div></div></div>
-          <div class="mrow"><div class="th"><b>SSD</b><small>~100 µs · one 4 KB sector per node</small></div><div class="sectors" id="mSsd"></div></div>
-          <i class="pkt" id="pkt"></i>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ = KV CACHE -->
-  <section id="faq" data-depth="deep" class="sec tight" data-chip="GPU" data-sub="HBM3" data-name="FAQ">
-    <div class="wrap faq-wrap">
-      <div class="intro">
-        <span class="kicker rv">PagedAttention</span>
-        <h2 class="rv">Questions, answered once.</h2>
-        <p class="lede rv">Opening a question prefills the prompt in one pass, then decodes the answer token by token. Keys and values live in small fixed blocks scattered through memory, the prompt's blocks are shared by every answer, and the least recently used answer is evicted when the pool fills.</p>
-        <div class="panel pool rv">
-          <div class="pool-h"><span><b>KV block pool</b> · 24 blocks × 4 tokens</span><span id="kFreeH">24 free</span></div>
-          <div class="blocks" id="blocks"></div>
-        </div>
-        <div class="kvstat rv"><div><b id="kHit">0</b>cache hits</div><div><b id="kTok">0</b>tokens reused</div><div><b id="kEv">0</b>evictions</div></div>
-      </div>
-      <div class="faq" id="faqList"></div>
-    </div>
-  </section>
-
-  <!-- CONTACT -->
-  <section id="contact" data-depth="deep" class="exit" data-chip="NIC" data-sub="PHY" data-name="Contact">
-    <div class="wrap">
-      <div class="exit-top">
-        <div>
-          <div class="callid rv" id="callId"><i></i><span>Incoming call</span></div>
-          <h2 class="rv">Pick up the phone.</h2>
-        </div>
-        <button class="phone" id="phone" type="button" aria-label="Answer the call">
-          <!-- a hardline phone on the tunnel wall, in a cage; the handset shakes on its hook while it rings -->
-          <svg viewBox="0 0 150 196" aria-hidden="true">
-            <defs><linearGradient id="phBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6A5E"/><stop offset=".55" stop-color="#1D453D"/><stop offset="1" stop-color="#0F2622"/></linearGradient></defs>
-            <rect x="104" y="-30" width="9" height="62" fill="#1C2326"/><rect x="105" y="-30" width="2" height="62" fill="rgba(255,255,255,.1)"/>
-            <rect x="4" y="4" width="142" height="188" rx="4" fill="#14191B" stroke="#000" stroke-width="2"/>
-            <g fill="#4C565B"><circle cx="12" cy="12" r="3"/><circle cx="138" cy="12" r="3"/><circle cx="12" cy="184" r="3"/><circle cx="138" cy="184" r="3"/></g>
-            <rect x="50" y="30" width="76" height="128" rx="8" fill="url(#phBody)"/>
-            <rect x="50.5" y="30.5" width="75" height="127" rx="7.5" fill="none" stroke="rgba(255,255,255,.12)"/>
-            <g fill="#0B1A17"><rect x="66" y="40" width="34" height="2.4" rx="1.2"/><rect x="66" y="45" width="34" height="2.4" rx="1.2"/><rect x="66" y="50" width="34" height="2.4" rx="1.2"/><rect x="66" y="55" width="34" height="2.4" rx="1.2"/></g>
-            <circle class="ind" cx="114" cy="44" r="3.6"/>
-            <g fill="#D8D0BA"><rect x="64" y="68" width="12" height="9" rx="2"/><rect x="80" y="68" width="12" height="9" rx="2"/><rect x="96" y="68" width="12" height="9" rx="2"/><rect x="64" y="82" width="12" height="9" rx="2"/><rect x="80" y="82" width="12" height="9" rx="2"/><rect x="96" y="82" width="12" height="9" rx="2"/><rect x="64" y="96" width="12" height="9" rx="2"/><rect x="80" y="96" width="12" height="9" rx="2"/><rect x="96" y="96" width="12" height="9" rx="2"/><rect x="64" y="110" width="12" height="9" rx="2"/><rect x="80" y="110" width="12" height="9" rx="2"/><rect x="96" y="110" width="12" height="9" rx="2"/></g>
-            <text x="88" y="142" text-anchor="middle" font-family="'Big Shoulders Stencil Display', sans-serif" font-weight="800" font-size="11" letter-spacing="1.6" fill="#D6CDB4">HARDLINE</text>
-            <g fill="#0E1312"><rect x="40" y="46" width="12" height="8" rx="2"/><rect x="40" y="126" width="12" height="8" rx="2"/></g>
-            <path class="cord-rest" d="M24 142c-5 5 5 7 0 12c-5 5 5 7 0 12c-5 5 5 7 2 12c6 2 16-2 26-18" fill="none" stroke="#0C100F" stroke-width="3" stroke-linecap="round"/>
-            <path class="cord-up" d="M32 128c-9 9 9 13-1 20c-9 7 9 11-1 18c-6 5 8 10 20-8" fill="none" stroke="#0C100F" stroke-width="3" stroke-linecap="round"/>
-            <g class="handset">
-              <path d="M22 36h16a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-4v62h4a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-16a6 6 0 0 1-6-6v-94a6 6 0 0 1 6-6z" fill="#0C1010"/>
-              <path d="M20 44v92" stroke="rgba(255,255,255,.13)" stroke-width="2" stroke-linecap="round"/>
+  </head>
+  <body>
+    <nav class="nav" aria-label="Primary" data-intro-fragment>
+      <div class="wrap">
+        <a class="brand" href="#top" aria-label="Shreyaan Pathak, home">
+          <svg
+            class="logo"
+            width="26"
+            height="26"
+            viewBox="0 0 26 26"
+            aria-hidden="true"
+          >
+            <g class="lg">
+              <polygon
+                class="lg-a"
+                points="1.00,23.39 25.00,23.39 21.00,21.08 7.67,21.08 13.00,11.85 11.67,9.54 5.00,21.08"
+              />
+              <polygon
+                class="lg-b"
+                points="25.00,23.39 13.00,2.61 13.00,7.23 19.67,18.77 9.00,18.77 7.67,21.08 21.00,21.08"
+              />
+              <polygon
+                class="lg-c"
+                points="13.00,2.61 1.00,23.39 5.00,21.08 11.67,9.54 17.00,18.77 19.67,18.77 13.00,7.23"
+              />
             </g>
-            <g fill="none" stroke="#5A544B" stroke-linecap="round">
-              <rect x="46" y="20" width="86" height="148" rx="6" stroke-width="3"/>
-              <path d="M58 20V168M70 20V168M82 20V168M94 20V168M106 20V168M118 20V168M46 94H132" stroke-width="1.7" opacity=".9"/>
-            </g>
-            <g class="waves"><path d="M140 80q7 14 0 28"/><path d="M146 72q11 22 0 44"/><path d="M152 64q15 30 0 60"/><path d="M10 80q-7 14 0 28"/><path d="M4 72q-11 22 0 44"/><path d="M-2 64q-15 30 0 60"/></g>
           </svg>
-        </button>
+          Shreyaan Pathak
+        </a>
+        <ul>
+          <li><a href="#projects">Projects</a></li>
+          <li><a href="#skills">Skills</a></li>
+          <li><a href="#experience">Experience</a></li>
+          <li><a href="#writing">Writing</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="../resume/">Résumé</a></li>
+        </ul>
+        <div class="nav-r">
+          <div class="th-switch" id="themeSwitch"></div>
+          <button
+            class="con-btn"
+            id="conBtn"
+            type="button"
+            aria-label="Open the console (or press the ` key)"
+            hidden
+          >
+            &gt;_
+          </button>
+          <a class="btn btn-primary" href="#contact">Write to me</a>
+        </div>
       </div>
-      <div class="row rv">
-        <a class="btn btn-primary" id="mail" href="mailto:"><i class="ph ph-envelope-simple"></i> Write to me</a>
-        <button class="btn btn-ghost" id="copy" type="button"><i class="ph ph-copy"></i> Copy email</button>
-        <span class="copied" id="copied" aria-live="polite"></span>
-      </div>
-      <div class="links rv">
-        <a href="https://www.linkedin.com/in/shreyaanpathak/" data-linkedin rel="noopener"><i class="ph ph-linkedin-logo"></i> LinkedIn</a>
-        <a href="../resume/" class="gold-link"><i class="ph ph-file-text"></i> Résumé, in gold code</a>
-      </div>
-    </div>
-  </section>
-</main>
-<!-- THE ARCHITECT'S ROOM: not on the page, over it; only the white rabbit or the console's `architect` command lead here.
+    </nav>
+
+    <main id="top">
+      <div class="bus" aria-hidden="true"></div>
+
+      <!-- HERO -->
+      <section
+        id="hero"
+        data-depth="deck"
+        data-chip="DRAM"
+        data-sub="DDR5"
+        data-name="Home"
+      >
+        <div class="wrap hero">
+          <div>
+            <h1 class="rv" data-intro-fragment>
+              Follow the code <em>all the way down.</em>
+            </h1>
+            <p class="rv">
+              Shreyaan Pathak, computer science senior at Northeastern.
+              Databases, caches and memory for LLM training, built from the bits
+              up.
+            </p>
+            <div class="ctas rv">
+              <a class="btn btn-primary" href="#projects"
+                >See the work <i class="ph ph-arrow-down-right"></i
+              ></a>
+              <a
+                class="btn btn-ghost gold-link"
+                id="resumeBtn"
+                href="../resume/"
+                >Résumé</a
+              >
+            </div>
+            <!-- LATENCY DASHBOARD: measured live in this tab -->
+            <aside
+              class="lat rv"
+              id="lat"
+              aria-label="Live latency, measured in this tab"
+            >
+              <div class="lat-h">
+                <span><i class="dot"></i>latency, live</span
+                ><span>this tab</span>
+              </div>
+              <div class="gauges" id="gauges"></div>
+              <div class="strip">
+                <canvas id="spark" aria-hidden="true"></canvas>
+              </div>
+              <div class="lat-f">
+                <span id="reqLine">requests …</span
+                ><span id="fN">0 frames</span>
+              </div>
+            </aside>
+          </div>
+          <figure class="panel bank rv">
+            <div class="bank-h">
+              <b>DRAM bank 0</b><span id="dAddr">REF 0x0000</span
+              ><span class="live">refreshing</span>
+            </div>
+            <canvas
+              id="dram"
+              role="img"
+              aria-label="The name Shreyaan Pathak stored as memory cells with row addresses. Cells slowly lose charge until a refresh sweeps over them. Move the cursor to write cells."
+            ></canvas>
+            <div class="bank-f">
+              <div><b id="dRow">0x0000</b>refresh address</div>
+              <div><b id="dLive">0</b>bits holding</div>
+              <div><b id="dLost">0</b>bits leaking</div>
+              <div><b>64 ms</b>refresh period</div>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- SIMD -->
+      <section
+        id="now"
+        data-depth="deck"
+        class="sec"
+        data-chip="CPU"
+        data-sub="AVX-512"
+        data-name="Right now"
+      >
+        <div class="wrap">
+          <span class="kicker rv">Right now</span>
+          <h2 class="rv">
+            Building in-memory <em>Bε-trees,</em> for better caching.
+          </h2>
+          <p class="lede rv">
+            One vpaddq adds four 64-bit lanes in a single instruction. Each lane
+            is a field I work in: what I'm learning plus what I'm building is
+            what I ship. Lane 0 is what I'm on right now. The hex is the real
+            bytes and the real sum.
+          </p>
+          <div class="panel simd rv" id="simd" data-intro-fragment>
+            <div class="asm">
+              <div class="asm-h">
+                <span>program</span><span id="asmMode">AVX-512</span>
+              </div>
+              <div id="asm"></div>
+            </div>
+            <div class="rf">
+              <div class="ruler">
+                <div></div>
+                <div class="cells" id="ruler"></div>
+              </div>
+              <div class="regrow">
+                <div class="nm">zmm1<small>learning</small></div>
+                <div class="bar" data-r="0"></div>
+              </div>
+              <div class="regrow">
+                <div class="nm">zmm2<small>building</small></div>
+                <div class="bar" data-r="1"></div>
+              </div>
+              <div class="alurow">
+                <div class="nm">4 × ALU</div>
+                <div class="cells" id="alus"></div>
+              </div>
+              <div class="regrow out">
+                <div class="nm">zmm0<small>shipping</small></div>
+                <div class="bar" data-r="2"></div>
+              </div>
+            </div>
+          </div>
+          <div class="simd-ctl rv">
+            <div class="seg" role="group" aria-label="Execution mode">
+              <button type="button" class="on" data-m="simd">
+                SIMD, one instruction</button
+              ><button type="button" data-m="scalar">Scalar loop</button>
+            </div>
+            <div class="cycles" id="cycles" aria-live="polite">
+              Press run to execute.
+            </div>
+            <button class="btn btn-primary" id="run" type="button">
+              <i class="ph ph-play"></i> Run
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROJECTS -->
+      <section
+        id="projects"
+        data-depth="hold"
+        class="sec tight"
+        data-chip="PCH"
+        data-sub="I/O hub"
+        data-name="Projects"
+      >
+        <div class="wrap">
+          <span class="kicker rv">Research</span>
+          <h2 class="rv">Close to the <em>memory.</em></h2>
+          <div class="bento" id="bento"></div>
+        </div>
+      </section>
+
+      <!-- SKILLS: iceberg hashing, drawn as a flooded cistern -->
+      <section
+        id="skills"
+        data-depth="sewer"
+        class="sec"
+        data-chip="DPU"
+        data-sub="SmartNIC"
+        data-name="Skills"
+      >
+        <div class="wrap">
+          <span class="kicker rv">Iceberg hashing</span>
+          <h2 class="rv">Skills, sunk in a <em>cistern.</em></h2>
+          <p class="lede rv">
+            Every key hashes to one block in the wide front yard. If that block
+            is full it gets two choices in the backyard and takes the emptier
+            bin. Only when both are full does it sink to the chained lists at
+            the very bottom.
+          </p>
+          <div class="ice-top">
+            <form class="rv" id="iceForm" novalidate>
+              <div class="field">
+                <input
+                  id="iceKey"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="python"
+                  aria-label="Skill to look up"
+                /><button class="btn btn-primary" type="submit">Look up</button>
+              </div>
+              <div class="chips" id="iceChips"></div>
+            </form>
+            <div
+              class="panel ice-res rv"
+              id="iceRes"
+              aria-live="polite"
+              data-intro-fragment
+            >
+              <div class="path">pick a skill, or type one</div>
+              <div class="know">Where does it live?</div>
+              <p>
+                Every lookup starts at the surface and sinks only as deep as it
+                has to.
+              </p>
+            </div>
+          </div>
+          <div class="ice-stage rv" id="ice"></div>
+          <div class="ice-list" id="iceList"></div>
+        </div>
+      </section>
+
+      <!-- WAL -->
+      <section
+        id="experience"
+        data-depth="sewer"
+        class="sec tight"
+        data-chip="SSD"
+        data-sub="controller"
+        data-name="Experience"
+      >
+        <div class="wrap wal-wrap">
+          <div class="intro">
+            <h2 class="rv">Experience, append-only.</h2>
+            <p class="lede rv">
+              Written like a write-ahead log: every record is made durable
+              before the next one goes in.
+            </p>
+            <button
+              class="btn btn-ghost rv"
+              id="walReplay"
+              type="button"
+              style="margin-top: 22px"
+            >
+              <i class="ph ph-arrow-counter-clockwise"></i> Replay the log
+            </button>
+          </div>
+          <div class="wal" id="wal"></div>
+        </div>
+      </section>
+
+      <!-- DISKANN -->
+      <section
+        id="writing"
+        data-depth="sewer"
+        class="sec tight"
+        data-chip="NAND"
+        data-sub="NVMe flash"
+        data-name="Writing"
+      >
+        <div class="wrap">
+          <h2 class="rv">
+            Writing, found the way <em>DiskANN</em> finds vectors.
+          </h2>
+          <p class="lede rv">
+            The graph lives on the SSD. Only compressed vectors sit in RAM, so
+            each hop costs one disk read, and the CPU decides where to hop next.
+          </p>
+          <div class="panel ann rv">
+            <form class="q" id="annForm">
+              <div class="field">
+                <input
+                  id="annQ"
+                  autocomplete="off"
+                  placeholder="how do databases survive crashes"
+                  aria-label="Search my writing"
+                /><button class="btn btn-primary" type="submit">Search</button>
+              </div>
+              <div class="chips" id="annChips"></div>
+            </form>
+            <div class="graph" id="graph">
+              <svg
+                id="gsvg"
+                viewBox="0 0 1000 656"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              ></svg>
+            </div>
+            <aside>
+              <div class="tiers">
+                <div class="tier">
+                  <span>Hops<small>one SSD read each</small></span
+                  ><b id="aHops">0</b>
+                </div>
+                <div class="tier">
+                  <span>Compared in RAM<small>compressed vectors</small></span
+                  ><b id="aCmp">0</b>
+                </div>
+                <div class="tier">
+                  <span>Query latency<small>mostly disk</small></span
+                  ><b id="aLat">0 µs</b>
+                </div>
+              </div>
+              <div class="side-h">Closest matches</div>
+              <ol class="hits" id="hits"></ol>
+            </aside>
+            <div class="mem" id="mem">
+              <div class="mem-h">
+                <span>Memory hierarchy, this query</span
+                ><span id="mStep">idle</span>
+              </div>
+              <div class="mrow">
+                <div class="th">
+                  <b>CPU</b><small>~1 ns · distance math</small>
+                </div>
+                <div class="cpu-out" id="mCpu">Waiting for a query.</div>
+              </div>
+              <div class="mrow">
+                <div class="th">
+                  <b>RAM</b><small>~100 ns · PQ codes + buffer</small>
+                </div>
+                <div class="ramrow">
+                  <div class="pq" id="mPq">
+                    <small>PQ codes, all 13 nodes, always resident</small>
+                  </div>
+                  <div class="beam" id="mBeam"></div>
+                </div>
+              </div>
+              <div class="mrow">
+                <div class="th">
+                  <b>SSD</b><small>~100 µs · one 4 KB sector per node</small>
+                </div>
+                <div class="sectors" id="mSsd"></div>
+              </div>
+              <i class="pkt" id="pkt"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ = KV CACHE -->
+      <section
+        id="faq"
+        data-depth="deep"
+        class="sec tight"
+        data-chip="GPU"
+        data-sub="HBM3"
+        data-name="FAQ"
+      >
+        <div class="wrap faq-wrap">
+          <div class="intro">
+            <span class="kicker rv">PagedAttention</span>
+            <h2 class="rv">Questions, answered once.</h2>
+            <p class="lede rv">
+              Opening a question prefills the prompt in one pass, then decodes
+              the answer token by token. Keys and values live in small fixed
+              blocks scattered through memory, the prompt's blocks are shared by
+              every answer, and the least recently used answer is evicted when
+              the pool fills.
+            </p>
+            <div class="panel pool rv">
+              <div class="pool-h">
+                <span><b>KV block pool</b> · 24 blocks × 4 tokens</span
+                ><span id="kFreeH">24 free</span>
+              </div>
+              <div class="blocks" id="blocks"></div>
+            </div>
+            <div class="kvstat rv">
+              <div><b id="kHit">0</b>cache hits</div>
+              <div><b id="kTok">0</b>tokens reused</div>
+              <div><b id="kEv">0</b>evictions</div>
+            </div>
+          </div>
+          <div class="faq" id="faqList"></div>
+        </div>
+      </section>
+
+      <!-- CONTACT -->
+      <section
+        id="contact"
+        data-depth="deep"
+        class="exit"
+        data-chip="NIC"
+        data-sub="PHY"
+        data-name="Contact"
+      >
+        <div class="wrap">
+          <div class="exit-top">
+            <div>
+              <div class="callid rv" id="callId">
+                <i></i><span>Incoming call</span>
+              </div>
+              <h2 class="rv">Pick up the phone.</h2>
+            </div>
+            <button
+              class="phone"
+              id="phone"
+              type="button"
+              aria-label="Answer the call"
+            >
+              <!-- a hardline phone on the tunnel wall, in a cage; the handset shakes on its hook while it rings -->
+              <svg viewBox="0 0 150 196" aria-hidden="true">
+                <defs>
+                  <linearGradient id="phBody" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#2F6A5E" />
+                    <stop offset=".55" stop-color="#1D453D" />
+                    <stop offset="1" stop-color="#0F2622" />
+                  </linearGradient>
+                </defs>
+                <rect x="104" y="-30" width="9" height="62" fill="#1C2326" />
+                <rect
+                  x="105"
+                  y="-30"
+                  width="2"
+                  height="62"
+                  fill="rgba(255,255,255,.1)"
+                />
+                <rect
+                  x="4"
+                  y="4"
+                  width="142"
+                  height="188"
+                  rx="4"
+                  fill="#14191B"
+                  stroke="#000"
+                  stroke-width="2"
+                />
+                <g fill="#4C565B">
+                  <circle cx="12" cy="12" r="3" />
+                  <circle cx="138" cy="12" r="3" />
+                  <circle cx="12" cy="184" r="3" />
+                  <circle cx="138" cy="184" r="3" />
+                </g>
+                <rect
+                  x="50"
+                  y="30"
+                  width="76"
+                  height="128"
+                  rx="8"
+                  fill="url(#phBody)"
+                />
+                <rect
+                  x="50.5"
+                  y="30.5"
+                  width="75"
+                  height="127"
+                  rx="7.5"
+                  fill="none"
+                  stroke="rgba(255,255,255,.12)"
+                />
+                <g fill="#0B1A17">
+                  <rect x="66" y="40" width="34" height="2.4" rx="1.2" />
+                  <rect x="66" y="45" width="34" height="2.4" rx="1.2" />
+                  <rect x="66" y="50" width="34" height="2.4" rx="1.2" />
+                  <rect x="66" y="55" width="34" height="2.4" rx="1.2" />
+                </g>
+                <circle class="ind" cx="114" cy="44" r="3.6" />
+                <g fill="#D8D0BA">
+                  <rect x="64" y="68" width="12" height="9" rx="2" />
+                  <rect x="80" y="68" width="12" height="9" rx="2" />
+                  <rect x="96" y="68" width="12" height="9" rx="2" />
+                  <rect x="64" y="82" width="12" height="9" rx="2" />
+                  <rect x="80" y="82" width="12" height="9" rx="2" />
+                  <rect x="96" y="82" width="12" height="9" rx="2" />
+                  <rect x="64" y="96" width="12" height="9" rx="2" />
+                  <rect x="80" y="96" width="12" height="9" rx="2" />
+                  <rect x="96" y="96" width="12" height="9" rx="2" />
+                  <rect x="64" y="110" width="12" height="9" rx="2" />
+                  <rect x="80" y="110" width="12" height="9" rx="2" />
+                  <rect x="96" y="110" width="12" height="9" rx="2" />
+                </g>
+                <text
+                  x="88"
+                  y="142"
+                  text-anchor="middle"
+                  font-family="'Big Shoulders Stencil Display', sans-serif"
+                  font-weight="800"
+                  font-size="11"
+                  letter-spacing="1.6"
+                  fill="#D6CDB4"
+                >
+                  HARDLINE
+                </text>
+                <g fill="#0E1312">
+                  <rect x="40" y="46" width="12" height="8" rx="2" />
+                  <rect x="40" y="126" width="12" height="8" rx="2" />
+                </g>
+                <path
+                  class="cord-rest"
+                  d="M24 142c-5 5 5 7 0 12c-5 5 5 7 0 12c-5 5 5 7 2 12c6 2 16-2 26-18"
+                  fill="none"
+                  stroke="#0C100F"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                />
+                <path
+                  class="cord-up"
+                  d="M32 128c-9 9 9 13-1 20c-9 7 9 11-1 18c-6 5 8 10 20-8"
+                  fill="none"
+                  stroke="#0C100F"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                />
+                <g class="handset">
+                  <path
+                    d="M22 36h16a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-4v62h4a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-16a6 6 0 0 1-6-6v-94a6 6 0 0 1 6-6z"
+                    fill="#0C1010"
+                  />
+                  <path
+                    d="M20 44v92"
+                    stroke="rgba(255,255,255,.13)"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </g>
+                <g fill="none" stroke="#5A544B" stroke-linecap="round">
+                  <rect
+                    x="46"
+                    y="20"
+                    width="86"
+                    height="148"
+                    rx="6"
+                    stroke-width="3"
+                  />
+                  <path
+                    d="M58 20V168M70 20V168M82 20V168M94 20V168M106 20V168M118 20V168M46 94H132"
+                    stroke-width="1.7"
+                    opacity=".9"
+                  />
+                </g>
+                <g class="waves">
+                  <path d="M140 80q7 14 0 28" />
+                  <path d="M146 72q11 22 0 44" />
+                  <path d="M152 64q15 30 0 60" />
+                  <path d="M10 80q-7 14 0 28" />
+                  <path d="M4 72q-11 22 0 44" />
+                  <path d="M-2 64q-15 30 0 60" />
+                </g>
+              </svg>
+            </button>
+          </div>
+          <div class="row rv">
+            <a class="btn btn-primary" id="mail" href="mailto:"
+              ><i class="ph ph-envelope-simple"></i> Write to me</a
+            >
+            <button class="btn btn-ghost" id="copy" type="button">
+              <i class="ph ph-copy"></i> Copy email
+            </button>
+            <span class="copied" id="copied" aria-live="polite"></span>
+          </div>
+          <div class="links rv">
+            <a
+              href="https://www.linkedin.com/in/shreyaanpathak/"
+              data-linkedin
+              rel="noopener"
+              ><i class="ph ph-linkedin-logo"></i> LinkedIn</a
+            >
+            <a href="../resume/" class="gold-link"
+              ><i class="ph ph-file-text"></i> Résumé, in gold code</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- THE ARCHITECT'S ROOM: not on the page, over it; only the white rabbit or the console's `architect` command lead here.
      In the White Room it's the top of the page instead (matrix/room.js moves it there). -->
-<div class="room" id="architect" role="dialog" aria-modal="true" aria-label="The Architect's room" hidden>
-  <button class="room-x" id="roomX" type="button">leave the room</button>
-  <div class="wrap">
-    <h2>The Architect's room.</h2>
-    <p class="lede">Every visitor is an anomaly the system records, and remembers. Ergo, you are already on these screens.</p>
-    <div class="ar-stage">
-      <button class="ar-door left" type="button"><span class="frame"><i class="leaf"></i></span><b>Left</b><small>back to the White Room</small></button>
-      <div class="ar-mid">
-        <div class="tv-wall" id="tvWall" role="img" aria-label="A wall of monitors: the Architect in the middle, and this site's visitors as characters"></div>
-        <p class="ar-say"><span class="sr">There are two doors. The door to your left leads back to my room. The door to your right leads to what you came here for, and to the end of it.</span><span class="typed" aria-hidden="true" data-say="There are two doors. The door to your left leads back to my room. The door to your right leads to what you came here for, and to the end of it."></span></p>
+    <div
+      class="room"
+      id="architect"
+      role="dialog"
+      aria-modal="true"
+      aria-label="The Architect's room"
+      hidden
+    >
+      <button class="room-x" id="roomX" type="button">leave the room</button>
+      <div class="wrap">
+        <h2>The Architect's room.</h2>
+        <p class="lede">
+          Every visitor is an anomaly the system records, and remembers. Ergo,
+          you are already on these screens.
+        </p>
+        <div class="ar-stage">
+          <button class="ar-door left" type="button">
+            <span class="frame"><i class="leaf"></i></span><b>Left</b
+            ><small>back to the White Room</small>
+          </button>
+          <div class="ar-mid">
+            <div
+              class="tv-wall"
+              id="tvWall"
+              role="img"
+              aria-label="A wall of monitors: the Architect in the middle, and this site's visitors as characters"
+            ></div>
+            <p class="ar-say">
+              <span class="sr"
+                >There are two doors. The door to your left leads back to my
+                room. The door to your right leads to what you came here for,
+                and to the end of it.</span
+              ><span
+                class="typed"
+                aria-hidden="true"
+                data-say="There are two doors. The door to your left leads back to my room. The door to your right leads to what you came here for, and to the end of it."
+              ></span>
+            </p>
+          </div>
+          <button class="ar-door right" type="button">
+            <span class="frame"><i class="leaf"></i></span><b>Right</b
+            ><small>what you came here for</small>
+          </button>
+        </div>
+        <p class="room-note" id="roomNote"></p>
       </div>
-      <button class="ar-door right" type="button"><span class="frame"><i class="leaf"></i></span><b>Right</b><small>what you came here for</small></button>
     </div>
-    <p class="room-note" id="roomNote"></p>
-  </div>
-</div>
-<div class="bus-pkt" id="busPkt" aria-hidden="true"><span id="pktAddr">0x00000</span></div>
-<div class="mbus" id="mbus" aria-hidden="true"><div class="mtrack"><i class="mlit"></i><i class="mpkt"></i></div><b id="mbusLbl">→ DRAM</b></div>
+    <div class="bus-pkt" id="busPkt" aria-hidden="true">
+      <span id="pktAddr">0x00000</span>
+    </div>
+    <div class="mbus" id="mbus" aria-hidden="true">
+      <div class="mtrack"><i class="mlit"></i><i class="mpkt"></i></div>
+      <b id="mbusLbl">→ DRAM</b>
+    </div>
 
-
-
-<script src="../shared/data.js"></script>
-<script src="themes/themes.js"></script>
-<script src="themes/chart.js"></script>
-<script>document.write('<script src="themes/' + THEME_ID + '.js"><\/script>');</script>
-<script type="module" src="page/main.js"></script>
-<script type="module" src="events/smith/early.js"></script>
-<script type="module" src="matrix/main.js"></script>
-<script type="module" src="events/smith/main.js"></script>
-<script type="module" src="sentinel.js"></script>
-<script src="events/pod.js"></script>
-</body>
+    <script src="../shared/data.js"></script>
+    <script src="themes/themes.js"></script>
+    <script src="themes/chart.js"></script>
+    <script>
+      document.write('<script src="themes/' + THEME_ID + '.js"><\/script>');
+    </script>
+    <script type="module" src="page/main.js"></script>
+    <script type="module" src="events/smith/early.js"></script>
+    <script type="module" src="matrix/main.js"></script>
+    <script type="module" src="events/smith/main.js"></script>
+    <script type="module" src="sentinel.js"></script>
+    <script src="events/pod.js"></script>
+  </body>
 </html>

@@ -1,15 +1,21 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bus0 · Terminal</title>
-<meta name="description" content="A terminal into Shreyaan Pathak's portfolio, unlocked through a crack in the page.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<!--
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>bus0 · Terminal</title>
+    <meta
+      name="description"
+      content="A terminal into Shreyaan Pathak's portfolio, unlocked through a crack in the page."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <!--
   The terminal, on its own page: an old CRT monitor in a dark room with the console on its screen.
   It is reached through a crack on the main page (the code carries you here) or, once unlocked, the nav's
   >_ button and the backtick key. Visitors who haven't found the crack get ACCESS DENIED.
@@ -18,338 +24,1025 @@
   worlds and the story are in shared/state.js. smith.js is Agent Smith's part: what happens when someone types root,
   and the terminal once he has it (window.TERMINAL is how it reaches in).
 -->
-<style>
-  :root{
-    --bg:#020302; --g:#45E07F; --ink:#9FF0BE; --hi:#EAFFF1; --red:#FF5F5F;
-    --mono:"JetBrains Mono",ui-monospace,monospace;
-    color-scheme:dark;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:var(--bg)}
-  body{font-family:var(--mono);color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased;
-    background:radial-gradient(70% 60% at 50% 42%,rgba(69,224,127,.07),transparent 70%),var(--bg)}
-  ::selection{background:var(--g);color:#021006}
-  :focus-visible{outline:2px solid var(--g);outline-offset:3px}
-  .back{position:fixed;top:18px;left:20px;z-index:2;font-size:12px;color:rgba(159,240,190,.55);text-decoration:none;letter-spacing:.04em;transition:color .2s,scale .2s}
-  .back:hover{scale:1.06}
-  .back:hover{color:var(--g)}
-  /* the speaker (main/shared/sfx.js), across from the way back */
-  .snd-btn{position:fixed;top:12px;right:16px;z-index:2;display:grid;place-items:center;width:34px;height:30px;padding:0;color:rgba(159,240,190,.55);background:none;border:1px solid rgba(159,240,190,.2);border-radius:6px;cursor:pointer;transition:color .2s,border-color .2s,scale .2s}
-  .snd-btn:hover{color:var(--g);border-color:rgba(159,240,190,.5);scale:1.06}
-  .snd-btn[aria-pressed="true"]{color:var(--g)}
-
-  /* the monitor */
-  .room{height:100%;display:grid;place-items:center;padding:56px 16px 24px}
-  .monitor{display:flex;flex-direction:column;align-items:center;width:min(1000px,94vw)}
-  .bezel{position:relative;width:100%;padding:30px 30px 48px;border-radius:28px;
-    background:linear-gradient(165deg,#2B2E33,#16181B 60%,#101113);
-    box-shadow:inset 0 2px 0 rgba(255,255,255,.07),inset 0 -8px 18px rgba(0,0,0,.6),0 50px 90px -40px #000,0 0 140px -50px rgba(69,224,127,.35)}
-  .screen{position:relative;height:min(64vh,600px);border-radius:22px/30px;overflow:hidden;
-    background:radial-gradient(120% 100% at 50% 45%,#07180C,#020804 70%,#010201);
-    box-shadow:inset 0 0 70px rgba(0,0,0,.9),inset 0 0 0 3px rgba(0,0,0,.7)}
-  .screen::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
-  .screen::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
-    background:radial-gradient(60% 40% at 28% 18%,rgba(255,255,255,.045),transparent 70%),radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.55))}
-  .term{position:absolute;inset:22px 28px 20px;z-index:1;display:flex;flex-direction:column;font-size:15px;line-height:1.6;
-    text-shadow:0 0 6px rgba(69,224,127,.45);animation:flicker 7s steps(1) infinite}
-  .out{flex:1;overflow-y:auto;white-space:pre-wrap;word-break:break-word;scrollbar-width:thin;scrollbar-color:rgba(69,224,127,.35) transparent}
-  .term form{display:flex;gap:10px;align-items:center;padding-top:10px}
-  .term form[hidden]{display:none}
-  .term label{color:var(--g);white-space:nowrap}
-  .term input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--hi);font:inherit;caret-color:var(--g);text-shadow:inherit}
-  .hi{color:var(--g)} .dim{color:rgba(159,240,190,.5)} .danger{color:var(--red);text-shadow:0 0 6px rgba(255,95,95,.45)} .cmd{color:var(--hi)}
-  .badge{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.22em;color:#6B6F76}
-  .badge i{width:6px;height:6px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g)}
-  .neck{width:130px;height:38px;background:linear-gradient(180deg,#141518,#1E2024);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
-  .foot{width:min(360px,60vw);height:14px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#24272B,#121315)}
-  @keyframes flicker{0%,100%{opacity:1}31%{opacity:.96}32%{opacity:1}74%{opacity:.97}75%{opacity:1}}
-
-  /* turning the screen on and off, like a CRT */
-  .screen.on .term{animation:crtOn .55s cubic-bezier(.2,.8,.2,1) both,flicker 7s steps(1) .55s infinite}
-  .screen.off .term{animation:crtOff .4s ease-in both}
-  @keyframes crtOn{0%{transform:scale(1,.004);filter:brightness(4)}45%{transform:scale(1,.004);filter:brightness(4)}100%{transform:none;filter:none}}
-  @keyframes crtOff{0%{transform:none}60%{transform:scale(1,.004);filter:brightness(3)}100%{transform:scale(0,.004);filter:brightness(3);opacity:0}}
-
-  /* arriving through the crack: the code fills the screen, then falls into the monitor */
-  #rain{position:fixed;inset:0;z-index:5;pointer-events:none;transition:clip-path .9s cubic-bezier(.65,0,.35,1),opacity .5s}
-
-  @media (max-width:640px){
-    .bezel{padding:16px 16px 34px;border-radius:20px}
-    .screen{height:64vh;border-radius:14px/20px}
-    .term{inset:14px 14px 12px;font-size:12.5px}
-  }
-  @media (prefers-reduced-motion:reduce){ .term,.screen.on .term,.screen.off .term{animation:none} #rain{transition:none} }
-</style>
-<link rel="stylesheet" href="smith.css">
-</head>
-<body>
-<a class="back" href="../main/" id="back">← back to the site</a>
-<canvas id="rain" aria-hidden="true" hidden></canvas>
-<main class="room">
-  <div class="monitor">
-    <div class="bezel">
-      <div class="screen" id="screen">
-        <div class="term">
-          <div class="out" id="out" aria-live="polite"></div>
-          <form id="form" autocomplete="off"><label for="in" id="prompt">~$</label><input id="in" autocapitalize="off" spellcheck="false" aria-label="Command"></form>
-        </div>
-      </div>
-      <div class="badge"><i></i>BUS0 · TERMINAL</div>
-    </div>
-    <div class="neck"></div>
-    <div class="foot"></div>
-  </div>
-</main>
-
-<script src="../shared/data.js"></script>
-<script src="../shared/state.js"></script>
-<script>STATE.place.at('terminal');</script>
-<script>
-(() => {
-  const $ = s => document.querySelector(s);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
-  const esc = s => String(s).replace(/[<>&]/g, ch => ({'<':'&lt;', '>':'&gt;', '&':'&amp;'}[ch]));
-  const D = window.PORTFOLIO || {projects:[], skills:{}, sections:[], email:''};
-  const out = $('#out'), input = $('#in'), form = $('#form'), screen = $('#screen');
-
-  // the visitor, as the main page recorded them
-  let ME = null;
-  try { ME = JSON.parse(localStorage.getItem('architect.v1')); } catch (e) {}
-  const unlocked = !!(ME && ME.found && ME.found.fault);
-  const tag = v => '0x' + (v.id >>> 16).toString(16).toUpperCase().padStart(4, '0');
-  let prompt = unlocked ? `${ME.name.toLowerCase()}@matrix:~$` : '~$';
-  const setPrompt = p => { prompt = p; $('#prompt').textContent = p; };
-  setPrompt(prompt);
-
-  const print = (html, cls = '') => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; out.appendChild(d); out.scrollTop = out.scrollHeight; };
-  async function typeLine(text, cls){
-    const d = document.createElement('div'); if (cls) d.className = cls; out.appendChild(d);
-    for (let i = 1; i <= text.length; i++){ d.textContent = text.slice(0, i); out.scrollTop = out.scrollHeight; await wait(24); }
-  }
-  // leaving: the screen switches off, then you're back in the site
-  async function leave(url){
-    screen.classList.remove('on'); screen.classList.add('off'); await wait(420);
-    if (url) location.href = url;
-    else if (document.referrer && new URL(document.referrer).pathname.includes('/main/')) history.back();
-    else location.href = '../main/';
-  }
-
-  const CMDS = {
-    help:{d:'list the commands', run(){ Object.entries(CMDS).filter(([, c]) => !c.hidden).forEach(([k, c]) => print(`  <span class="${c.danger ? 'danger' : 'hi'}">${k.padEnd(10)}</span>${c.d}${c.danger ? '  <span class="danger">[DANGER]</span>' : ''}`)); }},
-    whoami:{d:'who the system thinks you are', run(){
-      const got = ['fault', 'follower', 'root'].filter(k => ME.found[k]);
-      print(`${esc(ME.name)}, anomaly ${tag(ME)}. visits: ${ME.visits}. deepest chip: ${esc(ME.deepest)}.`);
-      print(`access: ${got.join(', ')}. found ${got.length} of 3.`, 'dim');
-      if (ME.kills || ME.deaths) print(`sentinels destroyed: ${ME.kills || 0}. times a sentinel got you: ${ME.deaths || 0}.`, 'dim');
-    }},
-    ls:{d:'the devices on the bus', run(){ D.sections.forEach(s => print(`  /dev/<span class="hi">${(s.chip.toLowerCase() + '0').padEnd(7)}</span><span class="dim">${esc(s.name)}</span>`)); }},
-    cd:{d:'cd <device>: go to that part of the site', run(arg){
-      const a = (arg || '').toLowerCase().replace('/dev/', '');
-      if (!a) return print('usage: cd &lt;device&gt;   (see ls)', 'dim');
-      const hit = D.sections.find(s => s.chip.toLowerCase() + '0' === a || s.chip.toLowerCase() === a || s.id === a || s.name.toLowerCase().includes(a));
-      if (!hit) return print(`cd: no such device: ${esc(a)}`, 'danger');
-      print(`mounting /dev/${hit.chip.toLowerCase()}0…`, 'dim'); leave(`../main/#${hit.id}`);
-    }},
-    projects:{d:'research, and what I have built', run(){ D.projects.forEach(p => print(`  <span class="hi">${esc(p.name.padEnd(22))}</span>${esc(p.body)}`)); }},
-    skills:{d:'what is in the iceberg', run(){ print('  ' + Object.keys(D.skills).map(esc).join('  ')); }},
-    resume:{d:'the résumé, in gold code', run(){ print('connecting to the résumé…', 'dim'); leave('../resume/'); }},
-    architect:{d:"enter the Architect's room", run(){ print('opening a door in the white room…', 'dim'); leave('../main/#architect'); }},
-    follow:{d:'follow the white rabbit', run(){ print('knock, knock.', 'dim'); leave('../main/#rabbit'); }},
-    credits:{d:'who made what this site borrows', run(){
-      print(`  sentinel   <a class="hi" href="https://sketchfab.com/3d-models/sentinel-cce7deaefb0841ba9da042d328b3a90b" target="_blank" rel="noopener">“Sentinel” by DuduOliveira</a>, CC BY 4.0, simplified for the web`);
-      print(`  head scan  <a class="hi" href="https://threejs.org/examples/#webgl_materials_skin" target="_blank" rel="noopener">“Infinite, 3D Head Scan” by Lee Perry-Smith</a>, CC BY 3.0 (the Deus Ex Machina)`);
-      // the models the site fetched from Sketchfab, with their authors (main/models/manifest.json)
-      fetch('../main/models/manifest.json').then(r => r.json()).then(m => Object.values(m).forEach(x => print(`  model      <a class="hi" href="${esc(x.url)}" target="_blank" rel="noopener">“${esc(x.title)}” by ${esc(x.author)}</a>, ${esc(x.license)}`))).catch(() => {});
-      print('  sprites    Kenney, CC0 · textures Poly Haven, ambientCG, CC0', 'dim');
-      print('  code       three.js, GSAP, Phosphor Icons · fonts IBM Plex (OFL)', 'dim');
-    }},
-    contact:{d:'how to reach me', run(){ print(`  ${esc(D.email)}`); if (D.linkedin) print(`  <a class="hi" href="${esc(D.linkedin)}" target="_blank" rel="noopener">${esc(D.linkedin.replace(/^https?:\/\/(www\.)?/, ''))}</a>`); }},
-    theme:{d:'theme [world]: list the worlds, or travel to one you have found', run(arg){
-      const T = STATE.themes, v = T.load(), list = WORLDS.filter(w => T.ids.includes(w[0]));
-      const a = (arg || '').toLowerCase().trim();
-      if (!a){
-        list.forEach(([id, name, word]) => print(v.unlocked.includes(id) ? `  <span class="hi">${esc(id.padEnd(9))}</span>${esc(name)}${id === v.current ? '  <span class="dim">(here)</span>' : ''}` : `  <span class="dim">${'?'.repeat(9)}${esc(word)} · signal unknown</span>`));
-        return print('theme &lt;world&gt; to go there.', 'dim');
+    <style>
+      :root {
+        --bg: #020302;
+        --g: #45e07f;
+        --ink: #9ff0be;
+        --hi: #eafff1;
+        --red: #ff5f5f;
+        --mono: "JetBrains Mono", ui-monospace, monospace;
+        color-scheme: dark;
       }
-      const hit = list.find(([id, name]) => id === a || name.toLowerCase() === a || name.toLowerCase().replace(/^the /, '') === a);
-      if (!hit || !v.unlocked.includes(hit[0])) return print(`no coordinates for "${esc(a)}". find it first.`, 'danger');
-      T.set(hit[0]); try { sessionStorage.setItem('travel', hit[0]); } catch (e) {}
-      print(`setting a course for ${esc(hit[1])}…`, 'dim'); leave('../main/');
-    }},
-    clear:{d:'clear the screen', run(){ out.innerHTML = ''; }},
-    exit:{d:'back to the site', run(){ leave(); }},
-    reset:{d:'forget everything and go back to the connect screen', danger:true, run(){
-      print('WARNING: reset erases everything the system knows about you: your name, your visits,', 'danger');
-      print('the crack, the rabbit, the terminal. you start again as a stranger.', 'danger');
-      print('are you sure? <span class="hi">y</span>/N', 'dim'); confirm = doReset;
-    }},
-    // the owner's own: not in help (Smith can't stop it either).
-    //   keymaker [unlock]  every world found, every door open (the crack, the rabbit, root), the pod, the siege and the
-    //                      mainframe behind you, and Agent Smith beaten (as winning the fight leaves it: events/fight/call.js)
-    //   keymaker smith     straight to the fight: the mainframe done, Smith's world open and you in it (call.js's due())
-    //   keymaker siege     straight to the siege: Smith loose, Last City open and you in it (lastcity/siege.js's due())
-    //   keymaker reset     the other way round: everything forgotten at once, no question asked
-    keymaker:{hidden:true, d:'every world, every door', run(arg){
-      const a = arg.toLowerCase(), T = STATE.themes;
-      if (a === 'reset') return doReset();
-      const open = (...ids) => { const v = T.load(); v.unlocked = [...new Set([...v.unlocked, ...ids])]; T.save(v); };
-      const keys = () => { ME.found = Object.assign(ME.found || {}, {fault:true, follower:true, root:true}); localStorage.setItem('architect.v1', JSON.stringify(ME)); };
-      const go = id => { T.set(id); try { sessionStorage.setItem('travel', id); } catch (e) {} leave('../main/'); };
-      if (a === 'smith'){
-        open('depth', 'fields', 'lastcity', 'city', 'smith'); keys();
-        STATE.story.patch(s => { s.pod = true; s.siege = 'won'; s.mainframe = 'done'; s.smith.act = 6; delete s.fight; });
-        print('a door to his street. he is waiting.', 'hi'); return go('smith');
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
       }
-      if (a === 'siege'){
-        open('depth', 'fields', 'lastcity'); keys();
-        STATE.story.patch(s => { s.pod = true; delete s.siege; delete s.mainframe; delete s.fight; if (typeof s.smith.act !== 'number' || s.smith.act < 2) s.smith.act = 2; });
-        print('a door to the dock. they are coming.', 'hi'); return go('lastcity');
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
       }
-      if (a && a !== 'unlock') return print('keymaker: unlock, smith, siege or reset', 'dim');
-      open(...T.ids); keys();
-      STATE.story.patch(s => { s.pod = true; s.siege = 'won'; s.mainframe = 'done'; s.smith.act = 'done'; s.smith.worlds = {}; s.smith.taken = []; s.fight = 'won'; });
-      print('every world is open. every door too.', 'hi');
-    }},
-    root:{d:'take control of the system', danger:true, run(){
-      print('WARNING: root hands this system to whoever asks for it.', 'danger');
-      if (typeof window.TERMINAL.onRoot === 'function') return window.TERMINAL.onRoot();
-      print('ACCESS DENIED. The system is not ready for you yet.', 'danger');
-    }},
-  };
-  // the worlds, for `theme` (the registry itself lives with the main page; these are just the names)
-  const WORLDS = [['depth', 'Broadcast Depth', 'dirty blue'], ['fields', 'The Fields', 'red'], ['lastcity', 'Last City', 'amber'], ['room303', 'Room 303', 'green'],
-    ['white', 'The White Room', 'white'], ['mobil', 'Mobil Ave', 'mint'], ['city', '01', 'violet'], ['smith', 'Agent Smith', 'black and green'], ['source', 'The Source', 'gold']];
-  // RESET: every trace of this visitor goes (the visitor, the worlds they found, where the story stands, and this
-  // tab's flags), then the screen switches off and you're back at the intro's connect screen, a stranger again
-  let confirm = null;   // a question waiting for y/N
-  async function doReset(){
-    print('erasing anomaly ' + tag(ME) + '…', 'danger');
-    STATE.forget();
-    input.disabled = true;
-    await wait(500); await typeLine('done. you were never here.', 'dim'); await wait(500);
-    leave('../intro/');
-  }
-  function exec(line){
-    if (confirm){   // answering a y/N question
-      const yes = /^y(es)?$/i.test(line.trim()), fn = confirm; confirm = null;
-      print(`<span class="hi">?</span> <span class="cmd">${esc(line)}</span>`);
-      return yes ? fn() : print(confirmNo || 'cancelled. nothing was erased.', 'dim');
-    }
-    const [cmd, ...args] = line.trim().split(/\s+/); if (!cmd) return;
-    print(`<span class="hi">${esc(prompt)}</span> <span class="cmd">${esc(line)}</span>`);
-    if (TERMINAL.intercept && TERMINAL.intercept(cmd.toLowerCase(), args.join(' '))) return;   // someone else has the terminal
-    const c = CMDS[cmd.toLowerCase()];
-    if (c) c.run(args.join(' '));
-    else if (cmd === 'sudo') print('nice try. there is something more dangerous in help.', 'dim');
-    else print(`command not found: ${esc(cmd)}. type <span class="hi">help</span>.`, 'dim');
-  }
-  const hist = []; let hi = 0;
-  form.addEventListener('submit', e => { e.preventDefault(); const v = input.value; if (v.trim()){ hist.push(v); hi = hist.length; } input.value = ''; exec(v); });
-  input.addEventListener('keydown', e => {
-    if (e.key === 'ArrowUp' && hi > 0){ input.value = hist[--hi]; e.preventDefault(); }
-    else if (e.key === 'ArrowDown'){ hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ''; e.preventDefault(); }
-    else if (e.key === 'Tab'){ const m = Object.keys(CMDS).filter(k => k.startsWith(input.value)); if (m.length === 1) input.value = m[0] + ' '; else if (m.length) print(m.join('  '), 'dim'); e.preventDefault(); }
-  });
-  screen.addEventListener('click', () => input.focus());
-  $('#back').addEventListener('click', e => { e.preventDefault(); leave(); });
-  let confirmNo = null;
-  // what smith.js reaches in through: printing, asking y/N, leaving, the prompt, the visitor
-  window.TERMINAL = {exec, onRoot:null, intercept:null, print, typeLine, leave, wait, esc, setPrompt, ME, tag, screen, out, input, form, CMDS,
-    ask(fn, no){ confirm = fn; confirmNo = no || null; }};
+      body {
+        font-family: var(--mono);
+        color: var(--ink);
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+        background:
+          radial-gradient(
+            70% 60% at 50% 42%,
+            rgba(69, 224, 127, 0.07),
+            transparent 70%
+          ),
+          var(--bg);
+      }
+      ::selection {
+        background: var(--g);
+        color: #021006;
+      }
+      :focus-visible {
+        outline: 2px solid var(--g);
+        outline-offset: 3px;
+      }
+      .back {
+        position: fixed;
+        top: 18px;
+        left: 20px;
+        z-index: 2;
+        font-size: 12px;
+        color: rgba(159, 240, 190, 0.55);
+        text-decoration: none;
+        letter-spacing: 0.04em;
+        transition:
+          color 0.2s,
+          scale 0.2s;
+      }
+      .back:hover {
+        scale: 1.06;
+      }
+      .back:hover {
+        color: var(--g);
+      }
+      /* the speaker (main/shared/sfx.js), across from the way back */
+      .snd-btn {
+        position: fixed;
+        top: 12px;
+        right: 16px;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 30px;
+        padding: 0;
+        color: rgba(159, 240, 190, 0.55);
+        background: none;
+        border: 1px solid rgba(159, 240, 190, 0.2);
+        border-radius: 6px;
+        cursor: pointer;
+        transition:
+          color 0.2s,
+          border-color 0.2s,
+          scale 0.2s;
+      }
+      .snd-btn:hover {
+        color: var(--g);
+        border-color: rgba(159, 240, 190, 0.5);
+        scale: 1.06;
+      }
+      .snd-btn[aria-pressed="true"] {
+        color: var(--g);
+      }
 
-  /* ---------- green code, for arriving through the crack ---------- */
-  const GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789Z:.=*+-<>¦';
-  function rainOn(cv){
-    const c = cv.getContext('2d'), CELL = 14, W = innerWidth, H = innerHeight, L = 7;
-    cv.width = W; cv.height = H;
-    const sh = document.createElement('canvas'), x = sh.getContext('2d');
-    sh.width = GL.length * CELL; sh.height = L * CELL;
-    x.font = `${Math.round(CELL * .82)}px "JetBrains Mono", monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    for (let l = 0; l < L; l++){
-      x.shadowBlur = l ? 0 : 8; x.shadowColor = '#45E07F';
-      x.fillStyle = l ? `rgba(69,224,127,${(1 - (l - 1) / (L - 1) * .82).toFixed(2)})` : '#E8FFF0';
-      for (let i = 0; i < GL.length; i++) x.fillText(GL[i], i * CELL + CELL / 2, l * CELL + CELL / 2);
-    }
-    const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL), g = new Uint8Array(cols * rows).map(() => Math.random() * GL.length | 0);
-    const heads = Array.from({length:cols}, () => ({y:Math.random() * rows, v:14 + Math.random() * 16, len:10 + Math.random() * 20 | 0}));
-    let last = 0, alive = true;
-    (function frame(now){
-      if (!alive) return;
-      const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
-      c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-      for (let i = 0; i < cols; i++){
-        const h = heads[i]; h.y += h.v * dt; if (h.y - h.len > rows){ h.y = -Math.random() * 8; }
-        for (let k = 0; k < h.len; k++){
-          const y = Math.floor(h.y) - k; if (y < 0 || y >= rows) continue;
-          if (Math.random() < .03) g[y * cols + i] = Math.random() * GL.length | 0;
-          c.drawImage(sh, g[y * cols + i] * CELL, (k ? Math.min(L - 1, 1 + (k * (L - 1) / h.len | 0)) : 0) * CELL, CELL, CELL, i * CELL, y * CELL, CELL, CELL);
+      /* the monitor */
+      .room {
+        height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 56px 16px 24px;
+      }
+      .monitor {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(1000px, 94vw);
+      }
+      .bezel {
+        position: relative;
+        width: 100%;
+        padding: 30px 30px 48px;
+        border-radius: 28px;
+        background: linear-gradient(165deg, #2b2e33, #16181b 60%, #101113);
+        box-shadow:
+          inset 0 2px 0 rgba(255, 255, 255, 0.07),
+          inset 0 -8px 18px rgba(0, 0, 0, 0.6),
+          0 50px 90px -40px #000,
+          0 0 140px -50px rgba(69, 224, 127, 0.35);
+      }
+      .screen {
+        position: relative;
+        height: min(64vh, 600px);
+        border-radius: 22px/30px;
+        overflow: hidden;
+        background: radial-gradient(
+          120% 100% at 50% 45%,
+          #07180c,
+          #020804 70%,
+          #010201
+        );
+        box-shadow:
+          inset 0 0 70px rgba(0, 0, 0, 0.9),
+          inset 0 0 0 3px rgba(0, 0, 0, 0.7);
+      }
+      .screen::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.28) 0 1px,
+          transparent 1px 3px
+        );
+      }
+      .screen::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            60% 40% at 28% 18%,
+            rgba(255, 255, 255, 0.045),
+            transparent 70%
+          ),
+          radial-gradient(
+            ellipse at center,
+            transparent 58%,
+            rgba(0, 0, 0, 0.55)
+          );
+      }
+      .term {
+        position: absolute;
+        inset: 22px 28px 20px;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        font-size: 15px;
+        line-height: 1.6;
+        text-shadow: 0 0 6px rgba(69, 224, 127, 0.45);
+        animation: flicker 7s steps(1) infinite;
+      }
+      .out {
+        flex: 1;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(69, 224, 127, 0.35) transparent;
+      }
+      .term form {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding-top: 10px;
+      }
+      .term form[hidden] {
+        display: none;
+      }
+      .term label {
+        color: var(--g);
+        white-space: nowrap;
+      }
+      .term input {
+        flex: 1;
+        min-width: 0;
+        background: none;
+        border: none;
+        outline: none;
+        color: var(--hi);
+        font: inherit;
+        caret-color: var(--g);
+        text-shadow: inherit;
+      }
+      .hi {
+        color: var(--g);
+      }
+      .dim {
+        color: rgba(159, 240, 190, 0.5);
+      }
+      .danger {
+        color: var(--red);
+        text-shadow: 0 0 6px rgba(255, 95, 95, 0.45);
+      }
+      .cmd {
+        color: var(--hi);
+      }
+      .badge {
+        position: absolute;
+        left: 50%;
+        bottom: 15px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 10.5px;
+        letter-spacing: 0.22em;
+        color: #6b6f76;
+      }
+      .badge i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--g);
+        box-shadow: 0 0 8px var(--g);
+      }
+      .neck {
+        width: 130px;
+        height: 38px;
+        background: linear-gradient(180deg, #141518, #1e2024);
+        clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+      }
+      .foot {
+        width: min(360px, 60vw);
+        height: 14px;
+        border-radius: 7px 7px 3px 3px;
+        background: linear-gradient(180deg, #24272b, #121315);
+      }
+      @keyframes flicker {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        31% {
+          opacity: 0.96;
+        }
+        32% {
+          opacity: 1;
+        }
+        74% {
+          opacity: 0.97;
+        }
+        75% {
+          opacity: 1;
         }
       }
-      requestAnimationFrame(frame);
-    })(0);
-    return () => { alive = false; };
-  }
 
-  /* ---------- start ---------- */
-  async function start(){
-    if (!unlocked){
-      // no crack found yet: the terminal won't talk to you
-      form.hidden = true; screen.classList.add('on');
-      await wait(500);
-      await typeLine('ACCESS DENIED.', 'danger');
-      await wait(300);
-      await typeLine('no fault found on this page yet.', 'dim');
-      await typeLine('go back and look closer. something on the site is broken.', 'dim');
-      return;
-    }
-    let awaken = false;
-    try { awaken = !!sessionStorage.getItem('mx.awaken'); sessionStorage.removeItem('mx.awaken'); } catch (e) {}
-    if (!awaken){
-      screen.classList.add('on');
-      await wait(560);
-      print(`connected to bus0 as <span class="hi">${esc(ME.name)}</span>. type <span class="hi">help</span>.`, 'dim');
-      input.focus();
-      return;
-    }
-    // arriving through the crack: the code fills everything, then falls into the monitor's screen
-    const cv = $('#rain'); cv.hidden = false; const stop = rainOn(cv);
-    await wait(600);
-    const r = screen.getBoundingClientRect();
-    cv.style.clipPath = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 22px)`;
-    await wait(950);
-    cv.style.opacity = 0; screen.classList.add('on');
-    await wait(560); stop(); cv.hidden = true;
-    input.disabled = true;   // the lines finish before you can type
-    for (const [line, cls] of [
-      ['the crack runs deeper than the page.', 'dim'],
-      ['you stop reading it and start seeing it: code, all of it.', ''],
-      ['and code bends when you push.', ''],
-      [`you're not a visitor anymore, ${ME.name}.`, 'hi'],
-      ['terminal unlocked. type help.', 'dim'],
-    ]){ await typeLine(line, cls); await wait(380); }
-    input.disabled = false; input.focus();
-  }
-  // the canvas starts covering everything so there's no flash of the room before the code
-  try { if (sessionStorage.getItem('mx.awaken')){ $('#rain').hidden = false; $('#rain').style.background = '#000'; } } catch (e) {}
-  start();
-})();
-</script>
-<script src="smith.js"></script>
-<script type="module">
-  // the terminal's sound (main/shared/sfx.js): a speaker in the corner, the screen switching on and off like a CRT, and
-  // a key's click for each one you press
-  import {sfx} from '../main/shared/sfx.js';
-  document.body.appendChild(sfx.button());
-  const screen = document.getElementById('screen'), input = document.getElementById('in');
-  let lit = screen.classList.contains('on');
-  if (lit) sfx.play('crt_on', {vol:.6});
-  new MutationObserver(() => {
-    const on = screen.classList.contains('on');
-    if (on !== lit) sfx.play(on ? 'crt_on' : 'crt_off', {vol:.6});
-    lit = on;
-  }).observe(screen, {attributes:true, attributeFilter:['class']});
-  input.addEventListener('keydown', e => { if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') sfx.play('key', {vol:.35, rate:.94 + Math.random() * .12}); });
-</script>
-</body>
+      /* turning the screen on and off, like a CRT */
+      .screen.on .term {
+        animation:
+          crtOn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+          flicker 7s steps(1) 0.55s infinite;
+      }
+      .screen.off .term {
+        animation: crtOff 0.4s ease-in both;
+      }
+      @keyframes crtOn {
+        0% {
+          transform: scale(1, 0.004);
+          filter: brightness(4);
+        }
+        45% {
+          transform: scale(1, 0.004);
+          filter: brightness(4);
+        }
+        100% {
+          transform: none;
+          filter: none;
+        }
+      }
+      @keyframes crtOff {
+        0% {
+          transform: none;
+        }
+        60% {
+          transform: scale(1, 0.004);
+          filter: brightness(3);
+        }
+        100% {
+          transform: scale(0, 0.004);
+          filter: brightness(3);
+          opacity: 0;
+        }
+      }
+
+      /* arriving through the crack: the code fills the screen, then falls into the monitor */
+      #rain {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        transition:
+          clip-path 0.9s cubic-bezier(0.65, 0, 0.35, 1),
+          opacity 0.5s;
+      }
+
+      @media (max-width: 640px) {
+        .bezel {
+          padding: 16px 16px 34px;
+          border-radius: 20px;
+        }
+        .screen {
+          height: 64vh;
+          border-radius: 14px/20px;
+        }
+        .term {
+          inset: 14px 14px 12px;
+          font-size: 12.5px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .term,
+        .screen.on .term,
+        .screen.off .term {
+          animation: none;
+        }
+        #rain {
+          transition: none;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="smith.css" />
+  </head>
+  <body>
+    <a class="back" href="../main/" id="back">← back to the site</a>
+    <canvas id="rain" aria-hidden="true" hidden></canvas>
+    <main class="room">
+      <div class="monitor">
+        <div class="bezel">
+          <div class="screen" id="screen">
+            <div class="term">
+              <div class="out" id="out" aria-live="polite"></div>
+              <form id="form" autocomplete="off">
+                <label for="in" id="prompt">~$</label
+                ><input
+                  id="in"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  aria-label="Command"
+                />
+              </form>
+            </div>
+          </div>
+          <div class="badge"><i></i>BUS0 · TERMINAL</div>
+        </div>
+        <div class="neck"></div>
+        <div class="foot"></div>
+      </div>
+    </main>
+
+    <script src="../shared/data.js"></script>
+    <script src="../shared/state.js"></script>
+    <script>
+      STATE.place.at("terminal");
+    </script>
+    <script>
+      (() => {
+        const $ = (s) => document.querySelector(s);
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+        const esc = (s) =>
+          String(s).replace(
+            /[<>&]/g,
+            (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch],
+          );
+        const D = window.PORTFOLIO || {
+          projects: [],
+          skills: {},
+          sections: [],
+          email: "",
+        };
+        const out = $("#out"),
+          input = $("#in"),
+          form = $("#form"),
+          screen = $("#screen");
+
+        // the visitor, as the main page recorded them
+        let ME = null;
+        try {
+          ME = JSON.parse(localStorage.getItem("architect.v1"));
+        } catch (e) {}
+        const unlocked = !!(ME && ME.found && ME.found.fault);
+        const tag = (v) =>
+          "0x" + (v.id >>> 16).toString(16).toUpperCase().padStart(4, "0");
+        let prompt = unlocked ? `${ME.name.toLowerCase()}@matrix:~$` : "~$";
+        const setPrompt = (p) => {
+          prompt = p;
+          $("#prompt").textContent = p;
+        };
+        setPrompt(prompt);
+
+        const print = (html, cls = "") => {
+          const d = document.createElement("div");
+          if (cls) d.className = cls;
+          d.innerHTML = html;
+          out.appendChild(d);
+          out.scrollTop = out.scrollHeight;
+        };
+        async function typeLine(text, cls) {
+          const d = document.createElement("div");
+          if (cls) d.className = cls;
+          out.appendChild(d);
+          for (let i = 1; i <= text.length; i++) {
+            d.textContent = text.slice(0, i);
+            out.scrollTop = out.scrollHeight;
+            await wait(24);
+          }
+        }
+        // leaving: the screen switches off, then you're back in the site
+        async function leave(url) {
+          screen.classList.remove("on");
+          screen.classList.add("off");
+          await wait(420);
+          if (url) location.href = url;
+          else if (
+            document.referrer &&
+            new URL(document.referrer).pathname.includes("/main/")
+          )
+            history.back();
+          else location.href = "../main/";
+        }
+
+        const CMDS = {
+          help: {
+            d: "list the commands",
+            run() {
+              Object.entries(CMDS)
+                .filter(([, c]) => !c.hidden)
+                .forEach(([k, c]) =>
+                  print(
+                    `  <span class="${c.danger ? "danger" : "hi"}">${k.padEnd(10)}</span>${c.d}${c.danger ? '  <span class="danger">[DANGER]</span>' : ""}`,
+                  ),
+                );
+            },
+          },
+          whoami: {
+            d: "who the system thinks you are",
+            run() {
+              const got = ["fault", "follower", "root"].filter(
+                (k) => ME.found[k],
+              );
+              print(
+                `${esc(ME.name)}, anomaly ${tag(ME)}. visits: ${ME.visits}. deepest chip: ${esc(ME.deepest)}.`,
+              );
+              print(
+                `access: ${got.join(", ")}. found ${got.length} of 3.`,
+                "dim",
+              );
+              if (ME.kills || ME.deaths)
+                print(
+                  `sentinels destroyed: ${ME.kills || 0}. times a sentinel got you: ${ME.deaths || 0}.`,
+                  "dim",
+                );
+            },
+          },
+          ls: {
+            d: "the devices on the bus",
+            run() {
+              D.sections.forEach((s) =>
+                print(
+                  `  /dev/<span class="hi">${(s.chip.toLowerCase() + "0").padEnd(7)}</span><span class="dim">${esc(s.name)}</span>`,
+                ),
+              );
+            },
+          },
+          cd: {
+            d: "cd <device>: go to that part of the site",
+            run(arg) {
+              const a = (arg || "").toLowerCase().replace("/dev/", "");
+              if (!a)
+                return print("usage: cd &lt;device&gt;   (see ls)", "dim");
+              const hit = D.sections.find(
+                (s) =>
+                  s.chip.toLowerCase() + "0" === a ||
+                  s.chip.toLowerCase() === a ||
+                  s.id === a ||
+                  s.name.toLowerCase().includes(a),
+              );
+              if (!hit) return print(`cd: no such device: ${esc(a)}`, "danger");
+              print(`mounting /dev/${hit.chip.toLowerCase()}0…`, "dim");
+              leave(`../main/#${hit.id}`);
+            },
+          },
+          projects: {
+            d: "research, and what I have built",
+            run() {
+              D.projects.forEach((p) =>
+                print(
+                  `  <span class="hi">${esc(p.name.padEnd(22))}</span>${esc(p.body)}`,
+                ),
+              );
+            },
+          },
+          skills: {
+            d: "what is in the iceberg",
+            run() {
+              print("  " + Object.keys(D.skills).map(esc).join("  "));
+            },
+          },
+          resume: {
+            d: "the résumé, in gold code",
+            run() {
+              print("connecting to the résumé…", "dim");
+              leave("../resume/");
+            },
+          },
+          architect: {
+            d: "enter the Architect's room",
+            run() {
+              print("opening a door in the white room…", "dim");
+              leave("../main/#architect");
+            },
+          },
+          follow: {
+            d: "follow the white rabbit",
+            run() {
+              print("knock, knock.", "dim");
+              leave("../main/#rabbit");
+            },
+          },
+          credits: {
+            d: "who made what this site borrows",
+            run() {
+              print(
+                `  sentinel   <a class="hi" href="https://sketchfab.com/3d-models/sentinel-cce7deaefb0841ba9da042d328b3a90b" target="_blank" rel="noopener">“Sentinel” by DuduOliveira</a>, CC BY 4.0, simplified for the web`,
+              );
+              print(
+                `  head scan  <a class="hi" href="https://threejs.org/examples/#webgl_materials_skin" target="_blank" rel="noopener">“Infinite, 3D Head Scan” by Lee Perry-Smith</a>, CC BY 3.0 (the Deus Ex Machina)`,
+              );
+              // the models the site fetched from Sketchfab, with their authors (main/models/manifest.json)
+              fetch("../main/models/manifest.json")
+                .then((r) => r.json())
+                .then((m) =>
+                  Object.values(m).forEach((x) =>
+                    print(
+                      `  model      <a class="hi" href="${esc(x.url)}" target="_blank" rel="noopener">“${esc(x.title)}” by ${esc(x.author)}</a>, ${esc(x.license)}`,
+                    ),
+                  ),
+                )
+                .catch(() => {});
+              print(
+                "  sprites    Kenney, CC0 · textures Poly Haven, ambientCG, CC0",
+                "dim",
+              );
+              print(
+                "  code       three.js, GSAP, Phosphor Icons · fonts IBM Plex (OFL)",
+                "dim",
+              );
+            },
+          },
+          contact: {
+            d: "how to reach me",
+            run() {
+              print(`  ${esc(D.email)}`);
+              if (D.linkedin)
+                print(
+                  `  <a class="hi" href="${esc(D.linkedin)}" target="_blank" rel="noopener">${esc(D.linkedin.replace(/^https?:\/\/(www\.)?/, ""))}</a>`,
+                );
+            },
+          },
+          theme: {
+            d: "theme [world]: list the worlds, or travel to one you have found",
+            run(arg) {
+              const T = STATE.themes,
+                v = T.load(),
+                list = WORLDS.filter((w) => T.ids.includes(w[0]));
+              const a = (arg || "").toLowerCase().trim();
+              if (!a) {
+                list.forEach(([id, name, word]) =>
+                  print(
+                    v.unlocked.includes(id)
+                      ? `  <span class="hi">${esc(id.padEnd(9))}</span>${esc(name)}${id === v.current ? '  <span class="dim">(here)</span>' : ""}`
+                      : `  <span class="dim">${"?".repeat(9)}${esc(word)} · signal unknown</span>`,
+                  ),
+                );
+                return print("theme &lt;world&gt; to go there.", "dim");
+              }
+              const hit = list.find(
+                ([id, name]) =>
+                  id === a ||
+                  name.toLowerCase() === a ||
+                  name.toLowerCase().replace(/^the /, "") === a,
+              );
+              if (!hit || !v.unlocked.includes(hit[0]))
+                return print(
+                  `no coordinates for "${esc(a)}". find it first.`,
+                  "danger",
+                );
+              T.set(hit[0]);
+              try {
+                sessionStorage.setItem("travel", hit[0]);
+              } catch (e) {}
+              print(`setting a course for ${esc(hit[1])}…`, "dim");
+              leave("../main/");
+            },
+          },
+          clear: {
+            d: "clear the screen",
+            run() {
+              out.innerHTML = "";
+            },
+          },
+          exit: {
+            d: "back to the site",
+            run() {
+              leave();
+            },
+          },
+          reset: {
+            d: "forget everything and go back to the connect screen",
+            danger: true,
+            run() {
+              print(
+                "WARNING: reset erases everything the system knows about you: your name, your visits,",
+                "danger",
+              );
+              print(
+                "the crack, the rabbit, the terminal. you start again as a stranger.",
+                "danger",
+              );
+              print('are you sure? <span class="hi">y</span>/N', "dim");
+              confirm = doReset;
+            },
+          },
+          // the owner's own: not in help (Smith can't stop it either).
+          //   keymaker [unlock]  every world found, every door open (the crack, the rabbit, root), the pod, the siege and the
+          //                      mainframe behind you, and Agent Smith beaten (as winning the fight leaves it: events/fight/call.js)
+          //   keymaker smith     straight to the fight: the mainframe done, Smith's world open and you in it (call.js's due())
+          //   keymaker siege     straight to the siege: Smith loose, Last City open and you in it (lastcity/siege.js's due())
+          //   keymaker reset     the other way round: everything forgotten at once, no question asked
+          keymaker: {
+            hidden: true,
+            d: "every world, every door",
+            run(arg) {
+              const a = arg.toLowerCase(),
+                T = STATE.themes;
+              if (a === "reset") return doReset();
+              const open = (...ids) => {
+                const v = T.load();
+                v.unlocked = [...new Set([...v.unlocked, ...ids])];
+                T.save(v);
+              };
+              const keys = () => {
+                ME.found = Object.assign(ME.found || {}, {
+                  fault: true,
+                  follower: true,
+                  root: true,
+                });
+                localStorage.setItem("architect.v1", JSON.stringify(ME));
+              };
+              const go = (id) => {
+                T.set(id);
+                try {
+                  sessionStorage.setItem("travel", id);
+                } catch (e) {}
+                leave("../main/");
+              };
+              if (a === "smith") {
+                open("depth", "fields", "lastcity", "city", "smith");
+                keys();
+                STATE.story.patch((s) => {
+                  s.pod = true;
+                  s.siege = "won";
+                  s.mainframe = "done";
+                  s.smith.act = 6;
+                  delete s.fight;
+                });
+                print("a door to his street. he is waiting.", "hi");
+                return go("smith");
+              }
+              if (a === "siege") {
+                open("depth", "fields", "lastcity");
+                keys();
+                STATE.story.patch((s) => {
+                  s.pod = true;
+                  delete s.siege;
+                  delete s.mainframe;
+                  delete s.fight;
+                  if (typeof s.smith.act !== "number" || s.smith.act < 2)
+                    s.smith.act = 2;
+                });
+                print("a door to the dock. they are coming.", "hi");
+                return go("lastcity");
+              }
+              if (a && a !== "unlock")
+                return print("keymaker: unlock, smith, siege or reset", "dim");
+              open(...T.ids);
+              keys();
+              STATE.story.patch((s) => {
+                s.pod = true;
+                s.siege = "won";
+                s.mainframe = "done";
+                s.smith.act = "done";
+                s.smith.worlds = {};
+                s.smith.taken = [];
+                s.fight = "won";
+              });
+              print("every world is open. every door too.", "hi");
+            },
+          },
+          root: {
+            d: "take control of the system",
+            danger: true,
+            run() {
+              print(
+                "WARNING: root hands this system to whoever asks for it.",
+                "danger",
+              );
+              if (typeof window.TERMINAL.onRoot === "function")
+                return window.TERMINAL.onRoot();
+              print(
+                "ACCESS DENIED. The system is not ready for you yet.",
+                "danger",
+              );
+            },
+          },
+        };
+        // the worlds, for `theme` (the registry itself lives with the main page; these are just the names)
+        const WORLDS = [
+          ["depth", "Broadcast Depth", "dirty blue"],
+          ["fields", "The Fields", "red"],
+          ["lastcity", "Last City", "amber"],
+          ["room303", "Room 303", "green"],
+          ["white", "The White Room", "white"],
+          ["mobil", "Mobil Ave", "mint"],
+          ["city", "01", "violet"],
+          ["smith", "Agent Smith", "black and green"],
+          ["source", "The Source", "gold"],
+        ];
+        // RESET: every trace of this visitor goes (the visitor, the worlds they found, where the story stands, and this
+        // tab's flags), then the screen switches off and you're back at the intro's connect screen, a stranger again
+        let confirm = null; // a question waiting for y/N
+        async function doReset() {
+          print("erasing anomaly " + tag(ME) + "…", "danger");
+          STATE.forget();
+          input.disabled = true;
+          await wait(500);
+          await typeLine("done. you were never here.", "dim");
+          await wait(500);
+          leave("../intro/");
+        }
+        function exec(line) {
+          if (confirm) {
+            // answering a y/N question
+            const yes = /^y(es)?$/i.test(line.trim()),
+              fn = confirm;
+            confirm = null;
+            print(
+              `<span class="hi">?</span> <span class="cmd">${esc(line)}</span>`,
+            );
+            return yes
+              ? fn()
+              : print(confirmNo || "cancelled. nothing was erased.", "dim");
+          }
+          const [cmd, ...args] = line.trim().split(/\s+/);
+          if (!cmd) return;
+          print(
+            `<span class="hi">${esc(prompt)}</span> <span class="cmd">${esc(line)}</span>`,
+          );
+          if (
+            TERMINAL.intercept &&
+            TERMINAL.intercept(cmd.toLowerCase(), args.join(" "))
+          )
+            return; // someone else has the terminal
+          const c = CMDS[cmd.toLowerCase()];
+          if (c) c.run(args.join(" "));
+          else if (cmd === "sudo")
+            print(
+              "nice try. there is something more dangerous in help.",
+              "dim",
+            );
+          else
+            print(
+              `command not found: ${esc(cmd)}. type <span class="hi">help</span>.`,
+              "dim",
+            );
+        }
+        const hist = [];
+        let hi = 0;
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const v = input.value;
+          if (v.trim()) {
+            hist.push(v);
+            hi = hist.length;
+          }
+          input.value = "";
+          exec(v);
+        });
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowUp" && hi > 0) {
+            input.value = hist[--hi];
+            e.preventDefault();
+          } else if (e.key === "ArrowDown") {
+            hi = Math.min(hist.length, hi + 1);
+            input.value = hist[hi] || "";
+            e.preventDefault();
+          } else if (e.key === "Tab") {
+            const m = Object.keys(CMDS).filter((k) =>
+              k.startsWith(input.value),
+            );
+            if (m.length === 1) input.value = m[0] + " ";
+            else if (m.length) print(m.join("  "), "dim");
+            e.preventDefault();
+          }
+        });
+        screen.addEventListener("click", () => input.focus());
+        $("#back").addEventListener("click", (e) => {
+          e.preventDefault();
+          leave();
+        });
+        let confirmNo = null;
+        // what smith.js reaches in through: printing, asking y/N, leaving, the prompt, the visitor
+        window.TERMINAL = {
+          exec,
+          onRoot: null,
+          intercept: null,
+          print,
+          typeLine,
+          leave,
+          wait,
+          esc,
+          setPrompt,
+          ME,
+          tag,
+          screen,
+          out,
+          input,
+          form,
+          CMDS,
+          ask(fn, no) {
+            confirm = fn;
+            confirmNo = no || null;
+          },
+        };
+
+        /* ---------- green code, for arriving through the crack ---------- */
+        const GL =
+          "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789Z:.=*+-<>¦";
+        function rainOn(cv) {
+          const c = cv.getContext("2d"),
+            CELL = 14,
+            W = innerWidth,
+            H = innerHeight,
+            L = 7;
+          cv.width = W;
+          cv.height = H;
+          const sh = document.createElement("canvas"),
+            x = sh.getContext("2d");
+          sh.width = GL.length * CELL;
+          sh.height = L * CELL;
+          x.font = `${Math.round(CELL * 0.82)}px "JetBrains Mono", monospace`;
+          x.textAlign = "center";
+          x.textBaseline = "middle";
+          for (let l = 0; l < L; l++) {
+            x.shadowBlur = l ? 0 : 8;
+            x.shadowColor = "#45E07F";
+            x.fillStyle = l
+              ? `rgba(69,224,127,${(1 - ((l - 1) / (L - 1)) * 0.82).toFixed(2)})`
+              : "#E8FFF0";
+            for (let i = 0; i < GL.length; i++)
+              x.fillText(GL[i], i * CELL + CELL / 2, l * CELL + CELL / 2);
+          }
+          const cols = Math.ceil(W / CELL),
+            rows = Math.ceil(H / CELL),
+            g = new Uint8Array(cols * rows).map(
+              () => (Math.random() * GL.length) | 0,
+            );
+          const heads = Array.from({ length: cols }, () => ({
+            y: Math.random() * rows,
+            v: 14 + Math.random() * 16,
+            len: (10 + Math.random() * 20) | 0,
+          }));
+          let last = 0,
+            alive = true;
+          (function frame(now) {
+            if (!alive) return;
+            const dt = Math.min(0.05, (now - (last || now)) / 1000);
+            last = now;
+            c.fillStyle = "#000";
+            c.fillRect(0, 0, W, H);
+            for (let i = 0; i < cols; i++) {
+              const h = heads[i];
+              h.y += h.v * dt;
+              if (h.y - h.len > rows) {
+                h.y = -Math.random() * 8;
+              }
+              for (let k = 0; k < h.len; k++) {
+                const y = Math.floor(h.y) - k;
+                if (y < 0 || y >= rows) continue;
+                if (Math.random() < 0.03)
+                  g[y * cols + i] = (Math.random() * GL.length) | 0;
+                c.drawImage(
+                  sh,
+                  g[y * cols + i] * CELL,
+                  (k ? Math.min(L - 1, 1 + (((k * (L - 1)) / h.len) | 0)) : 0) *
+                    CELL,
+                  CELL,
+                  CELL,
+                  i * CELL,
+                  y * CELL,
+                  CELL,
+                  CELL,
+                );
+              }
+            }
+            requestAnimationFrame(frame);
+          })(0);
+          return () => {
+            alive = false;
+          };
+        }
+
+        /* ---------- start ---------- */
+        async function start() {
+          if (!unlocked) {
+            // no crack found yet: the terminal won't talk to you
+            form.hidden = true;
+            screen.classList.add("on");
+            await wait(500);
+            await typeLine("ACCESS DENIED.", "danger");
+            await wait(300);
+            await typeLine("no fault found on this page yet.", "dim");
+            await typeLine(
+              "go back and look closer. something on the site is broken.",
+              "dim",
+            );
+            return;
+          }
+          let awaken = false;
+          try {
+            awaken = !!sessionStorage.getItem("mx.awaken");
+            sessionStorage.removeItem("mx.awaken");
+          } catch (e) {}
+          if (!awaken) {
+            screen.classList.add("on");
+            await wait(560);
+            print(
+              `connected to bus0 as <span class="hi">${esc(ME.name)}</span>. type <span class="hi">help</span>.`,
+              "dim",
+            );
+            input.focus();
+            return;
+          }
+          // arriving through the crack: the code fills everything, then falls into the monitor's screen
+          const cv = $("#rain");
+          cv.hidden = false;
+          const stop = rainOn(cv);
+          await wait(600);
+          const r = screen.getBoundingClientRect();
+          cv.style.clipPath = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 22px)`;
+          await wait(950);
+          cv.style.opacity = 0;
+          screen.classList.add("on");
+          await wait(560);
+          stop();
+          cv.hidden = true;
+          input.disabled = true; // the lines finish before you can type
+          for (const [line, cls] of [
+            ["the crack runs deeper than the page.", "dim"],
+            ["you stop reading it and start seeing it: code, all of it.", ""],
+            ["and code bends when you push.", ""],
+            [`you're not a visitor anymore, ${ME.name}.`, "hi"],
+            ["terminal unlocked. type help.", "dim"],
+          ]) {
+            await typeLine(line, cls);
+            await wait(380);
+          }
+          input.disabled = false;
+          input.focus();
+        }
+        // the canvas starts covering everything so there's no flash of the room before the code
+        try {
+          if (sessionStorage.getItem("mx.awaken")) {
+            $("#rain").hidden = false;
+            $("#rain").style.background = "#000";
+          }
+        } catch (e) {}
+        start();
+      })();
+    </script>
+    <script src="smith.js"></script>
+    <script type="module">
+      // the terminal's sound (main/shared/sfx.js): a speaker in the corner, the screen switching on and off like a CRT, and
+      // a key's click for each one you press
+      import { sfx } from "../main/shared/sfx.js";
+      document.body.appendChild(sfx.button());
+      const screen = document.getElementById("screen"),
+        input = document.getElementById("in");
+      let lit = screen.classList.contains("on");
+      if (lit) sfx.play("crt_on", { vol: 0.6 });
+      new MutationObserver(() => {
+        const on = screen.classList.contains("on");
+        if (on !== lit) sfx.play(on ? "crt_on" : "crt_off", { vol: 0.6 });
+        lit = on;
+      }).observe(screen, { attributes: true, attributeFilter: ["class"] });
+      input.addEventListener("keydown", (e) => {
+        if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter")
+          sfx.play("key", { vol: 0.35, rate: 0.94 + Math.random() * 0.12 });
+      });
+    </script>
+  </body>
 </html>

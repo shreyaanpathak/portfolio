@@ -4,5 +4,13 @@
      smoothstep01(u) -> number   u in 0..1 (clamped) eased in and out: 0 at 0, 1 at 1, still at both ends
      bump(u, rise, peak, fall) -> number   0 up to `rise`, easing up to 1 at `peak`, easing back down to 0 by `fall`
        (fractions of whatever u runs over), 0 after */
-export const smoothstep01 = u => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x); };
-export const bump = (u, rise, peak, fall) => u <= rise || u >= fall ? 0 : u < peak ? smoothstep01((u - rise) / (peak - rise)) : 1 - smoothstep01((u - peak) / (fall - peak));
+export const smoothstep01 = (u) => {
+  const x = Math.min(1, Math.max(0, u));
+  return x * x * (3 - 2 * x);
+};
+export const bump = (u, rise, peak, fall) =>
+  u <= rise || u >= fall
+    ? 0
+    : u < peak
+      ? smoothstep01((u - rise) / (peak - rise))
+      : 1 - smoothstep01((u - peak) / (fall - peak));

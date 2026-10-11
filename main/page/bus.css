@@ -1,82 +1,530 @@
 /* SYSTEM BUS: a four-lane bus down the page, a chip per section, the scroll position is the packet */
-main{position:relative}
-section > .wrap{position:relative;z-index:1}
-.bus{position:absolute;top:0;bottom:0;left:var(--busx,40px);width:13px;margin-left:-6.5px;pointer-events:none;
-  background:repeating-linear-gradient(90deg,rgba(var(--acc-rgb),.3) 0 1px,transparent 1px 4px);
-  -webkit-mask:linear-gradient(180deg,transparent,#000 2%,#000 98%,transparent);mask:linear-gradient(180deg,transparent,#000 2%,#000 98%,transparent)}
-.traces{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+main {
+  position: relative;
+}
+section > .wrap {
+  position: relative;
+  z-index: 1;
+}
+.bus {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--busx, 40px);
+  width: 13px;
+  margin-left: -6.5px;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(var(--acc-rgb), 0.3) 0 1px,
+    transparent 1px 4px
+  );
+  -webkit-mask: linear-gradient(
+    180deg,
+    transparent,
+    #000 2%,
+    #000 98%,
+    transparent
+  );
+  mask: linear-gradient(180deg, transparent, #000 2%, #000 98%, transparent);
+}
+.traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
 /* each cable is .tr with its sheen .tr2; .zip and .zip2 are the ties binding the bundle (a world styles them; bare, they draw nothing) */
-.traces .tr2,.traces .zip,.traces .zip2{fill:none;stroke:none}
-.traces .tr{fill:none;stroke:rgba(var(--acc-rgb),.16);stroke-width:1.2;stroke-linejoin:round;transition:stroke .5s}
-.traces .pad{fill:rgba(var(--acc-rgb),.3);transition:fill .5s}
-.traces .sig{fill:none;stroke:var(--hi);stroke-width:1.8;stroke-linecap:round;stroke-dasharray:16 284;opacity:0;animation:signal 8s linear infinite;animation-play-state:paused;filter:drop-shadow(0 0 3px rgba(var(--acc-rgb),.95));transition:opacity .5s}
-section.on > .traces .tr{stroke:rgba(var(--acc-rgb),.42)}
-section.on > .traces .pad{fill:var(--accent)}
-section.on > .traces .sig{opacity:1;animation-play-state:running}
-.chip{position:absolute;left:var(--busx,40px);top:0;z-index:3;width:72px;height:72px;margin-left:-36px;padding:0;border:none;background:none;cursor:pointer;font-family:var(--mono);--pin:rgba(var(--ink-rgb),.42)}
-.chip::before,.chip::after{content:"";position:absolute;transition:opacity .4s}
-.chip::before{inset:10px -6px;background:repeating-linear-gradient(180deg,var(--pin) 0 2px,transparent 2px 6px) left top/5px 100% no-repeat,repeating-linear-gradient(180deg,var(--pin) 0 2px,transparent 2px 6px) right top/5px 100% no-repeat}
-.chip::after{inset:-6px 10px;background:repeating-linear-gradient(90deg,var(--pin) 0 2px,transparent 2px 6px) left top/100% 5px no-repeat,repeating-linear-gradient(90deg,var(--pin) 0 2px,transparent 2px 6px) left bottom/100% 5px no-repeat}
-.chip .pkg{position:absolute;inset:0;border-radius:6px;background:linear-gradient(145deg,#1B2538,#0B111C 62%);border:1px solid rgba(var(--ink-rgb),.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 26px -12px #000;display:grid;place-items:center;z-index:1;transition:border-color .4s,box-shadow .4s}
-.chip .die{position:relative;width:52px;height:48px;border-radius:3px;border:1px solid rgba(var(--ink-rgb),.14);background:rgba(var(--bg-rgb),.45);display:grid;place-items:center;overflow:hidden;transition:background .5s,border-color .5s}
-.chip .die svg{position:absolute;inset:0;width:100%;height:100%}
-.chip .mark{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-shadow:0 0 2px #05070C,0 0 4px #05070C,0 0 7px #05070C}
+.traces .tr2,
+.traces .zip,
+.traces .zip2 {
+  fill: none;
+  stroke: none;
+}
+.traces .tr {
+  fill: none;
+  stroke: rgba(var(--acc-rgb), 0.16);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transition: stroke 0.5s;
+}
+.traces .pad {
+  fill: rgba(var(--acc-rgb), 0.3);
+  transition: fill 0.5s;
+}
+.traces .sig {
+  fill: none;
+  stroke: var(--hi);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 16 284;
+  opacity: 0;
+  animation: signal 8s linear infinite;
+  animation-play-state: paused;
+  filter: drop-shadow(0 0 3px rgba(var(--acc-rgb), 0.95));
+  transition: opacity 0.5s;
+}
+section.on > .traces .tr {
+  stroke: rgba(var(--acc-rgb), 0.42);
+}
+section.on > .traces .pad {
+  fill: var(--accent);
+}
+section.on > .traces .sig {
+  opacity: 1;
+  animation-play-state: running;
+}
+.chip {
+  position: absolute;
+  left: var(--busx, 40px);
+  top: 0;
+  z-index: 3;
+  width: 72px;
+  height: 72px;
+  margin-left: -36px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: var(--mono);
+  --pin: rgba(var(--ink-rgb), 0.42);
+}
+.chip::before,
+.chip::after {
+  content: "";
+  position: absolute;
+  transition: opacity 0.4s;
+}
+.chip::before {
+  inset: 10px -6px;
+  background:
+    repeating-linear-gradient(180deg, var(--pin) 0 2px, transparent 2px 6px)
+      left top/5px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--pin) 0 2px, transparent 2px 6px)
+      right top/5px 100% no-repeat;
+}
+.chip::after {
+  inset: -6px 10px;
+  background:
+    repeating-linear-gradient(90deg, var(--pin) 0 2px, transparent 2px 6px) left
+      top/100% 5px no-repeat,
+    repeating-linear-gradient(90deg, var(--pin) 0 2px, transparent 2px 6px) left
+      bottom/100% 5px no-repeat;
+}
+.chip .pkg {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #1b2538, #0b111c 62%);
+  border: 1px solid rgba(var(--ink-rgb), 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 26px -12px #000;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  transition:
+    border-color 0.4s,
+    box-shadow 0.4s;
+}
+.chip .die {
+  position: relative;
+  width: 52px;
+  height: 48px;
+  border-radius: 3px;
+  border: 1px solid rgba(var(--ink-rgb), 0.14);
+  background: rgba(var(--bg-rgb), 0.45);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  transition:
+    background 0.5s,
+    border-color 0.5s;
+}
+.chip .die svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.chip .mark {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-shadow:
+    0 0 2px #05070c,
+    0 0 4px #05070c,
+    0 0 7px #05070c;
+}
 /* the die's own metal: bond pads, blocks and routing, lit when the chip is active, carrying current when the packet passes */
-.die .w{fill:none;stroke:rgba(var(--ink-rgb),.24);stroke-width:.6}
-.die .blk{fill:rgba(var(--ink-rgb),.05);stroke:rgba(var(--ink-rgb),.22);stroke-width:.5}
-.die .cell{stroke:rgba(var(--ink-rgb),.1);stroke-width:.4}
-.die .bp{fill:rgba(var(--ink-rgb),.4)}
-.die .cur{fill:none;stroke:var(--hi-2);stroke-width:.9;stroke-linecap:round;stroke-dasharray:5 45;opacity:0;animation:current .8s linear infinite;animation-play-state:paused;transition:opacity .2s}
-@keyframes current{from{stroke-dashoffset:50}to{stroke-dashoffset:0}}
-.die .w,.die .blk,.die .bp{transition:stroke .4s,fill .4s}
-section.on > .chip .die .w{stroke:rgba(var(--acc-rgb),.6)}
-section.on > .chip .die .blk{stroke:rgba(var(--acc-rgb),.55);fill:rgba(var(--acc-rgb),.1)}
-section.on > .chip .die .bp{fill:var(--hi)}
-.chip.hit .die .cur{opacity:1;animation-play-state:running}
-.chip b{font-size:11.5px;font-weight:600;letter-spacing:.07em;color:var(--text-2);line-height:1;transition:color .4s}
-.chip small{font-size:7px;line-height:1;color:var(--muted);white-space:nowrap;letter-spacing:.03em}
-.chip .led{position:absolute;top:5px;left:5px;width:4px;height:4px;border-radius:50%;background:rgba(var(--ink-rgb),.35);transition:background .4s,box-shadow .4s}
-.chip:hover .pkg{border-color:rgba(var(--acc-rgb),.6)}
-section.on > .chip{--pin:var(--hi)}
-section.on > .chip .pkg{border-color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 0 3px var(--accent-soft),0 0 34px -4px var(--accent-glow)}
-section.on > .chip .die{border-color:rgba(var(--acc-rgb),.55);background:radial-gradient(circle at 50% 35%,rgba(var(--acc-rgb),.38),rgba(var(--acc-rgb),.06) 75%)}
-section.on > .chip b{color:#fff}
-section.on > .chip .led{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.die .w {
+  fill: none;
+  stroke: rgba(var(--ink-rgb), 0.24);
+  stroke-width: 0.6;
+}
+.die .blk {
+  fill: rgba(var(--ink-rgb), 0.05);
+  stroke: rgba(var(--ink-rgb), 0.22);
+  stroke-width: 0.5;
+}
+.die .cell {
+  stroke: rgba(var(--ink-rgb), 0.1);
+  stroke-width: 0.4;
+}
+.die .bp {
+  fill: rgba(var(--ink-rgb), 0.4);
+}
+.die .cur {
+  fill: none;
+  stroke: var(--hi-2);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-dasharray: 5 45;
+  opacity: 0;
+  animation: current 0.8s linear infinite;
+  animation-play-state: paused;
+  transition: opacity 0.2s;
+}
+@keyframes current {
+  from {
+    stroke-dashoffset: 50;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.die .w,
+.die .blk,
+.die .bp {
+  transition:
+    stroke 0.4s,
+    fill 0.4s;
+}
+section.on > .chip .die .w {
+  stroke: rgba(var(--acc-rgb), 0.6);
+}
+section.on > .chip .die .blk {
+  stroke: rgba(var(--acc-rgb), 0.55);
+  fill: rgba(var(--acc-rgb), 0.1);
+}
+section.on > .chip .die .bp {
+  fill: var(--hi);
+}
+.chip.hit .die .cur {
+  opacity: 1;
+  animation-play-state: running;
+}
+.chip b {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: var(--text-2);
+  line-height: 1;
+  transition: color 0.4s;
+}
+.chip small {
+  font-size: 7px;
+  line-height: 1;
+  color: var(--muted);
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+.chip .led {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(var(--ink-rgb), 0.35);
+  transition:
+    background 0.4s,
+    box-shadow 0.4s;
+}
+.chip:hover .pkg {
+  border-color: rgba(var(--acc-rgb), 0.6);
+}
+section.on > .chip {
+  --pin: var(--hi);
+}
+section.on > .chip .pkg {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 0 3px var(--accent-soft),
+    0 0 34px -4px var(--accent-glow);
+}
+section.on > .chip .die {
+  border-color: rgba(var(--acc-rgb), 0.55);
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(var(--acc-rgb), 0.38),
+    rgba(var(--acc-rgb), 0.06) 75%
+  );
+}
+section.on > .chip b {
+  color: #fff;
+}
+section.on > .chip .led {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
 /* the packet is passing underneath this chip */
-.chip .pkg,.chip .die{transition:border-color .25s,box-shadow .25s,background .25s}
-.chip.hit{--pin:var(--hi-2)}
-.chip.hit .pkg{border-color:var(--hi);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 4px rgba(var(--acc-rgb),.35),0 0 60px 6px rgba(var(--acc-rgb),.55)}
-.chip.hit .die{border-color:var(--hi);background:radial-gradient(circle at 50% 40%,rgba(var(--hi-rgb),.55),rgba(var(--acc-rgb),.15) 75%)}
-.chip.hit b{color:#fff;text-shadow:0 0 10px rgba(var(--hi-rgb),.9)}
+.chip .pkg,
+.chip .die {
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    background 0.25s;
+}
+.chip.hit {
+  --pin: var(--hi-2);
+}
+.chip.hit .pkg {
+  border-color: var(--hi);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 4px rgba(var(--acc-rgb), 0.35),
+    0 0 60px 6px rgba(var(--acc-rgb), 0.55);
+}
+.chip.hit .die {
+  border-color: var(--hi);
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(var(--hi-rgb), 0.55),
+    rgba(var(--acc-rgb), 0.15) 75%
+  );
+}
+.chip.hit b {
+  color: #fff;
+  text-shadow: 0 0 10px rgba(var(--hi-rgb), 0.9);
+}
 /* a burst of signals has arrived at the component: it lights up, then fades */
-.rx-able{transition:opacity .9s var(--ease),transform .9s var(--ease),box-shadow .9s,border-color .9s,text-shadow .9s}
-.rx{border-color:rgba(var(--acc-rgb),.75)!important;box-shadow:0 0 0 1px rgba(var(--acc-rgb),.6),0 0 48px -6px rgba(var(--acc-rgb),.6)!important;transition:opacity .9s var(--ease),transform .9s var(--ease),box-shadow .12s,border-color .12s,text-shadow .12s}
-h2.rx{box-shadow:none!important;text-shadow:0 0 30px rgba(var(--acc-rgb),.8)}
-.traces .pad{transition:fill .6s}
-.traces.rx .pad{fill:var(--hi-2);transition:fill .1s}
-.bus-pkt{position:fixed;left:var(--busx,40px);top:45vh;z-index:1;pointer-events:none;width:7px;height:24px;margin:-12px 0 0 -3.5px;border-radius:4px;background:linear-gradient(180deg,var(--hi),var(--hi-2));box-shadow:0 0 0 3px rgba(var(--acc-rgb),.22),0 0 20px 4px rgba(var(--acc-rgb),.6)}
-.bus-pkt::before{content:"";position:absolute;left:50%;bottom:100%;width:3px;height:140px;margin-left:-1.5px;border-radius:2px;background:linear-gradient(180deg,rgba(var(--hi-rgb),0),rgba(var(--hi-rgb),.75))}
-.bus-pkt span{position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:rgba(var(--hi-rgb),.85);white-space:nowrap}
-.bus-pkt.tight span{display:none}
-.bus-pkt span{transition:opacity .2s}
-.bus-pkt.under span{opacity:0}
-.mbus{display:none}
-@media (min-width:1200px) and (max-width:1599px){ main .wrap{padding-left:124px} }
-@media (max-width:1199px){
-  .bus,.chip,.bus-pkt,.traces{display:none}
-  section{scroll-margin-top:100px}
-  .mbus{display:flex;position:fixed;top:66px;left:0;right:0;z-index:39;height:24px;align-items:center;gap:12px;padding:0 16px;background:rgba(var(--bg-rgb),.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  .mtrack{position:relative;flex:1;height:2px;background:rgba(var(--acc-rgb),.2)}
-  .mlit{position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:linear-gradient(90deg,rgba(var(--hi-rgb),0),var(--hi))}
-  .mtick{position:absolute;top:-3px;width:8px;height:8px;margin-left:-4px;border:1px solid rgba(var(--ink-rgb),.45);background:var(--bg);border-radius:2px;transition:background .3s,border-color .3s}
-  .mtick.on{border-color:var(--accent);background:var(--accent)}
-  .mpkt{position:absolute;top:-4px;left:var(--p,0%);width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--hi-2);box-shadow:0 0 12px var(--accent);z-index:1}
-  .mbus b{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent);min-width:56px;text-align:right}
+.rx-able {
+  transition:
+    opacity 0.9s var(--ease),
+    transform 0.9s var(--ease),
+    box-shadow 0.9s,
+    border-color 0.9s,
+    text-shadow 0.9s;
+}
+.rx {
+  border-color: rgba(var(--acc-rgb), 0.75) !important;
+  box-shadow:
+    0 0 0 1px rgba(var(--acc-rgb), 0.6),
+    0 0 48px -6px rgba(var(--acc-rgb), 0.6) !important;
+  transition:
+    opacity 0.9s var(--ease),
+    transform 0.9s var(--ease),
+    box-shadow 0.12s,
+    border-color 0.12s,
+    text-shadow 0.12s;
+}
+h2.rx {
+  box-shadow: none !important;
+  text-shadow: 0 0 30px rgba(var(--acc-rgb), 0.8);
+}
+.traces .pad {
+  transition: fill 0.6s;
+}
+.traces.rx .pad {
+  fill: var(--hi-2);
+  transition: fill 0.1s;
+}
+.bus-pkt {
+  position: fixed;
+  left: var(--busx, 40px);
+  top: 45vh;
+  z-index: 1;
+  pointer-events: none;
+  width: 7px;
+  height: 24px;
+  margin: -12px 0 0 -3.5px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--hi), var(--hi-2));
+  box-shadow:
+    0 0 0 3px rgba(var(--acc-rgb), 0.22),
+    0 0 20px 4px rgba(var(--acc-rgb), 0.6);
+}
+.bus-pkt::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 3px;
+  height: 140px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--hi-rgb), 0),
+    rgba(var(--hi-rgb), 0.75)
+  );
+}
+.bus-pkt span {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: rgba(var(--hi-rgb), 0.85);
+  white-space: nowrap;
+}
+.bus-pkt.tight span {
+  display: none;
+}
+.bus-pkt span {
+  transition: opacity 0.2s;
+}
+.bus-pkt.under span {
+  opacity: 0;
+}
+.mbus {
+  display: none;
+}
+@media (min-width: 1200px) and (max-width: 1599px) {
+  main .wrap {
+    padding-left: 124px;
+  }
+}
+@media (max-width: 1199px) {
+  .bus,
+  .chip,
+  .bus-pkt,
+  .traces {
+    display: none;
+  }
+  section {
+    scroll-margin-top: 100px;
+  }
+  .mbus {
+    display: flex;
+    position: fixed;
+    top: 66px;
+    left: 0;
+    right: 0;
+    z-index: 39;
+    height: 24px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    background: rgba(var(--bg-rgb), 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .mtrack {
+    position: relative;
+    flex: 1;
+    height: 2px;
+    background: rgba(var(--acc-rgb), 0.2);
+  }
+  .mlit {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--p, 0%);
+    background: linear-gradient(90deg, rgba(var(--hi-rgb), 0), var(--hi));
+  }
+  .mtick {
+    position: absolute;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border: 1px solid rgba(var(--ink-rgb), 0.45);
+    background: var(--bg);
+    border-radius: 2px;
+    transition:
+      background 0.3s,
+      border-color 0.3s;
+  }
+  .mtick.on {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .mpkt {
+    position: absolute;
+    top: -4px;
+    left: var(--p, 0%);
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: var(--hi-2);
+    box-shadow: 0 0 12px var(--accent);
+    z-index: 1;
+  }
+  .mbus b {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    min-width: 56px;
+    text-align: right;
+  }
 }
 /* a burst has landed (bus.js glow()): a ring exactly round the component, or a glow on a heading */
-.rx-ring{position:absolute;z-index:4;pointer-events:none;box-sizing:border-box;border:2px solid var(--hi);box-shadow:0 0 0 2px rgba(var(--acc-rgb),.55),0 0 48px 2px rgba(var(--acc-rgb),.8),inset 0 0 34px -6px rgba(var(--acc-rgb),.7);animation:rxRing .9s cubic-bezier(.2,.7,.2,1) forwards}
-@keyframes rxRing{0%{opacity:0}8%{opacity:1}35%{opacity:1}100%{opacity:0}}
-.rx-text{text-shadow:0 0 28px rgba(var(--acc-rgb),.85),0 0 2px rgba(var(--hi-rgb),.9)!important;transition:text-shadow .12s}
-@media (prefers-reduced-motion:reduce){ .rx-ring{animation:none;opacity:0} }
+.rx-ring {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px solid var(--hi);
+  box-shadow:
+    0 0 0 2px rgba(var(--acc-rgb), 0.55),
+    0 0 48px 2px rgba(var(--acc-rgb), 0.8),
+    inset 0 0 34px -6px rgba(var(--acc-rgb), 0.7);
+  animation: rxRing 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes rxRing {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.rx-text {
+  text-shadow:
+    0 0 28px rgba(var(--acc-rgb), 0.85),
+    0 0 2px rgba(var(--hi-rgb), 0.9) !important;
+  transition: text-shadow 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rx-ring {
+    animation: none;
+    opacity: 0;
+  }
+}
 /* the bus pulses: quiet for 5 s, then a burst travels for 3 s and arrives as the cycle ends */
-@keyframes signal{0%,62.4%{stroke-dashoffset:300;stroke-opacity:0}62.5%{stroke-dashoffset:300;stroke-opacity:1;animation-timing-function:cubic-bezier(.5,0,.5,1)}100%{stroke-dashoffset:0;stroke-opacity:1}}
+@keyframes signal {
+  0%,
+  62.4% {
+    stroke-dashoffset: 300;
+    stroke-opacity: 0;
+  }
+  62.5% {
+    stroke-dashoffset: 300;
+    stroke-opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
+  }
+  100% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+  }
+}

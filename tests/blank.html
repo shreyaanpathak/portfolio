@@ -1,6 +1,30 @@
-<!doctype html><html><head><meta charset="utf-8"><title>blank</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-<style>html,body{margin:0;background:#000}</style></head><body>
-<!-- a page with three's import map and nothing else, for tests that import modules and check them directly -->
-<script type="module">import * as THREE from 'three'; window.THREE = THREE; window.READY = true;</script>
-</body></html>
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>blank</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- a page with three's import map and nothing else, for tests that import modules and check them directly -->
+    <script type="module">
+      import * as THREE from "three";
+      window.THREE = THREE;
+      window.READY = true;
+    </script>
+  </body>
+</html>

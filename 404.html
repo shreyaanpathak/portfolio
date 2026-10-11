@@ -1,87 +1,197 @@
 <!doctype html>
 <html lang="en" class="mb-tiled">
-<head>
-<meta charset="utf-8">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- a host serves this page at whatever address was missing, so its paths are from the site's root (the build rewrites
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- a host serves this page at whatever address was missing, so its paths are from the site's root (the build rewrites
      this base for the host) -->
-<base href="/">
-<title>Mobil Ave · Shreyaan Pathak</title>
-<meta name="description" content="A page that doesn't exist, on a platform that doesn't either.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="main/page/base.css">
-<link rel="stylesheet" href="main/themes/mobil.css">
-<link rel="stylesheet" href="main/page/hover.css">
-<!--
+    <base href="/" />
+    <title>Mobil Ave · Shreyaan Pathak</title>
+    <meta
+      name="description"
+      content="A page that doesn't exist, on a platform that doesn't either."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="main/page/base.css" />
+    <link rel="stylesheet" href="main/themes/mobil.css" />
+    <link rel="stylesheet" href="main/page/hover.css" />
+    <!--
   THE 404: MOBIL AVE. Any address that doesn't exist ends up here, on the station from the third film: limbo between
   the Matrix and the machine world. It is the same platform as the Mobil Ave world on the main page, built from the
   same pieces (main/themes/mobil/: the tiled scene, its strip lights, the Green Line trolley coming through every 10 s),
   with one cork board on the wall and its notice. The sign's MOBIL slowly reads LIMBO. Being here puts Mobil Ave on the
   visitor's map; the main page announces it the next time they're there. The only way out is the train back.
 -->
-<style>
-  html,body{height:100%}
-  body{min-height:100dvh;overflow:hidden;background:#CFEFE4;color:#0E1A14}
-  main{position:relative;z-index:2;min-height:100dvh;display:grid;place-items:center;padding:110px 16px 70px;pointer-events:none}   /* (clicks past the note reach the train) */
-  .note{pointer-events:auto}
-  .note{position:relative;width:min(600px,100%);padding:30px 34px 32px;display:grid;gap:16px;justify-items:start}
-  .note .mb-cork-board{position:absolute;inset:0;transform:none!important;width:auto!important;height:auto!important}
-  .note > :not(.mb-cork-board){position:relative}
-  .note h1{font-size:clamp(26px,4.4vw,40px);font-weight:600;letter-spacing:-.03em;line-height:1.1}
-  .note p{max-width:44ch;color:#3B4F44;font-size:17px;line-height:1.6}
-  code{font-family:var(--mono);font-size:14px;color:#1E5E44;background:rgba(251,253,251,.85);padding:1px 6px;border:1px solid rgba(14,26,20,.18);border-radius:2px;display:inline-block;max-width:100%;overflow-wrap:anywhere}
-  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
-  .stamp{font:500 11.5px var(--mono);letter-spacing:.1em;color:#3B4F44;min-height:1.4em}
-  .snd-btn{padding-inline:14px}
-  .snd-btn[aria-pressed="false"]{opacity:.75}
-  @media (max-width:620px){ .note{padding:26px 22px} }
-</style>
-</head>
-<body>
-<main>
-  <div class="note">
-    <div class="mb-cork-board" aria-hidden="true"><i class="pin"></i><i class="pin"></i><i class="pin"></i><i class="pin"></i></div>
-    <div class="mb-plaque"><b id="name"><span class="mb-name">MOBIL</span> AVE</b><small>platform 1 · nowhere</small></div>
-    <h1>This page doesn’t exist.</h1>
-    <p>Neither does this station. You’re between worlds: <code id="where"></code> leads here, and here leads nowhere.
-      There’s one train, and it only goes back.</p>
-    <div class="row">
-      <a class="btn btn-primary" href="main/">Take the train back</a>
-      <a class="btn btn-ghost" href="terminal/">Find a terminal</a>
-    </div>
-    <div class="stamp" id="note" role="status"></div>
-  </div>
-</main>
-<script src="shared/state.js"></script>
-<script>
-(() => {
-  document.getElementById('where').textContent = location.pathname + location.search;
-  // being here puts the station on the map; the main page announces it next time
-  let fresh = false;
-  try { fresh = STATE.themes.unlock('mobil', true); } catch (e) {}
-  document.getElementById('note').textContent = fresh ? 'new coordinates: mobil ave. they’ll be on your chart.' : 'you’ve been here before.';
-})();
-</script>
-<script type="module">
-  // the platform: the same scene and trolley as the Mobil Ave world
-  import {mount} from './main/themes/mobil/scene.js';
-  import {schedule} from './main/themes/mobil/trolley.js';
-  import {rearrange} from './main/themes/mobil/fx.js';
-  import {sfx} from './main/shared/sfx.js';
-  // the station's sound, and a speaker beside the way out (sound on or off, remembered)
-  document.querySelector('.note .row').appendChild(sfx.button('btn btn-ghost'));
-  sfx.bed('amb_mobil', {vol:.45});
-  // (here every train stops, soon, its door clear of the note, and waits a while with its doors open: step on and it
-  // takes you back)
-  try { mount(); schedule({first:2500, every:6000, stop:true, board:'main/', dwell:9000, at:.18}); } catch (e) { console.error('404: the platform failed', e); }
-  // MOBIL is LIMBO rearranged: the letters drift into their other places, and back
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const n = document.querySelector('#name .mb-name'); let limbo = false;
-    setInterval(() => { limbo = !limbo; rearrange(n, limbo ? 'LIMBO' : 'MOBIL'); }, 6000);
-  }
-</script>
-</body>
+    <style>
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        min-height: 100dvh;
+        overflow: hidden;
+        background: #cfefe4;
+        color: #0e1a14;
+      }
+      main {
+        position: relative;
+        z-index: 2;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 110px 16px 70px;
+        pointer-events: none;
+      } /* (clicks past the note reach the train) */
+      .note {
+        pointer-events: auto;
+      }
+      .note {
+        position: relative;
+        width: min(600px, 100%);
+        padding: 30px 34px 32px;
+        display: grid;
+        gap: 16px;
+        justify-items: start;
+      }
+      .note .mb-cork-board {
+        position: absolute;
+        inset: 0;
+        transform: none !important;
+        width: auto !important;
+        height: auto !important;
+      }
+      .note > :not(.mb-cork-board) {
+        position: relative;
+      }
+      .note h1 {
+        font-size: clamp(26px, 4.4vw, 40px);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+      }
+      .note p {
+        max-width: 44ch;
+        color: #3b4f44;
+        font-size: 17px;
+        line-height: 1.6;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 14px;
+        color: #1e5e44;
+        background: rgba(251, 253, 251, 0.85);
+        padding: 1px 6px;
+        border: 1px solid rgba(14, 26, 20, 0.18);
+        border-radius: 2px;
+        display: inline-block;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+      }
+      .stamp {
+        font: 500 11.5px var(--mono);
+        letter-spacing: 0.1em;
+        color: #3b4f44;
+        min-height: 1.4em;
+      }
+      .snd-btn {
+        padding-inline: 14px;
+      }
+      .snd-btn[aria-pressed="false"] {
+        opacity: 0.75;
+      }
+      @media (max-width: 620px) {
+        .note {
+          padding: 26px 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="note">
+        <div class="mb-cork-board" aria-hidden="true">
+          <i class="pin"></i><i class="pin"></i><i class="pin"></i
+          ><i class="pin"></i>
+        </div>
+        <div class="mb-plaque">
+          <b id="name"><span class="mb-name">MOBIL</span> AVE</b
+          ><small>platform 1 · nowhere</small>
+        </div>
+        <h1>This page doesn’t exist.</h1>
+        <p>
+          Neither does this station. You’re between worlds:
+          <code id="where"></code> leads here, and here leads nowhere. There’s
+          one train, and it only goes back.
+        </p>
+        <div class="row">
+          <a class="btn btn-primary" href="main/">Take the train back</a>
+          <a class="btn btn-ghost" href="terminal/">Find a terminal</a>
+        </div>
+        <div class="stamp" id="note" role="status"></div>
+      </div>
+    </main>
+    <script src="shared/state.js"></script>
+    <script>
+      (() => {
+        document.getElementById("where").textContent =
+          location.pathname + location.search;
+        // being here puts the station on the map; the main page announces it next time
+        let fresh = false;
+        try {
+          fresh = STATE.themes.unlock("mobil", true);
+        } catch (e) {}
+        document.getElementById("note").textContent = fresh
+          ? "new coordinates: mobil ave. they’ll be on your chart."
+          : "you’ve been here before.";
+      })();
+    </script>
+    <script type="module">
+      // the platform: the same scene and trolley as the Mobil Ave world
+      import { mount } from "./main/themes/mobil/scene.js";
+      import { schedule } from "./main/themes/mobil/trolley.js";
+      import { rearrange } from "./main/themes/mobil/fx.js";
+      import { sfx } from "./main/shared/sfx.js";
+      // the station's sound, and a speaker beside the way out (sound on or off, remembered)
+      document
+        .querySelector(".note .row")
+        .appendChild(sfx.button("btn btn-ghost"));
+      sfx.bed("amb_mobil", { vol: 0.45 });
+      // (here every train stops, soon, its door clear of the note, and waits a while with its doors open: step on and it
+      // takes you back)
+      try {
+        mount();
+        schedule({
+          first: 2500,
+          every: 6000,
+          stop: true,
+          board: "main/",
+          dwell: 9000,
+          at: 0.18,
+        });
+      } catch (e) {
+        console.error("404: the platform failed", e);
+      }
+      // MOBIL is LIMBO rearranged: the letters drift into their other places, and back
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const n = document.querySelector("#name .mb-name");
+        let limbo = false;
+        setInterval(() => {
+          limbo = !limbo;
+          rearrange(n, limbo ? "LIMBO" : "MOBIL");
+        }, 6000);
+      }
+    </script>
+  </body>
 </html>

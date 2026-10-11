@@ -61,6 +61,7 @@ shots for the set pieces and the big finishers; the UI restyle covers the siege 
 so every move plays on Smith and on you.
 
 **Rigging, once, offline** (`tools/rig_onto.html` + `tools/rig_onto.py`, in Chrome, reproducible):
+
 1. Load the new mesh and the old rigged model (for its skeleton and weights).
 2. Pose the old skeleton into the new mesh's pose (the zip model stands in a T-pose), scale it to the mesh, and move the
    joints onto the mesh's landmarks (wrists where the hands meet the sleeves, ankles where the shoes meet the trousers,
@@ -103,6 +104,7 @@ when the next move can follow, how far it travels, and its tell (the part of it 
 
 **The road and its puddles, done properly** (Lagarde's method, as games do it): one road surface, not a see-through road
 over a mirror (that pair sits at the same height, which is the glitch).
+
 - Wet asphalt everywhere: darker (albedo down to about 40%), much glossier (roughness about a third), its bumps
   flattened, reflecting the night's environment.
 - Standing water where the road dips (a puddle map): a separate water layer (water's reflectance, 0.02 at normal
@@ -138,6 +140,7 @@ your feet when you kick high, the coat when you spin; flips and flight carry the
 shots cut in for the set pieces and replay a big finisher in slow motion for a moment, then cut back.
 
 **Your controls** (taught one at a time, in plain words, the first time each is needed):
+
 - Mouse: look; you stay softly locked on him (Tab frees the view). WASD: move, circling him.
 - Left click: punches, chaining in rhythm (jab, cross, hook, uppercut). Hold and release: a heavy, guard-breaking blow.
 - Right click: kicks, chaining (front kick, roundhouse, spinning heel kick). With W: a jump kick; with S: a sweep;
@@ -193,6 +196,7 @@ Same rules. The DRAM's line becomes "It ends now, <name>." Subtitles for both of
 
 Playwright in real Chrome, as now; the existing siege, Last City and worlds tests keep passing, and the fight's are
 rewritten for the new fight.
+
 - A: both models load with the skeleton the moves expect; every move plays on both without a stretched bone (a
   bone-length check over every frame) or a NaN; the credits are in the manifest.
 - B: every clip in `moves.glb` resolves on both; root travel is applied once.

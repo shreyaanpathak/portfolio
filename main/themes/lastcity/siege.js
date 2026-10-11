@@ -7,38 +7,58 @@
      lost       the code rain, and you're back in the Last City; the alarm sounds again next time you come.
      aborted    (Escape) the same, without the rain. */
 const S = window.STATE;
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const name = () => (window.MATRIX && MATRIX.me && MATRIX.me().name) || 'stranger';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const name = () =>
+  (window.MATRIX && MATRIX.me && MATRIX.me().name) || "stranger";
 
 // is the Last City under attack?
-export function due(){
+export function due() {
   if (!S || window.top !== window) return false;
   const st = S.story.load();
-  return typeof st.smith.act === 'number' && st.smith.act >= 2 && st.siege !== 'won';
+  return (
+    typeof st.smith.act === "number" && st.smith.act >= 2 && st.siege !== "won"
+  );
 }
 
 // wait for the world's entrance to finish, then a few seconds of the city as it is, then the alarm and the siege
-export async function run(SKIN){
+export async function run(SKIN) {
   if (!due()) return null;
   const html = document.documentElement;
-  const game = import('../../events/siege/game.js').then(() => window.SIEGE);
-  game.then(G => G.preload()).catch(() => {});   // the models and textures load while you look round
-  for (let i = 0; i < 200 && html.dataset.enter === 'running'; i++) await wait(100);
+  const game = import("../../events/siege/game.js").then(() => window.SIEGE);
+  game.then((G) => G.preload()).catch(() => {}); // the models and textures load while you look round
+  for (let i = 0; i < 200 && html.dataset.enter === "running"; i++)
+    await wait(100);
   await wait(3200);
-  while (document.hidden || document.querySelector('dialog[open]')) await wait(500);   // not while you're away, or reading the chart
-  html.classList.add('no-hunt');   // nothing else comes for you during the siege
+  while (document.hidden || document.querySelector("dialog[open]"))
+    await wait(500); // not while you're away, or reading the chart
+  html.classList.add("no-hunt"); // nothing else comes for you during the siege
   let G;
-  try { G = await game; } catch (e){ console.error('lastcity: the siege failed to load', e); html.classList.remove('no-hunt'); return null; }
+  try {
+    G = await game;
+  } catch (e) {
+    console.error("lastcity: the siege failed to load", e);
+    html.classList.remove("no-hunt");
+    return null;
+  }
   if (SKIN.alarm) await SKIN.alarm();
   let result;
-  try { result = await G.start({name:name()}); }
-  catch (e){ console.error('lastcity: the siege failed', e); result = 'aborted'; }
-  if (result === 'won' || result === 'skipped'){
-    S.story.patch(v => { v.siege = 'won'; });
-    S.themes.unlock('city');
-    if (window.THEMES){ await THEMES.go('city'); return result; }
-    if (result === 'won') await G.release();
+  try {
+    result = await G.start({ name: name() });
+  } catch (e) {
+    console.error("lastcity: the siege failed", e);
+    result = "aborted";
   }
-  html.classList.remove('no-hunt');
+  if (result === "won" || result === "skipped") {
+    S.story.patch((v) => {
+      v.siege = "won";
+    });
+    S.themes.unlock("city");
+    if (window.THEMES) {
+      await THEMES.go("city");
+      return result;
+    }
+    if (result === "won") await G.release();
+  }
+  html.classList.remove("no-hunt");
   return result;
 }

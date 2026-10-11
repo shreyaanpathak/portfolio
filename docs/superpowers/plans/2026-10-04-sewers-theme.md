@@ -34,15 +34,17 @@
 ### Task 1: Shell (textures, tokens, fonts, wall, nav catwalk, section lighting)
 
 **Files:**
+
 - Create: `main/textures/*.jpg` (download from `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/<id>/<id>_diff_1k.jpg`)
 - Create: `main/sewers.css`
 - Modify: `main/index.html` (font link; `<link rel="stylesheet" href="sewers.css">` after the inline `</style>`)
 
 **Interfaces:**
+
 - Produces: CSS custom properties `--tx-concrete`, `--tx-ribs`, `--tx-rust`, `--tx-plate`, `--tx-grate` (url values); tokens `--lamp`, `--rust`, `--copper`, `--steel`, `--sentinel`; classes `.lamp-pool` behaviour via `section::before` (lamplight) and `section::after` (haze).
 
 - [ ] **Step 1: Check (expected to fail): textures are served and the wall is textured**
-  In the browser pane at 1440×900 on `/main/`: `getComputedStyle(document.body, '::before').backgroundImage.includes('concrete_wall_006')` and `fetch('/main/textures/rust_coarse_01.jpg').then(r => r.status)` resolves `200`.
+      In the browser pane at 1440×900 on `/main/`: `getComputedStyle(document.body, '::before').backgroundImage.includes('concrete_wall_006')` and `fetch('/main/textures/rust_coarse_01.jpg').then(r => r.status)` resolves `200`.
 - [ ] **Step 2: Download the five textures with curl into `main/textures/`; confirm sizes are each under 1 MB.**
 - [ ] **Step 3: Write `sewers.css` shell:** tokens; `body::before` fixed tunnel wall (concrete texture, darkened, vignette); grain overlay (procedural SVG noise, fixed); nav as tread-plate catwalk with a 3 px hazard edge; `section::before` lamplight pool plus a ribbed arch band at the top; `section::after` bottom haze; fallback background colours on every textured surface.
 - [ ] **Step 4: Re-run Step 1; also check the Review Focus 1 and 3 conditions; no console errors.**
@@ -51,9 +53,11 @@
 ### Task 2: Ambience (`sewers.js`)
 
 **Files:**
+
 - Create: `main/sewers.js` (loaded after `matrix.js`)
 
 **Interfaces:**
+
 - Consumes: sections (`main > section[data-chip]`), `window.MATRIX.room` (open state via `#architect[hidden]`).
 - Produces: `window.SEWERS = {lamps:{dim(on:boolean), cut(ms:number)}, hold(on:boolean)}` (used by Task 10); per-section `.lamp` fixture and `.sector` stencil elements.
 
@@ -65,10 +69,12 @@
 ### Task 3: Bus pipe, cables, junction boxes, packet
 
 **Files:**
+
 - Modify: `main/index.html` `wire()` (cable highlight path class `tr2`, zip-tie path class `zip` along the bundle centre with `stroke-dasharray` ties every ~70 px)
 - Modify: `main/sewers.css` (`.bus`, `.bus-pkt`, `.chip`, `.pkg`, `.die`, `.mark`, `.led`, `.traces` cable styles)
 
 **Interfaces:**
+
 - Consumes: existing `wire(sec, bx)`, `PINS`, `SP`, `CH`.
 - Produces: SVG classes `tr` (cable body), `tr2` (cable highlight), `zip` (ties), `sig` (pulse, unchanged), `pad` (connector).
 
@@ -80,10 +86,12 @@
 ### Task 4: DRAM bulb panel
 
 **Files:**
+
 - Modify: `main/index.html` DRAM block (`paint()` draws bulb sprites; frame capped at 30 fps; stencil address labels)
 - Modify: `main/sewers.css` (`.bank` corroded panel, bolts, plate)
 
 **Interfaces:**
+
 - Consumes: `bits`, `charge`, `refreshing`, `bus:arrive` (unchanged).
 - Produces: `bulbSheet(cell:number, dpr:number) -> {cv:HTMLCanvasElement, s:number, levels:12}`.
 
@@ -95,10 +103,12 @@
 ### Task 5: Latency gauges and strip chart
 
 **Files:**
+
 - Modify: `main/index.html` (latency markup: `#gauges` replaces `#latRows`; `dash()` updates needles and draws the strip)
 - Modify: `main/sewers.css` (`.lat` instrument panel, `.gauge`, `#spark` paper strip)
 
 **Interfaces:**
+
 - Produces: `gauge(name:string, colour:string) -> SVGElement` with a `.needle` group rotated `-120deg + 240deg * min(1, v / max)`.
 
 - [ ] **Step 1: Check (expected to fail):** `document.querySelectorAll('#gauges .gauge').length === 4`.
@@ -109,6 +119,7 @@
 ### Task 6: SIMD pipes and valves; project lockers
 
 **Files:**
+
 - Modify: `main/sewers.css` (`.simd`, `.asm` CRT bezel, `.regrow .bar` pipe, `.reg-lane` sight glass with fill, `.alu` handwheel that spins on `.fire`; `.card` lockers with vents, rivets, stencilled names)
 
 - [ ] **Step 1: Check (expected to fail):** `getComputedStyle(document.querySelector('.alu b')).borderRadius === '50%'` and `.card h3` uses the stencil font.
@@ -119,6 +130,7 @@
 ### Task 7: WAL markers, DiskANN tunnel map, FAQ transmission log
 
 **Files:**
+
 - Modify: `main/sewers.css` (`.rec` spray markers, `.rec.ckpt` clipboard logbook; `.graph` map, `.edge` tunnels, `.gn i` manholes, `.mem` nav console; `.qa` with `RX-0n` counters, `.kb` lockers)
 
 - [ ] **Step 1: Check (expected to fail):** `getComputedStyle(document.querySelector('.qa button.q'), '::before').content` includes `RX-0`.
@@ -129,10 +141,12 @@
 ### Task 8: The cistern
 
 **Files:**
+
 - Modify: `main/index.html` (skills heading and lede copy; cistern SVG replaces the iceberg; level labels; chain links for level 3)
 - Modify: `main/sewers.css` (cages, overflow channels, drain grates, water, light shafts)
 
 **Interfaces:**
+
 - Consumes/produces: unchanged `where`, `blk1`, `blk2`, `bkts`, `nulls`, `center`, `iceLookup()`.
 
 - [ ] **Step 1: Check (expected to fail):** `document.querySelector('#skills h2').textContent === 'Skills, sunk in a cistern.'` and the stage SVG contains at least four `.link` chain links.
@@ -143,6 +157,7 @@
 ### Task 9: Caged hardline phone
 
 **Files:**
+
 - Modify: `main/index.html` (phone markup: an SVG wall phone in a cage; the click handler stops swapping icon classes and toggles `.answered` only)
 - Modify: `main/sewers.css` (ringing shake on the handset, lifted handset when answered)
 
@@ -154,10 +169,12 @@
 ### Task 10: Sentinel, EMP, crack drips, torchlight
 
 **Files:**
+
 - Modify: `main/matrix.js` (FX entries `sentinel:[70, 140]`, `emp:[120, 240]`; `sentinel()`, `emp()`; drips under an open crack; both added to `MATRIX.fire`)
 - Modify: `main/matrix.css` (`.mx-sentinel`, `.mx-emp`, crack drips, `.mx-truth` torchlight tint)
 
 **Interfaces:**
+
 - Consumes: `SEWERS.hold(on)`, `SEWERS.lamps.dim(on)`, `SEWERS.lamps.cut(ms)` from Task 2 (guarded if absent).
 
 - [ ] **Step 1: Check (expected to fail):** `typeof MATRIX.fire.sentinel === 'function' && typeof MATRIX.fire.emp === 'function'`.

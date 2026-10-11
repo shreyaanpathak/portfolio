@@ -177,182 +177,437 @@ void main(){
 }`;
 
 // the glyph atlas: 8 x 8 glyphs, 128 px each; red is the glyph, green is its glow
-function atlas(){
-  const C = 128, cv = document.createElement('canvas'), c = cv.getContext('2d');
+function atlas() {
+  const C = 128,
+    cv = document.createElement("canvas"),
+    c = cv.getContext("2d");
   cv.width = cv.height = C * 8;
-  c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${C * .66 | 0}px ${R3.KANA}`;
-  const each = fn => R3.GL.forEach((ch, i) => fn(ch, (i % 8) * C + C / 2, (i / 8 | 0) * C + C / 2 + 3));
-  c.fillStyle = 'rgb(0,255,0)'; c.shadowColor = 'rgb(0,255,0)'; c.shadowBlur = 16;
+  c.fillStyle = "#000";
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.font = `${(C * 0.66) | 0}px ${R3.KANA}`;
+  const each = (fn) =>
+    R3.GL.forEach((ch, i) =>
+      fn(ch, (i % 8) * C + C / 2, ((i / 8) | 0) * C + C / 2 + 3),
+    );
+  c.fillStyle = "rgb(0,255,0)";
+  c.shadowColor = "rgb(0,255,0)";
+  c.shadowBlur = 16;
   each((ch, x, y) => R3.glyph(c, ch, x, y));
-  c.shadowBlur = 0; c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgb(255,0,0)';
+  c.shadowBlur = 0;
+  c.globalCompositeOperation = "lighter";
+  c.fillStyle = "rgb(255,0,0)";
   each((ch, x, y) => R3.glyph(c, ch, x, y));
   return cv;
 }
 // an agent walking, in profile: eight frames of a man in a suit, white on black, 32 x 96 each
-function walker(){
-  const W = 32, H = 96, cv = document.createElement('canvas'), c = cv.getContext('2d');
-  cv.width = W * 8; cv.height = H;
-  c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, H);
-  c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round';
+function walker() {
+  const W = 32,
+    H = 96,
+    cv = document.createElement("canvas"),
+    c = cv.getContext("2d");
+  cv.width = W * 8;
+  cv.height = H;
+  c.fillStyle = "#000";
+  c.fillRect(0, 0, cv.width, H);
+  c.fillStyle = c.strokeStyle = "#fff";
+  c.lineCap = "round";
+  c.lineJoin = "round";
   const limb = (x, y, a1, l1, a2, l2, w) => {
-    const kx = x + Math.sin(a1) * l1, ky = y + Math.cos(a1) * l1;
-    c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(kx, ky); c.lineTo(kx + Math.sin(a2) * l2, ky + Math.cos(a2) * l2); c.stroke();
+    const kx = x + Math.sin(a1) * l1,
+      ky = y + Math.cos(a1) * l1;
+    c.lineWidth = w;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(kx, ky);
+    c.lineTo(kx + Math.sin(a2) * l2, ky + Math.cos(a2) * l2);
+    c.stroke();
     return [kx + Math.sin(a2) * l2, ky + Math.cos(a2) * l2];
   };
-  for (let f = 0; f < 8; f++){
-    const ph = f / 8 * Math.PI * 2, x = f * W + 15, sw = Math.sin(ph), bob = Math.abs(Math.cos(ph)) * 1.4;
-    c.save(); c.translate(0, bob);
+  for (let f = 0; f < 8; f++) {
+    const ph = (f / 8) * Math.PI * 2,
+      x = f * W + 15,
+      sw = Math.sin(ph),
+      bob = Math.abs(Math.cos(ph)) * 1.4;
+    c.save();
+    c.translate(0, bob);
     // legs: the far one first (it is the same white; it only needs the shape)
-    [1, -1].forEach(k => {
-      const a = .46 * sw * k, knee = Math.max(0, -Math.sin(ph + (k > 0 ? 0 : Math.PI))) * .7;
+    [1, -1].forEach((k) => {
+      const a = 0.46 * sw * k,
+        knee = Math.max(0, -Math.sin(ph + (k > 0 ? 0 : Math.PI))) * 0.7;
       const [fx, fy] = limb(x, 52, a, 21, a - knee, 21, 6.5);
-      c.lineWidth = 4.5; c.beginPath(); c.moveTo(fx - 1, fy); c.lineTo(fx + 6, fy + .5); c.stroke();   // a shoe
+      c.lineWidth = 4.5;
+      c.beginPath();
+      c.moveTo(fx - 1, fy);
+      c.lineTo(fx + 6, fy + 0.5);
+      c.stroke(); // a shoe
     });
     // the jacket: shoulders broader than the waist, a little flare at the hem
-    c.beginPath(); c.moveTo(x - 6.5, 22); c.lineTo(x + 7, 22); c.lineTo(x + 6, 50); c.lineTo(x + 7.5, 56); c.lineTo(x - 7, 56); c.lineTo(x - 5.5, 50); c.closePath(); c.fill();
+    c.beginPath();
+    c.moveTo(x - 6.5, 22);
+    c.lineTo(x + 7, 22);
+    c.lineTo(x + 6, 50);
+    c.lineTo(x + 7.5, 56);
+    c.lineTo(x - 7, 56);
+    c.lineTo(x - 5.5, 50);
+    c.closePath();
+    c.fill();
     // the head, the neck, a hint of the earpiece side
-    c.beginPath(); c.ellipse(x + 1, 10.5, 5.2, 6.4, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath();
+    c.ellipse(x + 1, 10.5, 5.2, 6.4, 0, 0, Math.PI * 2);
+    c.fill();
     c.fillRect(x - 2.2, 14, 5, 9);
     // the arms swing against the legs
-    [-1, 1].forEach(k => limb(x, 24, -.5 * sw * k, 15, -.5 * sw * k - .25, 14, 5));
+    [-1, 1].forEach((k) =>
+      limb(x, 24, -0.5 * sw * k, 15, -0.5 * sw * k - 0.25, 14, 5),
+    );
     c.restore();
   }
   return cv;
 }
-function program(gl){
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+function program(gl) {
+  const sh = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+      throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+    throw new Error(gl.getProgramInfoLog(p));
   return p;
 }
-function texture(gl, src, mip){
-  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+function texture(gl, src, mip) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  if (mip){
-    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    const an = gl.getExtension('EXT_texture_filter_anisotropic');
-    if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  if (mip) {
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_MIN_FILTER,
+      gl.LINEAR_MIPMAP_LINEAR,
+    );
+    const an = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (an)
+      gl.texParameterf(
+        gl.TEXTURE_2D,
+        an.TEXTURE_MAX_ANISOTROPY_EXT,
+        Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
+      );
   } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   return t;
 }
-const perspective = (fovy, aspect, n, f) => { const t = 1 / Math.tan(fovy / 2); return new Float32Array([t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); };
+const perspective = (fovy, aspect, n, f) => {
+  const t = 1 / Math.tan(fovy / 2);
+  return new Float32Array([
+    t / aspect,
+    0,
+    0,
+    0,
+    0,
+    t,
+    0,
+    0,
+    0,
+    0,
+    (f + n) / (n - f),
+    -1,
+    0,
+    0,
+    (2 * f * n) / (n - f),
+    0,
+  ]);
+};
 
 // the corridor's proportions (1 unit is about a metre): eye height at 0
-const G = .085, HW = 1.45, FLOOR = -1.02, CEIL = 1.2, SPAN = 34, PX = 300, AHEAD = 9, FOV = 38 * Math.PI / 180;
-const ROWS = Math.round((CEIL - FLOOR) / G), ACROSS = Math.round(HW * 2 / G), DEPTH = Math.round(SPAN / G);
-const AG = [20, 48], SPARKS = 34;
+const G = 0.085,
+  HW = 1.45,
+  FLOOR = -1.02,
+  CEIL = 1.2,
+  SPAN = 34,
+  PX = 300,
+  AHEAD = 9,
+  FOV = (38 * Math.PI) / 180;
+const ROWS = Math.round((CEIL - FLOOR) / G),
+  ACROSS = Math.round((HW * 2) / G),
+  DEPTH = Math.round(SPAN / G);
+const AG = [20, 48],
+  SPARKS = 34;
 
-export function corridor(cv){
-  const gl = cv.getContext('webgl2', {alpha:false, antialias:false, depth:false, stencil:false, premultipliedAlpha:false, powerPreference:'high-performance'});
+export function corridor(cv) {
+  const gl = cv.getContext("webgl2", {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    premultipliedAlpha: false,
+    powerPreference: "high-performance",
+  });
   if (!gl) return null;
-  const prog = program(gl); gl.useProgram(prog);
-  const U = {}; ['uP', 'uTime', 'uT', 'uSpan', 'uG', 'uGy', 'uGx', 'uEnd', 'uLight', 'uGain', 'uAspect', 'uHW', 'uFloor', 'uCeil', 'uFrame', 'uAG', 'uDoors', 'uND', 'uFlex', 'uAgent', 'uAgentDir', 'uGrid', 'uAGrid', 'uMask', 'uAtlas'].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+  const prog = program(gl);
+  gl.useProgram(prog);
+  const U = {};
+  [
+    "uP",
+    "uTime",
+    "uT",
+    "uSpan",
+    "uG",
+    "uGy",
+    "uGx",
+    "uEnd",
+    "uLight",
+    "uGain",
+    "uAspect",
+    "uHW",
+    "uFloor",
+    "uCeil",
+    "uFrame",
+    "uAG",
+    "uDoors",
+    "uND",
+    "uFlex",
+    "uAgent",
+    "uAgentDir",
+    "uGrid",
+    "uAGrid",
+    "uMask",
+    "uAtlas",
+  ].forEach((n) => {
+    U[n] = gl.getUniformLocation(prog, n);
+  });
   // every glyph in the corridor is one instance: surface, u, v, seed
   const inst = [];
-  for (const s of [0, 1]) for (let k = 0; k < DEPTH; k++) for (let r = 0; r < ROWS; r++) inst.push(s, k, r, 0);
-  for (const s of [2, 3]) for (let a = 0; a < ACROSS; a++) for (let k = 0; k < DEPTH; k++) inst.push(s, a, k, 0);
-  for (let a = 0; a < ACROSS; a++) for (let r = 0; r < ROWS; r++) inst.push(4, a, r, 0);
+  for (const s of [0, 1])
+    for (let k = 0; k < DEPTH; k++)
+      for (let r = 0; r < ROWS; r++) inst.push(s, k, r, 0);
+  for (const s of [2, 3])
+    for (let a = 0; a < ACROSS; a++)
+      for (let k = 0; k < DEPTH; k++) inst.push(s, a, k, 0);
+  for (let a = 0; a < ACROSS; a++)
+    for (let r = 0; r < ROWS; r++) inst.push(4, a, r, 0);
   for (let i = 0; i < SPARKS; i++) inst.push(5, 0, 0, 1000 + i * 7);
-  for (let a = 0; a < AG[0]; a++) for (let r = 0; r < AG[1]; r++) inst.push(6, a, r, 0);
+  for (let a = 0; a < AG[0]; a++)
+    for (let r = 0; r < AG[1]; r++) inst.push(6, a, r, 0);
   inst.push(7, 0, 0, 0);
   const N = inst.length / 4;
-  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 1);
-  gl.activeTexture(gl.TEXTURE0); texture(gl, atlas(), true); gl.uniform1i(U.uAtlas, 0);
-  gl.activeTexture(gl.TEXTURE1); texture(gl, walker(), false); gl.uniform1i(U.uMask, 1);
-  gl.uniform1f(U.uSpan, SPAN); gl.uniform1f(U.uG, G); gl.uniform1f(U.uGy, (CEIL - FLOOR) / ROWS); gl.uniform1f(U.uGx, HW * 2 / ACROSS);
-  gl.uniform1f(U.uHW, HW); gl.uniform1f(U.uFloor, FLOOR); gl.uniform1f(U.uCeil, CEIL); gl.uniform1f(U.uAG, 1.86 / AG[1]);
-  gl.uniform2f(U.uGrid, ROWS, ACROSS); gl.uniform2f(U.uAGrid, AG[0], AG[1]);
-  gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 1);
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(0, 1);
+  gl.activeTexture(gl.TEXTURE0);
+  texture(gl, atlas(), true);
+  gl.uniform1i(U.uAtlas, 0);
+  gl.activeTexture(gl.TEXTURE1);
+  texture(gl, walker(), false);
+  gl.uniform1i(U.uMask, 1);
+  gl.uniform1f(U.uSpan, SPAN);
+  gl.uniform1f(U.uG, G);
+  gl.uniform1f(U.uGy, (CEIL - FLOOR) / ROWS);
+  gl.uniform1f(U.uGx, (HW * 2) / ACROSS);
+  gl.uniform1f(U.uHW, HW);
+  gl.uniform1f(U.uFloor, FLOOR);
+  gl.uniform1f(U.uCeil, CEIL);
+  gl.uniform1f(U.uAG, 1.86 / AG[1]);
+  gl.uniform2f(U.uGrid, ROWS, ACROSS);
+  gl.uniform2f(U.uAGrid, AG[0], AG[1]);
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.clearColor(0, 0, 0, 1);
 
-  let W = 0, H = 0, aspect = 1;
-  function resize(){
-    const k = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; aspect = W / H;
-    cv.width = Math.round(W * k); cv.height = Math.round(H * k); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  let W = 0,
+    H = 0,
+    aspect = 1;
+  function resize() {
+    const k = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth;
+    H = innerHeight;
+    aspect = W / H;
+    cv.width = Math.round(W * k);
+    cv.height = Math.round(H * k);
+    cv.style.width = W + "px";
+    cv.style.height = H + "px";
     gl.viewport(0, 0, cv.width, cv.height);
     // on a narrow window the lens widens a little so the walls still frame the page
     const fov = aspect < 1.2 ? FOV * 1.25 : FOV;
-    gl.uniformMatrix4fv(U.uP, false, perspective(fov, aspect, .05, 80)); gl.uniform1f(U.uAspect, aspect);
-    gl.uniform1f(U.uFrame, aspect < 1.2 ? .8 : .5);
-    measure(); draw(performance.now(), true);
+    gl.uniformMatrix4fv(U.uP, false, perspective(fov, aspect, 0.05, 80));
+    gl.uniform1f(U.uAspect, aspect);
+    gl.uniform1f(U.uFrame, aspect < 1.2 ? 0.8 : 0.5);
+    measure();
+    draw(performance.now(), true);
   }
   // where the sections stand: a door each, passed as the section reaches the middle of the screen
-  let maxT = 30, end = 39, doors = [];
-  function measure(){
-    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    maxT = max / PX; end = maxT + AHEAD;
-    doors = [...document.querySelectorAll('main > section')].map(s => (s.getBoundingClientRect().top + scrollY + innerHeight * .45) / PX + 2.7).slice(0, 12);
-    const arr = new Float32Array(12); doors.forEach((d, i) => { arr[i] = d; });
-    gl.uniform1fv(U.uDoors, arr); gl.uniform1i(U.uND, doors.length); gl.uniform1f(U.uEnd, end);
+  let maxT = 30,
+    end = 39,
+    doors = [];
+  function measure() {
+    const max = Math.max(
+      1,
+      document.documentElement.scrollHeight - innerHeight,
+    );
+    maxT = max / PX;
+    end = maxT + AHEAD;
+    doors = [...document.querySelectorAll("main > section")]
+      .map(
+        (s) =>
+          (s.getBoundingClientRect().top + scrollY + innerHeight * 0.45) / PX +
+          2.7,
+      )
+      .slice(0, 12);
+    const arr = new Float32Array(12);
+    doors.forEach((d, i) => {
+      arr[i] = d;
+    });
+    gl.uniform1fv(U.uDoors, arr);
+    gl.uniform1i(U.uND, doors.length);
+    gl.uniform1f(U.uEnd, end);
   }
 
   /* ---------- state the effects drive ---------- */
-  let T = scrollY / PX, travel = 0, gain = 1, gainTo = 1, paused = false, flare = 0;
-  const anims = new Set();   // small tweens: {t0, ms, step(k)}
-  const tween = (ms, step) => new Promise(res => anims.add({t0:performance.now(), ms, step, res}));
-  const ease = k => 1 - (1 - k) ** 3;
-  let flexV = [0, 0, .2, 0], agentV = [0, 14, 0, 0], agentDir = 1;
+  let T = scrollY / PX,
+    travel = 0,
+    gain = 1,
+    gainTo = 1,
+    paused = false,
+    flare = 0;
+  const anims = new Set(); // small tweens: {t0, ms, step(k)}
+  const tween = (ms, step) =>
+    new Promise((res) => anims.add({ t0: performance.now(), ms, step, res }));
+  const ease = (k) => 1 - (1 - k) ** 3;
+  let flexV = [0, 0, 0.2, 0],
+    agentV = [0, 14, 0, 0],
+    agentDir = 1;
 
-  let last = 0, frames = 0, raf = 0; const t0 = performance.now();
-  const room = document.getElementById('architect');
-  function draw(now, force){
-    const k = Math.min(1, (now - (last || now)) / 1000 * 9);
+  let last = 0,
+    frames = 0,
+    raf = 0;
+  const t0 = performance.now();
+  const room = document.getElementById("architect");
+  function draw(now, force) {
+    const k = Math.min(1, ((now - (last || now)) / 1000) * 9);
     T += (scrollY / PX + travel - T) * (force ? 1 : k);
     gain += (gainTo - gain) * Math.min(1, k * 1.5);
     const p = Math.max(0, Math.min(1, scrollY / PX / maxT));
-    const light = .3 + .7 * Math.pow(p, 2.2) + flare;
-    gl.uniform1f(U.uTime, (now - t0) / 1000); gl.uniform1f(U.uT, T);
-    gl.uniform1f(U.uLight, light); gl.uniform1f(U.uGain, gain);
-    gl.uniform4fv(U.uFlex, flexV); gl.uniform4fv(U.uAgent, agentV); gl.uniform1f(U.uAgentDir, agentDir);
+    const light = 0.3 + 0.7 * Math.pow(p, 2.2) + flare;
+    gl.uniform1f(U.uTime, (now - t0) / 1000);
+    gl.uniform1f(U.uT, T);
+    gl.uniform1f(U.uLight, light);
+    gl.uniform1f(U.uGain, gain);
+    gl.uniform4fv(U.uFlex, flexV);
+    gl.uniform4fv(U.uAgent, agentV);
+    gl.uniform1f(U.uAgentDir, agentDir);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, N);
     frames++;
   }
-  function loop(now){
+  function loop(now) {
     raf = requestAnimationFrame(loop);
-    anims.forEach(a => { const k = Math.min(1, (now - a.t0) / a.ms); a.step(k); if (k >= 1){ anims.delete(a); a.res(); } });
+    anims.forEach((a) => {
+      const k = Math.min(1, (now - a.t0) / a.ms);
+      a.step(k);
+      if (k >= 1) {
+        anims.delete(a);
+        a.res();
+      }
+    });
     if (paused || document.hidden || (room && !room.hidden)) return;
-    if (now - last < 1000 / 30 - 2) return;   // 30 frames a second is the most it draws
-    draw(now); last = now;
+    if (now - last < 1000 / 30 - 2) return; // 30 frames a second is the most it draws
+    draw(now);
+    last = now;
   }
   raf = requestAnimationFrame(loop);
   let reT = 0;
-  addEventListener('resize', () => { clearTimeout(reT); reT = setTimeout(resize, 120); });
-  new ResizeObserver(() => { clearTimeout(reT); reT = setTimeout(measure, 300); }).observe(document.body);
-  setInterval(measure, 2500);   // sections swap places (the Matrix layer), fonts load, panels open: keep the doors honest
+  addEventListener("resize", () => {
+    clearTimeout(reT);
+    reT = setTimeout(resize, 120);
+  });
+  new ResizeObserver(() => {
+    clearTimeout(reT);
+    reT = setTimeout(measure, 300);
+  }).observe(document.body);
+  setInterval(measure, 2500); // sections swap places (the Matrix layer), fonts load, panels open: keep the doors honest
   resize();
 
   return {
-    flat:false, el:cv, get frames(){ return frames; },
-    gain(v){ gainTo = v; },
-    pause(on){ paused = on; },
-    // arriving: the code settles into the corridor; leaving: you rush toward the light
-    async travel(from, to, ms, fade){
-      if (fade){ gain = fade[0]; gainTo = fade[1]; }
-      await tween(ms, k => { travel = from + (to - from) * ease(k); });
+    flat: false,
+    el: cv,
+    get frames() {
+      return frames;
     },
-    async light(v, ms){ const a = flare; await tween(ms, k => { flare = a + (v - a) * k; }); },
+    gain(v) {
+      gainTo = v;
+    },
+    pause(on) {
+      paused = on;
+    },
+    // arriving: the code settles into the corridor; leaving: you rush toward the light
+    async travel(from, to, ms, fade) {
+      if (fade) {
+        gain = fade[0];
+        gainTo = fade[1];
+      }
+      await tween(ms, (k) => {
+        travel = from + (to - from) * ease(k);
+      });
+    },
+    async light(v, ms) {
+      const a = flare;
+      await tween(ms, (k) => {
+        flare = a + (v - a) * k;
+      });
+    },
     // the flex: the whole corridor bulges outward in one ripple from the centre, then snaps back
-    async flex(amp = .07){
-      await tween(950, k => { flexV = [amp * Math.sin(Math.min(1, k * 1.6) * Math.PI) * (1 - k * .3), .05 + k * 1.9, .42, amp * .9 * Math.sin(k * Math.PI)]; });
-      await tween(420, k => { flexV = [0, 2, .4, -amp * .35 * Math.sin(k * Math.PI) * (1 - k)]; });
-      flexV = [0, 0, .2, 0];
+    async flex(amp = 0.07) {
+      await tween(950, (k) => {
+        flexV = [
+          amp * Math.sin(Math.min(1, k * 1.6) * Math.PI) * (1 - k * 0.3),
+          0.05 + k * 1.9,
+          0.42,
+          amp * 0.9 * Math.sin(k * Math.PI),
+        ];
+      });
+      await tween(420, (k) => {
+        flexV = [0, 2, 0.4, -amp * 0.35 * Math.sin(k * Math.PI) * (1 - k)];
+      });
+      flexV = [0, 0, 0.2, 0];
     },
     // an agent walks across the far end of the corridor; it never comes closer
-    async agent(){
-      agentDir = Math.random() < .5 ? 1 : -1;
-      const ahead = Math.min(15, Math.max(6, end - T - 1.2)), x0 = -HW - .5, x1 = HW + .5, ms = 7600;
-      await tween(ms, k => {
+    async agent() {
+      agentDir = Math.random() < 0.5 ? 1 : -1;
+      const ahead = Math.min(15, Math.max(6, end - T - 1.2)),
+        x0 = -HW - 0.5,
+        x1 = HW + 0.5,
+        ms = 7600;
+      await tween(ms, (k) => {
         const x = agentDir > 0 ? x0 + (x1 - x0) * k : x1 - (x1 - x0) * k;
-        agentV = [x, ahead, Math.floor(((x - x0) / .95 * 8 * agentDir % 8 + 8) % 8), Math.min(1, k * 8, (1 - k) * 8)];
+        agentV = [
+          x,
+          ahead,
+          Math.floor((((((x - x0) / 0.95) * 8 * agentDir) % 8) + 8) % 8),
+          Math.min(1, k * 8, (1 - k) * 8),
+        ];
       });
       agentV = [0, 14, 0, 0];
     },
-    destroy(){ cancelAnimationFrame(raf); },
+    destroy() {
+      cancelAnimationFrame(raf);
+    },
   };
 }

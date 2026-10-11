@@ -3,28 +3,36 @@
    warning comes up (SIEGE · ALL DOCKS) and dust shakes down from the girders. It cleans up after itself.
    Reduced motion: the lamps go red and the warning shows, steady, with no sweeping, pulsing or shaking. The klaxon
    sounds with it (shared/sfx.js; silent while sound is off). */
-import {sfx} from '../../shared/sfx.js';
+import { sfx } from "../../shared/sfx.js";
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function alarm(){
+export async function alarm() {
   const root = document.documentElement;
-  if (root.classList.contains('lc-alarm')) return;
-  root.classList.add('lc-alarm');
-  const el = document.createElement('div'); el.className = 'lc-siege' + (reduce ? ' still' : ''); el.setAttribute('role', 'alert');
+  if (root.classList.contains("lc-alarm")) return;
+  root.classList.add("lc-alarm");
+  const el = document.createElement("div");
+  el.className = "lc-siege" + (reduce ? " still" : "");
+  el.setAttribute("role", "alert");
   el.innerHTML = `<i class="lc-klaxon"></i><i class="lc-sweep l"></i><i class="lc-sweep r"></i>
     <div class="lc-warn"><b>SIEGE</b><span>ALL DOCKS</span><small>machines in the outer tunnels · all crews to stations</small></div>`;
-  document.body.appendChild(el); sfx.play('klaxon', {vol:.55});
+  document.body.appendChild(el);
+  sfx.play("klaxon", { vol: 0.55 });
   let tremor = null;
-  if (!reduce){
-    try { tremor = (window.SKIN && SKIN.fx && SKIN.fx.tremor) || (await import('./fx.js')).tremor; } catch (e) {}
+  if (!reduce) {
+    try {
+      tremor =
+        (window.SKIN && SKIN.fx && SKIN.fx.tremor) ||
+        (await import("./fx.js")).tremor;
+    } catch (e) {}
     setTimeout(() => tremor && tremor(1.4), 500);
     setTimeout(() => tremor && tremor(1), 1900);
   }
-  requestAnimationFrame(() => el.classList.add('on'));
+  requestAnimationFrame(() => el.classList.add("on"));
   await wait(2600);
-  el.classList.remove('on');
+  el.classList.remove("on");
   await wait(400);
-  el.remove(); root.classList.remove('lc-alarm');
+  el.remove();
+  root.classList.remove("lc-alarm");
 }

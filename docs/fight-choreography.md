@@ -2,8 +2,8 @@
 
 Read from the five clips in `Matrix Fight Scenes/` (git-ignored). Timecodes are each clip's own:
 
-- **R1, R2, R3**: *The Matrix Revolutions*, the final fight, parts 1 to 3.
-- **B1, B2**: *The Matrix Reloaded*, Neo vs the Smith clones (the Burly Brawl), parts 1 and 2.
+- **R1, R2, R3**: _The Matrix Revolutions_, the final fight, parts 1 to 3.
+- **B1, B2**: _The Matrix Reloaded_, Neo vs the Smith clones (the Burly Brawl), parts 1 and 2.
 
 The fighting was read 4 to 5 frames a second (a frame every 0.2 to 0.4 s); talk and set-up one frame per shot. Lines
 are paraphrased. In the film the hero is Neo; in our game he's the visitor.

@@ -1,30 +1,119 @@
-<!doctype html><html><head><meta charset="utf-8"><title>neb pads</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-<style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas>
-<script type="module">
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-const q = new URLSearchParams(location.search), view = q.get('v') || 'bottom';
-const r = new THREE.WebGLRenderer({canvas:document.getElementById('c'), antialias:true}); r.setSize(innerWidth, innerHeight, false);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x202428);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2));
-const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('../main/models/neb.glb');
-let mesh; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
-const fl = a => { const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++){ f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } return new THREE.BufferAttribute(f, 3); };
-const geo = new THREE.BufferGeometry(); geo.setAttribute('position', fl(mesh.geometry.attributes.position)); geo.setAttribute('normal', fl(mesh.geometry.attributes.normal)); geo.setIndex(mesh.geometry.index);
-geo.applyMatrix4(mesh.matrixWorld);
-// model: forward -y, up +z, right -x  ->  three: forward -z, up +y, right +x
-geo.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
-geo.computeBoundingBox(); const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3());
-const k = 34 / s.z; geo.translate(-c.x, -bb.min.y, -c.z); geo.scale(k, k, k); geo.computeBoundingBox();
-const m = new THREE.Mesh(geo, new THREE.MeshNormalMaterial()); scene.add(m);
-window.INFO = {size:geo.boundingBox.getSize(new THREE.Vector3()).toArray(), min:geo.boundingBox.min.toArray(), max:geo.boundingBox.max.toArray()};
-const grid = new THREE.GridHelper(40, 40, 0xff3030, 0x888888); scene.add(grid);
-const S = 21, cam = new THREE.OrthographicCamera(-S * innerWidth / innerHeight, S * innerWidth / innerHeight, S, -S, .1, 200);
-if (view === 'bottom'){ cam.position.set(0, -50, 0); cam.up.set(0, 0, -1); grid.position.y = -.01; }
-else if (view === 'top'){ cam.position.set(0, 50, 0); cam.up.set(0, 0, -1); grid.position.y = 20; }
-else { cam.position.set(50, 3, 0); cam.up.set(0, 1, 0); grid.rotation.z = Math.PI / 2; grid.position.x = -12; }
-cam.lookAt(0, view === 'side' ? 3 : 0, 0); cam.updateProjectionMatrix();
-r.render(scene, cam); window.READY = true;
-</script></body></html>
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>neb pads</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script type="module">
+      import * as THREE from "three";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+      import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+      const q = new URLSearchParams(location.search),
+        view = q.get("v") || "bottom";
+      const r = new THREE.WebGLRenderer({
+        canvas: document.getElementById("c"),
+        antialias: true,
+      });
+      r.setSize(innerWidth, innerHeight, false);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x202428);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2));
+      const g = await new GLTFLoader()
+        .setMeshoptDecoder(MeshoptDecoder)
+        .loadAsync("../main/models/neb.glb");
+      let mesh;
+      g.scene.updateMatrixWorld(true);
+      g.scene.traverse((o) => {
+        if (o.isMesh && !mesh) mesh = o;
+      });
+      const fl = (a) => {
+        const f = new Float32Array(a.count * 3);
+        for (let i = 0; i < a.count; i++) {
+          f[i * 3] = a.getX(i);
+          f[i * 3 + 1] = a.getY(i);
+          f[i * 3 + 2] = a.getZ(i);
+        }
+        return new THREE.BufferAttribute(f, 3);
+      };
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", fl(mesh.geometry.attributes.position));
+      geo.setAttribute("normal", fl(mesh.geometry.attributes.normal));
+      geo.setIndex(mesh.geometry.index);
+      geo.applyMatrix4(mesh.matrixWorld);
+      // model: forward -y, up +z, right -x  ->  three: forward -z, up +y, right +x
+      geo.applyMatrix4(
+        new THREE.Matrix4().makeBasis(
+          new THREE.Vector3(-1, 0, 0),
+          new THREE.Vector3(0, 0, 1),
+          new THREE.Vector3(0, 1, 0),
+        ),
+      );
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox,
+        c = bb.getCenter(new THREE.Vector3()),
+        s = bb.getSize(new THREE.Vector3());
+      const k = 34 / s.z;
+      geo.translate(-c.x, -bb.min.y, -c.z);
+      geo.scale(k, k, k);
+      geo.computeBoundingBox();
+      const m = new THREE.Mesh(geo, new THREE.MeshNormalMaterial());
+      scene.add(m);
+      window.INFO = {
+        size: geo.boundingBox.getSize(new THREE.Vector3()).toArray(),
+        min: geo.boundingBox.min.toArray(),
+        max: geo.boundingBox.max.toArray(),
+      };
+      const grid = new THREE.GridHelper(40, 40, 0xff3030, 0x888888);
+      scene.add(grid);
+      const S = 21,
+        cam = new THREE.OrthographicCamera(
+          (-S * innerWidth) / innerHeight,
+          (S * innerWidth) / innerHeight,
+          S,
+          -S,
+          0.1,
+          200,
+        );
+      if (view === "bottom") {
+        cam.position.set(0, -50, 0);
+        cam.up.set(0, 0, -1);
+        grid.position.y = -0.01;
+      } else if (view === "top") {
+        cam.position.set(0, 50, 0);
+        cam.up.set(0, 0, -1);
+        grid.position.y = 20;
+      } else {
+        cam.position.set(50, 3, 0);
+        cam.up.set(0, 1, 0);
+        grid.rotation.z = Math.PI / 2;
+        grid.position.x = -12;
+      }
+      cam.lookAt(0, view === "side" ? 3 : 0, 0);
+      cam.updateProjectionMatrix();
+      r.render(scene, cam);
+      window.READY = true;
+    </script>
+  </body>
+</html>

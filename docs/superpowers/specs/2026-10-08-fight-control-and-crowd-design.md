@@ -29,21 +29,21 @@ films' fights, move by move, with timecodes).
 Yours to fight (Y) or the film's, scripted (F). Never "Neo" or "Mr. Anderson" on screen; he speaks to the visitor by
 name, short lines only.
 
-| # | Section | What happens | |
-|---|---|---|---|
-| 1 | The walk | Down the street between the rows of him; the bolt; he steps out; face to face; his welcome; your coat opens | F |
-| 2 | The squall | A short one-on-one in the strobing rain: Snap, the blocks, the automatic Open, a first Drive, Turn, Lift. No goal on screen: his attacks come in the film's order, with the moments he only guards while you press; finishing him ends it early | Y |
-| 3 | The crowd | The pavements empty into the road. The copy attempt opens it (one drives his hand into your chest; you strain and pull it out). Then the brawl, in third person: picking them off, the automatic clears, grabs; thrown into a wall, you tear a lamp post out of the road and fight with it; the pile-up and the burst. The beaten ones stay down | Y, with F beats |
-| 4 | The real one | He walks out through the bodies lying in the rain; the camera glides back into your eyes; the matched punch; your flip, his landing buckles the road | F |
-| 5 | The launch | He fires himself up; you leap; the collision clears the rain in a sphere | F, the click as now |
-| 6 | The air and the fall | Trading blows in the air; then down the tower face together, still fighting; he punches you into the facade | Y, F at the end |
-| 7 | The building | He follows and tackles you; wall craters both ways, a roof beam, crates; his taunt, your beckon; the silhouette fight at the windows; your spinning back kick blasts him out through a window | Y, F beats |
-| 8 | The second collision | As now: the dive, the collision, the lamp posts torn out | F |
-| 9 | The sky | Revolving round each other above the towers, trading blows; the twin bolts; the tackle; the comet down past the towers | Y, F at the end |
-| 10 | The crater | As now: the rim of Smiths, his question, three tries to get up, your answer | F |
-| 11 | The counterattack | His rush, your counter, the exchange, the cannonball in bullet time, then one punch into the crater wall (no energy ball) | Y, F at the end |
-| 12 | His rage | He bursts out of the wall; the battering with lightning; he lifts you by the lapels; an uppercut throws you across the crater into the mud (no throat, no trench) | Y, F at the end |
-| 13 | The end | As now; the burn takes every Smith, those lying in the street included | F |
+| #   | Section              | What happens                                                                                                                                                                                                                                                                                                                                     |                     |
+| --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| 1   | The walk             | Down the street between the rows of him; the bolt; he steps out; face to face; his welcome; your coat opens                                                                                                                                                                                                                                      | F                   |
+| 2   | The squall           | A short one-on-one in the strobing rain: Snap, the blocks, the automatic Open, a first Drive, Turn, Lift. No goal on screen: his attacks come in the film's order, with the moments he only guards while you press; finishing him ends it early                                                                                                  | Y                   |
+| 3   | The crowd            | The pavements empty into the road. The copy attempt opens it (one drives his hand into your chest; you strain and pull it out). Then the brawl, in third person: picking them off, the automatic clears, grabs; thrown into a wall, you tear a lamp post out of the road and fight with it; the pile-up and the burst. The beaten ones stay down | Y, with F beats     |
+| 4   | The real one         | He walks out through the bodies lying in the rain; the camera glides back into your eyes; the matched punch; your flip, his landing buckles the road                                                                                                                                                                                             | F                   |
+| 5   | The launch           | He fires himself up; you leap; the collision clears the rain in a sphere                                                                                                                                                                                                                                                                         | F, the click as now |
+| 6   | The air and the fall | Trading blows in the air; then down the tower face together, still fighting; he punches you into the facade                                                                                                                                                                                                                                      | Y, F at the end     |
+| 7   | The building         | He follows and tackles you; wall craters both ways, a roof beam, crates; his taunt, your beckon; the silhouette fight at the windows; your spinning back kick blasts him out through a window                                                                                                                                                    | Y, F beats          |
+| 8   | The second collision | As now: the dive, the collision, the lamp posts torn out                                                                                                                                                                                                                                                                                         | F                   |
+| 9   | The sky              | Revolving round each other above the towers, trading blows; the twin bolts; the tackle; the comet down past the towers                                                                                                                                                                                                                           | Y, F at the end     |
+| 10  | The crater           | As now: the rim of Smiths, his question, three tries to get up, your answer                                                                                                                                                                                                                                                                      | F                   |
+| 11  | The counterattack    | His rush, your counter, the exchange, the cannonball in bullet time, then one punch into the crater wall (no energy ball)                                                                                                                                                                                                                        | Y, F at the end     |
+| 12  | His rage             | He bursts out of the wall; the battering with lightning; he lifts you by the lapels; an uppercut throws you across the crater into the mud (no throat, no trench)                                                                                                                                                                                | Y, F at the end     |
+| 13  | The end              | As now; the burn takes every Smith, those lying in the street included                                                                                                                                                                                                                                                                           | F                   |
 
 Sections 6, 7, 11 and 12 fix the four places the current fight departs from the film (`docs/fight-choreography.md`,
 "Where our fight differs").
@@ -62,19 +62,19 @@ is still a parry (as now), and a parry opens him.
 **The blocks, chosen by a weighted algorithm.** About twenty hand-keyed blocks, half a second each, in body.js's posing
 language, from every style:
 
-| Style | Blocks (and what each answers) |
-|---|---|
-| Wing chun | slap-down (body punches), outward turn (head punches), low sweeping arm (low blows) |
-| Crane | crane's wing (hooks), one-leg crane, knee raised (low kicks) |
-| Tiger | tiger claw slammed down onto his arm (body punches) |
-| Snake | coiling arm that slides in to his throat (straight punches) |
-| Dragon | big circular sweep that turns him (body kicks) |
-| Mantis | the hook block: hooks his wrist and drags him past you (punches) |
-| Eagle claw | claw grip and twist (grabs) |
-| Drunken | holding the cup (straight punches), the sway (head punches, hooks), leaning in (close blows), the draped arm (punches, grabs) |
-| Monkey | duck and come up inside (hooks, high kicks), monkey slaps (fast punches), pluck (straight punches), monkey cover (flurries) |
-| Tai chi | rolling back (his charges, on a perfect dodge) |
-| Reloaded | the casual one-handed block, other hand behind your back (anything ordinary, after a run of clean blocks) |
+| Style      | Blocks (and what each answers)                                                                                                |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Wing chun  | slap-down (body punches), outward turn (head punches), low sweeping arm (low blows)                                           |
+| Crane      | crane's wing (hooks), one-leg crane, knee raised (low kicks)                                                                  |
+| Tiger      | tiger claw slammed down onto his arm (body punches)                                                                           |
+| Snake      | coiling arm that slides in to his throat (straight punches)                                                                   |
+| Dragon     | big circular sweep that turns him (body kicks)                                                                                |
+| Mantis     | the hook block: hooks his wrist and drags him past you (punches)                                                              |
+| Eagle claw | claw grip and twist (grabs)                                                                                                   |
+| Drunken    | holding the cup (straight punches), the sway (head punches, hooks), leaning in (close blows), the draped arm (punches, grabs) |
+| Monkey     | duck and come up inside (hooks, high kicks), monkey slaps (fast punches), pluck (straight punches), monkey cover (flurries)   |
+| Tai chi    | rolling back (his charges, on a perfect dodge)                                                                                |
+| Reloaded   | the casual one-handed block, other hand behind your back (anything ordinary, after a run of clean blocks)                     |
 
 The picker: keep the blocks that answer this blow (kind, height, side); weight the styles by your state (fresh: wing
 chun, crane, tiger, snake, mantis, dragon; below a third of your health: drunken; three or more Smiths close: monkey;
@@ -121,13 +121,13 @@ are what hurt him.
 **Then your choice** (right click, with a direction), each move leaving him in a state that sets up some next moves
 better than others:
 
-| You do | Moves | He is | Strong next |
-|---|---|---|---|
-| Open (automatic), a parry, a tai chi roll | elbow, knee, palm | guard broken | Drive, or a floor move |
-| Drive (W) | teep, front kick, side kick, back kick, palm | off balance | Turn, or a floor move |
-| Turn (A or D) | roundhouse, spinning heel kick, hook | spun round | Lift, or a floor move |
-| Lift (Space) | uppercut, jumping front kick | in the air | the finish: jumping spin kick, or an axe kick down |
-| Floor (S) | sweep, low roundhouse, takedowns, hip throw | on the ground | strike him down; catch him rising; or beckon |
+| You do                                    | Moves                                        | He is         | Strong next                                        |
+| ----------------------------------------- | -------------------------------------------- | ------------- | -------------------------------------------------- |
+| Open (automatic), a parry, a tai chi roll | elbow, knee, palm                            | guard broken  | Drive, or a floor move                             |
+| Drive (W)                                 | teep, front kick, side kick, back kick, palm | off balance   | Turn, or a floor move                              |
+| Turn (A or D)                             | roundhouse, spinning heel kick, hook         | spun round    | Lift, or a floor move                              |
+| Lift (Space)                              | uppercut, jumping front kick                 | in the air    | the finish: jumping spin kick, or an axe kick down |
+| Floor (S)                                 | sweep, low roundhouse, takedowns, hip throw  | on the ground | strike him down; catch him rising; or beckon       |
 
 A move that isn't strong still happens, weaker (a Lift from nothing is blocked). The next move must start within 0.8 s
 of the last one landing or he recovers. On the ground he rises after 1.1 s: an axe kick or stomp before then puts him
@@ -165,14 +165,14 @@ down, lying in the rain.
 and falls as you drop them. Past its threshold, your next strike comes out as the clear the situation needs, then
 pressure resets: the harder they press, the sooner you clear. Checked in order:
 
-| Situation | The clear | Film |
-|---|---|---|
-| Grabbed by one | thrown over your shoulder | B1 3:36 |
-| Held from both sides or behind | the split kick, both legs out at once | B1 3:12 |
+| Situation                                    | The clear                                             | Film    |
+| -------------------------------------------- | ----------------------------------------------------- | ------- |
+| Grabbed by one                               | thrown over your shoulder                             | B1 3:36 |
+| Held from both sides or behind               | the split kick, both legs out at once                 | B1 3:12 |
 | Three or more mid-swing from different sides | the spokes: thrown outward all round, seen from above | B1 3:06 |
-| About a dozen packed round you | the leap, spinning over them, kicking | B2 0:16 |
-| Four or more within reach | the low sweep, a full circle | B1 3:52 |
-| Three in a line in front | the spinning kick through them | B1 3:43 |
+| About a dozen packed round you               | the leap, spinning over them, kicking                 | B2 0:16 |
+| Four or more within reach                    | the low sweep, a full circle                          | B1 3:52 |
+| Three in a line in front                     | the spinning kick through them                        | B1 3:43 |
 
 A clear dips time for a beat. Grabbed and not escaping (your next press is the escape), the others land free hits.
 
@@ -205,15 +205,15 @@ it may be unavailable). On a replay, story beats, travel and fights already won 
 
 ## Controls
 
-| | Mouse and keys | Touch |
-|---|---|---|
-| Snap | left click | tap |
-| Drive / Turn / Lift / Floor | right click with W / A or D / Space / S | swipe up / sideways / two-finger swipe up / down |
-| Dodge | Q, E | swipe sideways with two fingers |
-| Parry | Shift at the right instant | hold |
-| Grab | F | the Grab button (in the crowd: the escape is any tap) |
-| Focus, beckon | R, G | the Slow button |
-| Move, jump, fly | WASD, Space (held in the air: fly) | as now |
+|                             | Mouse and keys                          | Touch                                                 |
+| --------------------------- | --------------------------------------- | ----------------------------------------------------- |
+| Snap                        | left click                              | tap                                                   |
+| Drive / Turn / Lift / Floor | right click with W / A or D / Space / S | swipe up / sideways / two-finger swipe up / down      |
+| Dodge                       | Q, E                                    | swipe sideways with two fingers                       |
+| Parry                       | Shift at the right instant              | hold                                                  |
+| Grab                        | F                                       | the Grab button (in the crowd: the escape is any tap) |
+| Focus, beckon               | R, G                                    | the Slow button                                       |
+| Move, jump, fly             | WASD, Space (held in the air: fly)      | as now                                                |
 
 ## Building it (files)
 

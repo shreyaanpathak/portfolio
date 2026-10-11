@@ -7,11 +7,11 @@ the brief (`ThemesAndSmithEvent.docx`, as plain text in `brief-themes-and-smith.
 
 A world is exactly two files, plus an optional folder:
 
-| File | What |
-|---|---|
+| File                   | What                                                                                                                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `main/themes/<id>.css` | Its whole look. Loaded **instead of** any other world's CSS (only one is ever loaded), after `page/*.css`, so it wins. It starts from the bare page (`page/base.css` + `page/<component>.css`: a clean black and blue site), **not** from Broadcast Depth. |
-| `main/themes/<id>.js` | A classic script that runs **before** the page is built. It sets `window.SKIN` (hooks, below). |
-| `main/themes/<id>/` | Anything else it needs: extra modules (load them with `import('./<id>/x.js')` from `mount`), images, textures. |
+| `main/themes/<id>.js`  | A classic script that runs **before** the page is built. It sets `window.SKIN` (hooks, below).                                                                                                                                                             |
+| `main/themes/<id>/`    | Anything else it needs: extra modules (load them with `import('./<id>/x.js')` from `mount`), images, textures.                                                                                                                                             |
 
 Ids: `depth` (Broadcast Depth, the default), `fields`, `lastcity`, `room303`, `white`, `mobil`, `city` (01), `smith`,
 `source`. The registry (names, colours, hints, unlock coordinates) is in `main/themes/themes.js`. Don't edit it.
@@ -39,16 +39,16 @@ contact`. Each gets, from `page/bus.js`: `svg.traces` (four lanes `.tr`, signals
 packet passes has `.hit`. The bus is `.bus` (left gutter, `--busx`), the packet `#busPkt.bus-pkt > span`. Under
 1200px the bus is hidden and `.mbus` (top strip) shows instead.
 
-| Section | Component | Key DOM |
-|---|---|---|
-| hero | DRAM bank | `figure.panel.bank > .bank-h, canvas#dram, .bank-f`; latency `aside.lat > .gauges > .gauge, canvas#spark` |
-| now | SIMD | `#simd.panel.simd > .asm .l(.pc), .rf > .regrow > .bar > .reg-lane(.full,.fire)`, `.alu(.fire)` |
-| projects | cards | `#bento.bento > article.card.(a|b|c|d) > .media > img, .body > .kind, h3, p, .meta span` |
-| skills | cistern | `#ice.ice-stage` (backdrop svg + `.ice-blk.cage/.bin`, `.ice-chip(.found)`, `.ice-bkt`, `.ice-null`, `.ice-lvl`, `.bubble`), `#iceRes`, `#iceForm` |
-| experience | WAL | `#wal.wal > .rec(.in) > .lsn b, .title, .d, .sync`; `.rec.ckpt` (checkpoint, `.pubs`) |
-| writing | DiskANN | `.ann > form.q, .graph > svg#gsvg (.tun, .edge(.hot), .hop, .cl-label), .gn(.entry/.seen/.visited/.result)`, `aside .tier, .hits li`, `.mem .mrow, .cpu-out, .pq i(.cmp), .slot(.full), .sec-b(.reading/.done)` |
-| faq | KV cache | `.pool > .blocks > .kb(.sys/.used/.read/.write/.hit/.evict)`, `.kvstat`, `#faqList .qa(.open) > button.q, .a .txt .tk, .badge, .btab` |
-| contact | phone | `.exit .callid`, `button#phone.phone(.answered)` (svg inside), `#mail`, `#copy`, `.links` |
+| Section    | Component | Key DOM                                                                                                                                                                                                         |
+| ---------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| hero       | DRAM bank | `figure.panel.bank > .bank-h, canvas#dram, .bank-f`; latency `aside.lat > .gauges > .gauge, canvas#spark`                                                                                                       |
+| now        | SIMD      | `#simd.panel.simd > .asm .l(.pc), .rf > .regrow > .bar > .reg-lane(.full,.fire)`, `.alu(.fire)`                                                                                                                 |
+| projects   | cards     | `#bento.bento > article.card.(a                                                                                                                                                                                 | b   | c   | d) > .media > img, .body > .kind, h3, p, .meta span` |
+| skills     | cistern   | `#ice.ice-stage` (backdrop svg + `.ice-blk.cage/.bin`, `.ice-chip(.found)`, `.ice-bkt`, `.ice-null`, `.ice-lvl`, `.bubble`), `#iceRes`, `#iceForm`                                                              |
+| experience | WAL       | `#wal.wal > .rec(.in) > .lsn b, .title, .d, .sync`; `.rec.ckpt` (checkpoint, `.pubs`)                                                                                                                           |
+| writing    | DiskANN   | `.ann > form.q, .graph > svg#gsvg (.tun, .edge(.hot), .hop, .cl-label), .gn(.entry/.seen/.visited/.result)`, `aside .tier, .hits li`, `.mem .mrow, .cpu-out, .pq i(.cmp), .slot(.full), .sec-b(.reading/.done)` |
+| faq        | KV cache  | `.pool > .blocks > .kb(.sys/.used/.read/.write/.hit/.evict)`, `.kvstat`, `#faqList .qa(.open) > button.q, .a .txt .tk, .badge, .btab`                                                                           |
+| contact    | phone     | `.exit .callid`, `button#phone.phone(.answered)` (svg inside), `#mail`, `#copy`, `.links`                                                                                                                       |
 
 Nav: `.nav > .wrap > .brand, ul a, .nav-r > #themeSwitch .th-btn/.th-menu, #conBtn.con-btn, .btn-primary`. Résumé
 links carry `.gold-link` (they must stay gold during Smith's takeover; don't hide them).
@@ -107,15 +107,15 @@ Every scheduled effect can be replaced: `fx.glitch(api)`, `fx.impossible(api)`, 
 `fx.crack(api, first)`, `fx.emp(api)`. Wrap the default instead of rewriting it: `api.base.glitch({el, mode})`,
 `api.base.crack(first, {art, cls, open})`, `api.base.impossible({look})`. Finer hooks:
 
-| Hook | Effect |
-|---|---|
-| `fx.code = {head, rgb, glow}` | the colour of all falling code in your world (default `#E8FFF0`, `69,224,127`, `#45E07F`) |
-| `fx.tribar = {faces:[3], lane, edge, loop, glow}`, `fx.tribarExtra(geom)` | the impossible loop's look |
-| `fx.crackArt(S)` | the crack's art (S px square) instead of glass and water |
-| `fx.rabbit(api)` | show the white rabbit your way; call `api.caught()` when clicked (keep it to about 1 s visible + 1.5 s clickable) |
-| `fx.strip(box, {src, target})` | dress the wrong-place strip |
-| `fx.glimpse(mask, {wrong, truth})`, `fx.onSwap({wrong, truth, phase})`, `fx.chooseSwap(candidates)` | section swaps |
-| `fx.arrival(api)` | arrive your own way instead of the code grid (call `api.uncover()` when the page should show; `api.codeGrid()` is the default) |
+| Hook                                                                                                | Effect                                                                                                                         |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `fx.code = {head, rgb, glow}`                                                                       | the colour of all falling code in your world (default `#E8FFF0`, `69,224,127`, `#45E07F`)                                      |
+| `fx.tribar = {faces:[3], lane, edge, loop, glow}`, `fx.tribarExtra(geom)`                           | the impossible loop's look                                                                                                     |
+| `fx.crackArt(S)`                                                                                    | the crack's art (S px square) instead of glass and water                                                                       |
+| `fx.rabbit(api)`                                                                                    | show the white rabbit your way; call `api.caught()` when clicked (keep it to about 1 s visible + 1.5 s clickable)              |
+| `fx.strip(box, {src, target})`                                                                      | dress the wrong-place strip                                                                                                    |
+| `fx.glimpse(mask, {wrong, truth})`, `fx.onSwap({wrong, truth, phase})`, `fx.chooseSwap(candidates)` | section swaps                                                                                                                  |
+| `fx.arrival(api)`                                                                                   | arrive your own way instead of the code grid (call `api.uncover()` when the page should show; `api.codeGrid()` is the default) |
 
 `api` = `{rand, wait, pick, over(el, rect), onScreen(sel, minW, maxArea, mostly), inertClone, holdStill, code:{glyphSheet,
 rainField, hiDPI, cover}, me(), tag(v), tribar, crackSVG, showSource, deny, state, base, reduce, lamps()}`.

@@ -1,8 +1,23 @@
-<!doctype html><html><head><meta charset="utf-8"><title>moves</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-</head><body>
-<!-- tools/moves.py drives this page: window.BAKE() returns the moves as base64 glTF and their travel -->
-<script type="module">
-import {bake} from './moves.js';
-window.BAKE = bake; window.READY = true;
-</script></body></html>
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>moves</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- tools/moves.py drives this page: window.BAKE() returns the moves as base64 glTF and their travel -->
+    <script type="module">
+      import { bake } from "./moves.js";
+      window.BAKE = bake;
+      window.READY = true;
+    </script>
+  </body>
+</html>

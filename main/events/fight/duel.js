@@ -1,10 +1,13 @@
 /* THE FIGHT, the duel (one on one; the crowd fights as it always has): your side of it.
    His blows: blocked for you, but every DUEL.every'th lands (one in five) — unless you've landed DUEL.reset of yours
    (two) since his last attack began: then the count starts over, so pressing him well you take nothing.
-   Your click, between his attacks, is a Snap. After every DUEL.openEvery'th attack of his (every second), the moment
-   its blow is spent, he's open (never while his telegraph's combo is up: the two never show together): a gold opening (openings.js) for DUEL.openFor seconds, its category at random; its key takes it (landing strong, him into that category's state),
-   and then, half the time (DUEL.follow), the next opens: the strong next on that state. DUEL.snaps Snaps without
-   taking an opening and he punishes it: a blow of his that isn't a Snap, unblockable.
+   Your click, between his attacks, is a Snap; after DUEL.openSnaps of them (0 to 2, at random), your click is the
+   Open strike (combat.js: a heavy blow that breaks his guard). Landed, it opens him: the gold W (Drive) opening on
+   him at once, for DUEL.openFor seconds; take it. A Snap instead, while it's up, and he punishes it: a blow of his
+   that isn't a Snap, unblockable. After every DUEL.openEvery'th attack of his (every second), the moment its blow is
+   spent, he's open too (never while his telegraph's combo is up: the two never show together): a gold opening
+   (openings.js) for DUEL.openFor seconds, its category at random; its key takes it (landing strong, him into that
+   category's state), and then, half the time (DUEL.follow), the next opens: the strong next on that state.
    His telegraphed attack: a random combo (DUEL.combo keys of W, A, S, D and Click) to put in, in its slow motion: each
    key does its move, one after another into him, each landing before the next begins (keys put in faster wait their
    turn, so every one of them lands; the first stops his attack; a wrong key before the first is in is
@@ -18,13 +21,13 @@
        his, or null */
 import {AS_STATE, STATE_CAT, boneFor} from './openings.js';
 
-export const DUEL = {every:5, reset:2, openEvery:2, snaps:4, follow:.5, openFor:.8, combo:[3, 4], stall:1.6};
+export const DUEL = {every:5, reset:2, openEvery:2, openSnaps:[0, 2], follow:.5, openFor:.8, combo:[3, 4], stall:1.6};
 const BLOWS = new Set(['punch', 'kick', 'special', 'combo']);
 const KEY_OF = {punch:'Click', drive:'W', turn:'A', floor:'S', lift:'D'}, COMBO_KEYS = Object.values(KEY_OF);
 const CATS = Object.keys(AS_STATE);
 
 export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random, onTaken = () => {}}){
-  let on = false, landed = 0, attacks = 0, spent = null, snaps = 0, combo = null, lastCat = null;
+  let on = false, landed = 0, attacks = 0, spent = null, combo = null, lastCat = null;
   const A = () => you.autoBlock, def = n => moves.def(n);
   const pick = list => list[Math.floor(rand() * list.length)];
   function open(cat){ lastCat = cat; him.exposed = {cat, bone:boneFor(cat, rand), from:combat.clock.t, until:combat.clock.t + DUEL.openFor}; }
@@ -43,7 +46,8 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
     set on(v){
       v = !!v; if (v === on) return; on = v; him.openingsOnly = on;
       const a = A(); if (a) a.every = on ? DUEL.every : 0;
-      if (!on){ close(); comboEnd(null); hud.combo(null); snaps = 0; }
+      you.openSnaps = on ? DUEL.openSnaps : null; you.openAt = null;   // (the Open sooner, one on one: combat.js)
+      if (!on){ close(); comboEnd(null); hud.combo(null); }
     },
     hear(type, e){
       if (!on) return;
@@ -53,7 +57,9 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
       // yours landing (or met by his guard): two of them since his last attack, and the one-in-five starts over
       if ((type === 'hit' || type === 'block') && mine){ if (++landed >= DUEL.reset && A()) A().count = 0; }
       // an opening taken (strong: him into its state): the next, half the time
-      if (type === 'state' && e.f === him.id && e.from === you.id && e.name !== 'open'){ snaps = 0; if (him.exposed) onTaken(him.exposed); close(); const next = STATE_CAT[e.name]; if (next && !combo && rand() < DUEL.follow) open(next); }
+      if (type === 'state' && e.f === him.id && e.from === you.id && e.name !== 'open'){ if (him.exposed) onTaken(him.exposed); close(); const next = STATE_CAT[e.name]; if (next && !combo && rand() < DUEL.follow) open(next); }
+      // your Open strike landed: the gold W on him, at once (a Snap instead, while it's up, he punishes)
+      if (type === 'open' && e.from === you.id && e.to === him.id && !combo){ open('drive'); him.exposed.fromOpen = true; }
       // his telegraphed blow told: its combo
       if (type === 'tell' && e.f === him.id && e.long){
         close(); spent = null;   // (the combo comes: any opening goes, and none opens while it's up)
@@ -74,7 +80,7 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
         combo.queue.push(action); playNext(); return true;   // (the duel plays it: at once, or as your last one lands)
       }
       if (combo) return false;
-      if (action === 'punch' && ++snaps >= DUEL.snaps){ snaps = 0; ai.punish('snaps'); }   // (Snapping on and on, no opening taken: he answers it)
+      const x = him.exposed; if (action === 'punch' && x && x.fromOpen && combat.clock.t < x.until){ close(); ai.punish('snaps'); }   // (a Snap after the Open, its W not taken: he answers it)
       return false;
     },
     get combo(){ return !!(on && combo && combo.started); },

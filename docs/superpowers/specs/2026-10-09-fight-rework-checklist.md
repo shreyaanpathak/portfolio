@@ -835,3 +835,9 @@ Every message from this discussion, as you wrote it.
 
 > Make the block and attack text stay for longer. Then tell me all the different ways to do a combo or attack smith. Like example regular attack, regular wasd, combo, gold plate attack, scripted .... The stagger looks unnatural.
 
+> No I really like the open strike feel, so the open strike is not the same as the drive right
+
+> ok you get punished if you snap after the open
+
+> how about opens can happen after 0-2 snaps randomly
+

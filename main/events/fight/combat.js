@@ -44,7 +44,7 @@
    is. The block is picked for the blow (kung fu, blocks.js), and one that opens (the mantis hook, now and then) leaves
    the attacker open.
    Snap and the Open: each punch is a Snap, picked at random (SNAP: jab, cross, hooks, body kick, knee); after a few
-   (a random number in RULES.openSnaps, picked again after each Open, so it never comes like clockwork) the next is an
+   (a random number in f.openSnaps if the fighter has its own, the duel's, else RULES.openSnaps, picked again after each Open, so it never comes like clockwork) the next is an
    Open strike (OPEN: the heavy hit or the axe kick, at random), which breaks the other's guard whether he holds it or
    not and leaves him open: f.state = {name:'open', until} for RULES.openFor seconds, on('open', {from, to}).
    Your choices (a fighter with f.cats): drive, turn, lift, floor, each a category; a plain kick is the strong next one
@@ -161,7 +161,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (action === 'punch'){
       stepIn(f, .9, f.target ? 3 : 2.4);   // (in the brawl: a lunge to whoever you're looking at)
       // after enough Snaps, this one's the Open, at random of those that can land (the elbow lands with the elbow now)
-      const [lo, hi] = RULES.openSnaps; f.openAt ??= lo + Math.floor(rand() * (hi - lo + 1));
+      const [lo, hi] = f.openSnaps || RULES.openSnaps; f.openAt ??= lo + Math.floor(rand() * (hi - lo + 1));
       if ((f.snaps || 0) >= f.openAt){ const can = OPEN.filter(n => def(n) && def(n).hits.length), name = can.length ? can[Math.floor(rand() * can.length)] : null;
         if (name){ f.snaps = 0; f.openAt = lo + Math.floor(rand() * (hi - lo + 1)); start(f, sided(name)); f.opening = f.move.name; return; } }
       const can = SNAP.filter(n => def(n));

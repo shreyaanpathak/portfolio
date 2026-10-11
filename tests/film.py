@@ -246,15 +246,15 @@ BULLET = r"""async () => {
 DUEL = r"""async (snapMs) => {
   const F = window.__film, C = F.combat, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r));
   const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3;
-  const n0 = F.events.length, marks = new Set(); let opens = 0, plate = 0, punished = 0, mySnaps = 0, lastOpen = null, lastPlan = null, next = 0, keyAt = 0; const t0 = performance.now();
+  const n0 = F.events.length, marks = new Set(); let opens = 0, plate = 0, punished = 0, lastOpen = null, lastPlan = null, next = 0, keyAt = 0; const t0 = performance.now();
   while (performance.now() - t0 < 35000){ await frame(); const now = performance.now();
     const op = F.duel.opening; if (op && op !== lastOpen){ opens++; lastOpen = op; }
     const P = F.ai.plan; if (P && P !== lastPlan && P.kind === 'punish') punished++; lastPlan = P;
     if (op) plate++;   // (the badge on him: shown while he's open)
     const m = document.querySelector('.fx-mark.on'); if (m) marks.add([...m.classList].filter(c => c !== 'fx-mark' && c !== 'on').join() + ':' + m.querySelector('b').textContent);
     const big = document.querySelector('.fx-combo.on b:not(.ghost)'); if (big && big.textContent){ if (now > keyAt){ keyAt = now + 180; F.input(KEY[big.textContent]); } continue; }
-    if (op && now > keyAt){ keyAt = now + 400; F.input(op.cat); mySnaps = 0; continue; }
-    if (now > next && mySnaps < 3){ next = now + snapMs; mySnaps++; F.input('punch'); } }   // (three Snaps at most between openings taken: a fourth is punished)
+    if (op && now > keyAt){ keyAt = now + 400; F.input(op.cat); continue; }
+    if (now > next && !op){ next = now + snapMs; F.input('punch'); } }   // (never a Snap while he's open: after the Open, it's punished)
   const E = F.events.slice(n0);
   return {opens, plate, punished, marks:[...marks].slice(0, 12), strong:E.filter(e => e.type === 'state' && e.from === y.id).map(e => e.name), onYou:E.filter(e => e.type === 'hit' && e.to === y.id).length,
     blockedForYou:E.filter(e => e.type === 'block' && e.auto && e.to === y.id).length, mine:E.filter(e => e.type === 'hit' && e.from === y.id).length,
@@ -293,9 +293,8 @@ BOT = """() => { const F = window.__film; let hold = 0, guard = 0; F.bot = true;
     if (guard) return;
     const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}, big = document.querySelector('.fx-combo.on b:not(.ghost)');
     if (big && big.textContent){ if (now > (F.botStep || 0)){ F.input(KEY[big.textContent]); F.botStep = now + 180; } return; }   // (his telegraph's combo)
-    const op = !y.crowd && F.duel.opening; if (op && now > (F.botStep || 0)){ F.input(op.cat); F.botStep = now + 350; F.botSnaps = 0; return; }   // (his opening: its key)
-    const snapsLeft = y.crowd || !F.duel.on || (F.botSnaps || 0) < 3;   // (one on one: three Snaps at most between openings taken, as a player learns; a fourth is punished)
-    if (now > (F.botSnap || 0) && snapsLeft && (!y.crowd || d < 2.4)){ F.input('punch'); F.botSnap = now + 380; if (F.duel.on && !y.crowd) F.botSnaps = (F.botSnaps || 0) + 1; }   // (a Snap, every so often)   // (within the step-in's reach: your blow lunges you in)   // (in rhythm, on the beat: the chain, combinations, then the Open)
+    const op = !y.crowd && F.duel.opening; if (op && now > (F.botStep || 0)){ F.input(op.cat); F.botStep = now + 350; return; }   // (his opening: its key)
+    if (now > (F.botSnap || 0) && !op && (!y.crowd || d < 2.4)){ F.input('punch'); F.botSnap = now + 380; }   // (a Snap, every so often; never while he's open: after the Open, it's punished)   // (a Snap, every so often)   // (within the step-in's reach: your blow lunges you in)   // (in rhythm, on the beat: the chain, combinations, then the Open)
   })(); }"""
 CH = "() => window.__film.chapter"
 # every goal line shown, from now on; and his scripted blows so far (their names, mirrors as made)
@@ -551,15 +550,17 @@ with sync_playwright() as p:
         check(r['grounds'] == 0 or r['taunts'] >= 1, f"duel: down, you taunt him by yourself ({r['grounds']} times down, {r['taunts']} taunts)", fails)
         shot(pg, 'film_duel')
         check(not errs, f'duel: no errors {errs[:2]}', fails); pg.close()
-        # four Snaps without taking an opening: punished
+        # the Open strike (after 0 to 2 Snaps): the gold W on him; a Snap instead of it, punished
         pg, errs = film(b, '&chapter=2')
         squall(pg)
         r = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = ms => new Promise(r => setTimeout(r, ms)); y.hp = 1e3; F.ai.stop(); await wait(800); F.ai.go(); y.exposed = null;
-          const n = F.events.length; for (let i = 0; i < 4; i++){ F.him.fighter.exposed = null; F.input('punch'); await wait(260); }
+          const n = F.events.length; let opened = null; for (let i = 0; i < 8 && !opened; i++){ F.input('punch'); await wait(320); opened = F.events.slice(n).find(e => e.type === 'open' && e.from === y.id); }
+          const op = F.duel.opening, w = !!(op && op.cat === 'drive' && op.fromOpen); F.input('punch');
           let said = ''; for (let i = 0; i < 15; i++){ await wait(100); const el = document.querySelector('.ff-say'); if (el && /predictable/i.test(el.textContent)) said = el.textContent; }
           const E = F.events.slice(n), p = E.find(e => e.type === 'punish');
-          return {punished:!!p, why:p && p.why, said, landed:!!p && E.some(e => e.type === 'hit' && e.to === y.id && e.move.replace(/_m$/, '') === p.move.replace(/_m$/, ''))}; }""")
-        check(r['punished'] and r['landed'], f"duel: four Snaps without taking an opening, and he punishes: it lands ({r})", fails)
+          return {opened:!!opened, w, punished:!!p, why:p && p.why, said, landed:!!p && E.some(e => e.type === 'hit' && e.to === y.id && e.move.replace(/_m$/, '') === p.move.replace(/_m$/, ''))}; }""")
+        check(r['opened'] and r['w'], f"duel: the Open strike within a few Snaps, and the gold W on him at once ({r})", fails)
+        check(r['punished'] and r['landed'], f"duel: a Snap instead of the W, and he punishes: it lands ({r})", fails)
         check(r['why'] == 'snaps' and r['said'], f"duel: he says why as he punishes it (his first: predictable) ({r['why']}, {r['said']!r})", fails)
         check(not errs, f'duel: no errors {errs[:2]}', fails); pg.close()
     if want('combo'):

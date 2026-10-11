@@ -160,7 +160,8 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
   rainLayer(HQ ? 90 : small ? 30 : 50, {x:6, z:3, z0:7.4}, 1.35);   // a few close by (not too close: a drop at your nose fills the screen), bigger, for depth
   const rainMat = {uniforms:rainU};
   // splashes: where a drop lands, a few droplets thrown up and out, falling back (drawn by the GPU, round the camera)
-  const SPL = HQ ? 420 : 160, DROPS = 5, sg = new THREE.BufferGeometry(), seeds = new Float32Array(SPL * DROPS * 3);
+  const SPL = HQ ? 1260 : 480, DROPS = 5,   // (three times as many as once: the flooded street boiling with them)
+    sg = new THREE.BufferGeometry(), seeds = new Float32Array(SPL * DROPS * 3);
   for (let i = 0; i < SPL; i++){ const a = Math.random(), b = Math.random(); for (let d = 0; d < DROPS; d++) seeds.set([a, b, d], (i * DROPS + d) * 3); }
   sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPL * DROPS * 3), 3)); sg.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
   const splashU = {uT:{value:0}, uCam:{value:new THREE.Vector3()}, uA:{value:.5}, uPx:{value:innerHeight}};
@@ -172,9 +173,9 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
         vec2 h = h2(vec2(k, aSeed.x * 91.7 + aSeed.y * 13.1));
         vec3 base = vec3(uCam.x + (h.x - .5) * 18., 0., uCam.z - 1.5 - h.y * 24.);
         float ang = aSeed.z * 1.2566 + h.x * 6.283, sp = .5 + .5 * fract(aSeed.z * 7.31 + h.y);
-        vec3 p = base + vec3(cos(ang), 0., sin(ang)) * ph * .09 * sp; p.y = sin(min(ph * 1.6, 1.) * 3.1416) * .07 * sp;
+        vec3 p = base + vec3(cos(ang), 0., sin(ang)) * ph * .14 * sp; p.y = sin(min(ph * 1.6, 1.) * 3.1416) * .16 * sp;   // (crowns: wider and taller, as on deep water)
         vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(uPx * .0045 / -mv.z, 1., 3.5); vA = (1. - ph) * step(ph, .62);
+        gl_PointSize = clamp(uPx * .006 / -mv.z, 1., 5.); vA = (1. - ph) * step(ph, .62);
       }`,
     fragmentShader:`uniform float uA; varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(vec3(.75, .9, .8) * uA * vA * (1. - d * 2.), 1.); }`}));
   splash.frustumCulled = false; splash.layers.set(1);

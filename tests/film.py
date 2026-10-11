@@ -612,7 +612,7 @@ with sync_playwright() as p:
         check(good['plate'] == 'floor' and good['dim'] and good['lit'], f"counter: his spinning heel kick shows its counter plate (S), dimmed, then lit as the circle touches it ({good})", fails)
         check(good['strong'] and not good['hit'], f"counter: pressed as it lights, you counter: yours lands strong, his kick never does ({good})", fails)
         check(early['pressed'] and early['hit'] and not early['strong'], f"counter: pressed too early, his kick lands ({early})", fails)
-        check(not errs, f'combo: no errors {errs[:2]}', fails); pg.close()
+        check(not errs, f'counter: no errors {errs[:2]}', fails); pg.close()
     if want('sound'):
         # the sound: every clip in main/sound/ loads and decodes; in the squall the rain plays, a blow plays its hit, his
         # telegraph its slow motion, and the sound muffles along its bell

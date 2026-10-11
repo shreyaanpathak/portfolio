@@ -18,6 +18,8 @@ import {Reflector} from 'three/addons/objects/Reflector.js';
 import {BlurPass} from 'https://cdn.jsdelivr.net/npm/@pmndrs/vanilla@1.25.0/materials/BlurPass.js';
 
 // the puddles: soft-edged blobs of standing water (white is road, black is water)
+// how flooded the road is (0: puddles in its dips; 1: one sheet of water): the films' street is ankle deep, end to end
+const FLOOD = .85;
 function puddleMask(THREE, seed = 7){
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
@@ -73,18 +75,18 @@ export function makeRoad(THREE, renderer, scene, camera, {HQ = true, W = 14, L =
 
   // the surface
   const U = {tMirror:{value:target.texture}, tMirrorBlur:{value:blurred.texture}, uTexMatrix:reflector.material.uniforms.textureMatrix,
-    tPuddle:{value:puddleMask(THREE)}, tRipple:{value:ripT.texture}, uHole:{value:new THREE.Vector4(0, 0, 0, 0)}, uWet:{value:1}};
+    tPuddle:{value:puddleMask(THREE)}, tRipple:{value:ripT.texture}, uHole:{value:new THREE.Vector4(0, 0, 0, 0)}, uWet:{value:1}, uFlood:{value:FLOOD}};
   const mat = new THREE.MeshStandardMaterial({map:tex('road_c.jpg', [3, 12], true), normalMap:tex('road_n.jpg', [3, 12]), roughnessMap:tex('road_r.jpg', [3, 12]),
     roughness:.75, metalness:0, color:0x3a4a40, envMapIntensity:.35, normalScale:new THREE.Vector2(.9, .9)});
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'uniform mat4 uTexMatrix; varying vec4 vMirror; varying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vMirror = uTexMatrix * vec4(position, 1.0); vWorld = (modelMatrix * vec4(position, 1.0)).xyz;`);
-    sh.fragmentShader = `uniform sampler2D tMirror, tMirrorBlur, tPuddle, tRipple; uniform vec4 uHole; uniform float uWet; varying vec4 vMirror; varying vec3 vWorld; float puddle, rim; vec2 rip;
+    sh.fragmentShader = `uniform sampler2D tMirror, tMirrorBlur, tPuddle, tRipple; uniform vec4 uHole; uniform float uWet, uFlood; varying vec4 vMirror; varying vec3 vWorld; float puddle, rim; vec2 rip;
 ` + sh.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (uHole.w > 0. && distance(vWorld.xz, uHole.xy) < uHole.z) discard;
-        float pm = 1. - texture2D(tPuddle, vWorld.xz * vec2(.071, .05)).r; puddle = smoothstep(.34, .8, pm); rim = smoothstep(.12, .45, pm);
+        float pm = 1. - texture2D(tPuddle, vWorld.xz * vec2(.071, .05)).r; puddle = max(smoothstep(.34, .8, pm), uFlood * (.75 + .25 * pm)); rim = max(smoothstep(.12, .45, pm), uFlood);   // (flooded, as the films' street: water nearly everywhere, deepest in the dips)
         rip = (texture2D(tRipple, vWorld.xz * .45).rg * 2. - 1.) + (texture2D(tRipple, vWorld.xz * .27 + .37).rg * 2. - 1.) * .6;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         diffuseColor.rgb *= mix(1., .42, uWet) * mix(1., .8, rim) * mix(1., .78, puddle);   // soaked: darker; drenched round the water, darker still under it`)
@@ -101,6 +103,10 @@ export function makeRoad(THREE, renderer, scene, camera, {HQ = true, W = 14, L =
         float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), f0 = mix(.04, .02, puddle);
         float fres = f0 + (1. - f0) * pow(1. - nv, 5.);
         outgoingLight += refl * fres * mix(.6 * uWet, 1., max(puddle, rim * .6));
+        // the flood, as the films have it: pale with the overcast sky it reflects, and churned white where the rain
+        // strikes it (the ripples' peaks), not a dark mirror
+        outgoingLight += vec3(.30, .38, .34) * (.25 + fres) * puddle * uFlood;
+        outgoingLight += vec3(.55, .64, .60) * smoothstep(.55, 1.25, length(rip)) * .35 * uFlood;
         outgoingLight = min(outgoingLight, vec3(48.));   // never past what a half-float target holds
         #include <opaque_fragment>`);
   };

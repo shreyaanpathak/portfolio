@@ -849,3 +849,7 @@ Every message from this discussion, as you wrote it.
 
 > (the combat rework, as specified across several messages; the lexicon: docs/fight-lexicon.md) Gold plate on an open strike gives any key. The matrix ring looks exactly like the matched punch's. Too early or late on the counter, his moves land unblockable. Bullet time is when the focus bar fills; the combo happens in it; it still charges up. Flashy moves are in the slow-mo style, not bullet time, with the trail and the counter plate. Smith can attack in bullet time; a pause does nothing, a wrong key breaks it. One in three of his attacks land. Get rid of gap plates; only chain plates; Snap, Open, chain plate, and on. Plain WASD slower and harder; Snaps lighter; Open after 1 or 2 Snaps; wrong key on a plate punished; one Snap forgiven, two punished; chain punches one Snap; Smith double health one on one.
 
+> Right now the rain is way to loud. Make there be more water like the films where its basically flooded
+
+> Also the design improvements. and other stuff you were working on. Refactoring for the code base etc., making it polished design wise, improved graphics assets sound design etc.
+

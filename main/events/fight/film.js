@@ -119,6 +119,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   fetch(MUSIC + '.json').then(r => r.json()).then(m => lockBeats(m.beats, m.dur)).catch(() => {});   // (none: the beat keeps its own tempo)
   const MARK_SOUNDS = {copy:'slime', burst:'burst', pole:'tear', wall:'masonry', thrown:'fall', landed:'boom', collision:'boom', hole:'masonry', blast:'masonry',
     window:'glass', crater:'boom', comet:'boom', tackle:'fall', buried:'masonry', battering:'masonry', kick:'kick', punch:'punch_heavy', uppercut:'punch_heavy', snap:'kick', skyward:'kick'};
+  const RAIN_VOL = .22;   // (the rain's loudness: under the music and the blows)
   let rainLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastBeat = -1;
   ST.onThunder(th => { if (running) SND.play('thunder', {vol:.3 + .5 * th.strength}); });   // (one clap a strike, as late and as loud as it's near: storm.js)
   // the sonic boom (there's no recording of one free to use): a low boom, an explosion slowed down, and the air rushing
@@ -346,7 +347,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function stepSound(){
     const k = controls.paused ? 1 : slowK * (long && !long.struck ? tellPace(Math.min(1, long.rt / TELL.real)) : 1) * cine.scale;
     SND.pace(k); SND.mute(controls.paused);
-    if (running){ rainLoop ??= SND.loop('rain', {vol:.5}); rainLoop.set({vol:.5 * ST.rain.uAlpha.value}); }   // (none indoors)
+    if (running){ rainLoop ??= SND.loop('rain', {vol:RAIN_VOL}); rainLoop.set({vol:RAIN_VOL * ST.rain.uAlpha.value}); }   // (none indoors)
     const b = beatIndex(combat.clock.t); if (running && ctx.free && b !== lastBeat){ lastBeat = b; SND.play('heartbeat', {vol:.6}); }   // (the beat: a heartbeat, on every one)
     if (running) stepFeet(controls.paused ? 0 : 1 / 60);
     const air = running && chapter === 4; if (air && !windLoop) windLoop = SND.loop('wind', {vol:.6}); else if (!air && windLoop){ windLoop.stop(.6); windLoop = null; }

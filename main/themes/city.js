@@ -26,6 +26,7 @@
   try { travelled = sessionStorage.getItem('travel') === 'city'; } catch (e) {}
 
   SKIN.id = 'city';
+  SKIN.sound = {bed:'rain', vol:.3, enter:'thunder'};   // (the storm's rain; arriving, its thunder: page/sound.js)
 
   /* ---------- words ---------- */
   SKIN.copy = {

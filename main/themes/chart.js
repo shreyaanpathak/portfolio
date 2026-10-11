@@ -9,7 +9,7 @@
    travels there. Above the map, the operator speaks: "Where to?", new coordinates when a world unlocks, or a warning.
    CHART.open({to, lines, auto}) opens it (to: a place to pre-select; lines: what the operator says; auto: closes by
    itself, with no choice to make); it resolves when the chart closes. THEMES (themes.js) owns the registry and
-   the travelling. */
+   the travelling. A transmission is heard breaking in (the radio's beep and its static: window.SFX, shared/sfx.js). */
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
@@ -228,6 +228,7 @@
     dlg.classList.toggle('msg', msg);
     dlg.classList.toggle('urgent', urgent);
     dlg.querySelector('.nc-op-t').textContent = urgent ? 'urgent · all ships' : msg ? 'incoming transmission' : 'operator';
+    if (window.SFX && msg){ window.SFX.play('transmit', {vol:.6}); window.SFX.play('static', {vol:urgent ? .7 : .4, delay:.15}); }
     choose(to || window.THEMES.current);
     const focusOn = dlg.querySelector(`.nc-place[data-id="${to || window.THEMES.current}"]`);
     if (focusOn) focusOn.focus({preventScroll:true});

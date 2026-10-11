@@ -39,6 +39,7 @@
   .bar a,.bar button{font:500 13px var(--mono);color:var(--gold);background:rgba(20,14,0,.6);border:1px solid rgba(255,201,74,.45);border-radius:8px;height:38px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;cursor:pointer;transition:background .2s,box-shadow .2s,border-color .2s}
   .bar a:hover,.bar button:hover{background:rgba(255,201,74,.12);border-color:var(--gold);box-shadow:0 0 18px -4px rgba(255,201,74,.6);scale:1.05}
   .bar a,.bar button{transition:background .2s,box-shadow .2s,border-color .2s,scale .2s}
+  .bar .snd-btn[aria-pressed="false"]{opacity:.75}
 
   /* Seraph: a card made of gold code */
   .seraph{max-width:900px;margin:22px auto 80px;padding:0 24px}
@@ -291,5 +292,10 @@
 </script>
 <!-- the mainframe: during Smith's takeover this card is the way through to the machines (mainframe.js) -->
 <script type="module" src="mainframe.js"></script>
+<script type="module">
+  // the speaker (main/shared/sfx.js: sound on or off, remembered), first in the bar
+  import {sfx} from '../main/shared/sfx.js';
+  document.querySelector('.bar nav').prepend(sfx.button());
+</script>
 </body>
 </html>

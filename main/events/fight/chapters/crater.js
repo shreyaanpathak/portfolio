@@ -17,9 +17,18 @@ const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
 const CANNON_SHOT = {side:1.8, up:1.45, dur:2.4, fov:28, pace:.15};
 const STANDS_OVER = 2.2, RAGE_SHOT = {back:1.2, side:1.6, low:.45, dur:2.8, fov:32, bolts:[4, 12]}, LAPELS_SHOT = {side:2.4, up:1.5, fov:40};
 
-// the crater open, the two of you on its floor (or the street round it)
+// the crater's broken cables spitting and a burst pipe hissing, now and then (s apart, and how loud)
+const CRATER_NOISE = {every:[1.2, 4], vol:.25, sparks:.75};
+
+// the crater open, the two of you on its floor (or the street round it), its cables and pipes heard
 async function inCrater(c){
   const cr = await c.crater(); cr.open();
+  let next = 0;
+  c.tick(dt => {
+    next -= dt; if (next > 0) return;
+    next = CRATER_NOISE.every[0] + Math.random() * (CRATER_NOISE.every[1] - CRATER_NOISE.every[0]);
+    c.sound.play(Math.random() < CRATER_NOISE.sparks ? 'sparks' : 'hiss', {vol:CRATER_NOISE.vol});
+  });
   if (c.sets.sky) c.sets.sky.show(0);
   const f = p => cr.floor(p);
   c.you.fighter.floor = f; c.him.fighter.floor = f;

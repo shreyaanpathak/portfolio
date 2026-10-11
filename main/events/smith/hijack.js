@@ -1,12 +1,14 @@
 // The Matrix effects, hijacked while he spreads (installed over whatever world the page is in, through SKIN.fx):
 //   rabbit       it shows up in a tiny black suit and sunglasses; catching it gets "not this time"
-//   cracks       they leak black ooze instead of showing the source; one crack in Act 5 leaks gold, toward the résumé
+//   cracks       they leak black ooze instead of showing the source (heard pouring: shared/sfx.js); one crack in Act 5
+//                leaks gold, toward the résumé
 //   swaps        the wrong section that slides in is always one of his copies
 //   wrong strip  a band of his face, fringed in white and green, across a component
 //   impossible   the Penrose loop fills with suits walking round it forever
 //   arriving     reloading, the code grid resolves into his faces before it resolves into the page
 //   code         his green: darker, regimented
 import {smithTile, drawSmith} from './faces.js';
+import {sfx} from '../../shared/sfx.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const act = () => (window.STATE && STATE.story.load().smith.act) || 0;
@@ -39,6 +41,7 @@ function crack(api, first){
   return api.base.crack(first, {
     art:S => api.crackSVG(S) + drips, cls:gold ? 'sm-crack-gold' : 'sm-crack',
     open:el => {
+      sfx.play('slime', {vol:.7});
       if (gold){ el.classList.add('pour'); setTimeout(() => { location.href = '../resume/'; }, 900); return; }
       el.classList.add('pour'); setTimeout(() => { el.classList.add('seal'); setTimeout(() => el.remove(), 700); }, 2200);
     },

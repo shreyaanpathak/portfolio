@@ -16,6 +16,7 @@ import wal from './wal.js';
 import writing from './writing.js';
 import faq from './faq.js';
 import contact from './contact.js';
+import sound from './sound.js';
 
 const SKIN = window.SKIN = window.SKIN || {};
 // the content, re-voiced by the world if it wants (the WAL as versions, the FAQ in the Architect's voice...)
@@ -26,7 +27,7 @@ document.querySelectorAll('[data-linkedin]').forEach(a => { a.href = C.linkedin;
 
 const SITE = window.SITE = {content:C, skin:SKIN};
 const ctx = {...U, C, SKIN, SITE};
-for (const [name, init] of Object.entries({bus, dram, latency, simd, projects, cistern, wal, writing, faq, contact})){
+for (const [name, init] of Object.entries({bus, dram, latency, simd, projects, cistern, wal, writing, faq, contact, sound})){
   try { init(ctx); } catch (e) { console.error(`page: the ${name} component failed`, e); }
 }
 

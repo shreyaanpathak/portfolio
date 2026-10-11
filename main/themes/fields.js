@@ -24,6 +24,7 @@
   const FIELDS = window.FIELDS = window.FIELDS || {level:1, lamp:1, fire:{}};
 
   SKIN.id = 'fields';
+  SKIN.sound = {bed:'amb_fields', vol:.45};   // (the pods' fluid bubbling: page/sound.js)
   // a Sentinel out here is lit from below by the pods (ember), with a little violet from the storm, in violet fog
   SKIN.sentinel = {fog:0x07050D, rim:0xFF4A22, rimI:1.7, top:0x5C4C92, topI:.32, fill:0x3A0C14, fillI:.4};
   SKIN.cisternBubbles = false;

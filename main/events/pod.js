@@ -6,11 +6,13 @@
    and from now on every load of the page resolves out of the code grid (STATE.story.pod).
    Drawn in one WebGL fragment shader (a height field of dents and ripples, lit from behind like skin against a lamp,
    with wet highlights in front); without WebGL, a plain red glow that tears just the same.
+   Heard (window.SFX, shared/sfx.js): each punch a wet thud, the tear, the liquid draining away.
    window.POD.play() -> Promise, run by the Matrix layer's arrival (matrix/grid.js) when sessionStorage.redpill = 'pod'. */
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const PUNCHES = 5;
+  const sound = (name, o) => { if (window.SFX) window.SFX.play(name, o); };
 
   const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FRAG = `precision highp float;
@@ -149,7 +151,7 @@ void main(){
         word.classList.toggle('harder', n >= 2);
         word.querySelector('b').textContent = ['push', 'harder', 'harder', 'again', ''][n] || '';
         live.textContent = n < PUNCHES ? `The membrane gives a little. ${PUNCHES - n} more.` : 'It tears.';
-        box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit');
+        box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit'); sound('slime', {vol:.4 + n * .08, rate:1.1 - n * .05});
         if (n >= PUNCHES){ box.removeEventListener('pointerdown', onPtr); removeEventListener('keydown', onKey); res(); }
       };
       const onPtr = e => { e.preventDefault(); punch(e.clientX, e.clientY); };
@@ -159,10 +161,10 @@ void main(){
     });
     // the last punch cracks it; the liquid floods down over everything and hides it; then it washes away, and the
     // page is there behind it
-    word.classList.add('gone');
+    word.classList.add('gone'); sound('crack', {vol:.8, rate:.7});
     await ramp(v => { tear = v; }, reduce ? 0 : 450, v => 1 - (1 - v) ** 3);
     await ramp(v => { flood = v; }, reduce ? 0 : 950, v => v * v);
-    await wait(reduce ? 0 : 300);
+    await wait(reduce ? 0 : 300); sound('drain', {vol:.7});
     await ramp(v => { drain = v; }, reduce ? 0 : 1700, v => v * v * (3 - 2 * v));
     done = true; cancelAnimationFrame(frame); removeEventListener('resize', size);
     if (R){ const ext = R.g.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); }

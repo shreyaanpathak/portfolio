@@ -15,11 +15,13 @@
 .nav ul a:hover{color:var(--text)}
 .nav .btn{height:38px;padding:0 15px;font-size:14px}
 @media (max-width:860px){ .nav ul{display:none} }
-/* small phones: the brand, the Navigate button and Write to me have to fit in 375 px whatever a world does to them */
+/* small phones: the brand, the Navigate button, the speaker and Write to me have to fit in 375 px whatever a world does
+   to them (the name goes onto two lines when it has to) */
 @media (max-width:420px){
-  .nav .wrap{gap:10px}
-  .nav .nav-r{gap:8px;min-width:0}
-  .nav .nav-r .btn{padding:0 11px;letter-spacing:.02em}
-  .brand{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;gap:8px;letter-spacing:-.02em}
+  .nav .wrap{gap:8px}
+  .nav .nav-r{gap:6px;flex-shrink:0}   /* (the brand gives way, not the buttons) */
+  .nav .nav-r .btn{padding:0 8px;font-size:13px;letter-spacing:0}
+  .nav .nav-r .snd-btn{padding:0 8px}
+  .nav .brand{min-width:0;overflow:hidden;font-size:14px;gap:7px;letter-spacing:-.025em;white-space:normal;line-height:1.08}
   .brand svg{width:22px;height:22px}
 }

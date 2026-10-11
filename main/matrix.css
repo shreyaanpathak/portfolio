@@ -149,6 +149,10 @@ html.mx-aim,html.mx-aim *{cursor:crosshair!important}
 .con-btn{height:38px;padding:0 12px;font:500 13px "IBM Plex Mono",ui-monospace,monospace;color:var(--mx);background:rgba(69,224,127,.06);border:1px solid rgba(69,224,127,.35);border-radius:8px;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
 .con-btn:hover{background:rgba(69,224,127,.12);border-color:var(--mx);box-shadow:0 0 16px -4px rgba(69,224,127,.6)}
 .con-btn.new{animation:mxTear .5s steps(1) 2}
+/* the speaker (shared/sfx.js): the console's button, its icon centred, a little quieter while sound is off */
+.snd-btn{display:inline-grid;place-items:center;padding:0 11px}
+.snd-btn[aria-pressed="false"]{opacity:.72}
+.snd-btn svg{display:block}
 
 /* THE ARCHITECT'S ROOM: off the page; a white room with a curved wall of grey monitors */
 .room{position:fixed;inset:0;z-index:9100;overflow-y:auto;padding:clamp(64px,9vh,110px) 0 72px;background:radial-gradient(120% 70% at 50% 0%,#FFFFFF,#E7E7E3 75%);color:#15171C;opacity:0;transition:opacity .4s}

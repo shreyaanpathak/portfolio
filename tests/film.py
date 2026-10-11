@@ -602,12 +602,12 @@ with sync_playwright() as p:
         check(len(r['moves']) >= 10 and r['flashy'] >= len(r['moves']) * .6, f"punish: his punishments are mostly his flashy moves ({r['flashy']} of {len(r['moves'])}: {r['moves']})", fails)
         check(not errs, f'punish: no errors {errs[:2]}', fails); pg.close()
     if want('sound'):
-        # the sound: every clip in main/sound/ loads and decodes; in the squall the rain plays, a blow plays its hit
+        # the sound: every clip in main/sound/ loads and decodes (all but the worlds' ambiences); in the squall the rain plays, a blow plays its hit
         pg, errs = film(b, '&chapter=2')
         squall(pg)
         pg.mouse.click(640, 400)   # (a press: the browser lets the audio start)
         r = pg.evaluate("""async () => { const F = window.__film, C = F.combat, S = F.sound, frame = () => new Promise(r => requestAnimationFrame(r)), heard = [];
-          await S.ready; const n = await (await fetch('/main/sound/names.json')).json(), want = Object.values(n).reduce((a, b) => a + b, 0);
+          await S.ready; const n = await (await fetch('/main/sound/names.json')).json(), want = Object.entries(n).filter(([k]) => !k.startsWith('amb_')).reduce((a, [, c]) => a + c, 0);   // (all but the worlds' ambiences)
           const p0 = S.play, l0 = S.loop; S.play = (k, o) => { heard.push(k); return p0(k, o); }; S.loop = (k, o) => { heard.push('loop:' + k); return l0(k, o); };
           F.you.fighter.hp = 1e3; F.ai.attack(['kick_spin_heel']); let t0 = performance.now(), dull = 0;
           while (performance.now() - t0 < 9000){ await frame(); }

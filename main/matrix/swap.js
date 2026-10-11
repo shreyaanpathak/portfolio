@@ -10,6 +10,7 @@
 import {rand, pick, $, mx, fx} from './state.js';
 import {glyphSheet, rainField} from './code.js';
 import {inertClone, holdStill} from './dom.js';
+import {sfx} from '../shared/sfx.js';
 
 const SWAP = .4, LOOP = .3, LOOK = 600;   // chance per approach; chance it's a loop; how near (px) the next section is when it rolls
 const ORDER = [...document.querySelectorAll('main > section')];
@@ -50,7 +51,7 @@ export function swapSlot(down, force, choose){
 // (then a flicker of code), about a fifth flash code, all within 0.9 s. Every third swap, one square never quite lets
 // go: it keeps showing the right section, glitching, until you scroll away.
 function glimpse(){
-  const sw = swapped; sw.phase = 'glimpse';
+  const sw = swapped; sw.phase = 'glimpse'; sfx.play('glitch', {vol:.6});
   const {wrong, truth} = sw, main = $('main'), T = 80, W = wrong.offsetWidth, H = wrong.offsetHeight, top0 = wrong.offsetTop + 'px';
   const mask = document.createElement('div'); mask.className = 'mx-truth'; mask.setAttribute('aria-hidden', 'true');
   mask.innerHTML = '<div class="bus"></div>';

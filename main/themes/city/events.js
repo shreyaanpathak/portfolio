@@ -3,6 +3,9 @@
 //              throw shadows across the city behind them, and the DRAM's pods surge.
 //   sight      rarely, Neo's sight: the page drops to black and the city burns gold; far off, the mainframe's door
 //              glimmers, a path of light runs from it to the résumé, and the operator says where the door is.
+//   Each strike's thunder follows its flash (shared/sfx.js; silent while sound is off).
+import {sfx} from '../../shared/sfx.js';
+
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function create({CITY, sky, reduce}){
@@ -11,7 +14,7 @@ export function create({CITY, sky, reduce}){
     if (reduce || !sky) return;
     const shadows = [...document.querySelectorAll('.panel, .bank, .lat, .card')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })
       .map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height]; });
-    const hit = sky.strike({shadows});
+    const hit = sky.strike({shadows}); sfx.play('thunder', {vol:.6, delay:.35});
     const f = document.createElement('div'); f.className = 'city-flash'; f.setAttribute('aria-hidden', 'true');
     f.style.setProperty('--fx', hit.x + 'px'); document.body.appendChild(f);
     root.classList.add('city-lit');

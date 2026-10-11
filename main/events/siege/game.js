@@ -119,7 +119,8 @@ async function start({name = 'stranger'} = {}){
   const input = {throttle:0, strafe:0, keys:new Set()};
   // the sound (shared/sound.js): the dock's hum and the ship idling on the pad, the quake and the drill as it comes, the
   // alarm through the breach, the engines with your speed, your guns, their screeches, hits, the EMP, the hull, the end
-  const SND = makeSound({base:new URL('../../sound/', import.meta.url).href});
+  const SND = makeSound({base:new URL('../../sound/', import.meta.url).href, only:n => !n.startsWith('amb_')});   // (not the worlds' ambiences)
+  const SILENCED = !!window.STATE && window.STATE.sound.on() === false;   // (the visitor turned sound off: shared/sfx.js's speaker)
   const loops = {}, loop = (n, o) => (loops[n] ??= SND.loop(n, o)), quiet = n => { if (loops[n]){ loops[n].stop(.8); delete loops[n]; } };
   const tap = {k:null, t:0}, openCam = new THREE.Vector3(), openRt = new THREE.Vector3(), openLift = new THREE.Vector3(), openLook = new THREE.Vector3();
   const camPos = new THREE.Vector3(), target = new THREE.Vector3(), aimProxy = {position:target};
@@ -165,7 +166,7 @@ async function start({name = 'stranger'} = {}){
     if (k === ' ' || k === 'e'){ e.preventDefault(); if (!e.repeat) empFire(); }
     if (k === 'v' && !e.repeat){ P.toggleView(); root.classList.toggle('tp', P.view === 'tp'); }
     // A or D twice, quickly: a hard roll that way, flinging off whatever's holding on that side
-    if ((k === 'a' || k === 'd') && !e.repeat){ const now = performance.now(), side = k === 'a' ? 'left' : 'right'; if (tap.k === k && now - tap.t < 300){ P.hardRoll(side); S.kills += latch.roll(side); objective(); tap.k = null; } else { tap.k = k; tap.t = now; } }
+    if ((k === 'a' || k === 'd') && !e.repeat){ const now = performance.now(), side = k === 'a' ? 'left' : 'right'; if (tap.k === k && now - tap.t < 300){ P.hardRoll(side); const flung = latch.roll(side); S.kills += flung; if (flung) SND.play('tear', {vol:.7}); objective(); tap.k = null; } else { tap.k = k; tap.t = now; } }
   };
   const ku = e => { input.keys.delete(e.key.toLowerCase()); setAxes(); };
   document.addEventListener('pointerlockchange', onLock);
@@ -261,7 +262,7 @@ async function start({name = 'stranger'} = {}){
     function frame(now){
       const real = Math.min(.05, (now - last) / 1000); last = now;
       if (S.over){ resolve(S.over); return; }
-      SND.mute(S.paused);   // (paused: silent)
+      SND.mute(S.paused || SILENCED);   // (paused, or the visitor's turned sound off: silent)
       if (S.paused){ post.draw(S.t); requestAnimationFrame(frame); return; }
       const dt = real; S.t += dt;
       // the load follows the frame rate: fewer hunters and a smaller swarm when it's struggling, then fewer pixels
@@ -319,7 +320,10 @@ async function start({name = 'stranger'} = {}){
       if (S.firing && fireCD <= 0){ fireCD = .11; shoot(); }
       F.update(dt, S.t, aimProxy);
       // the ones that reach the hull grab it, and ride it: shaking the ship, cutting into it
+      const held = latch.list.length;
       F.list.forEach(f => { if ((f.state === 'lunge' || f.state === 'recover') && latch.near(f)) latch.try(f); });
+      if (latch.list.length > held) SND.play('clang', {vol:.6, rate:.8});   // (claws on the hull)
+      if (latch.list.length) loop('weld', {vol:.45}); else quiet('weld');   // (cutting in while they ride it)
       latch.glass(P.view === 'fp'); latch.update(dt);
       if (latch.list.length){ P.st.shake = Math.max(P.st.shake, latch.shake); S.hull = Math.max(0, S.hull - latch.drain * dt); if (S.hull < .35) say('low'); if (S.hull <= 0) S.over = 'lost'; }
       targets.forEach(x => { if (x.f.alive()) x.f.head(x.pos); });

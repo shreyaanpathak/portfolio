@@ -16,6 +16,7 @@
   const SKIN = window.SKIN = window.SKIN || {};
   const mod = name => import('./lastcity/' + name + '.js');
   SKIN.id = 'lastcity';
+  SKIN.sound = {bed:'amb_lastcity', vol:.4, enter:'gate'};   // (the city's machines; arriving, the dock gate: page/sound.js)
 
   /* ---------- copy ---------- */
   SKIN.copy = {

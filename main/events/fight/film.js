@@ -108,19 +108,22 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const post = makePost(THREE, renderer, scene, camera), U = post.U;
   // the sound (shared/sound.js: main/sound/'s clips): the rain always, the blows and the set pieces' moments as they come;
   // every sound slows with the fight's slowdowns, and muffles deep in a slow-mo (slowSound)
-  const SND = makeSound({base:new URL('../../sound/', import.meta.url).href});
+  const SND = makeSound({base:new URL('../../sound/', import.meta.url).href, only:n => !n.startsWith('amb_')});   // (not the worlds' ambiences)
+  const SILENCED = !!window.STATE && window.STATE.sound.on() === false;   // (the visitor turned sound off: shared/sfx.js's speaker)
   // the music, the whole film through (looping), from when the scene's loaded and the film begins; the beat locked to
   // its beat map (tools/beatmap.py)
   const MUSIC = new URL('../../sound/music/neodammerung', import.meta.url).href;
   let music = null;
   fetch(MUSIC + '.json').then(r => r.json()).then(m => lockBeats(m.beats, m.dur)).catch(() => {});   // (none: the beat keeps its own tempo)
   const MARK_SOUNDS = {copy:'slime', burst:'burst', pole:'tear', wall:'masonry', thrown:'fall', landed:'boom', collision:'boom', hole:'masonry', blast:'masonry',
-    window:'glass', crater:'boom', comet:'boom', tackle:'fall', buried:'masonry', battering:'masonry', kick:'kick', punch:'punch_heavy', uppercut:'punch_heavy', snap:'kick', skyward:'kick'};
+    window:'glass', crater:'boom', comet:'boom', tackle:'fall', buried:'masonry', battering:'masonry', kick:'kick', punch:'punch_heavy', uppercut:'punch_heavy', snap:'kick', skyward:'kick',
+    cannon:'glass'};   // (the cannonball shattering the rain)
   const RAIN_VOL = .22;   // (the rain's loudness: under the music and the blows)
   // the downpour over the rain where the film's heaviest (by chapter: its share of DOWNPOUR.vol), and the rain on the roof
   // indoors (ROOF_VOL, as the street's rain fades out)
   const DOWNPOUR = {vol:.16, by:{2:1, 3:1, 6:1, 7:.8, 9:.8, 10:1}}, ROOF_VOL = .2;
-  let rainLoop = null, heavyLoop = null, roofLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastBeat = -1;
+  const COAT_VOL = .12;   // (the rain on your coat, close, under the street's)
+  let rainLoop = null, heavyLoop = null, roofLoop = null, coatLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastBeat = -1;
   ST.onThunder(th => { if (running) SND.play('thunder', {vol:.3 + .5 * th.strength}); });   // (one clap a strike, as late and as loud as it's near: storm.js)
   // the sonic boom (there's no recording of one free to use): a low boom, an explosion slowed down, and the air rushing
   const SONIC = new Set(['leap', 'dive', 'rush']);
@@ -321,10 +324,11 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   }
   function stepSound(){
     const k = controls.paused ? 1 : slowK * cine.scale;
-    SND.pace(k); SND.mute(controls.paused);
+    SND.pace(k); SND.mute(controls.paused || SILENCED);
     if (running){ const out = ST.rain.uAlpha.value;   // (the street's rain: none indoors)
       rainLoop ??= SND.loop('rain', {vol:RAIN_VOL}); rainLoop.set({vol:RAIN_VOL * out});
       heavyLoop ??= SND.loop('rain_heavy', {vol:0}); heavyLoop.set({vol:DOWNPOUR.vol * (DOWNPOUR.by[chapter] || 0) * out});
+      coatLoop ??= SND.loop('coat_rain', {vol:0}); coatLoop.set({vol:COAT_VOL * out});
       const roof = building && building.inside(camera.position) ? 1 - out : 0;   // (in the building: the rain on its roof, as the street's fades)
       roofLoop ??= SND.loop('rain_roof', {vol:0}); roofLoop.set({vol:ROOF_VOL * roof}); }
     const b = beatIndex(combat.clock.t); if (running && ctx.free && b !== lastBeat){ lastBeat = b; SND.play('heartbeat', {vol:.6}); }   // (the beat: a heartbeat, on every one)
@@ -443,6 +447,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       ctx.finishes = false; if (mark > 0){ if (hf.out) combat.revive(hf); hf.hp = mark; } ctx.worn = {n:chapter, mark, hp:hf.hp}; ctx.mark('worn');
     },
     mark(n){ marks.push({name:n, t:rt}); if (MARK_SOUNDS[n]) SND.play(MARK_SOUNDS[n], {vol:.9}); if (SONIC.has(n)) sonic(); },
+    sound:{play:(n, o) => SND.play(n, o), loop:(n, o) => SND.loop(n, o)},   // (a chapter's own sounds: the crater's sparks, the burn's fire)
     shot(kind, o){ alive(token); const t = token; return cine.shot(kind, o).then(() => alive(t)); },
     cut(){ cine.cut(); },   // (the shot under way ended now, the view back in your eyes)
     say(text, o){ alive(token); const t = token; return H.say(text, o).then(() => alive(t)); },

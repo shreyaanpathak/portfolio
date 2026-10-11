@@ -15,7 +15,8 @@
   The query plan is real: tools/capture-plan.mjs runs it in Postgres (PGlite) with a cold buffer cache
   and track_io_timing on, and writes plan.js (text plan + parsed tree + index types). Site details live
   in intro.config.js.
-  Sound hooks are marked SFX(...); nothing plays yet.
+  Sound hooks are marked SFX(...): SOUND says what each plays, through the site's sound (main/shared/sfx.js, loaded at
+  the end with its speaker button), once the visitor has turned sound on.
 -->
 <style>
   :root{
@@ -172,6 +173,10 @@
   #skip:hover,#skip:focus-visible{color:var(--g);border-color:var(--g);outline:none}
   #skip{will-change:transform;transition:color .8s,border-color .8s,background .8s,opacity .4s,scale .2s}
   #skip:hover,#replay:hover{scale:1.06}   /* (single buttons grow a little under the pointer, as across the site) */
+  /* the speaker (main/shared/sfx.js), top right, quiet like the skip button */
+  .snd-btn{position:fixed;z-index:20;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));display:grid;place-items:center;width:36px;height:32px;padding:0;background:rgba(3,5,3,.7);border:1px solid var(--g-faint);color:var(--g-dim);border-radius:4px;cursor:pointer;transition:color .2s,border-color .2s,scale .2s}
+  .snd-btn:hover,.snd-btn:focus-visible{color:var(--g);border-color:var(--g);outline:none;scale:1.06}
+  .snd-btn[aria-pressed="true"]{color:var(--g)}
   #replay{transition:color .2s,scale .2s}
   #skip.hi{color:var(--g);border-color:var(--g);background:rgba(69,224,127,.08);animation:beacon 1.8s ease-in-out infinite}
   @keyframes beacon{0%,100%{box-shadow:0 0 0 0 rgba(69,224,127,.35)}50%{box-shadow:0 0 0 9px rgba(69,224,127,0)}}
@@ -233,7 +238,11 @@
   const rg = () => GL[Math.random() * GL.length | 0];
   const ri = () => Math.random() * GL.length | 0;
   const rand = (a, b) => a + Math.random() * (b - a);
-  const SFX = name => { /* sound hook: e.g. sounds[name]?.play() */ };
+  // what each sound hook plays (main/shared/sfx.js: window.SFX), and how loud
+  const SOUND = {connect:['transmit', .6], fragment:['tick', .5], glitch:['glitch', .7], window:['crt_on', .5], tick:['tick', .45],
+    key:['key', .25], cut:['crt_off', .7], steps:['step', .6], look:['tick', .4], fall:['deja', .7], flash:['crack', .6], door:['part', .7],
+    pill:['click', .7]};
+  const SFX = name => { const s = SOUND[name]; if (s && window.SFX) window.SFX.play(s[0], {vol:s[1], rate:name === 'key' ? .94 + Math.random() * .12 : 1}); };
 
   const stage = $('#stage'), term = $('#term'), fx = $('#fx'), skip = $('#skip');
   let ctx = gsap.context(() => {});   // holds everything spawned mid-run, so skip can kill it all
@@ -914,9 +923,10 @@
     const starts = []; { let o = SQL_TEXT.length + 1; D.lines.forEach(l => { starts.push(o); o += l.length + 1; }); }
     const lineEls = [...planLines.children], done = [];
     const Q = {n:0};
-    tl.call(() => SFX('typing'), null, typeAt);
+    let keyAt = 0;   // (a key's click every few characters typed)
     tl.to(Q, {n:FULL.length, duration:Math.max(1, endExec - .2 - typeAt), ease:'none', onUpdate:() => {
       const n = Math.round(Q.n);
+      if (n - keyAt >= 3){ keyAt = n; SFX('key'); }
       planSql.textContent = SQL_TEXT.slice(0, n);
       starts.forEach((st, i) => {
         if (n <= st || done[i]) return;
@@ -1149,6 +1159,11 @@
   // the site resolves out of the code only when you arrive through the red pill. If you watched the whole cinematic
   // and haven't broken out of a pod yet, you wake up inside one instead (main/events/pod.js), and that unlocks the Fields.
   function watched(){ try { sessionStorage.setItem('cinematic', 'watched'); } catch (e) {} }
+  // a pill taken clicks before it takes you (with sound on: a moment's wait, so the click is heard)
+  document.querySelectorAll('.pill').forEach(a => a.addEventListener('click', e => {
+    if (!window.SFX || !window.SFX.on) return;
+    e.preventDefault(); SFX('pill'); setTimeout(() => { location.href = a.href; }, 160);
+  }));
   document.querySelector('.pill.red').addEventListener('click', () => {
     let pod = false;
     try { pod = sessionStorage.getItem('cinematic') === 'watched' && !(window.STATE && STATE.themes.has('fields')); } catch (e) {}
@@ -1156,6 +1171,11 @@
   });
   connect();
 })();
+</script>
+<script type="module">
+  // the site's sound, and its speaker (silent until it's turned on: main/shared/sfx.js)
+  import {sfx} from '../main/shared/sfx.js';
+  document.body.appendChild(sfx.button());
 </script>
 </body>
 </html>

@@ -8,12 +8,15 @@
    back); dwell: how long it waits with its doors open (ms); at: where its door stops, across the screen (0..1, the
    middle by default). schedule({first, every, ...run's}) keeps them coming.
    canRun() says whether one may come now. html.mb-trolley is set while one is on screen (mobil.css strengthens the
-   text's halo then). */
+   text's halo then). Heard (shared/sfx.js): rushing through; or braking in, its doors, the bell before they close, and
+   pulling out. */
 import {trainLayer, frontY} from './scene.js';
 import {lrv, CAR} from './lrv.js';
 import {hold} from './station.js';
+import {sfx} from '../../shared/sfx.js';
 
 export const CARS = 2;
+const BELL = 1600;   // (ms: the bell rings this long before the doors close)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.documentElement;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -65,7 +68,7 @@ export async function run(opts = {}){
   root.classList.add('mb-trolley'); hold(true);
   try {
     if (!stops){
-      const a = cars.animate([{transform:at(from)}, {transform:at(to)}], {duration:3200, easing:'linear', fill:'forwards'});
+      const a = cars.animate([{transform:at(from)}, {transform:at(to)}], {duration:3200, easing:'linear', fill:'forwards'}); sfx.play('tram_pass', {vol:.8});
       setTimeout(() => shake(1200, el), 900);
       await a.finished;
     } else {
@@ -73,16 +76,16 @@ export async function run(opts = {}){
       const k = dir < 0 ? 0 : CARS - 1, s = dir < 0 ? 0 : 1, door = k * cw + CAR.doors[s][1] / CAR.W * cw;
       const mid = el.querySelectorAll('.mb-lrv-car')[k].querySelector(`.door[data-door="${s}-1"]`);
       if (mid) mid.classList.add('door-mid');
-      const stop = W * (opts.at ?? .5) - door;
+      const stop = W * (opts.at ?? .5) - door; sfx.play('tram_in', {vol:.75});
       await cars.animate([{transform:at(from)}, {transform:at(stop)}], {duration:3600, easing:'cubic-bezier(.12,.62,.28,1)', fill:'forwards'}).finished;
       shake(260, el);
       await wait(300);
-      el.classList.add('open');                 // the doors take 1 s, then it waits (dwell)
+      el.classList.add('open'); sfx.play('doors_open', {vol:.6});   // the doors take 1 s, then it waits (dwell)
       await wait(1000);
       const board = opts.board && mid ? boardAt(mid, opts.board) : null;
-      await wait(dwell);
-      board?.remove(); el.classList.remove('open');
-      await wait(1000);
+      await wait(Math.max(0, dwell - BELL)); sfx.play('tram_bell', {vol:.5}); await wait(Math.min(dwell, BELL));
+      board?.remove(); el.classList.remove('open'); sfx.play('doors_close', {vol:.6});
+      await wait(1000); sfx.play('tram_out', {vol:.75});
       await cars.animate([{transform:at(stop)}, {transform:at(to)}], {duration:3400, easing:'cubic-bezier(.6,0,.9,.6)', fill:'forwards'}).finished;
     }
   } catch (e) {

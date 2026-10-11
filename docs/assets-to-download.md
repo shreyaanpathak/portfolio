@@ -37,4 +37,4 @@ textures that didn't load (DDS), it looked like a game rip, and the Sketchfab Sm
 - **Your face photo** for the DRAM (the spec: it shows your face, to be uploaded later). A square, well-lit head
   shot, at least 512 px; the DRAM turns it into dots.
 - **The résumé file** (the résumé page's content is a placeholder built from the portfolio until then).
-- **Sounds**: see `docs/sound-effects.md`. Nothing is wired until the files exist.
+- **Sounds**: see `docs/sound-effects.md` (what plays where, and the few still to make).

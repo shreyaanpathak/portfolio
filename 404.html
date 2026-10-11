@@ -35,6 +35,8 @@
   code{font-family:var(--mono);font-size:14px;color:#1E5E44;background:rgba(251,253,251,.85);padding:1px 6px;border:1px solid rgba(14,26,20,.18);border-radius:2px;display:inline-block;max-width:100%;overflow-wrap:anywhere}
   .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
   .stamp{font:500 11.5px var(--mono);letter-spacing:.1em;color:#3B4F44;min-height:1.4em}
+  .snd-btn{padding-inline:14px}
+  .snd-btn[aria-pressed="false"]{opacity:.75}
   @media (max-width:620px){ .note{padding:26px 22px} }
 </style>
 </head>
@@ -68,6 +70,10 @@
   import {mount} from './main/themes/mobil/scene.js';
   import {schedule} from './main/themes/mobil/trolley.js';
   import {rearrange} from './main/themes/mobil/fx.js';
+  import {sfx} from './main/shared/sfx.js';
+  // the station's sound, and a speaker beside the way out (sound on or off, remembered)
+  document.querySelector('.note .row').appendChild(sfx.button('btn btn-ghost'));
+  sfx.bed('amb_mobil', {vol:.45});
   // (here every train stops, soon, its door clear of the note, and waits a while with its doors open: step on and it
   // takes you back)
   try { mount(); schedule({first:2500, every:6000, stop:true, board:'main/', dwell:9000, at:.18}); } catch (e) { console.error('404: the platform failed', e); }

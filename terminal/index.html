@@ -33,6 +33,10 @@
   .back{position:fixed;top:18px;left:20px;z-index:2;font-size:12px;color:rgba(159,240,190,.55);text-decoration:none;letter-spacing:.04em;transition:color .2s,scale .2s}
   .back:hover{scale:1.06}
   .back:hover{color:var(--g)}
+  /* the speaker (main/shared/sfx.js), across from the way back */
+  .snd-btn{position:fixed;top:12px;right:16px;z-index:2;display:grid;place-items:center;width:34px;height:30px;padding:0;color:rgba(159,240,190,.55);background:none;border:1px solid rgba(159,240,190,.2);border-radius:6px;cursor:pointer;transition:color .2s,border-color .2s,scale .2s}
+  .snd-btn:hover{color:var(--g);border-color:rgba(159,240,190,.5);scale:1.06}
+  .snd-btn[aria-pressed="true"]{color:var(--g)}
 
   /* the monitor */
   .room{height:100%;display:grid;place-items:center;padding:56px 16px 24px}
@@ -332,5 +336,20 @@
 })();
 </script>
 <script src="smith.js"></script>
+<script type="module">
+  // the terminal's sound (main/shared/sfx.js): a speaker in the corner, the screen switching on and off like a CRT, and
+  // a key's click for each one you press
+  import {sfx} from '../main/shared/sfx.js';
+  document.body.appendChild(sfx.button());
+  const screen = document.getElementById('screen'), input = document.getElementById('in');
+  let lit = screen.classList.contains('on');
+  if (lit) sfx.play('crt_on', {vol:.6});
+  new MutationObserver(() => {
+    const on = screen.classList.contains('on');
+    if (on !== lit) sfx.play(on ? 'crt_on' : 'crt_off', {vol:.6});
+    lit = on;
+  }).observe(screen, {attributes:true, attributeFilter:['class']});
+  input.addEventListener('keydown', e => { if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') sfx.play('key', {vol:.35, rate:.94 + Math.random() * .12}); });
+</script>
 </body>
 </html>

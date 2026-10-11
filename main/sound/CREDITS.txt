@@ -9,6 +9,40 @@ Pixabay (pixabay.com/sound-effects), Pixabay Content License: the blows (punch, 
   Punch Knuckle Blunt Medium, Khoamthanh     https://pixabay.com/sound-effects/film-special-effects-punch-knuckle-blunt-medium-503895/
   Fist Punch or kick, freesound_community    https://pixabay.com/sound-effects/film-special-effects-fist-punch-or-kick-7171/
 
+BigSoundBank (bigsoundbank.com), CC0, by Joseph Sardin: the site's sounds (main/shared/sfx.js), the trolley, the mainframe,
+the fight's and the siege's extras (number, title, what it became, its page):
+  0031  Fireplace #2                       fire                           https://bigsoundbank.com/sound-s0031.html
+  0125  Computer 1 (Ventilation)           hum_data                       https://bigsoundbank.com/sound-s0125.html
+  0134  Electric shock                     sparks                         https://bigsoundbank.com/sound-s0134.html
+  0150  Water bubbles                      amb_fields                     https://bigsoundbank.com/sound-s0150.html
+  0227  Hiss of steam train #1             hiss                           https://bigsoundbank.com/sound-s0227.html
+  0229  Computer Keyboard                  key (cut into single keys)     https://bigsoundbank.com/sound-s0229.html
+  0253  Fixed Telephone Ring #4            ring                           https://bigsoundbank.com/sound-s0253.html
+  0310  Radio Interference #1              static                         https://bigsoundbank.com/sound-s0310.html
+  0335  Machine Language                   reading                        https://bigsoundbank.com/sound-s0335.html
+  0336  Opening/Closing an sliding door    doors_open, doors_close        https://bigsoundbank.com/sound-s0336.html
+  0589  Walkie talkie: Start               transmit                       https://bigsoundbank.com/sound-s0589.html
+  0952  Short welds                        weld                           https://bigsoundbank.com/sound-s0952.html
+  1037  White Noise                        amb_white                      https://bigsoundbank.com/sound-s1037.html
+  1125  Automatic gate, opening            gate                           https://bigsoundbank.com/sound-s1125.html
+  1292  Rain on plastic tarpaulin          coat_rain                      https://bigsoundbank.com/sound-s1292.html
+  1384  Drops of water #1                  drop (cut into single drops)   https://bigsoundbank.com/sound-s1384.html
+  1652  Gargle #1                          drain                          https://bigsoundbank.com/sound-s1652.html
+  1783  Cathode screen off #1 to #4        crt_off (#1 to #4)             https://bigsoundbank.com/sound-s1783.html
+  2118  Neon or transformer #1             amb_303                        https://bigsoundbank.com/sound-s2118.html
+  2134  Zapping                            crt_on                         https://bigsoundbank.com/sound-s2134.html
+  2135  Cave #1                            amb_depth                      https://bigsoundbank.com/sound-s2135.html
+  2153  Subway Door Bell #1                tram_bell                      https://bigsoundbank.com/sound-s2153.html
+  2355  Metal barrier: Opening #1          hatch                          https://bigsoundbank.com/sound-s2355.html
+  2512  Radio interference #3              static                         https://bigsoundbank.com/sound-s2512.html
+  2617  Radio, frequency sweep #1          deja                           https://bigsoundbank.com/sound-s2617.html
+  2645  Dial Tone, Call Ends               hangup                         https://bigsoundbank.com/sound-s2645.html
+  3032  Metro station entrance             amb_mobil                      https://bigsoundbank.com/sound-s3032.html
+  3041  Metro: Stopping and starting #2    tram_in                        https://bigsoundbank.com/sound-s3041.html
+  3411  Evacuation Alarm #1                klaxon                         https://bigsoundbank.com/sound-s3411.html
+  3539  Tram Passing #1                    tram_pass                      https://bigsoundbank.com/sound-s3539.html
+  3540  Tram Starts and Departs #2         tram_out                       https://bigsoundbank.com/sound-s3540.html
+
 Kenney (kenney.nl), CC0:
   Impact Sounds    https://kenney.nl/assets/impact-sounds
   Sci-fi Sounds    https://kenney.nl/assets/sci-fi-sounds

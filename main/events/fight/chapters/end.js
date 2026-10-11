@@ -44,8 +44,9 @@ export const end = {
     const ALL = [{near:true, mode:'fight', pos:hf.pos, gone:false, s:{set(){}, punch(){ combat.start(hf, 'palm'); }, burn:him.body.burn, root:him.body.root}}];
     const me = {pos:yf.pos, shake:0}, B = {};
     c.burnB = B;
+    const fire = c.sound.loop('fire', {vol:.5});   // (the street burning like paper)
     await burn({THREE:c.THREE, root:c.root, H, U:c.U, scene:c.scene, camera:c.camera, ST:c.ST, FX:c.FX, ALL, me, pointer:c.pointer, reduce:c.reduce, B, name:c.name, crowd:c.crowd});
-    c.mark('burned');
+    fire.stop(2.5); c.mark('burned');
   },
 };
 

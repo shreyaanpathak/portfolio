@@ -1,8 +1,8 @@
 """Group 7.2 and its second pass: the siege. It starts paused until you take the helm; the Sentinels pour in and a
 shot down the middle (with aim assist) brings one down; the one line of HUD counts them and then points to the exit;
 V switches to the chase camera and back; in first person they only come at you from in front; the load comes down
-when the frame rate does; the opening clears and flying out wins; losing the hull loses; phones and machines without
-WebGL skip it."""
+when the frame rate does; the opening clears and flying out wins; losing the hull loses; phones get it too, machines
+without WebGL skip it."""
 import sys, time, json
 from playwright.sync_api import sync_playwright
 from pw import shot, check, done, chrome, tab, GPU, NOGL, BASE
@@ -176,8 +176,8 @@ with sync_playwright() as p:
         pg.close()
     if want('phone'):
         pg, _ = tab(b, w=390, h=844, has_touch=True, is_mobile=True)
-        pg.goto(BASE + '/main/events/siege/play.html', wait_until='load'); pg.wait_for_function('() => window.RESULT', timeout=30000)
-        check(pg.evaluate('() => window.RESULT') == 'skipped', 'phones get the message and skip it', fails)
+        pg.goto(BASE + '/main/events/siege/play.html', wait_until='load'); time.sleep(6)
+        check(not pg.evaluate('() => window.RESULT') and pg.evaluate("() => /take the helm/i.test(document.body.innerText)"), 'phones get the siege too (game.js: for every device)', fails)
         pg.close()
     b.close()
     if want('nogl'):

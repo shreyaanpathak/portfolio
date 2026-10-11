@@ -22,13 +22,22 @@ import {rabbit, followRabbit, caught} from './rabbit.js';
 import {openRoom, closeRoom, initRoom, hooks as roomHooks, buildRoom} from './room.js';
 import {initDoor, deny} from './door.js';
 import {sentinel, hunt, emp, shoot, aim, hunting} from './hunt.js';
+import {sfx} from '../shared/sfx.js';
+
+// what each effect sounds like as it starts (whichever world draws it): a glitch's tick, the bus looping (deja vu), a
+// square out of place, a crack in the glass, the rabbit's soft steps (shared/sfx.js; silent while sound is off)
+const SOUND_OF = {glitch:{name:'glitch', vol:.5}, impossible:{name:'deja', vol:.45}, wrongPanel:{name:'tick', vol:.5}, crack:{name:'crack', vol:.7}, rabbit:{name:'rabbit', vol:.6}};
 
 if (window.top === window){   // the intro reads this page in a hidden frame: no Matrix there
   // the defaults, which a world may wrap: SKIN.fx.glitch = api => api.base.glitch({mode:'tear'})
   const base = {glitch, impossible, wrongPanel, crack, rabbit, emp, codeGrid};
   const api = {rand, wait, pick, over, onScreen, inertClone, holdStill, code, me, save, tag, tribar, crackSVG, showSource, deny,
     state:mx, base, reduce, lamps:() => { const s = scene(); return s && s.lamps; }};
-  const run = (name, ...args) => { const own = name !== 'rabbit' && fx()[name]; return typeof own === 'function' ? own(api, ...args) : base[name](...args); };
+  const run = (name, ...args) => {
+    const own = name !== 'rabbit' && fx()[name], s = SOUND_OF[name];
+    if (s) sfx.play(s.name, {vol:s.vol});
+    return typeof own === 'function' ? own(api, ...args) : base[name](...args);
+  };
 
   /* ---------- the scheduler: each effect on its own clock (they can overlap; one never overlaps itself), paused
      while something holds the screen (mx.busy: a Sentinel hunting, an event), in a hidden tab, or in the Architect's

@@ -9,7 +9,11 @@
      collapses into a beam of gold: "…accepted. we cannot reach him. you can. go back. let him take you."
      "go back" takes you to the Agent Smith world, for the fight (Act 7).
    The story: STATE.story.mainframe = 'done' once connected (Smith's act goes to 6: he stops spreading).
+   Heard (with sound on: main/shared/sfx.js): the card parting, the charge rising as you hold, his drops, the tag taken
+   or refused, the swarm pouring together, and the reading.
    Before the takeover, and after he's beaten, the résumé is only the résumé. */
+import {sfx} from '../main/shared/sfx.js';
+
 const S = window.STATE, html = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -23,6 +27,7 @@ let busy = false;
 let twin = null;
 function part(open){
   const sheet = $('.sheet');
+  sfx.play('part', {vol:.8, rate:open ? 1 : .85});
   if (open){
     twin = sheet.cloneNode(true); twin.setAttribute('aria-hidden', 'true'); twin.removeAttribute('aria-label'); twin.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
     const c0 = sheet.querySelector('canvas'), c1 = twin.querySelector('canvas'); c1.width = c0.width; c1.height = c0.height; c1.getContext('2d').drawImage(c0, 0, 0);   // a still of its code
@@ -59,7 +64,7 @@ async function open(){
     return;
   }
   if (st.siege !== 'won'){   // the machines can't hear you from here
-    p.classList.add('out'); well.textContent = '··';
+    p.classList.add('out'); well.textContent = '··'; sfx.play('refuse', {vol:.5});
     msg.innerHTML = 'the machines are out of reach.<small>not from here. not yet.</small>';
     await wait(3600); closePort(p); return;
   }
@@ -75,6 +80,7 @@ async function open(){
 function hold(p, msg){
   const sock = p.querySelector('.sock'), fg = p.querySelector('.ring .fg'), drops = reduce ? null : rainDrops();
   const NEED = reduce ? 2.5 : 4;
+  const charge = sfx.loop('charge', {vol:0, rate:.6});   // (rising with the ring, silent while you're not holding)
   let v = 0, on = false, last = performance.now();
   const down = e => { on = true; e.preventDefault(); try { sock.setPointerCapture(e.pointerId); } catch (x) {} };
   const up = () => { on = false; };
@@ -88,9 +94,11 @@ function hold(p, msg){
     fg.setAttribute('stroke-dashoffset', (289 * (1 - v)).toFixed(1)); p.dataset.p = v.toFixed(3);
     msg.textContent = v >= 1 ? 'held.' : on ? 'hold on… the machines are listening' : v > 0 ? 'don’t let go' : 'press and hold';
     if (drops) drops.rate = on ? 1 : 0;
+    charge.set({vol:on ? .5 : 0, rate:.6 + v * .9});
     if (v >= 1){
       sock.removeEventListener('pointerdown', down); sock.removeEventListener('keydown', kd);
       if (drops) drops.stop();
+      charge.stop(.5);
       res(); return;
     }
     requestAnimationFrame(f);
@@ -109,7 +117,7 @@ function rainDrops(){
     c.clearRect(0, 0, innerWidth, innerHeight);
     for (let i = D.length - 1; i >= 0; i--){
       const d = D[i]; d.v += 900 * dt; d.y += d.v * dt;
-      if (d.y > innerHeight + 40){ D.splice(i, 1); continue; }
+      if (d.y > innerHeight + 40){ D.splice(i, 1); if (Math.random() < .35) sfx.play('drop', {vol:.25, rate:.8 + Math.random() * .4}); continue; }
       const len = d.r * (2.2 + Math.min(4, d.v / 300));
       c.beginPath(); c.moveTo(d.x, d.y - len); c.quadraticCurveTo(d.x + d.r, d.y - d.r * .6, d.x + d.r, d.y); c.arc(d.x, d.y, d.r, 0, Math.PI); c.quadraticCurveTo(d.x - d.r, d.y - d.r * .6, d.x, d.y - len);
       c.fillStyle = '#020403'; c.fill();
@@ -143,13 +151,13 @@ function tag(p, msg, well){
   return new Promise(res => {
     const norm = s => s.trim().toUpperCase().replace(/^0X/, '');
     const go = () => {
-      if (norm(input.value) === want){ alive = false; well.textContent = t.slice(-2); well.style.opacity = 1; box.remove(); res(); return true; }
+      if (norm(input.value) === want){ alive = false; well.textContent = t.slice(-2); well.style.opacity = 1; box.remove(); sfx.play('accept', {vol:.6}); res(); return true; }
       return false;
     };
     input.addEventListener('input', go);
     input.addEventListener('keydown', e => {
       if (e.key !== 'Enter') return;
-      if (!go()){ box.classList.remove('no'); void box.offsetWidth; box.classList.add('no'); msg.textContent = 'no. look again.'; input.select(); }
+      if (!go()){ box.classList.remove('no'); void box.offsetWidth; box.classList.add('no'); msg.textContent = 'no. look again.'; input.select(); sfx.play('refuse', {vol:.5}); }
     });
   });
 }
@@ -174,7 +182,9 @@ async function deus(p){
     await wait(reduce ? 500 : 1100);
   };
   await wait(reduce ? 150 : 900);
+  const swarm = sfx.loop('swarm', {vol:.45});   // (the swarm pouring together)
   if (D) await D.form(reduce ? 0 : 3400);
+  swarm.stop(1.2);
   await say('what do you want?');
   // the one answer
   const ask = el('div', 'mf-ask', '<button type="button">hire me</button>'); cap.appendChild(ask);
@@ -184,7 +194,9 @@ async function deus(p){
   await say('hire me', true);
   if (D) D.lean(true, reduce ? 0 : 1800);
   line.classList.remove('you'); line.textContent = '…';
+  const reading = sfx.loop('reading', {vol:.4});
   await read(ov.querySelector('.st'), eyes, cap);
+  reading.stop(.8);
   if (D){ D.lean(false, reduce ? 0 : 900); D.beam(reduce ? 0 : 2400); }
   p.querySelector('.msg').textContent = 'connected.';
   S.story.patch(v => { v.mainframe = 'done'; if (typeof v.smith.act === 'number' && v.smith.act < 6) v.smith.act = 6; });

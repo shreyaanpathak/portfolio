@@ -18,6 +18,7 @@
   const f1 = v => v.toFixed(1);
 
   SKIN.id = 'source';
+  SKIN.sound = {hum:false};   // (the cured world: no hum (its own sound is still to be made): page/sound.js)
   SKIN.copy = {
     '#skills h2':'Skills, stored in a <em>tower of light.</em>',
     '#skills .lede':'Every key hashes to one block in the broad base of the tower. If that block is full it gets two choices higher up and takes the emptier bin. Only when both are full does it climb to the chained lists at the tip of the spire.',

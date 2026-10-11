@@ -85,6 +85,7 @@ window.SKIN = {
   wal:{sync:'fsync ok', lsn:n => 'LSN 0001', ckpt:'CHECKPOINT', title:n => '...', d:'...', more:'Read the rest of the log'},
   ann:{curve(a, b){ return 'svg path d'; }, backdrop:'<svg markup inside the 1000x656 graph>'},
   sysPrompt:['<s>', ...],          // the KV pool's shared prompt tokens
+  sound:{bed:'amb_depth', vol:.5, enter:'hatch', hum:true},   // your ambience, its level, your arrival, the data's hum under it (page/sound.js)
   phone(btn){ btn.innerHTML = '<svg>...</svg>'; },     // the contact phone's art (.answered is toggled on click)
   built(SITE){},                   // after every component is built (SITE: below)
   mount(){},                       // after the page and the Matrix layer: dressing, ambience, your own events

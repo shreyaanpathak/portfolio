@@ -4,7 +4,8 @@ their pages are in main/sound/CREDITS.txt): each clip trimmed, levelled and writ
 at random (sound.js).
     python tools/sounds.py            build them all
     python tools/sounds.py NAME ...   build only these (names.json is written whole either way)
-SOUNDS: name -> [(source under tools/.sounds-raw, start s, length s or None for all, gain dB)], with LOOPS kept stereo."""
+SOUNDS: name -> [(source under tools/.sounds-raw, start s, length s or None for all, gain dB[, more ffmpeg filters])], with
+LOOPS kept stereo."""
 import os, subprocess, sys
 
 RAW = os.path.join(os.path.dirname(__file__), '.sounds-raw')
@@ -13,6 +14,7 @@ K1, K2, K3, K4 = '01/Audio', '02/Audio', '03/Audio', '04/Audio'   # (Kenney's pa
 B = '09'   # (rubberduck's breaking and falling)
 PX = 'pixabay/'   # (the blows: Pixabay's)
 DARK = '17/Dark_Rainy_Night(ambience).ogg'   # (kindland's stormy night: its thunder claps)
+BSB = 'bsb/%04d.mp3'   # (BigSoundBank's, by number: their titles in CREDITS.txt)
 
 def series(fmt, ids, gain=0, start=0, dur=None):
     return [(fmt % i, start, dur, gain) for i in ids]
@@ -73,8 +75,57 @@ SOUNDS = {
     'clatter': series(B + '/bfh1_metal_falling_%02d.ogg', range(1, 6), -2),
     'warning': series(K4 + '/error_%03d.ogg', [3], -8),
     'win': series(K4 + '/confirmation_%03d.ogg', [3], -2),
+    # the site (main/shared/sfx.js): the Matrix layer under every page
+    'hum_data': [(BSB % 125, 0, 10, -16)],
+    'tick': series(K4 + '/tick_%03d.ogg', [1, 2, 4], -10),
+    'glitch': series(K4 + '/glitch_%03d.ogg', range(1, 5), -12),
+    'deja': [(BSB % 2617, 0, 2.5, -10)],
+    'crack': series(K1 + '/impactGlass_light_%03d.ogg', range(5), -6),
+    'rabbit': series(K1 + '/footstep_carpet_%03d.ogg', range(5), -12),
+    # the phone, the console and the chart
+    'ring': [(BSB % 253, 0, None, -8)],
+    'pickup': [(K3 + '/metalLatch.ogg', 0, None, -6)],
+    'hangup': [(BSB % 2645, 0, None, -10)],
+    'key': series('cuts/key_%02d.wav', range(1, 9), -12),
+    'crt_on': [(BSB % 2134, 0, None, -8)],
+    'crt_off': series(BSB, range(1783, 1787), -6),
+    'static': [(BSB % 310, 0, 2.5, -12), (BSB % 2512, 1, 2.5, -12)],
+    'transmit': [(BSB % 589, .4, 1.6, -10)],
+    'click': series(K4 + '/click_%03d.ogg', range(1, 6), -10),
+    # the worlds' ambiences, each under its world (SKIN.ambience), and their entrances
+    'amb_depth': [(BSB % 2135, 10, 30, -8)],
+    'amb_fields': [(BSB % 150, 0, 26, -10)],
+    'amb_lastcity': [('18/sfx100v2_loop_machine_02.ogg', 0, None, -12)],
+    'amb_303': [(BSB % 2118, 0, 9.8, -14)],
+    'amb_white': [(BSB % 1037, 10, 20, -30, 'highpass=f=4000,lowpass=f=9000')],   # (white noise filtered to a soft high hiss)
+    'amb_mobil': [(BSB % 3032, 20, 30, -10)],
+    'hatch': [(BSB % 2355, 0, None, -8)],
+    'gate': [(BSB % 1125, 0, 8, -8)],
+    'klaxon': [(BSB % 3411, 0, None, -12)],
+    'drain': [(BSB % 1652, 0, None, -8)],
+    # the Green Line trolley (mobil/trolley.js): through at speed; or braking in, its doors, its bell, pulling out
+    'tram_pass': [(BSB % 3539, 9, 6.5, -4)],
+    'tram_in': [(BSB % 3041, 18.5, 7, -4)],
+    'tram_out': [(BSB % 3540, 1, 8, -4)],
+    'doors_open': [(BSB % 336, .3, 2.3, -6)],
+    'doors_close': [(BSB % 336, 2.6, 2, -6)],
+    'tram_bell': [(BSB % 2153, 0, 1.6, -14)],
+    # the mainframe (resume/mainframe.js)
+    'part': series(K2 + '/doorOpen_%03d.ogg', range(3), -4),
+    'charge': [(K2 + '/spaceEngineSmall_000.ogg', 0, None, -8)],
+    'drop': series('cuts/drop_%02d.wav', range(1, 6), -10),
+    'accept': series(K4 + '/confirmation_%03d.ogg', [2], -6),
+    'refuse': series(K4 + '/error_%03d.ogg', [4], -6),
+    'reading': [(BSB % 335, 0, 10, -12)],
+    # the fight's and the siege's extras: the rain on your coat, the burn, the crater's pipes, a Sentinel cutting in
+    'coat_rain': [(BSB % 1292, 10, 30, -10)],
+    'fire': [(BSB % 31, 5, 30, -6)],
+    'sparks': [(BSB % 134, s, d, -8) for s, d in ((.3, 1.2), (1.8, .9), (4.3, 2.4), (8, 2.4), (16.8, 1.3), (18.2, 1.8))],
+    'hiss': [(BSB % 227, 0, None, -10)],
+    'weld': [(BSB % 952, 2.2, 7, -10)],
 }
-LOOPS = {'rain', 'rain_heavy', 'rain_roof', 'drone', 'warble', 'wind', 'hum', 'swarm', 'engine', 'drill', 'alarm'}
+LOOPS = {'rain', 'rain_heavy', 'rain_roof', 'drone', 'warble', 'wind', 'hum', 'swarm', 'engine', 'drill', 'alarm', 'hum_data', 'reading',
+         'amb_depth', 'amb_fields', 'amb_lastcity', 'amb_303', 'amb_white', 'amb_mobil', 'coat_rain', 'fire', 'weld'}
 SEAM = .06   # (s: a cut loop's ends faded in and out, so its seam doesn't click; a cut clip's end faded out over TAIL)
 TAIL = .4
 
@@ -98,13 +149,13 @@ def build(only=None):
                         '-ac', '1', '-c:a', 'libvorbis', '-q:a', '3', out], check=True); made += 1
     for name, clips in SOUNDS.items():
         if only and name not in only: continue
-        for i, (src, start, dur, gain) in enumerate(clips):
+        for i, (src, start, dur, gain, *more) in enumerate(clips):
             p = os.path.join(RAW, src)
             if not os.path.exists(p):
                 print('missing', src); continue
             out = os.path.join(OUT, f'{name}_{i + 1}.ogg' if len(clips) > 1 else f'{name}.ogg')
             cmd = ['ffmpeg', '-v', 'error', '-y', '-ss', str(start)] + (['-t', str(dur)] if dur else []) + ['-i', p,
-                   '-af', f'loudnorm=I=-18:TP=-2,volume={gain}dB' + ends(name, dur), '-ac', '2' if name in LOOPS else '1', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '3', out]
+                   '-af', ''.join(f'{f},' for f in more) + f'loudnorm=I=-18:TP=-2,volume={gain}dB' + ends(name, dur), '-ac', '2' if name in LOOPS else '1', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '3', out]
             subprocess.run(cmd, check=True); made += 1
     # the names and how many clips each, for sound.js
     import json

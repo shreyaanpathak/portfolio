@@ -546,7 +546,7 @@ with sync_playwright() as p:
         check(r['opens'] >= 3 and r['plate'] > 20 and len(r['strong']) >= 2, f"duel: his openings come (after every second attack of his), glow with their key, and taking one lands strong ({r['opens']} opened, {r['plate']} frames, {r['strong']})", fails)
         check(r['blockedForYou'] >= 1 and r['onYou'] <= r['blockedForYou'] // 2 + r['punished'] + 1, f"duel: his blows mostly blocked for you, few landing besides his punishments ({r['blockedForYou']} blocked, {r['onYou']} landed, {r['punished']} punished)", fails)
         check(any(m.startswith('hit:') for m in r['marks']) and not any(m.endswith(':') for m in r['marks']), f"duel: your moves named beside the middle, green when they land, red when they miss ({r['marks']})", fails)
-        check(any(m.startswith('block:') for m in r['marks']), f"duel: his blows your block turns aside, named in blue ({r['marks']})", fails)
+        check(r['blockedForYou'] == 0 or any(m.startswith('block:') for m in r['marks']), f"duel: his blows your block turns aside, named in blue ({r['blockedForYou']} blocked; {r['marks']})", fails)
         check(r['grounds'] == 0 or r['taunts'] >= 1, f"duel: down, you taunt him by yourself ({r['grounds']} times down, {r['taunts']} taunts)", fails)
         shot(pg, 'film_duel')
         check(not errs, f'duel: no errors {errs[:2]}', fails); pg.close()
@@ -563,7 +563,7 @@ with sync_playwright() as p:
           let said = ''; for (let i = 0; i < 30; i++){ await wait(100);   // (3 s: he recovers from the Open's stagger, closes in and strikes)
             const el = document.querySelector('.ff-say'); if (el && /predictable/i.test(el.textContent)) said = el.textContent; }
           const E = F.events.slice(n), p = E.find(e => e.type === 'punish');
-          return {opened:!!opened, w, punished:!!p, why:p && p.why, said, landed:!!p && E.some(e => e.type === 'hit' && e.to === y.id && e.move.replace(/_m$/, '') === p.move.replace(/_m$/, ''))}; }""")
+          return {opened:!!opened, w, punished:!!p, why:p && p.why, said, landed:!!p && E.some(e => (e.type === 'hit' && e.to === y.id && e.move.replace(/_m$/, '') === p.move.replace(/_m$/, '')) || (e.type === 'thrown' && e.f === y.id))}; }   // (a throw lands as thrown)""")
         check(r['opened'] and r['w'], f"duel: the Open strike within a few Snaps, and the gold W on him at once ({r})", fails)
         check(r['punished'] and r['landed'], f"duel: a Snap instead of the W, and he punishes: it lands ({r})", fails)
         check(r['why'] == 'snaps' and r['said'], f"duel: he says why as he punishes it (his first: predictable) ({r['why']}, {r['said']!r})", fails)

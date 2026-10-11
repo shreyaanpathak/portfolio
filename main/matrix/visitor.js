@@ -3,6 +3,16 @@
 // hosted.js names a table, shared: the Architect's wall shows the others who've been here.
 import {HOSTED} from './hosted.js';
 
+// a failure of the shared table, said once in the console (the page goes on with just you)
+let warned = false;
+function warn(why, out){ if (!warned){ warned = true; console.warn(`visitors: ${why}; showing only this browser's visitor`); } return out; }
+const WALL = 60;   // (the latest visitors fetched for the wall)
+// the table's two doors (docs/visitor-wall.sql): wall(n), the latest n; visit(id, secret, record), yours, which only
+// your secret can overwrite. A publishable key goes in apikey alone; an older anon key (a JWT) as the bearer too
+const rpc = (fn, body, opts = {}) => fetch(`${HOSTED.url}/rest/v1/rpc/${fn}`, {method:'POST', body:JSON.stringify(body), ...opts,
+  headers:{'Content-Type':'application/json', apikey:HOSTED.key, ...(/^eyJ/.test(HOSTED.key) ? {Authorization:`Bearer ${HOSTED.key}`} : {})}});
+export const CHIPS = ['DRAM', 'CPU', 'PCH', 'DPU', 'SSD', 'NAND', 'GPU', 'NIC'];
+
 export const store = {
   key:'architect.v1',
   load(){ try { return JSON.parse(localStorage.getItem(this.key)); } catch (e) { return null; } },
@@ -12,16 +22,14 @@ export const store = {
     const mine = this.load(), out = mine ? [mine] : [];
     if (!HOSTED.url) return out;
     try {
-      const r = await rpc('wall', {n:60}, {signal:AbortSignal.timeout(4000)}), rows = r.ok ? await r.json() : [];
+      const r = await rpc('wall', {n:WALL}, {signal:AbortSignal.timeout(4000)});
+      if (!r.ok) return warn(`the wall: ${r.status}`, out);   // (a wrong key, or the function missing: hosted.js, docs/visitor-wall.sql)
+      const rows = await r.json();
       if (Array.isArray(rows)) rows.forEach(x => { const v = x && clean(x.id, x.record); if (v && !out.some(o => o.id === v.id)) out.push(v); });
-    } catch (e) {}
+    } catch (e) { warn(`the wall: ${e.name}`); }
     return out;
   },
 };
-// the table's two doors (docs/visitor-wall.sql): wall(n), the latest n; visit(id, secret, record), yours, which only
-// your secret can overwrite. A publishable key goes in apikey alone; an older anon key (a JWT) as the bearer too
-const rpc = (fn, body, opts = {}) => fetch(`${HOSTED.url}/rest/v1/rpc/${fn}`, {method:'POST', body:JSON.stringify(body), ...opts,
-  headers:{'Content-Type':'application/json', apikey:HOSTED.key, ...(/^eyJ/.test(HOSTED.key) ? {Authorization:`Bearer ${HOSTED.key}`} : {})}});
 function secret(){
   try {
     let s = localStorage.getItem('architect.secret');
@@ -31,14 +39,17 @@ function secret(){
 }
 // what goes up: the plain fields the wall shows, only when they've changed, a moment after the last change
 const SHARED = ['name', 'first', 'visits', 'deepest', 'found'];
-let sendT = 0, sent = '';
+let sendT = 0, sent = '', pending = null;   // (pending: the send waiting out its moment)
 function send(v){
   if (!HOSTED.url || !v || typeof v.id !== 'number') return;
   const record = {}; SHARED.forEach(k => { if (v[k] !== undefined) record[k] = v[k]; });
   const json = JSON.stringify(record); if (json === sent) return;
-  clearTimeout(sendT);
-  sendT = setTimeout(() => { const s = secret(); if (!s) return; sent = json; rpc('visit', {p_id:v.id, p_secret:s, p_record:record}, {keepalive:true}).catch(() => { sent = ''; }); }, 1200);
+  clearTimeout(sendT); pending = () => { pending = null; const s = secret(); if (!s) return; sent = json;
+    rpc('visit', {p_id:v.id, p_secret:s, p_record:record}, {keepalive:true}).then(r => { if (!r.ok){ sent = ''; warn(`the visit: ${r.status}`); } }).catch(() => { sent = ''; }); };
+  sendT = setTimeout(() => pending && pending(), 1200);
 }
+// leaving before it's gone up: it goes now (keepalive lets it finish after the page)
+addEventListener('pagehide', () => { clearTimeout(sendT); if (pending) pending(); });
 // a record off the table is anyone's: kept only as a few plain fields, a name only if it looks like one
 const NAMED = /^[A-Za-z][A-Za-z0-9 .'-]{0,23}$/;
 export function clean(id, r){
@@ -48,7 +59,6 @@ export function clean(id, r){
     visits:Number.isInteger(visits) && visits > 0 ? Math.min(visits, 1e6) : 1, deepest:CHIPS.includes(r.deepest) ? r.deepest : 'DRAM'};
 }
 const NAMES = ['Latch', 'Parity', 'Cache', 'Daemon', 'Socket', 'Tensor', 'Shard', 'Relay', 'Strobe', 'Vector', 'Kernel', 'Bitwise', 'Quill', 'Vesper', 'Rune', 'Halcyon', 'Lumen', 'Sable', 'Cinder', 'Moth', 'Wren', 'Glyph', 'Hex', 'Pike', 'Flux', 'Kestrel', 'Onyx', 'Ember', 'Sigil', 'Nonce', 'Mutex', 'Opcode', 'Spline', 'Raster', 'Vesta', 'Ostinato'];
-export const CHIPS = ['DRAM', 'CPU', 'PCH', 'DPU', 'SSD', 'NAND', 'GPU', 'NIC'];
 export const tag = v => '0x' + (v.id >>> 16).toString(16).toUpperCase().padStart(4, '0');
 
 let ME = null;

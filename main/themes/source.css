@@ -40,8 +40,7 @@ main h3{color:var(--ivory)}
 .nav{background:linear-gradient(180deg,rgba(9,5,2,.94),rgba(6,3,2,.88));-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid rgba(255,194,74,.08)}
 .nav::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;background:linear-gradient(90deg,rgba(255,194,74,0),rgba(255,194,74,.5) 28%,rgba(255,246,221,.65) 50%,rgba(255,194,74,.5) 72%,rgba(255,194,74,0))}
 .brand svg{filter:drop-shadow(0 0 5px rgba(255,194,74,.55))}
-.brand svg rect:first-child{stroke:var(--gold)}
-.brand svg rect:last-child{fill:var(--white-hot)!important}
+.brand{--lg-edge:var(--gold);--lg-face:var(--white-hot)}
 .nav ul a{color:var(--text-2)}
 .nav ul a:hover{color:var(--hi);text-shadow:0 0 10px rgba(255,194,74,.6)}
 .th-btn{background:rgba(10,5,2,.6)}

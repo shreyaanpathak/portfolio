@@ -60,8 +60,7 @@ main .kicker::before{width:30px;background:var(--neo)}
 /* ---------- nav ---------- */
 .nav{background:rgba(255,255,255,.88);border-bottom:1px solid rgba(13,15,14,.08)}
 .brand{color:var(--neo);font-weight:500;letter-spacing:.01em}
-.brand svg rect:first-child{stroke:var(--neo)}
-.brand svg rect:last-child{fill:var(--neo)!important}
+.brand{--lg-edge:var(--neo);--lg-face:var(--neo);--lg-shade:#FFFFFF}
 html .nav-go .nc-mark{stroke:var(--neo);filter:none}   /* (the Navigate mark in black: the room's own white would vanish on the white bar) */
 .nav ul a{color:var(--text-2);font-size:11px;letter-spacing:.22em;text-transform:uppercase}
 .nav ul a:hover{color:var(--neo)}

@@ -3,6 +3,13 @@
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;height:66px;gap:24px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
 .brand svg{flex:none}
+/* the logo: the impossible triangle (matrix/impossible.js's, its three faces only), in the world's colour: a world sets
+   --lg-face (its fill), --lg-edge (its outline) and --lg-shade (what the faces turn toward, for the other two) */
+.brand{--lg-face:var(--accent);--lg-edge:#E7ECF4;--lg-shade:#05080D}
+.brand .lg{stroke:var(--lg-edge);stroke-width:.9;stroke-linejoin:round}
+.brand .lg-a{fill:var(--lg-face)}
+.brand .lg-b{fill:color-mix(in srgb,var(--lg-face) 62%,var(--lg-shade))}
+.brand .lg-c{fill:color-mix(in srgb,var(--lg-face) 32%,var(--lg-shade))}
 .nav ul{display:flex;gap:28px;list-style:none}
 .nav ul a{text-decoration:none;color:var(--text-2);font-size:15px;transition:color .2s}
 .nav ul a:hover{color:var(--text)}

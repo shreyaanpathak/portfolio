@@ -15,7 +15,7 @@ import argparse, os, re, shutil, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DIST = os.path.join(ROOT, 'dist')
-PUBLIC = ['intro', 'main', 'terminal', 'resume', 'simulation', 'shared', 'index.html', '404.html', '.nojekyll']
+PUBLIC = ['intro', 'main', 'terminal', 'resume', 'simulation', 'shared', 'index.html', '404.html', 'favicon.svg', '.nojekyll']
 LEAVE_OUT = {'node_modules', 'tools', '__pycache__'}            # folders inside the public ones
 LEAVE_OUT_FILES = {'siege-test.html', 'play.html', 'harness.html', 'package.json', 'package-lock.json', 'capture-plan.mjs'}   # play and harness: the dock siege's dev pages
 TEXT = ('.html', '.css', '.js', '.mjs')

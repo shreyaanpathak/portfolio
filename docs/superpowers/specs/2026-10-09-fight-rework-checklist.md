@@ -859,3 +859,11 @@ Every message from this discussion, as you wrote it.
 
 > Ok the not slow mo counter phase might trip you up I mean do not change anything in that phase for right now
 
+
+> what about the better lamp. The take down reaction animation of smith is really weird. Why does the group fight start without smith's health at 0%. Smith's fancy movements feel really out of place, i think its best to remove the fancy move slowdown and whole thing and instead make it so the smith punish attack are usually the fancy moves. Also I prefer the previous more transparent color of the road water, the one right now is way too blue. Also it looks weird because the feet don't splash on it or interact with the water etc. Also the group smiths right now glide over instead of actually stepping/walking towards you
+
+> Also tell me exactly what is scripted in the fight
+
+> (answers) Flashy moves: "Ordinary blows stay as is completely random" (the slow-mo, trail and counter plate removed; his punishments mostly flashy moves). Brawl start: "the scripted part starts after he reaches 0% health". Road water: "floode but clear, with slight blue white sheen". Lamp: "Download a model" (Kenney City Kit (Roads), its file and size confirmed first).
+
+> so in the free parts you mentioned, instead of it being a set piece of moves, Smith and you can do whatever moves but it doesn't go to the forced part until a portion of his healthbar is taken out, similar to the first part 1v1 where its 100% of his health bar to be taken out to go to the forced part.

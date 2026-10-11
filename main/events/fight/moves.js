@@ -15,7 +15,6 @@
    one thrown is let go)}. Times are in the clip's
    own seconds; `speed` plays it faster (the fight divides by it). */
 import {makeBody, NEUTRAL, LIMB_BONES} from './body.js';
-import {pathOf} from './trace.js';
 import {bump} from './geom.js';
 import {reactions} from './reactions.js';
 import {styleAttacks} from './styles.js';
@@ -275,6 +274,15 @@ const HAND = {
   throat_lift:{kind:'special', dur:1.2, hold:true, keys:[[0, P('stance')], [.3, P('stance', {hR:[0, 1.55, .55], fistR:.5, lean:.1})], [1.2, P('stance', {hR:[0, 1.95, .5], lean:-.05, fistR:.6})]]},
   held_by_throat:{kind:'react', loop:true, dur:1, keys:[[0, P(NEUTRAL, {lift:.45, hL:[.06, 1.55, .14], hR:[-.06, 1.55, .14], fL:[.12, 0, .05], fR:[-.12, -.05, -.05], fist:.2, lean:-.05})], [.5, P(NEUTRAL, {lift:.45, hL:[.06, 1.55, .14], hR:[-.06, 1.55, .14], fL:[.12, .05, .12], fR:[-.12, -.02, -.08], fist:.2})], [1, P(NEUTRAL, {lift:.45, hL:[.06, 1.55, .14], hR:[-.06, 1.55, .14], fL:[.12, 0, .05], fR:[-.12, -.05, -.05], fist:.2, lean:-.05})]]},
   hammer_spin:{kind:'special', dur:1.4, keys:[[0, P('stance', {hR:[0, 1.4, .6], hL:[.1, 1.4, .6], lean:-.1})], [1.4, P('stance', {yaw:12.566, hR:[0, 1.4, .6], hL:[.1, 1.4, .6], lean:-.2}), 'in']]},
+  // taken down (a takedown or a slam on him): he folds over the one driving into his waist, his hands on their back;
+  // his feet scooped off the road as he tips back; falling backward, legs up, arms flung out; on his way down onto his
+  // back, as the knockdown has him at 0.6 s (combat.js lets go of him at the throw's release, and his knockdown goes on
+  // from there)
+  taken_down:{kind:'react', dur:1, keys:[[0, P('stance')],
+    [.18, P('stance', {lean:.5, drop:.12, hL:[.22, 1.02, .38], hR:[-.22, 1.02, .38], fL:[.14, .02, .12], fR:[-.14, .02, -.1], fist:.1})],
+    [.45, P(NEUTRAL, {lift:.02, lean:.15, pitch:-.35, hL:[.42, 1.45, -.05], hR:[-.42, 1.4, -.1], fL:[.14, .2, .3], fR:[-.14, .1, .22], fist:.2})],
+    [.75, P(NEUTRAL, {lift:-.28, pitch:-.85, hL:[.5, 1.3, -.25], hR:[-.5, 1.25, -.3], fL:[.14, .35, .42], fR:[-.14, .28, .45], fist:.2})],
+    [1, P({...B.lying, pitch:-1.2, lift:-.55, fL:[.14, .3, .5], fR:[-.14, .2, .4], hL:[.5, 1.0, -.2], hR:[-.5, 1.0, -.2]})]]},
   hammer_thrown:{kind:'react', loop:true, dur:1, keys:[[0, P(NEUTRAL, {pitch:-.5, hL:[.5, 1.3, -.1], hR:[-.5, 1.3, -.1], fL:[.14, .2, .2], fR:[-.14, .1, .25], fist:.2})], [1, P(NEUTRAL, {pitch:-.55, hL:[.55, 1.25, -.1], hR:[-.5, 1.32, -.1], fL:[.14, .25, .2], fR:[-.14, .1, .3], fist:.2})]]},
   // flight
   fly:{kind:'move', loop:true, air:true, dur:1.2, keys:[[0, P('fly')], [.6, P('fly', {hR:[-.04, 2.04, .15], fR:[-.08, .08, -.12]})], [1.2, P('fly')]]},
@@ -315,8 +323,8 @@ export function travelAt(d, t){
   return [0, d.travel * e];
 }
 
-// a move's main blow (the hit that reaches furthest), when it lands (its window's middle), and where its long attack's
-// path (and his limb, when he throws it after a wind-up) starts: about half a second before
+// a move's main blow (the hit that reaches furthest), when it lands (its window's middle), and where his limb starts
+// when he throws a long one: about half a second before
 export function mainHit(d){
   if (!d || !d.hits || !d.hits.length) return null;
   const h = d.hits.reduce((a, x) => (x.reach ?? 0) > (a.reach ?? 0) ? x : a, d.hits[0]), land = h.t0 + (h.t1 - h.t0) * .5;
@@ -473,17 +481,6 @@ export async function loadMoves(THREE, {you}){
       for (let i = 0; i < track.values.length; i += 3){ track.values[i] += dx; track.values[i + 1] += dy; track.values[i + 2] += dz; } }
     return per[name] = out;
   }
-  // a long attack's path: its main blow's hand or foot (the furthest-reaching hit), from about half a second before it
-  // lands to the landing, in the body's own space (forward +z), the move's own travel included (trace.js draws it)
-  const paths = new Map();
-  function path(name, body){
-    const key = body.kind + ':' + name; if (paths.has(key)) return paths.get(key);
-    const d = defs[name], m = mainHit(d); if (!m) return null;
-    const {h, land, from} = m;
-    const t0 = travelAt(d, from), points = pathOf(THREE, body, clip(name, body), h.limb, land, {from, steps:24, travel:t => { const a = travelAt(d, t); return [a[0] - t0[0], a[1] - t0[1]]; }});
-    const out = {points, from, land, limb:h.limb};
-    paths.set(key, out); return out;
-  }
-  return {defs, def:n => defs[n], clip, path, names:Object.keys(defs)};
+  return {defs, def:n => defs[n], clip, names:Object.keys(defs)};
 }
 export {HAND, B, P, mirror};

@@ -1,13 +1,12 @@
 /* THE FIGHT, what flies off it: water bursting off a soaked suit at every impact, the shockwave ring a big blow sends
    through the rain, sparks and a scored groove where a body skids across the asphalt, glass shards from windows the
    midair clash blows in, the crater and its dust, and (for the burn) embers and ash.
-     makeFX(THREE, scene, {reduce}) -> {spray(at, dir, n), ring(at, {flat, size, color}), sparks(at, dir, n), gouge(from, to),
+     makeFX(THREE, scene, {reduce}) -> {spray(at, dir, n), splash(at), ring(at, {flat, size, color}), sparks(at, dir, n), gouge(from, to),
        shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), badge(at, key, word, dt), badgePop(), codeBurst(at), update(dt, cam), clear()}
    badge(at, key, word, dt, left): his opening, on him: the key that takes it on a gold plate, its word under it, its
    gold glow behind it and a gold circle round it, one piece, standing just off his body at that point (BADGE.off
    toward you, BADGE.size across), pulsing; the circle drains as the opening runs out (left: 1 to 0); badge(null) hides
-   it. A counter plate (his flashy move's): {dim} till it's lit, {closing: 0..1} its circle closing in from outside (at
-   1 it touches: the plate's lit, its own circle shown).
+   it. plateShown: whether it shows now (the tests read it).
    badgePop(): the opening taken: the badge, where it is, swells and fades at once (BADGE_POP), and gold code glyphs
    burst out of it across your view, flickering as they fall (GLYPH_BURST), acknowledging the key (call it before the badge is hidden; the next opening's badge shows meanwhile). */
 // particles closer to the lens than NEAR.from (m) are gone, fading in by NEAR.to: none fill the view as a blob
@@ -103,6 +102,10 @@ const GLYPH_BURST = {speed:[.9, 2.1], gravity:2.4, life:[.6, .95], flicker:.07, 
   // each kind: how many, their size (m), their fill and glow: the gold key's, and your landed blow's (green, smaller)
   kinds:{gold:{n:12, size:[.22, .44], fill:'#ffe9a8', glow:'rgba(255,190,60,.9)'}, green:{n:7, size:[.08, .16], fill:'#d2ffe0', glow:'rgba(80,255,140,.9)'}}};
 
+// a footstep's splash: how many drops, how fast out and up (m/s), its ring's size (m) and how strong, and the water's
+// height (m: where both start)
+const SPLASH = {n:8, out:[.5, 1.2], up:[1, 2], ring:.12, ringA:.22, y:.03};
+
 export function makeFX(THREE, scene, {reduce = false} = {}){
   const water = pool(THREE, scene, 2400, {gravity:-9.8, drag:.6, streak:true});   // (flung drops: streaks along their flight)
   const mist = pool(THREE, scene, 300, {gravity:.3, drag:1.8, soft:1});
@@ -117,9 +120,13 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
   const rings = [];
   const ringGeo = new THREE.RingGeometry(.86, 1, 96);
   const thinGeo = new THREE.RingGeometry(.94, 1, 64);
-  function ring(at, {flat = false, size = 6, color = 0xdff7e6, life = .55, opacity = .9, thin = false} = {}){
-    const m = new THREE.MeshBasicMaterial({color, transparent:true, opacity, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false});
-    const o = new THREE.Mesh(thin ? thinGeo : ringGeo, m); o.position.copy(at); if (flat) o.rotation.x = -Math.PI / 2; scene.add(o);
+  // a ripple's soft ring (soft: no hard edge, as water's are), drawn once: clear inside, brightest near its rim
+  const softGeo = new THREE.PlaneGeometry(2, 2), softTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.62, 'rgba(255,255,255,0)'); g.addColorStop(.86, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  function ring(at, {flat = false, size = 6, color = 0xdff7e6, life = .55, opacity = .9, thin = false, soft = false} = {}){
+    const m = new THREE.MeshBasicMaterial({color, map:soft ? softTex : null, transparent:true, opacity, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false});
+    const o = new THREE.Mesh(soft ? softGeo : thin ? thinGeo : ringGeo, m); o.position.copy(at); if (flat) o.rotation.x = -Math.PI / 2; scene.add(o);
     rings.push({o, t:0, life, size, flat, a:opacity}); return o;
   }
   // grooves where a body was dragged along the road
@@ -163,7 +170,7 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
   }
 
   // his opening, on him (a sprite in the scene: it scales with him, catches the bloom, and his own limbs pass in front of it)
-  const BADGE = {size:.36, off:.2, pulse:4, swell:.025, dim:.38, close:3.2}, badgeTex = {};   // (dim: a counter plate's opacity before it's lit; close: how big its closing circle starts, times its ring)   // (pulse: rad/s; swell: how much it grows and shrinks)
+  const BADGE = {size:.36, off:.2, pulse:4, swell:.025}, badgeTex = {};   // (pulse: rad/s; swell: how much it grows and shrinks)
   // the key on the badge, in its 256 px texture: its size and top, its corners' radius, its letter's and its word's
   // sizes (px); the glow round it fills the whole texture, so the key can shrink and the halo keep its size
   const BADGE_KEY = {w:64, h:60, top:82, r:11, glyph:40, word:20};
@@ -183,11 +190,6 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
   const badgeS = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false, fog:false})); badgeS.visible = false; badgeS.renderOrder = 6; scene.add(badgeS);
   const ringC = document.createElement('canvas'); ringC.width = ringC.height = 128; const ringX = ringC.getContext('2d'), ringT = new THREE.CanvasTexture(ringC); ringT.colorSpace = THREE.SRGBColorSpace;
   const ringS = new THREE.Sprite(new THREE.SpriteMaterial({map:ringT, transparent:true, depthWrite:false, fog:false})); ringS.visible = false; ringS.renderOrder = 7; scene.add(ringS);
-  // the counter plate's circle, closing in on it: a full gold circle, drawn once
-  const closeC = document.createElement('canvas'); closeC.width = closeC.height = 128; const closeX = closeC.getContext('2d');
-  closeX.lineWidth = 3; closeX.strokeStyle = 'rgba(255,211,107,.9)'; closeX.shadowBlur = 6; closeX.shadowColor = 'rgba(255,200,80,.9)'; closeX.beginPath(); closeX.arc(64, 64, 56, 0, Math.PI * 2); closeX.stroke();
-  const closeT = new THREE.CanvasTexture(closeC); closeT.colorSpace = THREE.SRGBColorSpace;
-  const closeS = new THREE.Sprite(new THREE.SpriteMaterial({map:closeT, transparent:true, depthWrite:false, fog:false})); closeS.visible = false; closeS.renderOrder = 7; scene.add(closeS);
   // the badge popping: a copy of it where it was, swelling to BADGE_POP.grow times its size and fading over BADGE_POP.s
   const BADGE_POP = {s:.35, grow:1.9};
   const popS = new THREE.Sprite(new THREE.SpriteMaterial({transparent:true, depthWrite:false, fog:false})); popS.visible = false; popS.renderOrder = 8; scene.add(popS);
@@ -244,23 +246,28 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
     ringT.needsUpdate = true; ringLeft = left;
   }
   return {
-    badge(at, key, word, dt = 0, left = 1, {dim = false, closing = null} = {}){
-      if (!at){ badgeS.visible = ringS.visible = closeS.visible = false; return; }
-      badgeS.material.opacity = dim ? BADGE.dim : 1;   // (a counter plate not yet lit: dimmed)
+    badge(at, key, word, dt = 0, left = 1){
+      if (!at){ badgeS.visible = ringS.visible = false; return; }
       const map = badgeTexture(key, word); if (badgeS.material.map !== map){ badgeS.material.map = map; badgeS.material.needsUpdate = true; }
       badgeT += dt; const k = reduce ? 1 : 1 - BADGE.swell + BADGE.swell * Math.sin(badgeT * BADGE.pulse);
       badgeS.position.copy(at); if (eye) badgeS.position.add(tmp.subVectors(eye, at).normalize().multiplyScalar(BADGE.off));   // (just off his body, toward you)
       badgeS.scale.setScalar(BADGE.size * k); badgeS.visible = true;
       left = Math.max(0, Math.min(1, left)); if (Math.abs(left - ringLeft) > .01) drawRing(left);
-      ringS.position.copy(badgeS.position); ringS.scale.setScalar(BADGE.size * .62); ringS.visible = closing === null || closing >= 1;
-      closeS.visible = closing !== null && closing < 1;   // (the counter's circle closing in on the plate, from BADGE.close times its ring's size)
-      if (closeS.visible){ closeS.position.copy(badgeS.position); closeS.scale.setScalar(BADGE.size * .62 * (1 + (BADGE.close - 1) * (1 - closing))); }
+      ringS.position.copy(badgeS.position); ringS.scale.setScalar(BADGE.size * .62); ringS.visible = true;
     },
+    get plateShown(){ return badgeS.visible; },
     spray(at, dir, n = 120){
       for (let i = 0; i < (reduce ? n / 3 : n); i++){ cone(dir, .85, v); water.emit(at, v.multiplyScalar(rnd(2, 7.5)), {life:rnd(.45, 1.1), size:rnd(.012, .03), color:[.7, .86, .78], alpha:.9, fade:1.5}); }
       for (let i = 0; i < 14; i++){ cone(dir, 1.2, v); mist.emit(at, v.multiplyScalar(rnd(.4, 1.6)), {life:rnd(.6, 1.4), size:rnd(.3, .7), color:[.32, .42, .38], alpha:.16, fade:1, grow:1.2}); }
     },
     ring, gouge, shards, crater,
+    // a foot coming down in the flood (SPLASH): a little crown of drops kicked up round it, and a ring spreading on the water
+    splash(at){
+      const w = tmp.copy(at).setY(SPLASH.y);
+      for (let i = 0; i < (reduce ? SPLASH.n / 3 : SPLASH.n); i++){ const a = Math.random() * Math.PI * 2, r = rnd(...SPLASH.out); v.set(Math.cos(a) * r, rnd(...SPLASH.up), Math.sin(a) * r);
+        water.emit(w, v, {life:rnd(.2, .4), size:rnd(.008, .014), color:[.5, .6, .56], alpha:.55, fade:1.4}); }
+      ring(w, {flat:true, size:SPLASH.ring, life:.9, opacity:SPLASH.ringA, soft:true, color:0xcfe6dc});
+    },
     sparks(at, dir, n = 30){ for (let i = 0; i < n; i++){ cone(dir, .9, v); sparkP.emit(at, v.multiplyScalar(rnd(3, 9)), {life:rnd(.25, .7), size:rnd(.012, .026), color:[1.6, .85, .35], alpha:1, fade:1}); } },
     dust(at){
       for (let i = 0; i < 70; i++){ const a = Math.random() * Math.PI * 2; v.set(Math.cos(a), rnd(.1, .6), Math.sin(a)).multiplyScalar(rnd(2, 7)); mist.emit(at, v, {life:rnd(1, 2.4), size:rnd(1, 2.4), color:[.22, .27, .24], alpha:.22, fade:1, grow:1.6}); }

@@ -2,7 +2,7 @@
 tools/moves.py): every move there, every track bound to a bone on both Smith and you, no NaN and no bone changing length
 as it plays, and the hips' travel across the ground taken out of the clip (it's in moves.json, for the game to apply).
     a throw lets go of you within 2 s, and is over within 2.5 s
-    every move tagged with what it does, his long attacks with their paths, the blocks
+    every move tagged with what it does, the blocks
     the block picker: every pick answers the blow, truly random (the style is the same mix hurt or fresh, alone or in a
     crowd; the same block twice running is allowed), the arm on the side the blow comes at; every style comes up; the
     knee and the elbow are close blows
@@ -89,21 +89,11 @@ BLOCKS = ['blk_wing', 'blk_crane', 'blk_claw', 'blk_snake', 'blk_dragon', 'blk_h
           'blk_low', 'blk_cup', 'blk_sway', 'blk_lean', 'blk_drape', 'blk_drunkfall', 'blk_duck', 'blk_slaps', 'blk_pluck', 'blk_cover', 'blk_hoproll']
 TAGS = r"""async ([DOES, LONG, BLOCKS]) => {
   const THREE = window.THREE, {model} = await import('/main/models/use.js'), {loadMoves} = await import('/main/events/fight/moves.js'), {makeBody} = await import('/main/events/fight/body.js');
-  const smith = await model('smith'), you = await model('you'), M = await loadMoves(THREE, {smith, you}), out = {wrong:[], notLong:[], longOrdinary:[], paths:[], blocks:[]}, {travelAt} = await import('/main/events/fight/moves.js');
+  const smith = await model('smith'), you = await model('you'), M = await loadMoves(THREE, {smith, you}), out = {wrong:[], notLong:[], longOrdinary:[], blocks:[]};
   for (const [does, names] of Object.entries(DOES)) for (const n of names) for (const v of [n, n + '_m']){ const d = M.def(v); if (d && d.does !== does) out.wrong.push([v, d.does]); }
   for (const n of LONG){ const d = M.def(n); if (!d || !d.long) out.notLong.push(n); }
   ['jab', 'cross', 'hook_l', 'kick_round', 'kick_front', 'elbow'].forEach(n => { if (M.def(n)?.long) out.longOrdinary.push(n); });
-  // a long move's path: at least 10 points, ending where the hand or foot is when it lands (the clip played on him)
-  const body = makeBody(THREE, smith, {kind:'smith'}), LIMB = {hL:'hand_l', hR:'hand_r', fL:'ball_l', fR:'ball_r'};
-  for (const n of ['kick_spin_heel', 'kick_axe', 'sweep', 'kick_jump_spin', 'heavy_hit']){
-    const p = M.path(n, body); if (!p){ out.paths.push([n, 'none']); continue; }
-    const mx = new THREE.AnimationMixer(body.root), a = mx.clipAction(M.clip(n, body)); a.play(); mx.setTime(p.land); body.root.updateMatrixWorld(true);
-    const at = body.bones[LIMB[p.limb]].getWorldPosition(new THREE.Vector3()), end = p.points[p.points.length - 1];
-    const tr = travelAt(M.def(n), p.land), tf = travelAt(M.def(n), p.from); at.x += tr[0] - tf[0]; at.z += tr[1] - tf[1];   // (the game carries him by the move's travel)
-    a.stop(); mx.uncacheRoot(body.root); body.rest();
-    const off = Math.hypot(at.x - end.x, at.y - end.y, at.z - end.z);
-    if (p.points.length < 10 || off > .05) out.paths.push([n, p.points.length, +off.toFixed(3)]);
-  }
+  const body = makeBody(THREE, smith, {kind:'smith'});
   // the blocks: there, a block, with a style and what they answer, and they play without NaN or a bone changing length
   const P = (o, v = new THREE.Vector3()) => o.getWorldPosition(v);
   const pairs = Object.values(body.bones).filter(b => b.parent && b.parent.isBone && !/^coat_/.test(b.name)).map(b => [b.parent, b, P(b.parent).distanceTo(P(b))]);
@@ -189,7 +179,6 @@ with sync_playwright() as p:
         r = pg.evaluate(TAGS, [DOES, LONG, BLOCKS])
         check(not r['wrong'], f"every move does what the spec says (snap, open, drive, turn, lift, floor, finish) ({r['wrong'][:4]})", fails)
         check(not r['notLong'] and not r['longOrdinary'], f"his long attacks are long, his ordinary ones aren't ({r['notLong'][:4]} {r['longOrdinary'][:4]})", fails)
-        check(not r['paths'], f"a long attack's path ends where its hand or foot lands, within 5 cm ({r['paths'][:4]})", fails)
         check(not r['blocks'], f"the twenty-one blocks are there with their mirrors, each with its style and what it answers, and play cleanly ({r['blocks'][:4]})", fails)
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()

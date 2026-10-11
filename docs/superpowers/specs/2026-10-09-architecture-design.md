@@ -95,7 +95,7 @@ entrance, quiet the hunt, the dialog, run, write the result, unlock, go). An eve
 | Folder | Holds |
 |---|---|
 | `app.js` | wiring only: makes the parts, hands each what it needs |
-| `time/` | `clock.js` (real, fight and world time; every slowdown named: telegraph, guard break, special, bullet, cine), `beat.js`, `telegraph.js` |
+| `time/` | `clock.js` (real, fight and world time; every slowdown named: guard break, special, bullet, cine), `beat.js` |
 | `rules/` | `combat.js` split into systems (`act`, `move`, `contact`, `strike`, `states`, `clears`, `heal`) over tables (`RULES` in named, unit-suffixed groups; state effects; hit stops; clears) |
 | `moves/` | data (`hand.js` poses, `styles.js`, `reactions.js`, `blocks.js`, the motion-capture table) apart from baking (`bake.js`) |
 | `bodies/` | `body.js`, `animator.js`, `coat.js`, `you.js`, `him.js`, locomotion shared by both |

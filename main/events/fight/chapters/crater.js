@@ -1,12 +1,14 @@
 /* THE FIGHT, the film's eighth to tenth chapters, at the crater (film.js runs them; ctx is its world):
      8 the crater    the impact craters the street; the Smiths gather along its rim; you come to on your back; his
-                     question, by your name; you get up (hold Space: it takes three tries); "Because I choose to."
-     9 the counter   his rush (guard it, or dodge it); the exchange as the film has it (CRATER); the cannonball punch
+                     question, by your name; you get up (Space, three tries: the first two you fall back); "Because I choose to."
+     9 the counter   his rush (guard it, or dodge it); the exchange, a fight of your own till you've taken half of
+                     what he has left (chapters/health.js); the cannonball punch
                      in bullet time (held, let go), the rain shattering in its path and his face knocked loose; back to
                      speed, one ordinary punch knocks him off his feet into the crater's wall
      10 his rage     the ground rumbles; the wall bursts and he's out, hanging in the air, raging; the battering (RAGE,
                      a bolt with every flurry; block what you can); he hauls you up by the lapels, screaming up at you;
                      the uppercut throws you up and back across the crater into the mud */
+import {markOf} from './health.js';
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
 
 // the crater open, the two of you on its floor (or the street round it)
@@ -54,9 +56,6 @@ export const fallen = {
   },
 };
 
-// his part of the crater exchange (R2 3:41 to 3:48), after his rush: his overhead blow you block; a punch you parry;
-// your hook (you press); his answer; heads-down hooks; his hammer down through your guard
-const CRATER = [{attack:['cross']}, {attack:['jab']}, {defend:1.5}, {attack:['cross']}, {attack:['hook_l', 'hook_r', 'hook_l']}, {attack:['heavy_hit']}];
 // his rage (R3 0:31 to 0:40): the battering, flurry after flurry with the lightning
 const RAGE = [{attack:['hook_r', 'cross', 'hook_l']}, {attack:['uppercut']}, {attack:['cross', 'hook_r', 'cross']}, {attack:['heavy_hit']}, {attack:['hook_l', 'cross', 'uppercut']}];
 export const counter = {
@@ -81,11 +80,10 @@ export const counter = {
     rush(); hf.vel.set(0, 0, 0); combat.act(hf, 'move:heavy_hit');
     await c.until(() => met, {timeout:2.5});
     c.mark('rush');
-    // the exchange, as the film has it
-    let done = false; c.on('script_done', () => { done = true; });
-    c.ai.profile('crater'); c.ai.go(); c.ai.script(CRATER);
-    await c.until(() => done);
-    c.ai.stop(); if (hf.out) combat.revive(hf); hf.state = null; c.mark('counter');   // (finished in the exchange: he's up for the cannonball)
+    // the exchange: a fight of your own, till you've taken half of what he has left (chapters/health.js)
+    c.ai.profile('crater'); c.ai.go();
+    await c.wear(markOf(9));
+    c.ai.stop(); hf.state = null; c.mark('counter');
     // the cannonball: bullet time, held, let go
     c.free = true; yf.focus = 1;
     const square = () => { const d = tmp.subVectors(hf.pos, yf.pos).setY(0); if (d.length() > 1.3 || d.length() < 1){ hf.pos.copy(yf.pos).addScaledVector(d.normalize(), 1.15); hf.pos.y = cr.floor(hf.pos); } hf.air = false; hf.flying = false; hf.vel.set(0, 0, 0); hf.yaw = turnTo(hf, yf.pos); you.at(yf.pos, turnTo(yf, hf.pos)); hf.stun = Math.max(hf.stun, 1.2); };

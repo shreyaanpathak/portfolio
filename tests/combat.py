@@ -7,6 +7,7 @@ stand-in moves (their hands and feet reach out during each move's hit window), s
     each punch is a Snap at random (of the Snaps there are), never the same order every time
     a held punch, let go, breaks his guard
     a grab within reach throws him; out of reach, it misses
+    a takedown: he's taken down (folding over you, tipped onto his back), not swung like the hammer throw
     in bullet time his clock runs at a quarter, yours at a half
     your health gone: you've lost (unless the chapter has you knocked down on purpose: then you're down)
     what you press during a hit-stop waits for it to end, and only the last one plays (a punch: the combo goes on)
@@ -106,6 +107,7 @@ SETUP = r"""
   const kinds = () => ev.map(e => e.type);
 """
 CASES = {
+ 'takedown': "defs.takedown = {name:'takedown', kind:'throw', dur:1.5, release:1, hits:[], speed:1}; defs.taken_down = {name:'taken_down', kind:'react', dur:1, hits:[], speed:1}; you.cats = true; run(.2); C.act(you, 'floor', {cat:'floor', pick:'takedown'}); run(.1); const as = him.move && him.move.name; run(.5); return {as, thrown:him.thrown > 0, still:him.move && him.move.name};",
  'block': "run(.2); C.act(you, 'guard_on'); run(.3); const hp = you.hp; C.act(him, 'move:jab'); run(.3); return {ev:kinds(), hp0:hp, hp:you.hp};",
  'late': "run(.2); C.act(you, 'guard_on'); run(.3 - .07); C.act(him, 'move:jab'); run(.25); return {ev:kinds()};",
  'chain': "run(.2); you.openAt = 99; const seen = []; for (let i = 0; i < 12; i++){ C.act(you, 'punch'); seen.push(you.move.name); run(.6); } return {seen};",
@@ -209,8 +211,9 @@ ORBIT = """run(.2); const {makeOrbit} = await import('/main/events/fight/orbit.j
   const O = makeOrbit({combat:C, a:you, b:him}); O.on = true;
   const step = s => { for (let k = 0; k < Math.round(s * 120); k++){ O.update(1 / 120); C.update(1 / 120); C.resolve(); } };
   const ang = () => Math.atan2(him.pos.x - you.pos.x, him.pos.z - you.pos.z), gap = () => Math.hypot(him.pos.x - you.pos.x, him.pos.z - you.pos.z);
+  const apart = () => him.pos.distanceTo(you.pos);   // (the orbit tips out of level: the distance between them, up and down too)
   %s"""
-CASES['orbit'] = ORBIT % "let turned = 0, last = ang(), lo = 9, hi = 0; for (let i = 0; i < 50; i++){ step(.1); let d = ang() - last; d = Math.atan2(Math.sin(d), Math.cos(d)); turned += Math.abs(d); last = ang(); lo = Math.min(lo, gap()); hi = Math.max(hi, gap()); } return {turned, lo, hi};"
+CASES['orbit'] = ORBIT % "let turned = 0, last = ang(), lo = 9, hi = 0; for (let i = 0; i < 50; i++){ step(.1); let d = ang() - last; d = Math.atan2(Math.sin(d), Math.cos(d)); turned += Math.abs(d); last = ang(); lo = Math.min(lo, apart()); hi = Math.max(hi, apart()); } return {turned, lo, hi};"
 CASES['orbitdrive'] = ORBIT % "step(1); const dir = new THREE.Vector3(him.pos.x - you.pos.x, 0, him.pos.z - you.pos.z).normalize(); him.vel.addScaledVector(dir, 6); O.hear('state', {f:him.id, name:'off', from:you.id}); step(.6); const out = gap(); step(1.9); return {out, back:gap()};"
 CASES['orbitfloor'] = ORBIT % "step(1); const y0 = him.pos.y; O.hear('state', {f:him.id, name:'ground', from:you.id}); step(.6); const drop = y0 - him.pos.y; step(2.4); return {drop, back:Math.abs(him.pos.y - you.pos.y), gap:gap()};"
 CASES['orbitlift'] = ORBIT % "step(1); const y0 = him.pos.y, yy0 = you.pos.y; O.hear('state', {f:him.id, name:'air', from:you.id}); step(1); return {up:him.pos.y - y0, you:you.pos.y - yy0};"
@@ -260,6 +263,7 @@ with sync_playwright() as p:
     ok('dodge', lambda r: 'perfect_dodge' in r['ev'] and 'whiff' in r['ev'] and 'hit' not in r['ev'], 'a dodge 0.15 s before is a perfect dodge, and he misses')
     ok('chain', lambda r: set(r['seen']) <= {'jab', 'cross', 'hook_l', 'hook_r'} and len(set(r['seen'])) >= 3, 'each punch is a Snap at random')
     ok('guardbreak', lambda r: 'guard_break' in r['ev'] and r['stun'] > 0 and not r['guard'], 'a held punch, let go, breaks his guard')
+    ok('takedown', lambda r: r['as'] == 'taken_down' and r['still'] == 'taken_down' and r['thrown'], "a takedown: he's taken down (folding over you, tipped onto his back), not swung like the hammer throw")
     ok('grab', lambda r: r['near'] and 'whiff' in r['far'] and 'throw' not in r['far'], 'a grab within reach throws him; out of reach it misses')
     ok('bullet', lambda r: r['on'] and abs(r['you'] - .5) < .03 and abs(r['him'] - .25) < .03, 'in bullet time his clock runs at a quarter, yours at a half')
     ok('lost', lambda r: r['lost'] and 'lost' not in r['scripted'] and 'down' in r['scripted'], 'your health gone: you lose; knocked down on purpose: you are down')

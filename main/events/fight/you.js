@@ -11,9 +11,6 @@
    yours, the film's (cine.js places the camera), or the brawl's (behind and above you, looking where you look; pulled
    back and widened by over({back, up, fov}), eased). switchView() (V): your eyes or behind and above you, your
    choice; while it's behind and above, a chapter's view('fp') keeps to it.
-   perceive(k, at): a moment of perception (his long attack winding up, time slowed): your eyes go to the threat (the
-   view turns toward `at`, the middle of the path he's about to take, up to about 26 degrees down) and widen, so the
-   whole of it is in sight (k 1); easing back after (k 0). With reduced motion, only the widening is left out.
    hold(weapon): the pole (pole.js) in your hands, or nothing (null).
    kick(point, force, part): a blow that's landed on you knocks your view: away from the side it hit (point: where), up
    for the head and down for the body, a little roll; 6 degrees at force 1 to 15 at 3 and more, at once, settling in about
@@ -38,7 +35,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, reduce = fal
       seg:(n, a, b) => n === 'pole' && !!weapon && weapon.ends(a, b), hurt:out => body.hurt(out)}});
   let yaw = 0, pitch = 0, target = null, mode = 'fp', chosen = 'fp', speed = 0;   // (chosen: the view you picked with V)   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
-  let seeing = 0, seeingGoal = 0, fovSet = false, seeAt = null; const FOV = 90, look = {yaw:0, pitch:0};
+  const FOV = 90;
   // the glance: during a kick, a knee or a throw of yours, your eyes go to the striking foot (or hand), keeping it
   // GLANCE.keep radians below the middle of the view and within GLANCE.side of it across (at most GLANCE.most down, and
   // GLANCE.across to the side), from GLANCE.before seconds ahead of its blow (as the leg comes up, not while it's still on
@@ -109,18 +106,13 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, reduce = fal
     coat.update(dt); if (weapon) weapon.update();
     // the camera at your eyes, riding your head (softened, or level with reduced motion)
     body.bones.head.getWorldPosition(eyeP); body.bones.head.getWorldQuaternion(headQ);
-    seeing += (seeingGoal - seeing) * Math.min(1, dt * 25);
-    // (the threat: how far to turn your eyes to it, from where they are)
-    if (seeAt && seeingGoal > 0){ body.bones.head.getWorldPosition(tmp); const dx = seeAt.x - tmp.x, dy = seeAt.y - tmp.y - EYE.up, dz = seeAt.z - tmp.z;
-      let dy2 = Math.atan2(dx, dz) - yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); look.yaw = Math.max(-.5, Math.min(.5, dy2)); look.pitch = Math.max(-.45, Math.min(.1, Math.atan2(dy, Math.hypot(dx, dz)) - pitch)); }
     stepKnocks(dt);
     const gg = glanceGoal(), gk = Math.min(1, dt * GLANCE.rate); glance.pitch += (gg.pitch - glance.pitch) * gk; glance.yaw += (gg.yaw - glance.yaw) * gk;
-    e.set(pitch + glance.pitch + look.pitch * seeing + knock.pitch, yaw + glance.yaw + look.yaw * seeing + knock.yaw + Math.PI, knock.roll); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
+    e.set(pitch + glance.pitch + knock.pitch, yaw + glance.yaw + knock.yaw + Math.PI, knock.roll); camQ.setFromEuler(e);   // a camera looks down its own -z; you face +z
     tmp.set(0, EYE.up, -EYE.fwd).applyQuaternion(camQ); eyeW.copy(eyeP).add(tmp);   // your eyes, whoever's camera is looking
     body.burn.uEye.value.copy(eyeW);
     if (mode === 'fp'){
       camera.position.copy(eyeW);
-      if (!reduce && (seeing > 1e-3 || fovSet)){ camera.fov = FOV + 14 * seeing; camera.updateProjectionMatrix(); fovSet = seeing > 1e-3; }
       if (!reduce){
         // a flip or a spin you're put through (a back flip, being thrown): how far the head has turned from where it
         // rests on the body, in the world; past a little, half of that turn carries the view with it. Not in a blow or
@@ -149,7 +141,6 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, reduce = fal
     over(o){ Object.assign(overGoal, o); },
     lock(f){ target = f; },
     get knocked(){ return Math.hypot(knock.yaw, knock.pitch) * 180 / Math.PI; },   // how far a blow has your view now (degrees)
-    perceive(k, at = null){ seeingGoal = k; if (at) seeAt = (seeAt || new THREE.Vector3()).copy(at); },
     kick(point, force = 1, part = 'head'){
       const deg = (6 + (Math.min(3, Math.max(1, force)) - 1) * 4.5) * (reduce ? .3 : 1), a = deg * Math.PI / 180;
       // which side it hit: along your right (facing +z, your right is -x)

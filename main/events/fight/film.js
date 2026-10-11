@@ -17,22 +17,18 @@ import {makeFX} from './fx.js';
 import {loadMoves} from './moves.js';
 import {makeCombat, RULES} from './combat.js';
 import {makeAutoBlock} from './blocks.js';
-import {makeTrace} from './trace.js';
 import {store} from '../../matrix/visitor.js';
-import {mainHit} from './moves.js';
 import {beatIndex, resetTempo, stepTempo, lockBeats, syncBeats} from './beat.js';
 import {createDuel} from './duel.js';
 import {moveName} from './names.js';
 import {makeCodeBar} from './bars.js';
 import {makeVitals} from './vitals.js';
-import {LIMB_BONES} from './body.js';
 import {makeSound} from '../../shared/sound.js';
 import {useSatoshi} from '../../shared/fonts.js';
 // the kinds of move that are blows (their swing is heard as they start)
 const ATTACK_KINDS = new Set(['punch', 'kick', 'special', 'combo']);
 // the street's lamps that light the bodies: those round where the fight is (z, m; the others keep their glow)
 const LIT = [-42, -12];
-import {TELL, tellPace} from './telegraph.js';
 import {makeYou} from './you.js';
 import {makeHim} from './him.js';
 import {makeSmithAI} from './smith-ai.js';
@@ -48,6 +44,7 @@ import {CHAPTERS as BUILDING} from './chapters/building.js';
 import {CHAPTERS as SKY} from './chapters/sky.js';
 import {CHAPTERS as CRATER} from './chapters/crater.js';
 import {CHAPTERS as END} from './chapters/end.js';
+import {hisAt, toughAt} from './chapters/health.js';
 
 // 1 the walk, 2 the squall, 3 the launch, 4 the air, 5 the building, 6 the second collision, 7 the sky,
 // 8 the crater, 9 the counterattack, 10 his rage, 11 the end
@@ -110,7 +107,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   boot('street ready');
   const post = makePost(THREE, renderer, scene, camera), U = post.U;
   // the sound (shared/sound.js: main/sound/'s clips): the rain always, the blows and the set pieces' moments as they come;
-  // every sound slows with the fight's slowdowns and muffles along his telegraph's bell
+  // every sound slows with the fight's slowdowns, and muffles deep in a slow-mo (slowSound)
   const SND = makeSound({base:new URL('../../sound/', import.meta.url).href});
   // the music, the whole film through (looping), from when the scene's loaded and the film begins; the beat locked to
   // its beat map (tools/beatmap.py)
@@ -127,18 +124,20 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function sonic(){ SND.play('boom', {vol:1}); SND.play('explode', {vol:.7, rate:.55}); SND.play('wind', {vol:.8, rate:1.4}); }
   // footsteps: everyone on their feet, a step (and a splash, out in the rain) every STRIDE metres they cover, quieter
   // the further off; at most STEPS_AT_ONCE in any tenth of a second (a crowd is many feet, not a roar)
-  const STRIDE = .75, STEPS_AT_ONCE = 4, feet = new Map();
+  const STRIDE = .75, STEPS_AT_ONCE = 4, feet = new Map(), footAt = new THREE.Vector3();
   let stepBudget = STEPS_AT_ONCE, stepT = 0;
   function stepFeet(real){
     stepT += real; if (stepT > .1){ stepT = 0; stepBudget = STEPS_AT_ONCE; }
     const out = ST.rain.uAlpha.value > .5, eye = camera.position;
     for (const f of combat.fighters){
       if (!f.body || f.air || f.out || f.alive === false) continue;
-      let k = feet.get(f); if (!k){ feet.set(f, k = {x:f.pos.x, z:f.pos.z, d:0}); continue; }
+      let k = feet.get(f); if (!k){ feet.set(f, k = {x:f.pos.x, z:f.pos.z, d:0, left:false}); continue; }
       k.d += Math.hypot(f.pos.x - k.x, f.pos.z - k.z); k.x = f.pos.x; k.z = f.pos.z;
       if (k.d < STRIDE) continue; k.d = 0; if (stepBudget <= 0) continue; stepBudget--;
       const vol = .7 / (1 + Math.hypot(f.pos.x - eye.x, f.pos.z - eye.z) / 4);
-      SND.play('step', {vol, rate:.9 + Math.random() * .2}); if (out) SND.play('splash', {vol:vol * .8, rate:.9 + Math.random() * .2});
+      SND.play('step', {vol, rate:.9 + Math.random() * .2}); if (!out) continue;
+      SND.play('splash', {vol:vol * .8, rate:.9 + Math.random() * .2});   // (in the street's flood: the splash, heard and seen at the foot coming down)
+      k.left = !k.left; if (f.pos.y < .3 && f.body.limb) FX.splash(f.body.limb(k.left ? 'fL' : 'fR', footAt));
     }
   }
   // the coat in a spin: a turning move of yours or his
@@ -165,9 +164,8 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   you.fighter.cats = true;     // and a right click is your choice: drive, turn, lift, take him down
   resetTempo();   // (the beat's own tempo, till the music's beat map is in)
   const him = makeHim(THREE, scene, smithG, moves, combat, {look:out => you.eye(out)});
-  ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'tell') tellFX(e); if (type === 'punish') sayPunish(e.why); if (duel) duel.hear(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
-  duel = createDuel({you:you.fighter, him:him.fighter, combat, ai, hud:H, moves, onTaken:() => FX.badgePop(), now:() => rt});   // (one on one: Snaps, plates, the counter, bullet time's combo; the lexicon: docs/fight-lexicon.md)
-  const trace = makeTrace(THREE, scene, {reduce});
+  ai = makeSmithAI({combat, him:him.fighter, you:you.fighter, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (type === 'punish') sayPunish(e.why); if (duel) duel.hear(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
+  duel = createDuel({you:you.fighter, him:him.fighter, combat, ai, hud:H, moves, onTaken:() => FX.badgePop()});   // (one on one: Snaps, plates, bullet time's combo; the lexicon: docs/fight-lexicon.md)
   ai.stop();
   you.lock(him.fighter);
   const cine = makeCine(THREE, camera, {reduce, you, controls});
@@ -175,7 +173,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   orbit = makeOrbit({combat, a:you.fighter, b:him.fighter});   // (an exchange in the air: the chapters turn it on)   // (the lamp post you tear out of the road in the brawl)
   // the brawl's Smiths (chapter 2's crowd): their bodies, their AIs, the director's turns
   brawl = makeBrawl(THREE, scene, smithG, moves, combat, crowd, {look:out => you.eye(out), you, hp:.05, max:CROWD.max, turns:CROWD.turns,
-    ai:f => makeSmithAI({combat, him:f, you:you.fighter, moves, telegraph:false, on:(type, e) => events.push({type, ...e, t:ft})})});
+    ai:f => makeSmithAI({combat, him:f, you:you.fighter, moves, on:(type, e) => events.push({type, ...e, t:ft})})});
 
   /* ---------- time: the fight's clock (slowed, for bullet time and the set pieces) and the chapters' waits ---------- */
   let slowK = 1, slowGoal = 1, slowRate = 4, shakeK = 0, pushT = -1;
@@ -236,7 +234,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // a blow landing on him in slow motion: his body takes it at its own speed for a moment (IMPACT.real seconds), then
   // the rest of it carries on slowed, easing back over IMPACT.ease (only while time's slowed past IMPACT.below)
   const IMPACT = {real:.16, ease:.25, below:.8};
-  let impact = null, paceNow = 1, paceTell = 1;   // (the real second the blow landed; the fight's pace this frame, every slowdown in it)
+  let impact = null, paceNow = 1;   // (the real second the blow landed; the fight's pace this frame, every slowdown in it)
   function stepImpact(){
     if (impact === null) return;
     const hf = him.fighter, since = rt - impact, full = 1 / Math.max(.05, paceNow);
@@ -282,33 +280,6 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     } else if (type === 'focus_on'){ U.uSlow.value = 1; } else if (type === 'focus_off'){ U.uSlow.value = 0;
     } else if (type === 'start' && e.f === 'you' && THROWN.has(e.move)) crack();   // (by id: this hears your first moves before you exist)
   }
-  // his tell: the rain pushed back from the hand or foot about to come at you
-  function tellFX(e){
-    if (e.long) longTell(e);
-  }
-  // his long attack being wound up: the path his hand or foot will take, written in code (trace.js), and time slowed
-  // for you to read it; the trace is used up as the blow comes through it, or fades if he's stopped
-  const LIMB = {...LIMB_BONES, both:'hand_r'};
-  let long = null;
-  function longTell(e){
-    if (long) endLong(.15);
-    const p = e.move && moves.path(e.move, him.body), b = him.body.bones[LIMB[e.limb]];
-    let tr = null;
-    if (p){ him.body.root.updateMatrixWorld(true); const pts = p.points.map(q => q.clone().applyMatrix4(him.body.root.matrixWorld)); if (b) pts.unshift(b.getWorldPosition(V())); tr = trace.show(pts, {grow:e.dur * .85, life:e.dur + 3, bold:true, follow:true}); him.body.root.attach(tr.mesh); }   // (on him: it turns as he does)
-    long = {tr, move:e.move, struck:false, rt:0, bone:b};
-    SND.play('slow_in'); droneLoop ??= SND.loop('drone', {vol:.6}); warbleLoop ??= SND.loop('warble', {vol:.35});   // (its sound: the whoomp into slow motion, a drone and the warp's warble through it)   // (rt: real seconds into its telegraph; the frame slows time to its pace and gives it its look)
-    // your eyes go to it: between the middle of its path and his chest, so he stays in sight too
-    you.perceive(1, p ? p.points[Math.floor(p.points.length * .55)].clone().applyMatrix4(him.body.root.matrixWorld).lerp(him.body.chest(V()), .35) : him.body.chest(V()));
-  }
-  function endLong(fade = .25){ if (!long) return; if (long.tr) long.tr.fade(fade); long = null; you.perceive(0); }
-  function stepLong(){
-    if (!long) return;
-    if (long.struck && long.tr && long.bone) long.tr.follow(long.bone.getWorldPosition(tmp));   // (the trail, behind his limb as it comes)
-    const hm = him.fighter.move;
-    if (!long.struck && hm && hm.name === long.move){ long.struck = true; you.perceive(0); const d = moves.def(long.move), m = mainHit(d); if (long.tr && m) long.tr.consume(Math.max(.1, (m.land - m.from) / (d.speed || 1) * .8)); }
-    else if (!long.struck && !him.fighter.tell) endLong(.25);   // cut short (hit, thrown, or a grab that's now a throw)
-    else if (long.struck && (!hm || hm.name !== long.move)) long = null;
-  }
   function slow(k, rate = 4){ slowGoal = k; slowRate = rate; }
   // his guard broken: a golden blast where it broke, he staggers back (combat.js), and when he's done staggering,
   // BROKEN.for seconds (real) at BROKEN.pace
@@ -330,7 +301,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const bullet = {until:0, on:false};
   function stepBullet(){
     if (bullet.on){ if (duel.comboOver || rt >= bullet.until){ bullet.on = false; duel.stopCombo(); slow(1, 8); } return; }
-    if (you.fighter.focus < 1 || !running || !ctx.free || cine.active || long || broken) return;   // (full: it waits for a quiet moment)
+    if (you.fighter.focus < 1 || !running || !ctx.free || cine.active || broken) return;   // (full: it waits for a quiet moment)
     const combo = duel.startCombo(); bullet.on = true; bullet.until = rt + (combo ? BULLET.max : BULLET.for); slow(BULLET.pace, 12); you.fighter.focus = 0;
     SND.play('slow_in'); rings.ring(V().addVectors(you.body.chest(V()), him.body.chest(V())).multiplyScalar(.5), RING);   // (the matrix ring, between you)
   }
@@ -340,12 +311,12 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   let ripple = 0;
   function special(){ ripple = 1; if (broken) return; slow(SPECIAL.pace, 14); setTimeout(() => { if (!bullet.on && !broken) slow(1, 8); }, SPECIAL.for * 1000); }
   function stepRipple(real){
-    if (ripple <= 0 || looked) return;
+    if (ripple <= 0) return;
     ripple = Math.max(0, ripple - real / SPECIAL.ripple); U.uWarp.value = ripple * .8 * (reduce ? .3 : 1); U.uWarpT.value += real;
     const p = him.body.chest(tmp).project(camera); U.uWarpC.value.set((p.x + 1) / 2, (p.y + 1) / 2); if (p.z > 1 || ripple <= 0) U.uWarp.value = 0;
   }
   function stepSound(){
-    const k = controls.paused ? 1 : slowK * (long && !long.struck ? tellPace(Math.min(1, long.rt / TELL.real)) : 1) * cine.scale;
+    const k = controls.paused ? 1 : slowK * cine.scale;
     SND.pace(k); SND.mute(controls.paused);
     if (running){ rainLoop ??= SND.loop('rain', {vol:RAIN_VOL}); rainLoop.set({vol:RAIN_VOL * ST.rain.uAlpha.value}); }   // (none indoors)
     const b = beatIndex(combat.clock.t); if (running && ctx.free && b !== lastBeat){ lastBeat = b; SND.play('heartbeat', {vol:.6}); }   // (the beat: a heartbeat, on every one)
@@ -364,7 +335,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   let comboSlow = false;
   function stepCombo(){
     const yf = you.fighter;
-    if (duel.combo){ comboSlow = true; yf.scale = 1 / Math.max(.05, slowK * paceTell); return; }
+    if (duel.combo){ comboSlow = true; yf.scale = 1 / Math.max(.05, slowK); return; }
     if (comboSlow){ comboSlow = false; yf.scale = 1; }
   }
   // where a blow on you came from: radians from your straight ahead, clockwise (the HUD's arcs)
@@ -392,25 +363,20 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   }
   // his opening (the duel's): on him, the key that takes it on a gold plate, glowing (fx.js's badge)
   function stepOpening(real){
-    const cp = duel.counter, cb = cp && him.body.bones[cp.bone];   // (his flashy move's counter plate: dimmed, the circle closing in; lit, press it)
-    if (cb){ FX.badge(cb.getWorldPosition(tmp), ...KEY[cp.cat], real, 1, {dim:!cp.lit, closing:cp.k}); return cp.lit ? cp : null; }
     const open = duel.opening, b = open && him.body.bones[open.bone];
     if (!b){ FX.badge(null); return null; }
     FX.badge(b.getWorldPosition(tmp), ...KEY[open.cat], real, (open.until - combat.clock.t) / Math.max(.01, open.until - open.from)); return open;   // (left: the circle draining)
   }
-  // his telegraph's look, along its bell (tk: the pace it's set): the colour drained and the picture dimmed as time
-  // slows, and the air warping round his fist or foot all through it
-  let looked = false, tellBell = 0;   // (tellBell: how far into its slow motion his telegraph is, 0..1)
-  // every slow-mo the same look as bullet time's (the colour drained, the picture dimmed): bullet time's, his telegraph's
-  // bell, and any other slowing of the fight (an impact, the Open strike's moment, a special), by how slow it is
-  const slowLook = () => Math.max(bullet.on ? 1 : 0, tellBell, Math.min(1, Math.max(0, (1 - slowK) / (1 - BULLET.pace))));
-  function tellLook(tk, real){
-    const on = !!(long && !long.struck && long.bone);
-    if (!on){ tellBell = 0; if (looked){ looked = false; U.uWarp.value = 0; SND.dull(0); droneLoop?.stop(.2); warbleLoop?.stop(.2); droneLoop = warbleLoop = null; SND.play('swing', {vol:.7, rate:.7}); } return; }
-    looked = true; const bell = (1 - tk) / (1 - TELL.slowest); SND.dull(bell * .85);
-    tellBell = bell; U.uWarp.value = Math.min(1, .35 + bell) * (reduce ? .3 : 1); U.uWarpT.value += real;
-    const p = long.bone.getWorldPosition(tmp).project(camera); U.uWarpC.value.set((p.x + 1) / 2, (p.y + 1) / 2);
-    if (p.z > 1) U.uWarp.value = 0;   // (behind you: nothing to warp)
+  // every slow-mo the same look as bullet time's (the colour drained, the picture dimmed): bullet time's, and any other
+  // slowing of the fight (an impact, the Open strike's moment, a special), by how slow it is
+  const slowLook = () => Math.max(bullet.on ? 1 : 0, Math.min(1, Math.max(0, (1 - slowK) / (1 - BULLET.pace))));
+  // and the same sound: deep in it (SLOW_SOUND.on), the drone and the warp's warble under the fight, the rest muffled
+  // by how slow it is; out of it (below SLOW_SOUND.off), gone
+  const SLOW_SOUND = {on:.6, off:.2};
+  function slowSound(look){
+    if (look >= SLOW_SOUND.on && !droneLoop){ droneLoop = SND.loop('drone', {vol:.6}); warbleLoop = SND.loop('warble', {vol:.35}); }
+    if (droneLoop && look < SLOW_SOUND.off){ droneLoop.stop(.2); warbleLoop?.stop(.2); droneLoop = warbleLoop = null; }
+    SND.dull(droneLoop ? look * .85 : 0);
   }
   function shake(k){ if (!reduce) shakeK = Math.min(1.6, Math.max(shakeK, k)); }
   function push(at, {r = 36, k = 4} = {}){ pushC.copy(at); pushT = 0; push.r = r; push.k = k; }
@@ -459,6 +425,14 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     real:s => wait(s, {real:true}),
     on(type, fn){ const t = token, x = {type, fn:e => { if (!t.dead) fn(e); }}; ear.push(x); t.ears.push(x); },
     tick(fn){ const t = token, x = {fn, t}; tickers.push(x); return () => { const i = tickers.indexOf(x); if (i >= 0) tickers.splice(i, 1); }; },
+    // a free part of the film: it goes on till you've taken his health down to `mark` (0..1 of his bar; 0: you finish
+    // him), never finishing him short of it; then his bar rests at the mark, and 'worn' is marked (chapters/health.js;
+    // ctx.worn: the chapter, the mark, and his health as it ended, for the tests)
+    async wear(mark){
+      const hf = him.fighter; ctx.finishes = true;
+      await until(() => hf.out || hf.hp <= mark + 1e-6);
+      ctx.finishes = false; if (mark > 0){ if (hf.out) combat.revive(hf); hf.hp = mark; } ctx.worn = {n:chapter, mark, hp:hf.hp}; ctx.mark('worn');
+    },
     mark(n){ marks.push({name:n, t:rt}); if (MARK_SOUNDS[n]) SND.play(MARK_SOUNDS[n], {vol:.9}); if (SONIC.has(n)) sonic(); },
     shot(kind, o){ alive(token); const t = token; return cine.shot(kind, o).then(() => alive(t)); },
     say(text, o){ alive(token); const t = token; return H.say(text, o).then(() => alive(t)); },
@@ -474,7 +448,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
         f.vel.set(0, 0, 0); combat.start(f, 'stance');
       }
       combat.clock.focus = false; combat.clock.focusBy = null; combat.clock.stop = 0; you.fighter.focus = 0;
-      U.uSlow.value = 0; U.uRed.value = 0; U.uDark.value = 0; U.uAb.value = 0; slowK = slowGoal = 1; shakeK = 0; trace.clear(); long = null; broken = null; bullet.on = false;
+      U.uSlow.value = 0; U.uRed.value = 0; U.uDark.value = 0; U.uAb.value = 0; slowK = slowGoal = 1; shakeK = 0; broken = null; bullet.on = false;
       ctx.free = true; ctx.finishes = false; ctx.bounds = STREETB; ctx.goal(null);
       // (the brawl over: its Smiths gone, the real one back, you back in your own eyes)
       brawl.clear(); you.hold(null); orbit.on = false; orbit.fall = 0; him.fighter.alive = true; him.body.root.visible = true; Object.assign(you.fighter, {crowd:false, pressure:0, heldBy:null, target:null}); if (you.mode === 'over') you.view('fp');
@@ -504,8 +478,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     if (!controls.paused){
       rt += real; pace(real);
       slowK += (slowGoal - slowK) * Math.min(1, real * slowRate * (reduce ? 3 : 1));
-      const tk = long && !long.struck ? tellPace(Math.min(1, (long.rt += real) / TELL.real)) : 1;   // (his telegraph: time eased down and back)
-      stepBroken(); stepBullet(); const k = slowK * tk * cine.scale, dt = real * k; paceNow = k; paceTell = tk; ft += dt; tellLook(tk, real); U.uSlow.value = slowLook(); stepRipple(real);
+      stepBroken(); stepBullet(); const k = slowK * cine.scale, dt = real * k; paceNow = k; ft += dt; U.uSlow.value = slowLook(); slowSound(U.uSlow.value); stepRipple(real);
       for (let i = timers.length - 1; i >= 0; i--){ const x = timers[i]; if (x.t && x.t.dead){ timers.splice(i, 1); x.reject(STOP); continue; } if ((x.real ? rt : ft) >= x.at){ timers.splice(i, 1); x.resolve(); } }
       if (running){
         ai.update(dt); brawl.think(dt); orbit.update(dt);
@@ -513,7 +486,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
         lap('think'); combat.update(dt, real); lap('combat');
         if (ctx.bounds) ctx.bounds(him.fighter);
         const pdt = combat.clock.dt;   // (posed on the fight's own time: frozen in a hit-stop, easing back after it)
-        him.pose(pdt); brawl.update(pdt); you.pose(pdt); stepLong(); lap('pose');
+        him.pose(pdt); brawl.update(pdt); you.pose(pdt); lap('pose');
         combat.resolve(); lap('resolve');
       }
       tickers.slice().forEach(x => { if (x.t.dead) tickers.splice(tickers.indexOf(x), 1); else x.fn(dt, real); });
@@ -527,7 +500,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
       if (physics) physics.step(dt); if (building) building.update(dt, rt); if (sky) sky.update(rt, real, camera); if (crater) crater.update(dt, rt);
       if (ctx.burnB && ctx.burnB.burnFrame) ctx.burnB.burnFrame(real);
       { const inside = building && building.inside(camera.position) ? 0 : 1; ST.rain.uAlpha.value += (inside - ST.rain.uAlpha.value) * Math.min(1, real * 8); }   // no rain indoors
-      FX.update(dt || real * .02, camera); rings.update(real); crowd.update(real, camera.position); trace.update(dt);
+      FX.update(dt || real * .02, camera); rings.update(real); crowd.update(real, camera.position);
       // the bars
       if (bars.el.classList.contains('on')){ bars.you.set(you.fighter.hp); bars.him.set(him.fighter.hp / (him.fighter.maxHp || 1)); bars.you.update(real); bars.him.update(real);
         readout(bars.pct.you, Math.min(1, you.fighter.hp)); readout(bars.pct.him, Math.min(1, him.fighter.hp / (him.fighter.maxHp || 1)));
@@ -592,7 +565,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const ch = CHAPTERS[n - 1];
     const t = token = {dead:false, n, ears:[]}; chapter = n; runs++; running = false;
     { const v = saved.load(); if (n > v.reached){ v.reached = n; saved.put(v); } }
-    ctx.reset(); cine.cut();
+    ctx.reset(); cine.cut(); him.fighter.hp = hisAt(n); duel.tough = toughAt(n);   // (his health where the film's left it: chapters/health.js)
     await ch.setup(ctx); boot('chapter ' + n);
     running = true;
     let lostR; const lost = new Promise(r => { lostR = r; });
@@ -626,7 +599,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     return 'won';
   }
   window.__film = {get chapter(){ return chapter; }, get running(){ return running; }, get runs(){ return runs; }, get result(){ return result; },
-    get building(){ return building; }, get gold(){ return gold; }, get rt(){ return rt; }, bullet, boot:BOOT, load:LOAD, prof:PROF, post, rings, hud:H, vitals, events, marks, ctx, you, him, ai, brawl, duel, combat, cine, controls, ST, U, crowd, trace, sound:SND, fx:FX, input:press, ready:true};
+    get building(){ return building; }, get gold(){ return gold; }, get rt(){ return rt; }, bullet, boot:BOOT, load:LOAD, prof:PROF, post, rings, hud:H, vitals, events, marks, ctx, you, him, ai, brawl, duel, combat, cine, controls, ST, U, crowd, sound:SND, fx:FX, input:press, ready:true};
   let out;
   try { out = await run(); } catch (e){ console.error('fight: failed', e); out = 'aborted'; }
   live = out === 'won'; if (!live){ SND.mute(true); if (music) music.stop(); }   // (the film's over: its sound with it)

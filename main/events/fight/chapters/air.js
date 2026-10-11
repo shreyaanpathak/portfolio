@@ -1,12 +1,10 @@
 /* THE FIGHT, the film's fourth chapter (film.js runs it; ctx is its world):
      4 the air   punching and kicking in the rain high above the street, and he's overwhelmingly strong: you're taught to
-                 fly and to kick; the two of you turning round each other (the orbit), his part as the film has it
-                 (FALL). Then down the tower face together, still fighting; his blow snaps your head back, and his
+                 fly and to kick; the two of you turning round each other (the orbit), a fight of your own till you've
+                 taken a quarter of his health (chapters/health.js). Then down the tower face together, still fighting; his blow snaps your head back, and his
                  punch hurls you into the facade, which breaks open round you. */
+import {markOf} from './health.js';
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
-// his part, falling down the tower face (R1 2:01 to 2:09): on top, punching; you kick off each other; his kick; a flurry
-// as you fall; you hit back; his punch to your face
-const FALL = [{attack:['cross', 'cross']}, {defend:1.5}, {attack:['kick_front']}, {attack:['jab', 'cross', 'hook_l', 'cross']}, {defend:2}, {attack:['cross']}];
 
 export const air = {
   name:'the air',
@@ -20,13 +18,12 @@ export const air = {
   },
   async play(c){
     const {you, him, V, combat, FX} = c, yf = you.fighter, hf = him.fighter, tmp = V();
-    let n = 0, next = 1, done = false;
+    let n = 0, next = 1;
     c.on('hit', e => { if (e.from === yf.id && ++n === 2) c.hint('kick'); });
-    c.on('script_done', () => { done = true; }); c.ai.script(FALL);
     c.orbit.on = true;   // (in the air: the two of you turning round each other)
     c.tick(dt => { next -= dt; if (next <= 0){ next = 1 + Math.random() * 1.6; c.bolt({power:.8}); } });
-    await c.until(() => done);
-    c.orbit.on = false; c.free = false; c.ai.stop(); if (hf.out) combat.revive(hf);
+    await c.wear(markOf(4));
+    c.orbit.on = false; c.free = false; c.ai.stop();
     if (yf.guard) combat.act(yf, 'guard_off');
     await c.until(() => yf.down <= 0 && yf.thrown <= 0 && hf.down <= 0 && hf.thrown <= 0, {timeout:4});
     combat.clock.focus = false; combat.clock.focusBy = null; c.U.uSlow.value = 0;

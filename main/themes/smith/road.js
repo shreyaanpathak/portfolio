@@ -22,8 +22,8 @@ import {BlurPass} from 'https://cdn.jsdelivr.net/npm/@pmndrs/vanilla@1.25.0/mate
 const FLOOD = .85;
 // the double yellow line down the road's middle (x = 0), as in the films (it runs under them where they meet): the gap
 // between its two stripes and each stripe's width (m), its paint (linear rgb), and how worn it is (0: fresh; 1: gone
-// in patches), its wear in blotches LINE.wearSize m across
-const LINE = {gap:.09, width:.11, paint:[.6, .45, .1], wear:.5, wearSize:1.6};
+// in patches), its wear in blotches LINE.wearSize m across, and how much of the asphalt it covers (k)
+const LINE = {gap:.09, width:.11, paint:[.48, .36, .08], wear:.55, wearSize:1.6, k:.75};
 const glsl = n => n.toFixed(4);
 // the flood's sheen: its colour (a pale grey, barely blue), how much of it (1: the sky's whole reflection, milky), and
 // the rain's white where it strikes
@@ -101,7 +101,7 @@ export function makeRoad(THREE, renderer, scene, camera, {HQ = true, W = 14, L =
         float ax = abs(vWorld.x), aa = fwidth(ax);
         float paint = smoothstep(${glsl(LINE.gap)} - aa, ${glsl(LINE.gap)} + aa, ax) * (1. - smoothstep(${glsl(LINE.gap + LINE.width)} - aa, ${glsl(LINE.gap + LINE.width)} + aa, ax));
         paint *= 1. - ${glsl(LINE.wear)} * smoothstep(.45, .8, 1. - texture2D(tPuddle, vWorld.xz / ${glsl(LINE.wearSize)}).r);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${LINE.paint.map(glsl).join(', ')}), paint * .9);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${LINE.paint.map(glsl).join(', ')}), paint * ${glsl(LINE.k)});
         diffuseColor.rgb *= mix(1., .42, uWet) * mix(1., .8, rim) * mix(1., .78, puddle);   // soaked: darker; drenched round the water, darker still under it`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(mix(roughnessFactor * mix(1., .34, uWet), roughnessFactor * .2, rim), .03, puddle);`)

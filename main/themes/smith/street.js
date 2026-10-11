@@ -29,7 +29,7 @@ function windowLights(seed){
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-const LAMP = .75;   // the street lamps' brightness, light and haze both (a quarter down: they were a bit too bright)
+const LAMP = .45;   // the street lamps' brightness, light and haze both (the films' street is lit by the overcast sky, the lamps only a touch)
 // lit: [zMin, zMax], the stretch of street whose lamps light the bodies (the others keep their bulbs and haze; fewer lights,
 // smaller shaders, a faster start); the two of them nearest its middle cast the shadows. null: all of them.
 export function createStreet({canvas, quality = 'low', agents = 4, lit = null} = {}){
@@ -40,7 +40,7 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = HQ ? 1.05 : .95;
   renderer.shadowMap.enabled = HQ; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  const FOG = new THREE.Color(0x061209);
+  const FOG = new THREE.Color(0x24342d);   // (the films' overcast grey-green: distance gets paler, not darker)
   scene.background = FOG.clone(); scene.fog = new THREE.FogExp2(FOG.clone(), HQ ? .03 : .036);
   const camera = new THREE.PerspectiveCamera(50, 1, .1, 400);
   camera.position.set(0, 1.7, 9); camera.lookAt(0, 1.6, -20);
@@ -57,7 +57,7 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
   scene.environmentIntensity = .16;   // the HDRI is a warm street: only a little of it, so the street stays his green
 
   // light: a sick green sky, the street lamps, a cold rim from far down the street; lightning on top
-  const hemi = new THREE.HemisphereLight(0x3a6a48, 0x020403, .5); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0x6f8f80, 0x161e1a, .9); scene.add(hemi);   // (the overcast sky over it all)
   const rim = new THREE.DirectionalLight(0x9fd4ae, .6); rim.position.set(-6, 10, -30); scene.add(rim);
   const bolt = new THREE.DirectionalLight(0xe8fff0, 0); bolt.position.set(10, 30, -10); scene.add(bolt);
   // (the lightning's shadows are only drawn while it's lit: the map is kept, so nothing recompiles)
@@ -89,8 +89,8 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
 
   /* ---------- the lamps ---------- */
   const lampMat = new THREE.MeshStandardMaterial({color:0x111412, roughness:.4, metalness:.8});
-  const bulbMat = new THREE.MeshBasicMaterial({color:0xe9ffe0});
-  const cone = new THREE.ShaderMaterial({transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, uniforms:{uC:{value:new THREE.Color(0xcfe8c0)}, uK:{value:(HQ ? .22 : .17) * LAMP}},
+  const bulbMat = new THREE.MeshBasicMaterial({color:0xdcfff4});   // (cool white: the tone mapping turns a warm-ish white amber when it's bright)
+  const cone = new THREE.ShaderMaterial({transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, uniforms:{uC:{value:new THREE.Color(0xb8dcd2)}, uK:{value:(HQ ? .22 : .17) * LAMP}},
     vertexShader:'varying float vY; varying float vF; void main(){ vY = uv.y; vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
     fragmentShader:'uniform vec3 uC; uniform float uK; varying float vY; varying float vF; void main(){ float a = uK * pow(vY, 1.6) * pow(vF, 2.2); gl_FragColor = vec4(uC * a, a); }'});
   const lamps = []; let shadowed = 0;
@@ -100,7 +100,7 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.2, 8), lampMat); arm.rotation.z = Math.PI / 2; arm.position.set(-s * 1.05, 7.4, 0); g.add(arm);
     const head = new THREE.Mesh(new THREE.BoxGeometry(.7, .14, .32), lampMat); head.position.set(-s * 2, 7.35, 0); g.add(head);
     const bulb = new THREE.Mesh(new THREE.BoxGeometry(.55, .03, .22), bulbMat); bulb.position.set(-s * 2, 7.27, 0); g.add(bulb);
-    const light = new THREE.SpotLight(0xd8f0c8, (HQ ? 60 : 40) * LAMP, 22, .62, .55, 1.6); light.position.set(-s * 2, 7.2, 0); light.target.position.set(-s * 3, 0, 0);
+    const light = new THREE.SpotLight(0xbfe6dc, (HQ ? 60 : 40) * LAMP, 22, .62, .55, 1.6); light.position.set(-s * 2, 7.2, 0); light.target.position.set(-s * 3, 0, 0);
     const on = !lit || (z >= lit[0] && z <= lit[1]); light.visible = on;
     if (HQ && on && shadowed < 2 && (!lit || Math.abs(z - (lit[0] + lit[1]) / 2) < 11)){ light.castShadow = true; light.shadow.mapSize.set(1024, 1024); shadowed++; }
     g.add(light, light.target);
@@ -186,7 +186,7 @@ export function createStreet({canvas, quality = 'low', agents = 4, lit = null} =
   spots.slice(0, Math.max(0, agents)).forEach(([x, y, z], i) => { const a = agent(THREE, {wet:1, seed:i + 1}); a.root.position.set(x, y, z); a.root.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z); a.root.traverse(o => { if (o.isMesh) o.castShadow = HQ; }); scene.add(a.root); people.push(a); });
 
   /* ---------- lightning (storm.js) ---------- */
-  const storm = makeStorm(THREE, scene, {HQ, camera, hemi, hemiBase:.35, light:bolt, fogBase:FOG});
+  const storm = makeStorm(THREE, scene, {HQ, camera, hemi, hemiBase:.9, light:bolt, fogBase:FOG});
   let flash = 0;
   const strike = opts => storm.strike(opts);
   const code = makeCode(THREE, rainMat.uniforms);   // (none of it to start: the fight turns it up)

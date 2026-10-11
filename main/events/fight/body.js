@@ -76,22 +76,22 @@ const INK = `
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.008, .009, .01), inkK);`;
 const DRESS = {
   smith:[
-    [/Smith_(coat\d|arm[LR]|leg[LR])$/, {roughness:.62, metalness:0, envMapIntensity:.7}, {desat:.85, tint:[.42, .44, .46]}],   // the suit: matte, near black
+    [/Smith_(coat\d|arm[LR]|leg[LR])$/, {roughness:.36, metalness:0, envMapIntensity:1.05}, {desat:.9, tint:[.24, .25, .27]}],   // the suit: near black, soaked (the rain's sheen on it, as in the films)
     [/Smith_shirt$/, {roughness:.6}, null],
     [/Smith_tie$/, {roughness:.45}, {desat:.6, tint:[.5, .5, .52]}],
-    [/Smith_(face|head|hands|mouth)$/, {roughness:.52, envMapIntensity:.85}, {desat:.25, tint:[1.03, .96, .92]}],
-    [/Smith_hair$/, {roughness:.4, envMapIntensity:1.1}, {desat:.9, tint:[.2, .17, .15]}],
+    [/Smith_(face|head|hands|mouth)$/, {roughness:.38, envMapIntensity:.95}, {desat:.25, tint:[1.03, .96, .92]}],
+    [/Smith_hair$/, {roughness:.26, envMapIntensity:1.2}, {desat:.9, tint:[.2, .17, .15]}],
     [/Smith_sunglasses$/, {roughness:.08, metalness:.85, envMapIntensity:2.6}, {desat:1, tint:[.08, .08, .08]}],
     [/Smith_shoes$/, {roughness:.18, envMapIntensity:2}, null],
     [/Smith_earheadset$/, {roughness:.2}, null],
   ],
   you:[   // (the Neo model, main/models/you.glb, made by tools/rig_onto.js: its parts named for what they are)
-    [/^neo_(chest|back|sleeves|skirt_front|skirt_back)$/, {roughness:.82, metalness:0, envMapIntensity:.3}, null],   // the long coat: matte enough to stay black under the street lights
-    [/^neo_legs$/, {roughness:.66, metalness:0, envMapIntensity:.5}, null],
+    [/^neo_(chest|back|sleeves|skirt_front|skirt_back)$/, {roughness:.4, metalness:0, envMapIntensity:.85}, {desat:.9, tint:[.3, .31, .32]}],   // the long coat: near black, soaked (the overcast light running off it)
+    [/^neo_legs$/, {roughness:.42, metalness:0, envMapIntensity:.8}, {desat:.9, tint:[.3, .31, .32]}],
     [/^neo_shoes$/, {roughness:.22, envMapIntensity:2}, null],
     [/^neo_(glasses|lenses)$/, {roughness:.08, metalness:.85, envMapIntensity:2.6}, null],
-    [/^neo_(hair|hair_back)$/, {roughness:.42, envMapIntensity:1.1}, null],
-    [/^neo_(face|ears|head|neck|hands)$/, {roughness:.55, envMapIntensity:.85}, null],
+    [/^neo_(hair|hair_back)$/, {roughness:.28, envMapIntensity:1.2}, null],
+    [/^neo_(face|ears|head|neck|hands)$/, {roughness:.4, envMapIntensity:.95}, null],
   ],
 };
 const HEADS = {smith:/Smith_(face|head|hair|eyes|mouth|sunglasses|earheadset)$/, you:/^neo_(face|ears|head|hair|hair_back|glasses|lenses|neck)$/};

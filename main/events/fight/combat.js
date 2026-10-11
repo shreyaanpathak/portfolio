@@ -132,6 +132,9 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   const inChain = f => f.move && f.move.chain && f.t >= f.move.chain[0] && f.t <= f.move.chain[1];
   const free = f => !f.down && f.stun <= 0 && f.thrown <= 0 && (!busy(f) || inChain(f) || f.move.kind === 'react' && f.t >= f.move.dur * .7);
   // in the middle of a blow of his own: an attack that hasn't thrown its last hit yet
+  // a strong follow-up of f's under way (the opening taken, the chain's next): it goes through a guard, and a block
+  // made for f meanwhile turns the blow aside without cutting it short
+  const strongMove = f => !!(f.cats && f.catDoes && f.catFor && (STRONG[f.catFor] || []).includes(f.catDoes) && f.move && f.move.name === f.catMove);
   const striking = f => { const d = f.move; return !!d && d.hits && d.hits.length > 0 && ATTACKS.has(d.kind) && f.t <= d.hits[d.hits.length - 1].t1; };
 
   const spared = g => { if (g && g.side === 'you') g.spared = (g.spared || 0) + 1; };   // (a blow of theirs that didn't land on you)
@@ -400,7 +403,8 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     if (A && !g.guard && !h.unblockable && !f.unblockable && !f.rage && !f.move.long && (!striking(g) || A.every) && g.down <= 0 && g.thrown <= 0 && !(g.heldBy && g.heldBy.length) && A.roll()){
       const name = A.pick(f.move, h, f, g);
       if (name && def(name)){
-        start(g, name); g.stun = 0; g.poise -= (h.force || 1) * .02; g.vel.addScaledVector(dir, .5 + (h.force || 1) * .2); stop({force:.5});
+        if (!strongMove(g)) start(g, name);   // (your strong follow-up under way: turned aside, and it goes on)
+        g.stun = 0; g.poise -= (h.force || 1) * .02; g.vel.addScaledVector(dir, .5 + (h.force || 1) * .2); stop({force:.5});
         const opens = !!def(name).opens && A.rand() < def(name).opens;
         if (opens) open(f, g);
         spared(g); on('block', {from:f.id, to:g.id, move:f.move.name, point, auto:true, name, opens}); return;
@@ -410,8 +414,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     const opening = f.opening && f.opening === f.move.name; if (opening) f.opening = null;
     if (opening && g.guard){ stop(h); open(g, f, def('stagger_back') ? 'stagger_back' : 'stagger'); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
     // guarded (not against a strong follow-up: the opening taken, or the chain's next, goes through)
-    const strongNow = !!(f.cats && f.catDoes && f.catFor && (STRONG[f.catFor] || []).includes(f.catDoes));
-    if (g.guard && !strongNow && !h.unblockable && !f.unblockable && !f.rage){   // (f.rage: his flurries in the crater go through a guard)
+    if (g.guard && !strongMove(f) && !h.unblockable && !f.unblockable && !f.rage){   // (f.rage: his flurries in the crater go through a guard)
       if (h.guardBreak){ g.guard = false; knock(g, def('stagger_back') ? 'stagger_back' : 'stagger', .5); g.vel.addScaledVector(dir, 1);   // (the stagger back carries him back itself)
         stop(h); on('guard_break', {from:f.id, to:g.id, move:f.move.name, point}); on('block', {from:f.id, to:g.id, broken:true, point}); return; }
       if (now - g.guardT <= RULES.parry){ f.stun = RULES.open; g.counter = RULES.open; g.focus = Math.min(1, g.focus + RULES.focusGain.parry); start(g, h.limb === 'hL' || h.limb === 'fL' ? 'parry_r' : 'parry_l');

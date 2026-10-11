@@ -85,7 +85,7 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
       }
       if (combo) return false;
       const x = him.exposed, shown = x && combat.clock.t < x.until;
-      if (shown && action === x.cat){ combat.cut(you); return false; }   // (its key: whatever you're in is cut short, and its move thrown at once)
+      if (shown && action === x.cat && you.down <= 0 && you.thrown <= 0){ combat.cut(you); you.stun = 0; return false; }   // (its key: whatever you're in, a blow of yours or reeling from his, is cut short, and its move thrown at once)
       if (shown && action === 'punch' && x.fromOpen){ close(); ai.punish('snaps'); }   // (a Snap after the Open, its W not taken: he answers it)
       return false;
     },

@@ -20,7 +20,7 @@
    wave(on): a set piece waiting for your click: rings rippling out from the middle of the screen, over and over, while on.
    fade(then): the screen fades to black (FADE_MS), then() runs (the view switched), and it fades back. */
 import {UI_FONT} from '../../shared/fonts.js';
-const FADE_MS = 220, COMBO_MS = 450, MARK_MS = 900, ARC_MS = 650;
+const FADE_MS = 220, COMBO_MS = 450, MARK_MS = 1600, ARC_MS = 650;   // (MARK_MS: a move's name stays this long, fight.css's fx-mark-out fading it at the end)
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // the visor, from inside, as the photo has it (in a 1600 x 900 view, stretched to the screen): a slim wraparound
 // lens, wide and short, pointed at the temples, its top nearly level and its bottom sweeping round; and round the

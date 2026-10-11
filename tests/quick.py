@@ -23,6 +23,18 @@ with sync_playwright() as p:
     pg, errs = page(p, theme='depth')
     check(pg.evaluate("() => !document.querySelector('body > footer')"), 'main: no footer', fails)
     pg.context.browser.close()
+  if want('return'):
+    # the front door: a first visit goes to the intro; a returning visitor back to the page they were on last
+    b = chrome(p); pg, _ = tab(b)
+    pg.goto(BASE + '/', wait_until='load'); pg.wait_for_url('**/intro/**', timeout=10000)
+    check('/intro/' in pg.url, f'a first visit starts at the intro ({pg.url})', fails)
+    for page_ in ('terminal', 'resume', 'main', 'simulation'):
+        pg.goto(BASE + f'/{page_}/', wait_until='load'); time.sleep(.8)
+        pg.goto(BASE + '/', wait_until='load'); time.sleep(.8)
+        check(f'/{page_}/' in pg.url, f'coming back, the front door takes you to the {page_} again ({pg.url})', fails)
+    pg.evaluate("() => STATE.forget()"); pg.goto(BASE + '/', wait_until='load'); time.sleep(.8)
+    check('/intro/' in pg.url, f'and after a reset, to the intro ({pg.url})', fails)
+    b.close()
   if want('intro'):
     # 1.2 the intro's hidden copy of the main page is always the default world, whatever world is current
     b = chrome(p); pg, _ = tab(b)

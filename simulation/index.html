@@ -60,6 +60,8 @@
     </nav>
   </div>
 </main>
+<script src="../shared/state.js"></script>
+<script>STATE.place.at('simulation');</script>
 <script>
   // the red pill from here goes the same way as from the intro: the site resolves out of the code
   document.getElementById('red').addEventListener('click', () => { try { sessionStorage.setItem('redpill', '1'); } catch (e) {} });

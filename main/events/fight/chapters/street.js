@@ -46,13 +46,18 @@ export const walk = {
     combat.start(hf, 'walk'); stepping = true; c.mark('step');
     await c.until(() => !walking && !stepping, {timeout:12});
     hf.yaw = turnTo(hf, yf.pos);
-    const face = c.shot('face', {a:yf, b:hf, dur:3.6}); c.mark('face');
+    // face to face, the film's exchange (R1 0:40 to 1:05, paraphrased)
+    const face = c.shot('face', {a:yf, b:hf, dur:6.4}); c.mark('face');
     await c.wait(.5);
-    c.mark('welcome'); await c.say(`${c.name}. Welcome back. We missed you.`, {ms:1300});
+    c.mark('welcome'); await c.say(`${c.name}. Welcome back. We missed you.`, {ms:1000});
+    await c.say("How do you like what I've made of the place?", {ms:800});
+    await c.say('It ends tonight.', {you:true, ms:700});
     await face;
-    // your coat opens, and you're in your stance
+    // your coat opens, and you're in your stance, as he says how it ends
     combat.start(yf, 'coat_open'); combat.start(hf, 'stance');
-    await c.shot('over', {him:hf, you:yf, dur:2.2});
+    const over = c.shot('over', {him:hf, you:yf, dur:3.4});
+    await c.say("I know it does. I've seen it. That's why the rest of me came to watch.", {ms:700});
+    await over;
     combat.start(yf, 'stance'); c.mark('stance'); c.hud = true;
     await c.wait(.3);
   },

@@ -833,3 +833,5 @@ Every message from this discussion, as you wrote it.
 
 > why is the visor and the decorative lines still visible before loading and during the beginning before the fight
 
+> Make the block and attack text stay for longer. Then tell me all the different ways to do a combo or attack smith. Like example regular attack, regular wasd, combo, gold plate attack, scripted .... The stagger looks unnatural.
+

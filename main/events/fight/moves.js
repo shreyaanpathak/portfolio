@@ -241,12 +241,25 @@ const HAND = {
   stumble:{kind:'react', dur:.9, travel:.9, keys:[[0, P('stance')], [.25, P('stance', {lean:.45, drop:.15, hL:[.42, 1.2, .3], hR:[-.4, 1.26, .2], fist:.3, fL:[.13, .05, .45]}), 'out'],
     [.55, P('stance', {lean:.3, drop:.1, hL:[.36, 1.25, .25], hR:[-.36, 1.28, .18], fist:.3, fR:[-.17, .06, .3], fL:[.13, 0, .1]})], [.9, P('stance'), 'in']]},
   spin_away:{kind:'react', dur:.8, travel:-.6, keys:[[0, P('stance')], [.4, P('stance', {yaw:3.14, lift:.25, hL:[.6, 1.3, 0], hR:[-.6, 1.3, 0], fist:.3}), 'lin'], [.8, P('stance', {yaw:6.283}), 'out']]},
-  // his guard broken: thrown back by it, arms flung wide, two stumbling steps back, and catching himself
-  stagger_back:{kind:'react', dur:1.1, travel:-1.3, keys:[[0, P('stance')], [.12, P('stance', {lean:-.38, hL:[.48, 1.36, -.05], hR:[-.48, 1.36, -.05], fist:.2, fR:[-.17, .05, -.35]}), 'out'],
-    [.38, P('stance', {lean:-.3, hL:[.44, 1.3, -.02], hR:[-.44, 1.3, -.02], fist:.2, fL:[.13, .14, -.38], fR:[-.17, 0, -.45]})],
-    [.65, P('stance', {lean:-.18, drop:.05, hL:[.38, 1.22, 0], hR:[-.38, 1.22, 0], fist:.25, fL:[.13, 0, -.3], fR:[-.17, .12, -.55]})],
-    [.9, P('stance', {lean:-.05, drop:.08, fL:[.13, 0, -.1], fR:[-.17, 0, -.3]})], [1.1, P('stance'), 'in']]},
-  stagger:{kind:'react', dur:.8, travel:-.45, keys:[[0, P('stance')], [.2, P('stance', {lean:-.25, fL:[.13, .1, .05], fR:[-.17, 0, -.4], hL:[.35, 1.2, 0], hR:[-.35, 1.2, 0], fist:.3})], [.45, P('stance', {lean:-.1, fL:[.13, 0, -.1], fR:[-.17, 0, -.3]})], [.8, P('stance')]]},
+  // thrown back (a combo's last blow, his guard broken): the head and chest snap back, the arms swing loose and
+  // uneven (one out for balance, one trailing), two stumbling steps back under him (each foot planted where it lands
+  // while he drifts back past it: the steps keyed against the travel, so nothing slides), and he catches himself,
+  // back in his guard
+  stagger_back:{kind:'react', dur:1.1, travel:-1.3, keys:[[0, P('stance')],
+    [.12, P('stance', {lean:-.42, turn:.48, drop:.1, hL:[.34, 1.18, -.12], hR:[-.42, 1.08, -.22], fist:.3, fL:[.13, 0, .26], fR:[-.17, .1, -.38]})],
+    [.3, P('stance', {lean:-.35, turn:.36, tilt:.08, drop:.12, hL:[.36, 1.3, .12], hR:[-.44, 1.0, -.3], fist:.3, fL:[.13, 0, .46], fR:[-.18, 0, -.51]})],
+    [.43, P('stance', {lean:-.25, turn:.3, drop:.14, hL:[.3, 1.2, .18], hR:[-.4, 1.05, -.2], fist:.35, fL:[.14, .14, -.05], fR:[-.18, 0, -.28]})],
+    [.55, P('stance', {lean:-.15, turn:.2, tilt:-.05, drop:.12, hL:[.26, 1.22, .2], hR:[-.34, 1.12, -.08], fist:.45, fL:[.14, 0, -.4], fR:[-.18, 0, -.1]})],
+    [.7, P('stance', {lean:-.02, turn:.25, drop:.1, hL:[.2, 1.3, .25], hR:[-.26, 1.22, .05], fist:.6, fL:[.13, 0, -.14], fR:[-.18, .04, .16]})],
+    [.8, P('stance', {lean:.06, drop:.1, hL:[.17, 1.38, .3], hR:[-.16, 1.34, .2], fist:.85, fL:[.13, 0, .01], fR:[-.17, .12, -.09]})],
+    [.9, P('stance', {lean:.08, fL:[.13, 0, .14], fR:[-.17, 0, -.35]})], [1.1, P('stance')]]},
+  // knocked back a step (his guard broken by a heavy blow, a parry, his poise gone): the same, shorter: one step back
+  // and the other foot after it, the arms loose, back in his guard
+  stagger:{kind:'react', dur:.8, travel:-.45, keys:[[0, P('stance')],
+    [.12, P('stance', {lean:-.3, turn:.45, drop:.1, hL:[.3, 1.24, .05], hR:[-.36, 1.16, -.12], fist:.4, fL:[.13, 0, .27], fR:[-.17, .1, -.36]})],
+    [.35, P('stance', {lean:-.2, turn:.38, drop:.12, hL:[.26, 1.28, .14], hR:[-.3, 1.2, -.02], fist:.5, fL:[.13, 0, .4], fR:[-.17, 0, -.51]})],
+    [.6, P('stance', {lean:-.02, drop:.1, hL:[.18, 1.36, .26], hR:[-.18, 1.32, .15], fist:.8, fL:[.13, .1, .37], fR:[-.17, 0, -.31]})],
+    [.8, P('stance')]]},
   knockdown:{kind:'react', dur:1, travel:-.6, keys:[[0, P('stance')], [.25, P('stance', {lean:-.4, hL:[.4, 1.3, 0], hR:[-.4, 1.3, 0], fL:[.14, .2, .3]})], [.6, P({...B.lying, pitch:-1.2, lift:-.55, fL:[.14, .3, .5], fR:[-.14, .2, .4], hL:[.5, 1.0, -.2], hR:[-.5, 1.0, -.2]}), 'in'], [1, P('lying'), 'out']]},
   down:{kind:'react', loop:true, dur:2, keys:[[0, P('lying')], [1, P('lying', {lift:-.8})], [2, P('lying')]]},
   get_up:{kind:'move', dur:1, keys:[[0, P('lying')], [.35, P({...B.lying, pitch:-1.9, lift:-.7, fL:[.14, .4, .1], fR:[-.14, .4, .1]})], [.6, P('stance', {pitch:-.3, lift:.25, fL:[.14, .1, .2], fR:[-.14, .1, -.1]}), 'out'], [1, P('stance')]]},

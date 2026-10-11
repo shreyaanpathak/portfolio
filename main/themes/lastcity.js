@@ -16,7 +16,6 @@
   const SKIN = window.SKIN = window.SKIN || {};
   const mod = name => import('./lastcity/' + name + '.js');
   SKIN.id = 'lastcity';
-  SKIN.sentinels = false;   // (they come only in the siege: lastcity/siege.js)
 
   /* ---------- copy ---------- */
   SKIN.copy = {

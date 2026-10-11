@@ -48,7 +48,7 @@ with sync_playwright() as p:
     for _ in range(6): pg.mouse.click(720, 450); time.sleep(.25)
     time.sleep(6)
     check(pg.evaluate("() => !document.querySelector('.nav-chart[open]') && STATE.story.load().fieldsWarn === true"), 'Fields: no transmission straight after the pod, one waiting for the first Sentinel', fails)
-    pg.evaluate("() => { MATRIX.fire.sentinel(); }")
+    pg.evaluate("() => { new MutationObserver(() => { if (document.querySelector('.mx-scan')) window.__scanned = true; }).observe(document.body, {childList:true, subtree:true}); MATRIX.fire.sentinel(); }")   # (whether it scans you: only in the tunnels)
     for _ in range(40):
         time.sleep(.25)
         if pg.evaluate("() => !!document.querySelector('.nav-chart[open]')"): break
@@ -60,6 +60,7 @@ with sync_playwright() as p:
     e0 = pg.evaluate("() => MATRIX.hunter && MATRIX.hunter.elapsed ? MATRIX.hunter.elapsed() : -1"); time.sleep(2)
     e1 = pg.evaluate("() => MATRIX.hunter && MATRIX.hunter.elapsed ? MATRIX.hunter.elapsed() : -1")
     check(e0 >= 0 and e1 == e0, f'its attack waits while the chart is open ({e0} -> {e1})', fails)
+    check(not pg.evaluate("() => !!window.__scanned"), 'Fields: it sees you without scanning (no red scan down the screen)', fails)
     pg.evaluate("() => CHART.close()"); time.sleep(.5)
     pg.evaluate("() => MATRIX.fire.shoot()"); time.sleep(.5)
     check(pg.evaluate("() => !document.querySelector('.mx-shoot-hint') && STATE.story.load().shotOnce === true"), 'after the first hit the label is gone for good', fails)
@@ -67,7 +68,7 @@ with sync_playwright() as p:
     pg.context.browser.close()
     # the tunnels: it can't find you, but you can bring it down while it looks; no label once you've shot one
     pg, errs = page(p, theme='depth', hold=False)
-    pg.evaluate("() => { MATRIX.FX.sentinel = [99999, 99999]; STATE.story.patch(v => { v.shotOnce = true; }); STATE.themes.save(Object.assign(STATE.themes.load(), {unlocked: ['depth']})); MATRIX.fire.sentinel(); }")
+    pg.evaluate("() => { MATRIX.FX.sentinel = [99999, 99999]; STATE.story.patch(v => { v.shotOnce = true; }); STATE.themes.save(Object.assign(STATE.themes.load(), {unlocked: ['depth']})); new MutationObserver(() => { if (document.querySelector('.mx-scan')) window.__scanned = true; }).observe(document.body, {childList:true, subtree:true}); MATRIX.fire.sentinel(); }")
     for _ in range(40):
         time.sleep(.25)
         if pg.evaluate("() => !!(MATRIX.hunter && MATRIX.hunter.head)"): break
@@ -77,6 +78,7 @@ with sync_playwright() as p:
     for _ in range(14):
         hits.append(pg.evaluate("() => { const h = MATRIX.hunter; return h && h.head ? (h.dying ? 'dying' : 'alive') : 'gone'; }")); pg.evaluate("() => MATRIX.fire.shoot()"); time.sleep(.4)
     print('   tunnels hunter states:', ' '.join(hits))
+    check(pg.evaluate("() => !!window.__scanned"), "tunnels: it scans for you (Broadcast Depth: it can't see you)", fails)
     time.sleep(3)
     check(pg.evaluate("() => STATE.themes.has('lastcity')"), 'tunnels: a Sentinel shot down while it scans unlocks the Last City', fails)
     check(not errs, f'no errors {errs[:3]}', fails)

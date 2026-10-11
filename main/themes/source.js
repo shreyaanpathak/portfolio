@@ -18,7 +18,6 @@
   const f1 = v => v.toFixed(1);
 
   SKIN.id = 'source';
-  SKIN.sentinels = false;   // the machines are not hunting you here
   SKIN.copy = {
     '#skills h2':'Skills, stored in a <em>tower of light.</em>',
     '#skills .lede':'Every key hashes to one block in the broad base of the tower. If that block is full it gets two choices higher up and takes the emptier bin. Only when both are full does it climb to the chained lists at the tip of the spire.',

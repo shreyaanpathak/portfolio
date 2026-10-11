@@ -16,7 +16,6 @@
   const reduce = R3.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.documentElement;
   SKIN.id = 'room303';
-  SKIN.sentinels = false;
 
   /* ---------- the glyphs: mirrored half-width katakana, numerals and a few symbols, as in the film ---------- */
   const GL = R3.GL = [...'ｦｱｳｴｵｶｷｹｺｻｼｽｾｿﾀﾂﾃﾅﾆﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜﾁﾄﾉﾌﾍﾖﾙﾚﾛﾝ0123456789Z:.=*+<>|¦'].slice(0, 64);

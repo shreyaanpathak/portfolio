@@ -15,7 +15,6 @@
   // the entrance (the searchlight): every load of this world plays it (matrix/grid.js)
   SKIN.fx = Object.assign(SKIN.fx || {}, {arrival:api => import('./depth/enter.js').then(m => m.enter(api))});
   SKIN.id = 'depth';
-  SKIN.sentinels = true;
   SKIN.sentinelsSearch = true;   // down here they hunt, but they can't find you
   SKIN.mount = function mount(){
     if (window.top !== window) return;   // the intro reads this page in a hidden frame

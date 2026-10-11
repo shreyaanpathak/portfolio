@@ -7,7 +7,6 @@
   // the entrance (rain, then lightning): every load of this world plays it (matrix/grid.js)
   SKIN.fx = Object.assign(SKIN.fx || {}, {arrival:api => import('./smith/enter.js').then(m => m.enter(api)), code:{head:'#DCFFE6', rgb:'80,190,110', glow:'#3E8A57'}});
   SKIN.id = 'smith';
-  SKIN.sentinels = false;   // there are no machines here, only him
   // a few lines in his voice; the rest of the page is left as it is, read in his light
   SKIN.copy = {
     '#experience h2':'Experience. <em>Inevitable.</em>',

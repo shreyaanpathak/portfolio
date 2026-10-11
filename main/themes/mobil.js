@@ -15,7 +15,6 @@
 (() => {
   const SKIN = window.SKIN = window.SKIN || {};
   SKIN.id = 'mobil';
-  SKIN.sentinels = false;   // nothing hunts here; it's between worlds
   const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;'}[c]));
   const rr = (b, x, y, w, h, r) => { b.beginPath(); b.moveTo(x + r, y); b.arcTo(x + w, y, x + w, y + h, r); b.arcTo(x + w, y + h, x, y + h, r); b.arcTo(x, y + h, x, y, r); b.arcTo(x, y, x + w, y, r); b.closePath(); };
 

@@ -1,14 +1,12 @@
 // 10. Out in the open: Sentinels come for you, sooner the deeper you are: the first about 20 s in at the top of the
 // page and about 2 s at the bottom (scrolling down while one is on its way brings it sooner); after that, far less
-// often (about 80 s apart at the top, 30 s at the bottom), except in a world that sets SKIN.huntOften (The Fields,
-// the machines' own ground), where they keep coming at the first one's pace. One comes out of the dark behind
-// the page and the lights drop. It stares at you, a red scan sweeps down your screen, it flashes red when it has you,
-// and then it attacks, lunging through the page again and again, its claws raking the screen, for ten seconds (the
+// often (about 80 s apart at the top, 30 s at the bottom). One comes out of the dark behind the page and the lights
+// drop. It stares at you, it flashes red when it has you, and then it attacks, lunging through the page again and again, its claws raking the screen, for ten seconds (the
 // red bar under the nav). If it's still alive then, it kills you: the screen floods red, the signal is lost, and you
 // wake at the top. Aim at it (the cursor becomes a crosshair) and click to fire the ship's EMP: ten hits kill it,
 // and each hit stuns it (it can't attack and its clock stops). The first kill unlocks the Last City.
-// In the tunnels (a world with SKIN.sentinelsSearch) it can't find you: it scans, sweeps again, reads NO MATCH and
-// leaves without attacking (you can still shoot it while it looks: five hits there, and it won't leave mid-fight).
+// In the tunnels (a world with SKIN.sentinelsSearch, Broadcast Depth) it can't see you: it scans for you (a red scan
+// sweeping down your screen; only there), sweeps again, reads NO MATCH and leaves without attacking (you can still shoot it while it looks: five hits there, and it won't leave mid-fight).
 // Only worlds with Sentinels in them get hunted (THEMES.allows('sentinels')). The world's lights are SKIN.scene.
 import {$, rand, wait, FX, mx, scene, skin, reduce} from './state.js';
 import {me, save} from './visitor.js';
@@ -35,7 +33,7 @@ export async function sentinel(){
   let killed = false;
   await Promise.race([ctl.enter(), wait(1800)]);
   if (!ctl.dying){ ctl.stare(true); ctl.rage(.35); await wait(400); }
-  if (!ctl.dying){ ctl.rage(.6); await scan(ctl, 1700); }
+  if (!ctl.dying){ ctl.rage(.6); if (skin().sentinelsSearch) await scan(ctl, 1700); else await wait(700); }   // (it scans for you only where it can't see you)
   if (skin().sentinelsSearch){
     // the tunnels hide you (SKIN.sentinelsSearch): it sweeps again, finds nothing, and moves on
     if (!ctl.dying){ hud.searching = true; ctl.rage(.45); await scan(ctl, 2200); }
@@ -155,7 +153,7 @@ async function youDie(ctl){
 }
 // seconds apart at the bottom of the page and at the top: the first one's pace, then a slower one (FX.sentinel set
 // out of reach stops them either way)
-const pace = () => { const [a, b] = FX.sentinel; return met && !skin().huntOften ? [a + 28, Math.max(a + 28, b * 4)] : [a, b]; };
+const pace = () => { const [a, b] = FX.sentinel; return met ? [a + 28, Math.max(a + 28, b * 4)] : [a, b]; };
 // when the next one comes: it builds toward arriving, faster the deeper you are
 export function hunt(){
   let last = performance.now();

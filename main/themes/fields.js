@@ -24,8 +24,6 @@
   const FIELDS = window.FIELDS = window.FIELDS || {level:1, lamp:1, fire:{}};
 
   SKIN.id = 'fields';
-  SKIN.sentinels = true;
-  SKIN.huntOften = true;   // the machines' own ground: Sentinels keep coming here, not just the first one
   // a Sentinel out here is lit from below by the pods (ember), with a little violet from the storm, in violet fog
   SKIN.sentinel = {fog:0x07050D, rim:0xFF4A22, rimI:1.7, top:0x5C4C92, topI:.32, fill:0x3A0C14, fillI:.4};
   SKIN.cisternBubbles = false;
@@ -391,7 +389,7 @@
   const ev = name => async api => { try { const m = await fx(); await m[name](api); } catch (e) { console.error('fields: ' + name, e); } };
   SKIN.events = [
     {name:'lightning', every:[24, 46], run:ev('lightning')},
-    {name:'sentinel-sweep', every:[50, 95], run:ev('sweep')},
+    {name:'sentinel-sweep', every:[16, 32], run:ev('sweep')},
     {name:'harvest', every:[120, 220], run:ev('harvest')},
   ];
 })();

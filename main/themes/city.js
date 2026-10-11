@@ -26,7 +26,6 @@
   try { travelled = sessionStorage.getItem('travel') === 'city'; } catch (e) {}
 
   SKIN.id = 'city';
-  SKIN.sentinels = false;
 
   /* ---------- words ---------- */
   SKIN.copy = {

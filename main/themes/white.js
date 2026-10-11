@@ -16,7 +16,6 @@
   const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;'}[c]));
   const rand = (a, b) => a + Math.random() * (b - a);
   SKIN.id = 'white';
-  SKIN.sentinels = false;
 
   // the screens' sepia: bright, mid and dim warm greys (also in white.css as --sep, --sep-2, --sep-3)
   const SEP = {hi:'#F2EBDC', mid:'#CDBFA3', lo:'#8C826F', rgb:'242,235,220'};

@@ -77,7 +77,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // start-up, timed: each step's milliseconds (BOOT.steps: [name, ms]), for the tests and for finding what's slow
   const BOOT = {t0:performance.now(), last:performance.now(), steps:[]}, boot = name => { const n = performance.now(); BOOT.steps.push([name, Math.round(n - BOOT.last)]); BOOT.last = n; };
   const small = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-  const root = document.createElement('div'); root.className = 'ff'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The fight with Agent Smith.');
+  const root = document.createElement('div'); root.className = 'ff ff-cut';   // (ff-cut: no HUD while it loads and until the fight's begun) root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The fight with Agent Smith.');
   root.innerHTML = `<canvas class="ff-cv"></canvas><canvas class="ff-crack"></canvas><canvas class="ff-burn"></canvas><i class="ff-red"></i><i class="ff-flash"></i>
     <div class="ff-hud"><div class="ff-help" role="status"></div><div class="ff-count" aria-hidden="true"></div><canvas class="ff-dram" role="img"></canvas><div class="ff-say" role="status" aria-live="polite"></div>
     <button type="button" class="ff-let" disabled>Let him in</button></div>
@@ -228,6 +228,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const lines = PUNISH_SAY.lines[why]; if (!lines || cine.active || rt - punishSaid.at < PUNISH_SAY.gap) return;
     punishSaid.at = rt; H.say(lines[punishSaid.n[why]++ % lines.length], {ms:PUNISH_SAY.ms});
   }
+  let fought = false;   // (you've been free to fight at least once: before that, the opening and the loading, no HUD)
   let taunting = 0;   // he's down: when (real seconds) you taunt him, by yourself (TAUNT_AFTER on)
   const TAUNT_AFTER = .9;
   // a blow landing on him in slow motion: his body takes it at its own speed for a moment (IMPACT.real seconds), then
@@ -448,7 +449,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
     combat, moves, you, him, ai, brawl, pole, orbit, cine, controls, H, FX, rings, crowd, U, towers,
-    free:true, hud:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,
+    free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,
     sets:{get building(){ return building; }, get sky(){ return sky; }, get crater(){ return crater; }},
     wait, until, input,
     real:s => wait(s, {real:true}),
@@ -528,7 +529,8 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
         readout(bars.pct.you, Math.min(1, you.fighter.hp)); readout(bars.pct.him, Math.min(1, him.fighter.hp / (him.fighter.maxHp || 1)));
         vitals.update(real, {hp:you.fighter.hp, focus:you.fighter.focus, slow:1 - Math.min(1, paceNow)}); }
     }
-    root.classList.toggle('ff-cut', cine.active || !ctx.hud);   // (the HUD off: a shot running, or a chapter keeping it off)
+    if (ctx.free && running) fought = true;   // (the fight's begun: the HUD comes on, and stays but for the shots)
+    root.classList.toggle('ff-cut', !fought || cine.active);   // (the HUD off: before the fight has begun, and while a shot runs)
     stepDuel(); stepCombo(); stepTaunt(); stepImpact();
     H.wave(running && !ctx.free && !cine.active && waiters.some(w => w.names.has('punch') || w.names.has('punch_hold')));   // (a set piece waiting for your click: the rings)
     { const open = stepOpening(real); controls.suggest(open ? open.cat : null); }   // (the key that lands strong on him now, pulsing)
@@ -587,7 +589,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     const t = token = {dead:false, n, ears:[]}; chapter = n; runs++; running = false;
     { const v = saved.load(); if (n > v.reached){ v.reached = n; saved.put(v); } }
     ctx.reset(); cine.cut();
-    ctx.hud = true; await ch.setup(ctx); boot('chapter ' + n);   // (hud: a chapter may keep the HUD off, as the walk does)
+    await ch.setup(ctx); boot('chapter ' + n);
     running = true;
     let lostR; const lost = new Promise(r => { lostR = r; });
     ctx.on('lost', () => lostR('lost'));

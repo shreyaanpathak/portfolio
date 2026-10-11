@@ -332,12 +332,15 @@ with sync_playwright() as p:
         check(ok and s['mode'] == 'fp', f"ch1: with no input, the walk to face to face to your stance in under 25 s ({time.time() - t0:.1f} s; {s['t']}; then {s['move']}, {s['mode']})", fails)
         for m in ('walk', 'bolt', 'face', 'welcome', 'stance'):
             check(m in s['t'], f'ch1: {m} plays', fails)
-        check(pg.evaluate("() => window.__film.ctx.hud"), "ch1: the HUD back once you're in your stance", fails)
+        check(pg.evaluate("() => document.querySelector('.ff').classList.contains('ff-cut')"), "ch1: still no HUD once you're in your stance (the fight hasn't begun)", fails)
         shot(pg, 'film_ch1_stance')
         check(not errs, f'ch1: no errors {errs[:2]}', fails); pg.close()
     if want('ch2'):
         pg, errs = film(b, '&chapter=2')
         pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=150000)
+        try: pg.wait_for_function("() => window.__film.ctx.free && !window.__film.cine.active && !document.querySelector('.ff').classList.contains('ff-cut')", timeout=30000); hud_on = True
+        except Exception: hud_on = False
+        check(hud_on, "ch2: the HUD comes on once the fight begins", fails)
         runs = pg.evaluate("() => window.__film.runs")
         pg.evaluate("() => { window.__film.you.fighter.hp = .25; }")
         lost = True

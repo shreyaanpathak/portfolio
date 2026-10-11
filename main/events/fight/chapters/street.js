@@ -22,7 +22,7 @@ export const walk = {
   name:'the walk',
   setup(c){
     const {you, him, V, Z0, combat} = c;
-    c.free = false; c.bars(false); c.ai.stop(); c.hud = false;   // (the opening's a film: no HUD until your stance)
+    c.free = false; c.bars(false); c.ai.stop();
     you.at(V(0, 0, Z0 + 15), Math.PI); you.pitch = 0;
     him.at(V(-8.5, 0, Z0 - .4), Math.PI / 2);
     combat.start(you.fighter, 'walk'); combat.start(him.fighter, 'idle');
@@ -58,7 +58,7 @@ export const walk = {
     const over = c.shot('over', {him:hf, you:yf, dur:3.4});
     await c.say("I know it does. I've seen it. That's why the rest of me came to watch.", {ms:700});
     await over;
-    combat.start(yf, 'stance'); c.mark('stance'); c.hud = true;
+    combat.start(yf, 'stance'); c.mark('stance');
     await c.wait(.3);
   },
 };

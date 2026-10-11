@@ -57,12 +57,13 @@ export const inside = {
     room(c, b);
     await side;
     await c.wait(.6);
-    // you get up; he taunts you
-    combat.start(yf, 'get_up'); await c.wait(1);
+    // you get up as he speaks (the film's, paraphrased: R1 2:40 to 3:05); then you beckon him on, without a word
+    combat.start(yf, 'get_up');
+    await c.say(`Can you feel it, ${c.name}? Closing in on you.`, {ms:900});
     you.at(yf.pos, turnTo(yf, hf.pos)); hf.yaw = turnTo(hf, yf.pos); combat.start(yf, 'stance');
-    await c.say(`Get up, ${c.name}. I'm not finished with you.`, {ms:1000});
-    // you beckon him on
-    await c.wait(.8);
+    await c.say('I should thank you. It was your life that taught me what every life is for.', {ms:900});
+    await c.say('To end.', {ms:900});
+    await c.wait(.5);
     combat.start(yf, 'beckon'); c.mark('beckon');
     await c.wait(1.2);
     // the fury: anyone thrown into a wall goes through it

@@ -5,7 +5,8 @@
 import {suitFigure} from './faces.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let rain = null, suits = [], glassT = 0, boltT = 0;
+let rain = null, glassT = 0, boltT = 0;
+const suits = [];
 
 /* ---------- rain ---------- */
 export function setRain(level){   // 0 none, 1 thin, 2 steady, 3 heavy
@@ -16,7 +17,7 @@ export function setRain(level){   // 0 none, 1 thin, 2 steady, 3 heavy
 function makeRain(){
   const cv = document.createElement('canvas'); cv.className = 'sm-rain'; cv.setAttribute('aria-hidden', 'true');
   document.body.appendChild(cv);
-  const c = cv.getContext('2d'); let W = 0, H = 0, drops = [], last = 0, alive = true;
+  const c = cv.getContext('2d'), drops = []; let W = 0, H = 0, last = 0, alive = true;
   const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
   size(); addEventListener('resize', size);
   const R = {level:1, stop(){ alive = false; cv.classList.add('gone'); setTimeout(() => cv.remove(), 1200); removeEventListener('resize', size); }};

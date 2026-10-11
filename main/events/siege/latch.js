@@ -36,7 +36,7 @@ export function makeLatch(THREE, ship, {max = 4, size = [5, 3.6, 11.5], sparks =
     try(f, at = null){
       if (list.some(L => L.f === f)) return true;
       const w = at || f.head(V());
-      if (list.length >= max){ f.vel && f.vel.addScaledVector(V().subVectors(f.pos, ship.position).normalize(), 6); if (f.state === 'lunge') f.state = 'recover'; return false; }
+      if (list.length >= max){ if (f.vel) f.vel.addScaledVector(V().subVectors(f.pos, ship.position).normalize(), 6); if (f.state === 'lunge') f.state = 'recover'; return false; }
       const p = toShip(w, V()); surface(p, p);
       const glass = onGlass && !list.some(L => L.glass);
       if (glass) surface(GLASS, p);

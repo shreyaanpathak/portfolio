@@ -31,7 +31,7 @@ function tv(cls = ''){
   TVS.push(t); return t;
 }
 const seenIO = new IntersectionObserver(es => es.forEach(e => {
-  const t = TVS.find(t => t.el === e.target); if (!t) return;
+  const t = TVS.find(entry => entry.el === e.target); if (!t) return;
   t.seen = e.isIntersecting;
   if (t.seen && !t.painted) t.painted = show(t, t.frame);
 }), {rootMargin:'120px 0px'});
@@ -190,7 +190,7 @@ function floors(){
 }
 // the floor's joints carry on the wall's seams (every 300 px from the middle), running toward you in perspective
 function joints(floor){
-  const W = floor.offsetWidth, H = floor.offsetHeight, svg = floor.querySelector('.wr-joints'); if (!svg || !W || svg.dataset.w == W + 'x' + H) return;
+  const W = floor.offsetWidth, H = floor.offsetHeight, svg = floor.querySelector('.wr-joints'); if (!svg || !W || svg.dataset.w === W + 'x' + H) return;
   svg.dataset.w = W + 'x' + H; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const cx = W / 2; let d = '';
   for (let x = cx + 150 - Math.ceil((cx + 150) / 300) * 300; x < W + 300; x += 300) d += `M${x.toFixed(1)} 0L${(cx + (x - cx) * 1.9).toFixed(1)} ${H}`;

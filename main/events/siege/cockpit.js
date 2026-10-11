@@ -132,9 +132,9 @@ export function buildCockpit(THREE, {tex, reduce = false} = {}){
       } else if (s.kind === 'code'){
         cols.forEach((c, i) => { c.y += c.v * .1; if (c.y > 26) c.y = 0; for (let j = 0; j < 8; j++){ x.fillStyle = j ? `rgba(91,255,154,${.6 - j * .07})` : '#d9ffe6'; x.fillText(GL[(i * 7 + j + (t * 3 | 0)) % GL.length], 6 + i * 11.4, (c.y - j) * 11); } });
       } else {
-        const bar = (label, v, y, col) => { x.fillStyle = '#5bff9a'; x.fillText(label, 8, y); x.strokeStyle = 'rgba(91,255,154,.6)'; x.strokeRect(70, y - 10, W - 82, 11); x.fillStyle = col; x.fillRect(71, y - 9, (W - 84) * Math.max(0, Math.min(1, v)), 9); };
-        bar('HULL', st.hull ?? 1, 22, (st.hull ?? 1) < .35 ? '#ff6a50' : '#5bff9a');
-        bar('EMP', st.emp ?? 0, 42, (st.emp ?? 0) >= 1 ? '#bfe6ff' : '#3fbf74');
+        const meter = (label, v, y, col) => { x.fillStyle = '#5bff9a'; x.fillText(label, 8, y); x.strokeStyle = 'rgba(91,255,154,.6)'; x.strokeRect(70, y - 10, W - 82, 11); x.fillStyle = col; x.fillRect(71, y - 9, (W - 84) * Math.max(0, Math.min(1, v)), 9); };
+        meter('HULL', st.hull ?? 1, 22, (st.hull ?? 1) < .35 ? '#ff6a50' : '#5bff9a');
+        meter('EMP', st.emp ?? 0, 42, (st.emp ?? 0) >= 1 ? '#bfe6ff' : '#3fbf74');
         x.fillStyle = '#5bff9a'; x.fillText(st.open ? 'OPENING: CLEAR' : `SWARM ${st.kills ?? 0}/${st.of ?? 0}`, 8, 66);
         x.fillStyle = 'rgba(91,255,154,.55)'; for (let i = 0; i < 5; i++) x.fillText((((t * 13 + i * 31) | 0) % 997).toString(16).toUpperCase().padStart(3, '0') + ' ' + '|'.repeat((t * 5 + i * 3) % 9 | 0), 8, 84 + i * 13);
       }

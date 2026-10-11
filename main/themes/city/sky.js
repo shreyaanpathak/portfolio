@@ -17,14 +17,16 @@ export function createSky({reduce}){
   const cv = document.createElement('canvas'); cv.className = 'city-sky'; cv.setAttribute('aria-hidden', 'true');
   document.body.prepend(cv);
   const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1, sc = 1, scene = null, need = true;
   const img = n => { const i = new Image(); i.decoding = 'async'; i.src = new URL('./' + n, import.meta.url).href; return i; };
   const CLOUD = img('clouds.webp'), CLOUD_LIT = img('clouds-lit.webp');
   CLOUD.onload = CLOUD_LIT.onload = () => { need = true; };
 
-  let W = 0, H = 0, dpr = 1, sc = 1, scene = null, need = true;
   const st = {dim:0, dimTo:0, out:0, held:false, quiet:false, bolts:[], arcs:[], sight:0, sightTo:0, target:null, shadows:null, shadowDir:1, nextFlicker:0, nextArc:0};
 
   /* ---------- the city, laid out for this screen width (the same city every visit) ---------- */
+  // a tower set down in the city: its picture is `cap` (tower() calls it top), `top` is where its foot line sits
+  const placed = (tw, x, top) => Object.assign(tw, {cap:tw.top, x, top});
   function build(){
     W = document.documentElement.clientWidth; H = Math.max(cv.clientHeight, innerHeight); dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -64,8 +66,6 @@ export function createSky({reduce}){
     need = true;
     queueGold();
   }
-  // a tower set down in the city: its picture is `cap` (tower() calls it top), `top` is where its foot line sits
-  const placed = (tw, x, top) => Object.assign(tw, {cap:tw.top, x, top});
   function glowDot(){
     const [c, x] = canvas(10, 10, dpr), g = x.createRadialGradient(5, 5, 0, 5, 5, 5);
     g.addColorStop(0, 'rgba(240,244,255,1)'); g.addColorStop(.18, 'rgba(210,222,255,.85)'); g.addColorStop(.45, 'rgba(150,170,255,.22)'); g.addColorStop(1, 'rgba(150,170,255,0)');
@@ -242,7 +242,7 @@ export function createSky({reduce}){
       for (let k = 0; k < 4; k++){
         const g = 4 + k * 9, ox = d * (10 + k * 9) * fl, oy = (14 + k * 10) * fl;
         ctx.fillStyle = `rgba(1,1,8,${(.2 * fl).toFixed(3)})`;
-        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + ox - g / 2, yy + oy - g / 2, w + g, h + g, 10 + g) : ctx.rect(x + ox - g / 2, yy + oy - g / 2, w + g, h + g); ctx.fill();
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x + ox - g / 2, yy + oy - g / 2, w + g, h + g, 10 + g); else ctx.rect(x + ox - g / 2, yy + oy - g / 2, w + g, h + g); ctx.fill();
       }
     });
   }

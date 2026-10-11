@@ -37,7 +37,7 @@ export async function nospoon(){
   document.body.appendChild(el);
   let stop = () => {};
   const key = e => { if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
-  const close = () => { if (!open) return; open = null; stop(); el.classList.remove('on'); removeEventListener('keydown', key, true); setTimeout(() => el.remove(), 400); };
+  function close(){ if (!open) return; open = null; stop(); el.classList.remove('on'); removeEventListener('keydown', key, true); setTimeout(() => el.remove(), 400); }
   open = {close};
   addEventListener('keydown', key, true);
   el.querySelector('.ns-back').addEventListener('click', close);

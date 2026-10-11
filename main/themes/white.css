@@ -65,9 +65,6 @@ html .nav-go .nc-mark{stroke:var(--neo);filter:none}   /* (the Navigate mark in 
 .nav ul a{color:var(--text-2);font-size:11px;letter-spacing:.22em;text-transform:uppercase}
 .nav ul a:hover{color:var(--neo)}
 .nav .btn{height:36px;font-size:10.5px}
-.th-btn{background:#fff;border-color:rgba(13,15,14,.14);border-radius:2px;color:var(--text-2)}
-.th-sw{box-shadow:0 0 0 1px rgba(13,15,14,.35)}
-.th-menu{background:#fff;border-color:rgba(13,15,14,.12);border-radius:3px;box-shadow:0 30px 60px -24px rgba(0,0,0,.35),0 0 0 1px rgba(13,15,14,.05)}
 .con-btn{color:#1D7A45;background:rgba(30,140,80,.05);border-color:rgba(30,140,80,.35);border-radius:2px}
 .con-btn:hover{background:rgba(30,140,80,.1);border-color:#1D7A45;box-shadow:none}
 
@@ -100,7 +97,7 @@ footer{position:relative;z-index:1;color:var(--muted);background:#fff;border-top
 .wr-tv{position:relative;padding:6px 6px 16px;border-radius:7px;background:var(--bz);box-shadow:var(--bz-sh)}
 .wr-tv .wr-scr{position:relative;aspect-ratio:4/3;border-radius:8px/11px;overflow:hidden;background:#141311}
 .wr-tv canvas{display:block;width:100%;height:100%}
-.wr-tv .wr-scr::after,.wr-scr-gl::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:var(--scan-lite),var(--vig),var(--glare)}
+.wr-tv .wr-scr::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:var(--scan-lite),var(--vig),var(--glare)}
 .wr-tv .wr-cap{position:absolute;left:8px;right:16px;bottom:3px;display:flex;justify-content:space-between;gap:6px;font:500 6.5px/1.45 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:#9A948A;white-space:nowrap;overflow:hidden}
 .wr-tv .wr-led{position:absolute;right:7px;bottom:6px;width:3px;height:3px;border-radius:50%;background:var(--lamp);box-shadow:0 0 4px var(--lamp)}
 .wr-tv.wr-flick .wr-scr::before,.wr-tv.wr-nosig .wr-scr::before{content:"";position:absolute;inset:0;z-index:1;background:var(--wr-noise) 0 0/160px 120px;animation:wrSnow .26s steps(4) infinite}

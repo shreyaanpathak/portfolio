@@ -42,7 +42,7 @@ export function makeAnimator(THREE, body, moves){
   }
   const api = {
     scale:1,
-    play(name, {fade = .1, speed = null, at = 0} = {}){
+    play(name, {speed = null, at = 0} = {}){
       const a = action(name); if (!a) return null;
       const d = moves.def(name);
       a.reset(); a.time = at; a.timeScale = speed ?? d.speed; a.setEffectiveWeight(1); a.play();

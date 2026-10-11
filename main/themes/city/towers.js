@@ -266,7 +266,7 @@ export function frameTile(side, w, P, dpr, seed){
   for (let t = 0; t < 3; t++){
     const m = 1 + (r() * 3 | 0), q = r() * TAU, base = w * (.12 + t * .1), amp = w * (.05 + r() * .08), tw = 2 + r() * 3;
     const tube = new Path2D();
-    for (let y = -4; y <= P + 4; y += 4){ const xx = base + Math.sin(y * k * m + q) * amp; const X = side < 0 ? xx : w - xx; y < 0 ? tube.moveTo(X, y) : tube.lineTo(X, y); }
+    for (let y = -4; y <= P + 4; y += 4){ const xx = base + Math.sin(y * k * m + q) * amp; const X = side < 0 ? xx : w - xx; if (y < 0) tube.moveTo(X, y); else tube.lineTo(X, y); }
     x.strokeStyle = '#030210'; x.lineWidth = tw + 1.5; x.stroke(tube);
     x.strokeStyle = 'rgba(150,140,255,.16)'; x.lineWidth = .8; x.save(); x.translate(side < 0 ? -tw * .3 : tw * .3, 0); x.stroke(tube); x.restore();
   }
@@ -290,7 +290,7 @@ export function goldify(src, strength = 1){
       const i = (y * w + x) * 4, a = d[i + 3]; if (!a && !d[i + 7] && !d[i - 1] && !d[i + w * 4 + 3] && !d[i - w * 4 + 3]) continue;
       const edge = (Math.abs(d[i + 7] - d[i - 1]) + Math.abs(d[i + w * 4 + 3] - d[i - w * 4 + 3])) / 255;
       const lum = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255 * (a / 255);
-      let v = Math.min(1, edge * 1.15 + Math.max(0, lum - .09) * 2.6) * strength;
+      const v = Math.min(1, edge * 1.15 + Math.max(0, lum - .09) * 2.6) * strength;
       if (v < .04) continue;
       p[i] = 255; p[i + 1] = 150 + 95 * v; p[i + 2] = 40 + 170 * v * v; p[i + 3] = Math.min(255, v * 300);
     }

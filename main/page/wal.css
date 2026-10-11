@@ -13,13 +13,6 @@
 .rec .sync::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .rec.ckpt{margin-top:10px;padding:20px 22px 22px;border:1px solid rgba(var(--acc-rgb),.3);border-radius:var(--r);background:linear-gradient(180deg,rgba(var(--acc-rgb),.08),rgba(var(--acc-rgb),.02))}
 .rec.ckpt::before{background:var(--accent);left:-27px;top:27px;box-shadow:0 0 12px var(--accent)}
-.repos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 18px}
-.repo{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line-2);border-radius:var(--rs);text-decoration:none;background:var(--surface);transition:border-color .2s,transform .2s var(--ease)}
-.repo:hover{border-color:var(--accent);transform:translateY(-1px)}
-.repo i{color:var(--accent);font-size:16px}
-.repo b{font-family:var(--mono);font-size:13px;font-weight:500}
-.repo small{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
 @media (max-width:860px){
   .wal-wrap{grid-template-columns:1fr;gap:36px}
-  .repos{grid-template-columns:1fr}
 }

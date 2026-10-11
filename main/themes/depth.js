@@ -34,14 +34,14 @@
       sec._cw = W;
       sec.querySelectorAll(':scope > .ceiling, :scope > .tube').forEach(e => e.remove());
       let s = 977 + i * 7919; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;   // the same ceiling every visit
-      const hero = sec.id === 'hero', hold = depth(sec) === 'hold', deep = hero ? 44 : 100;   // how far down the cables may hang
+      const hero = sec.id === 'hero', inHold = depth(sec) === 'hold', deep = hero ? 44 : 100;   // how far down the cables may hang
       const wr = sec.querySelector(':scope > .wrap'), ws = wr && getComputedStyle(wr);   // the text column: only cables outside it hang long
       const cl = wr ? wr.offsetLeft + parseFloat(ws.paddingLeft) : 0, cr = wr ? wr.offsetLeft + wr.offsetWidth - parseFloat(ws.paddingRight) : W;
       const tubes = [W * LX[i % LX.length] / 100];
-      if (W > 900 && !hero && !hold) tubes.push(W * (LX[i % LX.length] > 76 ? .42 : .58));
-      const lit = x => tubes.reduce((m, t) => Math.max(m, Math.exp(-(((x - t) / 230) ** 2))), 0) * (hold ? .5 : 1);
+      if (W > 900 && !hero && !inHold) tubes.push(W * (LX[i % LX.length] > 76 ? .42 : .58));
+      const lit = x => tubes.reduce((m, t) => Math.max(m, Math.exp(-(((x - t) / 230) ** 2))), 0) * (inHold ? .5 : 1);
       let back = '', front = '', glint = '', loose = '';
-      for (let k = 0, n = Math.round(W / (hold ? 15 : 18)); k < n; k++){
+      for (let k = 0, n = Math.round(W / (inHold ? 15 : 18)); k < n; k++){
         const x1 = rnd() * W, span = 50 + rnd() ** 1.4 * 420, x2 = x1 + (rnd() < .5 ? -span : span);
         const y1 = 22 + rnd() * 10, y2 = 22 + rnd() * 10, sag = Math.min(deep, 10 + rnd() ** 1.5 * (deep + 24));
         const cy = (y1 + y2) / 2 + sag * 2, w = 1.1 + rnd() ** 2.2 * 5.5, t = rnd();
@@ -59,7 +59,7 @@
           + `<rect x="${(ex - 2.5).toFixed(1)}" y="${len.toFixed(0)}" width="5" height="9" rx="1" fill="#28323A"/><rect x="${(ex - 2.5).toFixed(1)}" y="${len.toFixed(0)}" width="1.4" height="9" fill="rgba(220,235,245,${(.08 + .3 * lit(x)).toFixed(2)})"/>`;
       }
       const svg = `<svg class="ceiling" viewBox="0 0 ${W} 190" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round">${back}${front}${glint}${loose}</g></svg>`;
-      const tubeHtml = tubes.map(x => { const y = (hero ? 34 : 56) + rnd() * 16; return `<div class="tube${hold ? ' failing' : ''}" aria-hidden="true" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--hang:${(y - 28).toFixed(0)}px"><i></i><b></b><em></em><i></i></div>`; }).join('');
+      const tubeHtml = tubes.map(x => { const y = (hero ? 34 : 56) + rnd() * 16; return `<div class="tube${inHold ? ' failing' : ''}" aria-hidden="true" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--hang:${(y - 28).toFixed(0)}px"><i></i><b></b><em></em><i></i></div>`; }).join('');
       sec.insertAdjacentHTML('afterbegin', svg + tubeHtml);
     }
 

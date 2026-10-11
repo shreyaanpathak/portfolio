@@ -2,12 +2,12 @@
    a city of dark-suited shadows): rows of copies along both pavements, each turning to watch you (the ones in the
    windows are drawn into the towers' lit windows: themes/smith/street.js).
      makeCrowd(THREE, scene, smithGltf, {count, W, z0, z1, rows, fallen}) -> {update(dt, target),
-        thin(k), stepOut(n, near) -> [{pos, yaw}], gather(points, at) -> n, lie(pos, yaw), lying, restore(),
+        thin(k), stepOut(howMany, near) -> [{pos, yaw}], gather(points, at) -> n, lie(pos, yaw), lying, restore(),
         burnFrame(t, from, fx), count, visible, dispose()}
    One standing Smith, posed once and baked to plain meshes, drawn as instances: one draw call for each of his parts
    (about eighteen), however many there are, all sharing one set of instance matrices. Each copy has its own burn
    (the same burn as the near ones, body.js), so when it's over the burn takes the crowd too, nearest first.
-   thin(k) 0..1: how many are shown (1 all, 0 half), for a slow machine. stepOut(n, near): the n nearest to a point
+   thin(k) 0..1: how many are shown (1 all, 0 half), for a slow machine. stepOut(howMany, near): that many nearest a point
    leave the crowd (they're hidden here; the fight puts real bodies where they stood). lie(pos, yaw): one beaten in the
    brawl, lying in the road where he fell (a second set of copies, baked lying; up to `fallen` of them); the burn takes
    them too. restore(): those who stepped out back in their places, and none lying (a chapter starting again). */
@@ -81,9 +81,9 @@ export function makeCrowd(THREE, scene, smithGltf, {count = 200, W = 14, z0 = 10
       im.needsUpdate = true;
     },
     thin(k){ shown = Math.round(spots.length * (.5 + .5 * Math.max(0, Math.min(1, k)))); meshes.forEach(m => { m.count = shown; }); },
-    stepOut(n, near){
+    stepOut(howMany, near){
       const out = [], idx = [...Array(shown).keys()].filter(i => !spots[i].gone).sort((a, b) => Math.hypot(spots[a].x - near.x, spots[a].z - near.z) - Math.hypot(spots[b].x - near.x, spots[b].z - near.z));
-      idx.slice(0, n).forEach(i => { const s = spots[i]; s.gone = true; s.out = true; write(i); out.push({pos:new THREE.Vector3(s.x, 0, s.z), yaw:s.yaw}); });
+      idx.slice(0, howMany).forEach(i => { const s = spots[i]; s.gone = true; s.out = true; write(i); out.push({pos:new THREE.Vector3(s.x, 0, s.z), yaw:s.yaw}); });
       im.needsUpdate = true; return out;
     },
     lie(pos, yaw){
@@ -96,21 +96,21 @@ export function makeCrowd(THREE, scene, smithGltf, {count = 200, W = 14, z0 = 10
     // the nearest of them walk to stand at these points, facing `at` (the crater's rim); how many came
     gather(points, at){
       const idx = [...Array(shown).keys()].filter(i => !spots[i].gone).sort((a, b) => Math.hypot(spots[a].x - at.x, spots[a].z - at.z) - Math.hypot(spots[b].x - at.x, spots[b].z - at.z));
-      let n = 0; points.forEach((p, k) => { const i = idx[k]; if (i === undefined) return; const s = spots[i]; s.x = p.x; s.y = p.y; s.z = p.z; s.yaw = Math.atan2(at.x - p.x, at.z - p.z); write(i); n++; });
-      im.needsUpdate = true; return n;
+      let came = 0; points.forEach((p, k) => { const i = idx[k]; if (i === undefined) return; const s = spots[i]; s.x = p.x; s.y = p.y; s.z = p.z; s.yaw = Math.atan2(at.x - p.x, at.z - p.z); write(i); came++; });
+      im.needsUpdate = true; return came;
     },
     // the burn (burn.js's clock): the nearest catch first; embers off a few of those burning
     burnFrame(t, from, fx = null){
       let lit = 0;
-      const each = (list, n, ab, A) => { for (let i = 0; i < n; i++){
+      const each = (list, size, burns, A) => { for (let i = 0; i < size; i++){
         const s = list[i]; if (s.gone) continue;
         if (s.burnAt === null) s.burnAt = .25 + Math.hypot(s.x - from.x, s.z - from.z) * .18 + Math.random() * .4;
         const k = t - s.burnAt; if (k < 0) continue;
         const glow = Math.min(1, k / .7), burn = Math.min(1, Math.max(0, (k - .6) / 2.4));
-        ab.array[i * 2] = burn; ab.array[i * 2 + 1] = glow;
+        burns.array[i * 2] = burn; burns.array[i * 2 + 1] = glow;
         if (fx && burn > 0 && burn < 1 && lit < 6 && Math.random() < .25){ lit++; fx.embers(v.set(s.x, 1, s.z), 5, [1.7, .95, .35], .32); }
         if (burn >= 1){ s.gone = true; put(A, i, s); }
-      } ab.needsUpdate = true; };
+      } burns.needsUpdate = true; };
       each(spots, shown, ab, im.array); each(fell, fell.length, down.ab, down.im.array);
       im.needsUpdate = true; down.im.needsUpdate = true;
     },

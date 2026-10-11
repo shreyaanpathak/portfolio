@@ -57,12 +57,12 @@ export function makeControls(root, {touch = false} = {}){
     hintEl.textContent = HINTS[name]; hintEl.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => hintEl.classList.remove('on'), 5200);
   }
   const CAT = {KeyW:'drive', KeyA:'turn', KeyS:'floor', KeyD:'lift'};
-  function key(e, down){
-    if (e.repeat && down){ if (CAT[e.code]) e.preventDefault(); return; }
-    if (e.code === 'Escape'){ if (down){ if (paused) emit('abort'); else pause('escape'); } return; }
+  function key(e, pressed){
+    if (e.repeat && pressed){ if (CAT[e.code]) e.preventDefault(); return; }
+    if (e.code === 'Escape'){ if (pressed){ if (paused) emit('abort'); else pause('escape'); } return; }
     if (paused || holding) return;
-    if (e.code === 'Space') held.space = down;
-    if (!down) return;
+    if (e.code === 'Space') held.space = pressed;
+    if (!pressed) return;
     if (CAT[e.code]){ e.preventDefault(); emit(CAT[e.code]); glow(CAT[e.code]); return; }
     if (e.code === 'Space'){ e.preventDefault(); emit('jump'); return; }   // (Space: a chapter's leap, nothing in the fight)
     if (e.code === 'KeyV'){ e.preventDefault(); emit('view'); }   // (your eyes, or behind and above you)

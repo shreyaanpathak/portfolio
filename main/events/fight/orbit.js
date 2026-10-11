@@ -30,8 +30,8 @@ export function makeOrbit({combat, a, b, speed = .6, gap = 1.1, rand = Math.rand
     const was = Math.atan2(axis.dot(q), axis.dot(p)), [lo, hi] = AXIS.tilt, level = Math.cos(AXIS.steep);
     let best = null, bestY = -1;
     for (let i = 0; i < AXIS.tries; i++){   // (a tip from the last that keeps the plane near enough level; else the most level tried)
-      const a = was + (lo + rand() * (hi - lo)) * (rand() < .5 ? -1 : 1), y = Math.abs(p.y * Math.cos(a) + q.y * Math.sin(a));
-      if (y >= level){ best = a; break; } if (y > bestY){ bestY = y; best = a; }
+      const tip = was + (lo + rand() * (hi - lo)) * (rand() < .5 ? -1 : 1), y = Math.abs(p.y * Math.cos(tip) + q.y * Math.sin(tip));
+      if (y >= level){ best = tip; break; } if (y > bestY){ bestY = y; best = tip; }
     }
     axis.copy(p).multiplyScalar(Math.cos(best)).addScaledVector(q, Math.sin(best)).normalize();
   }
@@ -57,7 +57,7 @@ export function makeOrbit({combat, a, b, speed = .6, gap = 1.1, rand = Math.rand
       if (!on || type !== 'state') return;
       const g = e.f === a.id ? a : e.f === b.id ? b : null, f = g === a ? b : a; if (!g) return;
       if (e.name === 'off'){ out.set(g, OUT.off); dir.subVectors(g.pos, f.pos).setY(0).normalize(); g.vel.addScaledVector(dir, 4); }
-      else if (e.name === 'spun'){ if (combat && combat.start) combat.start(g, 'tumble') || combat.start(g, 'spin_away'); }
+      else if (e.name === 'spun'){ if (combat && combat.start){ if (!combat.start(g, 'tumble')) combat.start(g, 'spin_away'); } }
       else if (e.name === 'air'){ out.set(g, OUT.lift); g.vel.y = 9; rise = 7; }   // (the centre rises about 4 m after him)
       else if (e.name === 'ground'){ out.set(g, OUT.ground); g.down = 0; g.vel.y = -12; }   // (in the air there's no ground to lie on: spiked down instead)
     },

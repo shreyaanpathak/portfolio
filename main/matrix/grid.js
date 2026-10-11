@@ -12,6 +12,7 @@ export function howToArrive(){
   return came === 'pod' && window.POD ? 'pod' : 'enter';
 }
 export const uncover = () => document.documentElement.classList.remove('redpill');
+const busy = on => { mx.busy = on; };
 
 export function codeGrid(){
   busy(true);
@@ -38,7 +39,6 @@ export function codeGrid(){
     })(t0);
   });
 }
-const busy = on => { mx.busy = on; };
 
 // the page fades in from black (reduced motion)
 function fadeIn(){

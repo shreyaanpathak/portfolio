@@ -8,7 +8,7 @@
     each kind of shot ends in its own time; while it runs your head is drawn, he still looks at your eyes, and your
     clicks and keys are ignored (and never fire after it); after it the first-person view is back where it was; the replay slows time
     with reduced motion a shot is a cut: the camera holds still through it
-  ch1 to ch3: the film (main/events/fight/play.html?fight=film), its first three chapters:
+  ch1 to ch3: the film (main/events/fight/play.html), its first three chapters:
     ch1: with no input at all, the walk, the bolt, him stepping out, face to face, his welcome: in your stance in 25 s
     ch2: doing nothing while he attacks loses: one plain line and a "Try again" button, which starts the squall again
          with both of you whole; a player who punches in rhythm sees no goal on the screen, and the squall goes on till
@@ -133,7 +133,7 @@ def squall(pg):
 def film(b, q='', reduce=False):
     import time
     pg, errs = tab(b, 'Failed to load', w=1280, h=800, reduced_motion='reduce' if reduce else 'no-preference')
-    pg.goto(BASE + '/main/events/fight/play.html?fight=film' + q, wait_until='load')
+    pg.goto(BASE + '/main/events/fight/play.html?' + q.lstrip('&'), wait_until='load')
     pg.wait_for_function('() => window.__film && window.__film.ready', timeout=240000)   # (a chapter with a set to build, on the integrated chip, takes two minutes)
     pg.mouse.move(640, 400); time.sleep(.2)
     return pg, errs
@@ -785,7 +785,7 @@ with sync_playwright() as p:
     if want('replay'):
         ctx = b.new_context(viewport={'width':1280, 'height':800}); pg = ctx.new_page(); pg.route('**/__mtime', lambda r: r.abort())
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
-        URL = BASE + '/main/events/fight/play.html?fight=film'
+        URL = BASE + '/main/events/fight/play.html'
         pg.goto(URL); pg.wait_for_function('() => window.__film && window.__film.ready', timeout=120000)
         fresh = pg.evaluate("() => !document.querySelector('.fx-resume.on') && window.__film.chapter === 1")
         ok = True

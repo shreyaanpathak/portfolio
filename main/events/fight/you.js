@@ -35,6 +35,7 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, reduce = fal
       seg:(n, a, b) => n === 'pole' && !!weapon && weapon.ends(a, b), hurt:out => body.hurt(out)}});
   let yaw = 0, pitch = 0, target = null, mode = 'fp', chosen = 'fp', speed = 0;   // (chosen: the view you picked with V)   // speed: over the ground (m/s, smoothed), for the walk
   const last = new THREE.Vector3();
+  const eyeP = new THREE.Vector3(), eyeW = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   const FOV = 90;
   // the glance: during a kick, a knee or a throw of yours, your eyes go to the striking foot (or hand), keeping it
   // GLANCE.keep radians below the middle of the view and within GLANCE.side of it across (at most GLANCE.most down, and
@@ -65,7 +66,6 @@ export function makeYou(THREE, scene, gltf, moves, combat, {camera, reduce = fal
       const env = k.t < .05 ? k.t / .05 : Math.exp(-(k.t - .05) / .08); if (k.t > .6){ knocks.splice(i, 1); continue; }
       knock.yaw += k.yaw * env; knock.pitch += k.pitch * env; knock.roll += k.roll * env; }
   }
-  const eyeP = new THREE.Vector3(), eyeW = new THREE.Vector3(), headQ = new THREE.Quaternion(), tmp = new THREE.Vector3(), camQ = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   camera.near = .05; camera.updateProjectionMatrix(); camera.layers.disable(2);
   // the head's own frame at rest, in the body's space: what it turns from
   body.rest(); const headRest = body.bones.head.getWorldQuaternion(new THREE.Quaternion()), turnQ = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);

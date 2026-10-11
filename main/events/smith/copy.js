@@ -50,7 +50,8 @@ function heartbeat(c, w, h, st){
   c.strokeStyle = '#8FCF9F'; c.lineWidth = 1.3; c.shadowColor = 'rgba(120,220,150,.7)'; c.shadowBlur = 4; c.beginPath();
   for (let x = 0; x <= w; x += 2){
     const ph = ((x / w) * 3 - t * .6) % 1, beat = (1 - flat) * (ph > .4 && ph < .44 ? -1 : ph > .44 && ph < .48 ? 1.4 : 0);
-    const y = mid - beat * h * .35; x ? c.lineTo(x, y) : c.moveTo(x, y);
+    const y = mid - beat * h * .35;
+    if (x) c.lineTo(x, y); else c.moveTo(x, y);
   }
   c.stroke(); c.shadowBlur = 0;
 }

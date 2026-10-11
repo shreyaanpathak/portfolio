@@ -134,7 +134,7 @@ export function shafts(ctx, W, H, t, fl){
   const v = ctx.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .35, W / 2, H * .5, Math.hypot(W, H) * .62);
   v.addColorStop(0, 'rgba(3,2,12,0)'); v.addColorStop(1, 'rgba(3,2,12,.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
-// the cable masses and the platform (last, in front of the spires); s = scroll
+// the cable masses and the platform (last, in front of the spires); s is the scroll
 export function front(ctx, F, W, H, s, t, fl){
   const k = .9;   // the nearest thing: it leaves fastest as you go down
   const y = -s * k;

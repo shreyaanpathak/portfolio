@@ -90,8 +90,8 @@ export async function sweep(){
   const hx = right ? 280 : 40;
   const a2 = beam.animate([0, .5, 1].map((t, k) => ({transform:`translate(${(from + (to - from) * t + hx).toFixed(0)}px,0) rotate(${[-24, 14, -10][k]}deg)`})), {duration:dur, easing:'cubic-bezier(.35,0,.65,1)'});
   // the pods it passes dim while it's over the page, then recover
-  await wait(dur * .3); F().to && F().to(.55, .06);
-  await wait(dur * .4); F().to && F().to(1, .04);
+  await wait(dur * .3); if (F().to) F().to(.55, .06);
+  await wait(dur * .4); if (F().to) F().to(1, .04);
   await Promise.race([Promise.all([a1.finished, a2.finished]).catch(() => {}), wait(dur * .4)]);
   box.remove(); beam.remove();
 }
@@ -102,15 +102,15 @@ export async function harvest(){
   const f = F(), flare = document.createElement('div'); flare.className = 'fl-flare'; flare.setAttribute('aria-hidden', 'true');
   document.body.appendChild(flare);
   root.classList.add('fl-harvest');
-  f.to && f.to(1.7, .3);
+  if (f.to) f.to(1.7, .3);
   if (!reduce) flare.animate([{opacity:0}, {opacity:1, offset:.3}, {opacity:.85}], {duration:700, fill:'forwards'});
   await wait(reduce ? 300 : 800);
   root.classList.remove('fl-harvest'); root.classList.add('fl-drained');
-  f.to && f.to(.12, .25);
+  if (f.to) f.to(.12, .25);
   if (!reduce) flare.animate([{opacity:.85}, {opacity:0}], {duration:260, fill:'forwards'}); else flare.style.opacity = 0;
   await wait(reduce ? 600 : 1300);
   root.classList.remove('fl-drained');
-  f.to && f.to(1, .05);
+  if (f.to) f.to(1, .05);
   await wait(900);
   flare.remove();
 }

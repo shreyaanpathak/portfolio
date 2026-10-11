@@ -15,6 +15,7 @@ const root = document.documentElement;
 const KEY = 'mb.rail.y';
 let on = false, bays = [], vStart = [], vLen = [], total = 0, cur = 0, space = null, raf = 0, ro = null;
 let moved = [], built = false;   // built: the first build has happened (a reload's saved place is used once)   // what was moved into place, to put back: [el, parent, nextSibling]
+let shown = -1, toward = -1, at = -1;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const main = () => document.querySelector('main');
@@ -68,7 +69,6 @@ function apply(y){
 }
 // the bay you're in is the one lit on the platform strip, and the strip says which platform it is (the bus's own
 // observer can lag a jump, so the walk says it directly)
-let shown = -1, toward = -1, at = -1;
 function mark(){
   shown = cur;
   const secs = bays.filter(b => b.tagName === 'SECTION');
@@ -165,11 +165,11 @@ function destroy(){
   if (!on) return;
   const id = bays[cur] && bays[cur].id;
   on = false;
-  ro && ro.disconnect(); ro = null;
+  if (ro) ro.disconnect(); ro = null;
   bays.forEach(b => { b.scrollTop = 0; if (b._tick) b._tick.style.left = ''; const w = b.querySelector(':scope > .wrap'); if (w) w.style.zoom = ''; });
   main().scrollLeft = 0;
   root.classList.remove('mb-rail');
-  space && space.remove(); space = null;
+  if (space) space.remove(); space = null;
   moved.reverse().forEach(([el, parent, next]) => parent.insertBefore(el, next && next.parentNode === parent ? next : null));
   moved = [];
   history.scrollRestoration = 'auto';

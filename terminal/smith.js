@@ -10,7 +10,7 @@
 (() => {
   const T = window.TERMINAL, S = window.STATE;
   if (!T || !S) return;
-  const {print, typeLine, wait, esc, ME} = T;
+  const {print, typeLine, wait, ME} = T;
   const name = () => (ME && ME.name) || 'stranger';
   const story = () => S.story.load().smith;
   const saveMe = () => { try { localStorage.setItem('architect.v1', JSON.stringify(T.ME)); } catch (e) {} };
@@ -47,12 +47,9 @@
     await wait(1500);
     location.href = '../main/';
   }
-  function slowLine(text, ms){
-    return new Promise(async res => {
-      const d = document.createElement('div'); d.className = 'smith-line'; T.out.appendChild(d);
-      for (let i = 1; i <= text.length; i++){ d.textContent = text.slice(0, i); await wait(ms + Math.random() * ms * .4); }
-      res();
-    });
+  async function slowLine(text, ms){
+    const d = document.createElement('div'); d.className = 'smith-line'; T.out.appendChild(d);
+    for (let i = 1; i <= text.length; i++){ d.textContent = text.slice(0, i); await wait(ms + Math.random() * ms * .4); }
   }
   // a pair of dark lenses reflected in the CRT glass, sliding across and gone
   async function reflection(){

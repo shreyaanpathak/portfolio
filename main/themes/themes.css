@@ -1,55 +1,5 @@
-/* The world switcher in the nav and the coordinates pop-up. Drawn from the page's tokens (--surface, --text, --line,
-   --mono), so every theme gets them in its own colours; a theme may restyle .th-btn, .th-menu and .th-pop. */
+/* The nav's place for the way between worlds (the Navigate button: themes.js and chart.css draw it), and leaving a world. */
 .th-switch{position:relative}
-.th-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 11px;border-radius:8px;cursor:pointer;
-  font:500 12.5px var(--mono);color:var(--text-2);background:rgba(var(--bg-rgb),.55);border:1px solid var(--line-2);transition:border-color .2s,color .2s}
-.th-btn:hover,.th-switch.open .th-btn{color:var(--text);border-color:var(--accent)}
-.th-btn .ph{font-size:11px;opacity:.7;transition:transform .2s}
-.th-switch.open .th-btn .ph{transform:rotate(180deg)}
-.th-sw{flex:none;display:inline-block;width:11px;height:11px;border-radius:2px;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 10px -1px var(--c)}
-.th-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:60;width:min(380px,calc(100vw - 32px));padding:8px;border-radius:10px;
-  background:var(--surface-2,#0E151A);border:1px solid var(--line-2);box-shadow:0 30px 60px -20px #000,0 0 0 1px rgba(0,0,0,.6)}
-.th-menu[hidden]{display:none}
-.th-h{display:flex;justify-content:space-between;padding:6px 8px 10px;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.th-menu ul{list-style:none;display:grid;gap:2px}
-.th-menu li > *{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:7px;text-align:left;background:none;border:1px solid transparent;color:var(--text)}
-.th-menu button{cursor:pointer;font:inherit;transition:background .15s,border-color .15s}
-.th-menu button:hover,.th-menu button:focus-visible{background:rgba(var(--ink-rgb),.08);border-color:var(--line-2);outline:none}
-.th-menu li .th-sw{width:14px;height:14px}
-.th-menu li span{display:grid;gap:1px;min-width:0;flex:1}
-.th-menu li b{font-size:14px;font-weight:600}
-.th-menu li small{font:11.5px/1.4 var(--mono);color:var(--muted)}
-.th-menu li em{font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--accent)}
-.th-menu li.locked{opacity:.78}
-.th-menu li.locked .th-sw{opacity:.55;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
-.th-menu li.locked b{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--text-2)}
-.th-menu li.locked small{font-style:italic;color:var(--text-2)}
-.th-menu li.locked .ph{color:var(--muted)}
-
-/* new coordinates: a transmission in the corner, in the colour of the world it's about */
-.th-pop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:9400;width:min(400px,calc(100vw - 32px));
-  padding:16px 18px 16px;border-radius:8px;font-family:var(--mono);color:#DDE6E2;
-  background:linear-gradient(180deg,rgba(6,8,9,.96),rgba(3,4,5,.97));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);
-  box-shadow:0 30px 70px -24px #000,0 0 50px -18px var(--c),inset 0 1px 0 rgba(255,255,255,.05);
-  opacity:0;transform:translateY(14px);transition:opacity .35s,transform .45s cubic-bezier(.16,1,.3,1)}
-.th-pop.on{opacity:1;transform:none}
-.th-pop::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)}
-.th-pop-h{display:flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#7D8A86}
-.th-pop-h b{margin-left:auto;font-weight:500;color:var(--c)}
-.th-pop-h span{animation:thBlink 1s steps(1) 4}
-.th-pop-l{margin-top:12px;min-height:3.6em;font-size:12.5px;line-height:1.55;color:var(--c);text-shadow:0 0 8px color-mix(in srgb,var(--c) 45%,transparent)}
-.th-pop-n{margin-top:10px;font:600 20px/1.2 "IBM Plex Sans",system-ui,sans-serif;color:#F3F6F4;opacity:0;transition:opacity .4s}
-.th-pop-n small{display:block;margin-top:2px;font:400 12px var(--mono);color:#7D8A86}
-.th-pop.done .th-pop-n{opacity:1}
-.th-pop-a{display:flex;gap:8px;margin-top:14px;opacity:0;transition:opacity .4s .1s}
-.th-pop.done .th-pop-a{opacity:1}
-.th-pop-a button{flex:1;height:38px;border-radius:6px;cursor:pointer;font:500 13px var(--mono);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:none;color:#DDE6E2;transition:background .2s,color .2s}
-.th-pop-a .go{background:var(--c);color:#050606;border-color:var(--c)}
-.th-pop-a .go:hover{filter:brightness(1.1)}
-.th-pop-a .stay:hover{background:rgba(255,255,255,.06)}
-@keyframes thBlink{50%{opacity:.3}}
-@media (max-width:860px){ .th-cur{display:none} .th-btn{padding:0 9px} }
-@media (prefers-reduced-motion:reduce){ .th-pop{transition:none} }
 
 /* leaving a world: a short fade to black (themes.js go()) */
 .th-fade{position:fixed;inset:0;z-index:9999;background:#000;opacity:0;pointer-events:none;transition:opacity .35s ease-in}

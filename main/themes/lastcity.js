@@ -60,7 +60,7 @@
   function coverGlass(gc, W, H){
     const vg = gc.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .3, W / 2, H / 2, Math.hypot(W, H) * .6);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,2,.72)'); gc.fillStyle = vg; gc.fillRect(0, 0, W, H);
-    let g = gc.createLinearGradient(0, 0, W, H * .6);
+    const g = gc.createLinearGradient(0, 0, W, H * .6);
     g.addColorStop(0, 'rgba(255,236,205,0)'); g.addColorStop(.34, 'rgba(255,236,205,0)'); g.addColorStop(.4, 'rgba(255,236,205,.045)'); g.addColorStop(.47, 'rgba(255,236,205,0)');
     gc.fillStyle = g; gc.fillRect(0, 0, W, H);
     let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;

@@ -47,9 +47,9 @@ export function lrv({lead = null, tail = null, n = 1} = {}){
     spans.forEach(([a, b]) => {
       const cabEnd = (cab === 'l' && a === x) || (cab === 'r' && b === x + SEC);
       const ga = cabEnd && cab === 'l' ? a + (cab === 'l' && a === x ? 190 : 18) : a, gb = cabEnd && cab === 'r' ? b - 190 : b;
-      const n = Math.max(1, Math.round((gb - ga - 24) / 150)), pw = (gb - ga - 12 * (n + 1)) / n, py = WIN0 + 10, ph = WIN1 - WIN0 - 20;
+      const panes = Math.max(1, Math.round((gb - ga - 24) / 150)), pw = (gb - ga - 12 * (panes + 1)) / panes, py = WIN0 + 10, ph = WIN1 - WIN0 - 20;
       let ps = '';
-      for (let k = 0; k < n; k++){ const px = ga + 12 + k * (pw + 12); ps += rr(+px.toFixed(1), py, +pw.toFixed(1), ph, 6); glass += pane(px, py, pw, ph); }
+      for (let k = 0; k < panes; k++){ const px = ga + 12 + k * (pw + 12); ps += rr(+px.toFixed(1), py, +pw.toFixed(1), ph, 6); glass += pane(px, py, pw, ph); }
       holes += ps;
       bands += `<path d="${rect(ga, WIN0, gb - ga, WIN1 - WIN0)}${ps}" fill="#1B201E" fill-rule="evenodd"/><rect x="${a}" y="${GREEN}" width="${b - a}" height="${BOT - GREEN - 12}" fill="url(#${id}gr)"/><rect x="${a}" y="${GREEN - 6}" width="${b - a}" height="3" fill="#00843D" opacity=".55"/>`;
     });

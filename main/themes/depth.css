@@ -444,10 +444,6 @@ section.on > .chip b{color:#fff}
 .rec.ckpt .lsn b{color:#A3392A}
 .rec.ckpt .title{color:#181C1E}
 .rec.ckpt .d{color:#424A4E}
-.rec.ckpt .repo{background:rgba(255,255,255,.3);border:1px solid rgba(37,48,53,.25);border-radius:3px;color:#1F2528}
-.rec.ckpt .repo:hover{border-color:#5082AB}
-.rec.ckpt .repo i{color:#446783}
-.rec.ckpt .repo small{color:#5B6366}
 
 /* ---------- writing: a maintenance map of the tunnels, bolted to the wall, over a junction console ---------- */
 .graph{background:linear-gradient(rgba(174,198,206,.035) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(174,198,206,.035) 1px,transparent 1px) 0 0/40px 40px,rgba(0,0,0,.18)}

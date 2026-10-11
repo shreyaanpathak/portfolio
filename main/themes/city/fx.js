@@ -17,7 +17,7 @@ export function create({sky, reduce}){
   function crackArt(S){
     const cx = S / 2, cy = S / 2, n = 8 + (Math.random() * 4 | 0); let d = '';
     for (let i = 0; i < n; i++){
-      let a = i / n * Math.PI * 2 + rand(-.25, .25), x = cx, y = cy, L = S / 2 * rand(.6, 1);
+      let a = i / n * Math.PI * 2 + rand(-.25, .25), x = cx, y = cy; const L = S / 2 * rand(.6, 1);
       d += `M${x.toFixed(1)} ${y.toFixed(1)}`;
       for (let l = 0; l < L; l += rand(8, 16)){ a += rand(-.45, .45); x += Math.cos(a) * 12; y += Math.sin(a) * 12; d += `L${x.toFixed(1)} ${y.toFixed(1)}`; }
     }

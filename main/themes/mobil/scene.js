@@ -16,12 +16,12 @@ export const HOUSING = 92;   // the housing hangs just under the nav and the pla
 const f1 = v => v.toFixed(1);
 function conduit(W){
   const y = HOUSING + 34; let b = '';
-  for (let x = W * .18; x < W - 40; x += W * .32) b += `<rect x="${f1(x)}" y="${y - 9}" width="34" height="24" rx="2" fill="#B9C6BC" stroke="#7F8C85" stroke-width="1.5"/><rect x="${f1(x + 4)}" y="${y - 5}" width="26" height="3" fill="#E6EEE7" opacity=".7"/>`;
+  for (let boxX = W * .18; boxX < W - 40; boxX += W * .32) b += `<rect x="${f1(boxX)}" y="${y - 9}" width="34" height="24" rx="2" fill="#B9C6BC" stroke="#7F8C85" stroke-width="1.5"/><rect x="${f1(boxX + 4)}" y="${y - 5}" width="26" height="3" fill="#E6EEE7" opacity=".7"/>`;
   return `<rect y="${y}" width="${W}" height="6" fill="#A3B2A9"/><rect y="${y}" width="${W}" height="1.5" fill="#E6EEE7" opacity=".8"/><rect y="${y + 5}" width="${W}" height="1" fill="#5E6E65" opacity=".6"/>${b}`;
 }
 function grime(W, H, bot){
   let g = `<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A4741" stop-opacity="0"/><stop offset="1" stop-color="#3A4741" stop-opacity=".32"/></linearGradient></defs><rect y="${bot - 90}" width="${W}" height="90" fill="url(#gr)"/>`;
-  for (let k = 0, x = 23; k < 22; k++, x = (x * 37 + 113) % W) g += `<rect x="${x}" y="${bot - 30 - (k * 17) % 60}" width="${2 + k % 3}" height="${30 + (k * 17) % 60}" fill="#4E5F55" opacity="${(.08 + (k % 4) * .03).toFixed(2)}"/>`;
+  for (let k = 0, streakX = 23; k < 22; k++, streakX = (streakX * 37 + 113) % W) g += `<rect x="${streakX}" y="${bot - 30 - (k * 17) % 60}" width="${2 + k % 3}" height="${30 + (k * 17) % 60}" fill="#4E5F55" opacity="${(.08 + (k % 4) * .03).toFixed(2)}"/>`;
   return g;
 }
 function bench(cx, bot, bw){
@@ -41,21 +41,21 @@ function clock(cx, cy){
     <circle cx="${f1(cx)}" cy="${f1(cy)}" r="2.6" fill="#B8402E"/>`;
 }
 function mapCase(cx, cy){
-  const w = 120, h = 160, x = cx - w / 2, y = cy;
-  return `<rect x="${f1(x - 6)}" y="${f1(y - 6)}" width="${w + 12}" height="${h + 12}" rx="3" fill="#7F8C85" stroke="#3A4741" stroke-width="1.5"/>
-    <rect x="${f1(x)}" y="${f1(y)}" width="${w}" height="${h}" fill="#F3F7F1"/>
-    <rect x="${f1(x)}" y="${f1(y)}" width="${w}" height="20" fill="#0E1A14"/><text x="${f1(cx)}" y="${f1(y + 14)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9" font-weight="700" letter-spacing="1.5" fill="#F6FAF7">LOOP LINE</text>
-    <path d="M${f1(x + 22)} ${f1(y + 140)}L${f1(x + 22)} ${f1(y + 50)}L${f1(x + 60)} ${f1(y + 50)}L${f1(x + 98)} ${f1(y + 90)}L${f1(x + 98)} ${f1(y + 140)}Z" fill="none" stroke="#1E5E44" stroke-width="5" stroke-linejoin="round"/>
-    ${[[22, 140], [22, 50], [60, 50], [98, 90], [98, 140]].map(([a, b], k) => `<circle cx="${f1(x + a)}" cy="${f1(y + b)}" r="${k === 3 ? 6 : 4.5}" fill="#fff" stroke="#0E1A14" stroke-width="2.2"/>`).join('')}
-    <text x="${f1(x + 104)}" y="${f1(y + 87)}" font-family="IBM Plex Sans, sans-serif" font-size="7" font-weight="700" fill="#0E1A14" text-anchor="end">MOBIL AVE</text>
-    <path d="M${f1(x)} ${f1(y + h)}L${f1(x + w)} ${f1(y)}" stroke="#fff" stroke-opacity=".35" stroke-width="10"/>`;
+  const w = 120, h = 160, caseX = cx - w / 2, y = cy;
+  return `<rect x="${f1(caseX - 6)}" y="${f1(y - 6)}" width="${w + 12}" height="${h + 12}" rx="3" fill="#7F8C85" stroke="#3A4741" stroke-width="1.5"/>
+    <rect x="${f1(caseX)}" y="${f1(y)}" width="${w}" height="${h}" fill="#F3F7F1"/>
+    <rect x="${f1(caseX)}" y="${f1(y)}" width="${w}" height="20" fill="#0E1A14"/><text x="${f1(cx)}" y="${f1(y + 14)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9" font-weight="700" letter-spacing="1.5" fill="#F6FAF7">LOOP LINE</text>
+    <path d="M${f1(caseX + 22)} ${f1(y + 140)}L${f1(caseX + 22)} ${f1(y + 50)}L${f1(caseX + 60)} ${f1(y + 50)}L${f1(caseX + 98)} ${f1(y + 90)}L${f1(caseX + 98)} ${f1(y + 140)}Z" fill="none" stroke="#1E5E44" stroke-width="5" stroke-linejoin="round"/>
+    ${[[22, 140], [22, 50], [60, 50], [98, 90], [98, 140]].map(([a, b], k) => `<circle cx="${f1(caseX + a)}" cy="${f1(y + b)}" r="${k === 3 ? 6 : 4.5}" fill="#fff" stroke="#0E1A14" stroke-width="2.2"/>`).join('')}
+    <text x="${f1(caseX + 104)}" y="${f1(y + 87)}" font-family="IBM Plex Sans, sans-serif" font-size="7" font-weight="700" fill="#0E1A14" text-anchor="end">MOBIL AVE</text>
+    <path d="M${f1(caseX)} ${f1(y + h)}L${f1(caseX + w)} ${f1(y)}" stroke="#fff" stroke-opacity=".35" stroke-width="10"/>`;
 }
 function tiledBay(W, H){
   const f = v => v.toFixed(1), pw = Math.max(48, Math.min(72, W * .04)), top = HOUSING + 16, bot = H - 44;
   const pillar = cx => {
     let j = '';
     for (let y = top + 30; y < bot - 20; y += 32) j += `<rect x="${f(cx - pw / 2)}" y="${f(y)}" width="${f(pw)}" height="1.5" fill="#9DB9AA" opacity=".55"/>`;
-    for (let x = cx - pw / 2 + pw / 3; x < cx + pw / 2 - 2; x += pw / 3) j += `<rect x="${f(x)}" y="${f(top)}" width="1.2" height="${f(bot - top)}" fill="#9DB9AA" opacity=".35"/>`;
+    for (let seamX = cx - pw / 2 + pw / 3; seamX < cx + pw / 2 - 2; seamX += pw / 3) j += `<rect x="${f(seamX)}" y="${f(top)}" width="1.2" height="${f(bot - top)}" fill="#9DB9AA" opacity=".35"/>`;
     return `<rect x="${f(cx - pw / 2)}" y="${f(top)}" width="${f(pw)}" height="${f(bot - top)}" fill="url(#pl)"/>${j}
       <rect x="${f(cx - pw / 2 - 5)}" y="${f(top)}" width="${f(pw + 10)}" height="10" fill="#B9C6BC"/>
       <rect x="${f(cx - pw / 2 - 4)}" y="${f(bot - 30)}" width="${f(pw + 8)}" height="30" fill="url(#base)"/>

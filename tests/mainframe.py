@@ -1,8 +1,9 @@
 """Group 7.3: the mainframe, on the résumé. Before Smith it's just the résumé. During the takeover it's gold and
-glowing with his ooze at the edges; before the siege is won the port says the machines are out of reach. After it:
-click the gold name, the card tears apart (one jagged line, the same on both halves) to a port in the light of the gap; hold it about 4 s (letting go drains it); type the anomaly tag the gold
-flicker spells; the Deus Ex Machina asks what you want, and the only answer is "hire me"; it reads the résumé, and
-"go back" takes you to the Agent Smith world with the story at the fight."""
+glowing, nothing black round it; before the siege is won the port says the machines are out of reach. After it: click
+the gold name, the card tears apart (one jagged line, the same on both halves) to a port in the light of the gap; hold
+it about 4 s (letting go drains it); type the anomaly tag the gold flicker spells; the Deus Ex Machina comes out of the
+gap's light and asks what you want, and the only answer is "hire me"; it reads the résumé, and "go back" takes you to
+the Agent Smith world with the story at the fight."""
 import sys, time, json
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, NOGL, BASE

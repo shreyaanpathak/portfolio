@@ -2,9 +2,9 @@
    `max` of them at once; beaten (finished, f.out), each lies in the road where he fell (a lying copy, crowd.js) once
    he's been down a moment, and his body is free for the next.
      makeBrawl(THREE, scene, smithGltf, moves, combat, crowd, {max, look, hp, you, ai, rand, turns}) ->
-        {enter(n, near) -> [fighter], think(dt), update(dt), hear(type, e), aiOf(f), clear(), fighters, standing, bodies,
+        {enter(n, at) -> [fighter], think(dt), update(dt), hear(type, e), aiOf(f), clear(), fighters, standing, bodies,
         director}
-   enter(n, near): the n of the crowd nearest `near` step out (as many as there are bodies free). think(dt): before
+   enter(n, at): the n of the crowd nearest `at` step out (as many as there are bodies free). think(dt): before
    combat.update: who you're aiming at, the director's turns, their AIs. update(dt): after it, posing them, and laying
    the beaten down. hear: every combat event, for their AIs. clear(): all of them gone (a chapter starting again).
    fighters: those in the road, beaten or not yet lying; standing: those still fighting; bodies: how many full bodies
@@ -24,7 +24,7 @@ export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, lo
   const director = you ? makeDirector({you:you.fighter, rand, turns}) : null;
   // a free body (made the first time it's needed)
   function free(){
-    let h = pool.find(h => !h.inUse);
+    let h = pool.find(him => !him.inUse);
     if (!h && pool.length < max){
       h = makeHim(THREE, scene, gltf, moves, combat, {look, id:'brawl' + pool.length}); combat.remove(h.fighter); h.body.root.visible = false;
       if (ai){ h.ai = ai(h.fighter); h.ai.stop(); }
@@ -36,19 +36,19 @@ export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, lo
   // or another comes at you while he isn't, or another's much nearer
   let on = null;
   const near = f => Math.hypot(f.pos.x - you.fighter.pos.x, f.pos.z - you.fighter.pos.z);
-  const coming = f => { const h = live.find(h => h.fighter === f); return !!(h && h.ai && h.ai.plan) || !!(f.move && f.move.hits && f.move.hits.length && f.t < f.move.dur); };
+  const coming = f => { const h = live.find(him => him.fighter === f); return !!(h && h.ai && h.ai.plan) || !!(f.move && f.move.hits && f.move.hits.length && f.t < f.move.dur); };
   function aim(){
     const up = live.map(h => h.fighter).filter(f => !f.out && !f.skyward && f.down <= 0);
     if (!up.length) return on = null;
-    const pool = up.filter(coming), best = (pool.length ? pool : up).reduce((a, b) => near(a) <= near(b) ? a : b);
+    const attackers = up.filter(coming), best = (attackers.length ? attackers : up).reduce((a, b) => near(a) <= near(b) ? a : b);
     if (!on || !up.includes(on) || (!coming(on) && coming(best)) || near(best) < near(on) * .6) on = best;
     return on;
   }
   function gone(h, i){ combat.remove(h.fighter); h.body.root.visible = false; h.inUse = false; if (h.ai) h.ai.stop(); live.splice(i, 1); }
   return {
     director,
-    enter(n, near){
-      const out = [], spots = crowd.stepOut(Math.max(0, Math.min(n, max - live.length)), near);
+    enter(n, at){
+      const out = [], spots = crowd.stepOut(Math.max(0, Math.min(n, max - live.length)), at);
       for (const s of spots){
         const h = free(); if (!h) break;
         const f = h.fighter; h.inUse = true; h.downFor = 0;
@@ -73,7 +73,7 @@ export function makeBrawl(THREE, scene, gltf, moves, combat, crowd, {max = 6, lo
         crowd.lie(f.pos, f.yaw); gone(h, i);
       }
     },
-    aiOf(f){ const h = live.find(h => h.fighter === f); return h ? h.ai : null; },
+    aiOf(f){ const h = live.find(him => him.fighter === f); return h ? h.ai : null; },
     hear(type, e){ live.forEach(h => { if (h.ai) h.ai.hear(type, e); }); },
     clear(){ for (let i = live.length - 1; i >= 0; i--) gone(live[i], i); on = null; if (you) you.fighter.target = null; },
     get fighters(){ return live.map(h => h.fighter); },

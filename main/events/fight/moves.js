@@ -456,16 +456,16 @@ export async function loadMoves(THREE, {you}){
   const scratch = makeBody(THREE, you, {kind:'you', near:false}), bakeRest = scratch.pelvisRest.clone();
   const defs = {}, clips = {};
   for (const name in HAND){ const d = HAND[name]; clips[name] = bake(THREE, scratch, name, d); defs[name] = {name, speed:1, loop:false, hold:false, hits:[], travel:0, chain:null, tell:null, air:false, ...d, keys:undefined, held:d.keys.length > 2 ? d.keys[d.keys.length - 2][0] : null}; }   // (held: its last key before it lets go)
-  for (const clip of glb.animations){
-    const base = clip.name.replace(/_m$/, ''), m = MOCAP[base]; if (!m) continue;
-    const [kind, speed, travel, air, o = {}] = m, mirroredLimb = l => clip.name.endsWith('_m') ? l[0] + (l[1] === 'L' ? 'R' : 'L') : l;
-    const hits = kind === 'move' || kind === 'throw' ? [] : o.strike ? [{t0:o.strike.t - .07, t1:o.strike.t + .06, limb:mirroredLimb(o.strike.limb), reach:1, height:o.strike.height, force:'fk'.includes(o.strike.limb[0]) ? 2.2 : 1.6}] : strikes(THREE, scratch, clip, o.limbs ? {limbs:o.limbs, out:o.out ?? .2} : {});
-    const dur = Math.min(clip.duration, o.end ?? clip.duration), last = hits.length ? hits[hits.length - 1].t1 : dur * .5;
+  for (const anim of glb.animations){
+    const base = anim.name.replace(/_m$/, ''), m = MOCAP[base]; if (!m) continue;
+    const [kind, speed, travel, air, o = {}] = m, mirroredLimb = l => anim.name.endsWith('_m') ? l[0] + (l[1] === 'L' ? 'R' : 'L') : l;
+    const hits = kind === 'move' || kind === 'throw' ? [] : o.strike ? [{t0:o.strike.t - .07, t1:o.strike.t + .06, limb:mirroredLimb(o.strike.limb), reach:1, height:o.strike.height, force:'fk'.includes(o.strike.limb[0]) ? 2.2 : 1.6}] : strikes(THREE, scratch, anim, o.limbs ? {limbs:o.limbs, out:o.out ?? .2} : {});
+    const dur = Math.min(anim.duration, o.end ?? anim.duration), last = hits.length ? hits[hits.length - 1].t1 : dur * .5;
     const feet = hits.filter(h => h.limb[0] === 'f'), footHit = kind === 'kick' && base !== 'sweep' && feet.length && feet.reduce((a, h) => h.reach > a.reach ? h : a);   // (its main kick: the foot that reaches furthest)
-    const peak = footHit && kneePeak(THREE, scratch, clip, footHit);
-    clips[clip.name] = peak && peak.knee < peak.hip - .05 ? chamber(THREE, scratch, clip, footHit) : clip;   // (every kick but the sweep chambers)
-    defs[clip.name] = {name:clip.name, kind, dur, speed, loop:base === 'guard_mt' || !!o.loop, pace:info[clip.name]?.pace, hold:false, hits, chain:[last, dur * .85], travel, root:info[clip.name]?.root || null, release:o.release,
-      tell:hits.length ? [0, Math.max(0, hits[0].t0)] : null, air:!!air, mirrored:clip.name.endsWith('_m')};
+    const peak = footHit && kneePeak(THREE, scratch, anim, footHit);
+    clips[anim.name] = peak && peak.knee < peak.hip - .05 ? chamber(THREE, scratch, anim, footHit) : anim;   // (every kick but the sweep chambers)
+    defs[anim.name] = {name:anim.name, kind, dur, speed, loop:base === 'guard_mt' || !!o.loop, pace:info[anim.name]?.pace, hold:false, hits, chain:[last, dur * .85], travel, root:info[anim.name]?.root || null, release:o.release,
+      tell:hits.length ? [0, Math.max(0, hits[0].t0)] : null, air:!!air, mirrored:anim.name.endsWith('_m')};
   }
   scratch.dispose();
   for (const name in defs){ const d = defs[name], base = name.replace(/_m$/, '');

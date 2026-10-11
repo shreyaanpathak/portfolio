@@ -4,10 +4,5 @@
 .lat-h > span{display:flex;align-items:center;gap:8px}
 .lat-h .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.4}}
-.lat-rows{margin-top:10px;display:grid;gap:6px}
-.lat-row{display:grid;grid-template-columns:34px 1fr 74px;align-items:center;gap:8px}
-.lat-row span{color:var(--c)}
-.lat-row b{font-weight:500;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
-.lat-row i{display:block;height:4px;border-radius:2px;background:var(--c);width:0;transition:width .6s var(--ease)}
 #spark{display:block;width:100%;height:34px;margin-top:10px}
 .lat-f{margin-top:6px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}

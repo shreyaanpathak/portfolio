@@ -182,7 +182,7 @@ export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size =
         f.state = 'dying'; f.t0 = NOW; f.furyTo = 1; return 'dead';
       },
       // the ship's EMP: everything in it dies at once and drops
-      blast(){ if (!f.alive() && f.state !== 'lurk') return false; const wasOut = f.state === 'lurk'; f.state = 'drop'; f.crackle = NOW + 900; f.eyeLevel = 0; f.furyTo = 0; f.grip.amp = .1; f.grip.speed = .5; f.fallV = vel.clone().multiplyScalar(.3); spin.set(rand(-1.2, 1.2), 0, rand(-1.5, 1.5)); if (wasOut) f.state = 'off', rig.visible = false; return true; },
+      blast(){ if (!f.alive() && f.state !== 'lurk') return false; const wasOut = f.state === 'lurk'; f.state = 'drop'; f.crackle = NOW + 900; f.eyeLevel = 0; f.furyTo = 0; f.grip.amp = .1; f.grip.speed = .5; f.fallV = vel.clone().multiplyScalar(.3); spin.set(rand(-1.2, 1.2), 0, rand(-1.5, 1.5)); if (wasOut){ f.state = 'off'; rig.visible = false; } return true; },
       hide(){ f.state = 'off'; rig.visible = false; f.breach = null; },
       update(dt, t, cam){
         const now = NOW;
@@ -207,7 +207,7 @@ export function makeFoes(gltf, sparks, scene, {reduce = false, count = 5, size =
           case 'lunge': {
             const dir = home.clone().sub(cam.position).normalize();
             tgt.copy(cam.position).addScaledVector(dir, 1.45).add(new THREE.Vector3(0, -.2, 0)); k2 = reduce ? 12 : 24;
-            if (now - f.t0 > (reduce ? 650 : 430)){ f.state = 'recover'; f.t0 = now; f.onStrike && f.onStrike(f); f.furyTo = .5; f.grip.amp = .8; f.grip.speed = 4; }
+            if (now - f.t0 > (reduce ? 650 : 430)){ f.state = 'recover'; f.t0 = now; if (f.onStrike) f.onStrike(f); f.furyTo = .5; f.grip.amp = .8; f.grip.speed = 4; }
             break;
           }
           case 'recover': tgt.copy(home); k2 = 5; if (now - f.t0 > 900){ f.state = 'hover'; f.furyTo = .25; } break;

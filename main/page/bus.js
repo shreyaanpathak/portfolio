@@ -33,6 +33,8 @@ export default function init({$, reduce, hx, fnv, SITE}){
     out += wires.map(d => `<path class="w" d="${d}"/>`).join('') + wires.map((d, k) => `<path class="cur" d="${d}" pathLength="50" style="animation-delay:-${(k * .13).toFixed(2)}s"/>`).join('');
     return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${out}</svg>`;
   }
+  // what each chip drives: its section's main component
+  const TARGET = {hero:'.bank', now:'#simd', projects:'.card.a', skills:'#ice', experience:'.wal-wrap .intro h2', writing:'.ann', faq:'.pool', contact:'#mail'};
   const mbus = $('#mbus'), mtrack = mbus.querySelector('.mtrack'), mlbl = $('#mbusLbl');
   secs.forEach(sec => {
     sec.insertAdjacentHTML('afterbegin', `<svg class="traces" aria-hidden="true"></svg><button type="button" class="chip" title="${sec.dataset.name}" aria-label="Jump to ${sec.dataset.name}"><span class="pkg"><i class="led"></i><span class="die">${dieMetal(sec.dataset.chip)}<span class="mark"><b>${sec.dataset.chip}</b><small>${sec.dataset.sub}</small></span></span></span></button>`);
@@ -67,8 +69,6 @@ export default function init({$, reduce, hx, fnv, SITE}){
   }
   // offset of el inside root (offsets ignore the reveal transforms)
   const within = (el, root) => { let x = 0, y = 0; for (let n = el; n && n !== root; n = n.offsetParent){ x += n.offsetLeft; y += n.offsetTop; } return {x, y}; };
-  // what each chip drives: its section's main component
-  const TARGET = {hero:'.bank', now:'#simd', projects:'.card.a', skills:'#ice', experience:'.wal-wrap .intro h2', writing:'.ann', faq:'.pool', contact:'#mail'};
   const PINS = [29, 35, 41, 47], SP = 6, CH = 8;   // lane pins on the chip's right side, lane pitch, 45 degree chamfer
   function wire(sec, bx){
     const svg = sec.querySelector(':scope > .traces'), W = sec.clientWidth, H = sec.clientHeight;
@@ -132,6 +132,7 @@ export default function init({$, reduce, hx, fnv, SITE}){
     moveMini();
   }
   // which chip the packet is passing: the section crossing the 45% line
+  let depthNow = '';
   const busIO = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
     secs.forEach(sec => { sec.classList.toggle('on', sec === e.target); sec._tick.classList.toggle('on', sec === e.target); });
@@ -140,7 +141,7 @@ export default function init({$, reduce, hx, fnv, SITE}){
   }), {rootMargin:'-45% 0px -54% 0px'});
   secs.forEach(sec => busIO.observe(sec));
   // the top bus on narrow screens follows scroll progress
-  let mini = 0, depthNow = '';
+  let mini = 0;
   const pktAddr = $('#pktAddr');
   function moveMini(){
     mini = 0; const max = document.documentElement.scrollHeight - innerHeight;

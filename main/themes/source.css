@@ -43,7 +43,6 @@ main h3{color:var(--ivory)}
 .brand{--lg-edge:var(--gold);--lg-face:var(--white-hot)}
 .nav ul a{color:var(--text-2)}
 .nav ul a:hover{color:var(--hi);text-shadow:0 0 10px rgba(255,194,74,.6)}
-.th-btn{background:rgba(10,5,2,.6)}
 
 /* ---------- buttons: molten gold, burning white at the centre on hover ---------- */
 .btn-primary{position:relative;isolation:isolate;color:#1A0E02;font-weight:600;

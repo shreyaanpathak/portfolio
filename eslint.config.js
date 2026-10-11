@@ -3,7 +3,8 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
-// A line comment that holds code after a statement, e.g. `a(); // note) b = 1; c();`: the code after `//` never runs.
+// A line comment that holds code after a statement, e.g. a note after `a();` that runs on into `b = 1; c();`:
+// that code never runs.
 const local = {
   rules: {
     'no-code-in-line-comment': {

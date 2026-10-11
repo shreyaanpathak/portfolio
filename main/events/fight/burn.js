@@ -33,7 +33,7 @@ export async function burn(ctx){
     c.clearRect(0, 0, W, Hh);
     // the liquid: a wobbling front, pushing out faster in some places
     c.beginPath();
-    seeds.forEach((s, i) => { const rr = r * s.k * (1 + .08 * Math.sin(tt * 3 + s.w)) + (u > .85 ? diag : 0), x = cx + Math.cos(s.a) * rr, y = cy + Math.sin(s.a) * rr; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    seeds.forEach((s, i) => { const rr = r * s.k * (1 + .08 * Math.sin(tt * 3 + s.w)) + (u > .85 ? diag : 0), x = cx + Math.cos(s.a) * rr, y = cy + Math.sin(s.a) * rr; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
     c.closePath(); c.fillStyle = '#010302'; c.fill();
     // a wet sheen along its front
     c.save(); c.clip(); c.strokeStyle = 'rgba(170,255,205,.28)'; c.lineWidth = 3; c.stroke();

@@ -154,8 +154,8 @@ void main(){
         box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit'); sound('slime', {vol:.4 + n * .08, rate:1.1 - n * .05});
         if (n >= PUNCHES){ box.removeEventListener('pointerdown', onPtr); removeEventListener('keydown', onKey); res(); }
       };
-      const onPtr = e => { e.preventDefault(); punch(e.clientX, e.clientY); };
-      const onKey = e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); punch(W * (.4 + Math.random() * .2), H * (.4 + Math.random() * .2)); } };
+      function onPtr(e){ e.preventDefault(); punch(e.clientX, e.clientY); }
+      function onKey(e){ if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); punch(W * (.4 + Math.random() * .2), H * (.4 + Math.random() * .2)); } }
       box.addEventListener('pointerdown', onPtr); addEventListener('keydown', onKey);
       box.tabIndex = -1; box.focus({preventScroll:true});
     });

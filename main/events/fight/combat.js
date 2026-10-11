@@ -123,6 +123,7 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
     return best || fighters.find(g => foe(f, g)) || null;
   }
   const def = n => moves.def(n);
+  const sided = n => def(n + '_m') && rand() < .5 ? n + '_m' : n;   // (a move or its mirror, at random)
 
   function start(f, name, {at = 0} = {}){
     const d = def(name); if (!d) return false;
@@ -202,7 +203,6 @@ export function makeCombat({THREE, moves, on = () => {}, rand = Math.random}){
   }
 
   function knock(f, name, stun){ start(f, name); f.stun = Math.max(f.stun, stun); }
-  const sided = n => def(n + '_m') && rand() < .5 ? n + '_m' : n;   // (a move or its mirror, at random)
   // a throw: whoever's within reach is taken hold of and thrown (down when he lands; strong: on the ground, its state)
   function throwOn(f, g, name, strong){
     start(f, name); const th = def(name); g.thrown = (th?.release ?? th?.dur ?? 1.2) / (th?.speed || 1); g.thrownBy = f; g.guard = false; g.groundAfter = strong;

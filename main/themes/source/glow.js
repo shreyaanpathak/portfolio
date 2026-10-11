@@ -15,7 +15,7 @@ export default function glow(SKIN){
 /* ---------- what's on screen: rims spark only there ---------- */
 function seen(SKIN){
   const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('sx-vis', e.isIntersecting)), {rootMargin:'60px 0px'});
-  const watch = () => { SKIN._rim && SKIN._rim(); document.querySelectorAll('.sx-rim').forEach(r => { if (!r._sx){ r._sx = 1; io.observe(r.parentElement); } }); };
+  const watch = () => { if (SKIN._rim) SKIN._rim(); document.querySelectorAll('.sx-rim').forEach(r => { if (!r._sx){ r._sx = 1; io.observe(r.parentElement); } }); };
   watch();
   // the projects and the log can be redrawn (a takeover rewrites them): rim the new ones too
   ['#bento', '#wal', '#faqList'].forEach(sel => { const el = document.querySelector(sel); if (el) new MutationObserver(watch).observe(el, {childList:true}); });

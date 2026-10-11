@@ -44,7 +44,7 @@
     return {cv, S, s};
   }
   let sheet = null;
-  document.fonts && document.fonts.ready.then(() => { sheet = null; });
+  if (document.fonts) document.fonts.ready.then(() => { sheet = null; });
   function glyphs(cell, dpr){
     const key = cell + '|' + dpr; if (sheet && sheet.key === key) return sheet;
     const s = Math.round(cell * dpr), cv = document.createElement('canvas'), x = cv.getContext('2d');
@@ -175,7 +175,7 @@
     const lattice = (poly, id) => {
       const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       let v = '', hi = '', w = '';
-      for (let x = x0 + 9; x < x1; x += 17){ const bright = R() < .22, top = y0 + (bright ? R() * (y1 - y0) * .5 : 0); (bright ? hi += `M${f1(x)} ${y1}V${f1(top)}` : v += `M${f1(x)} ${y1}V${y0}`); }
+      for (let x = x0 + 9; x < x1; x += 17){ const bright = R() < .22, top = y0 + (bright ? R() * (y1 - y0) * .5 : 0); if (bright) hi += `M${f1(x)} ${y1}V${f1(top)}`; else v += `M${f1(x)} ${y1}V${y0}`; }
       for (let x = x0 - (y1 - y0); x < x1; x += 34){ w += `M${f1(x)} ${y1}L${f1(x + (y1 - y0) * .58)} ${y0}M${f1(x + (y1 - y0) * .58)} ${y1}L${f1(x)} ${y0}`; }
       return `<clipPath id="sxT${id}"><polygon points="${pts(poly)}"/></clipPath><g clip-path="url(#sxT${id})" fill="none">
         <path d="${w}" stroke="${GOLD}" stroke-width=".6" opacity=".06"/><path d="${v}" stroke="${GOLD}" stroke-width=".8" opacity=".13"/>

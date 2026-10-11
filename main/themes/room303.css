@@ -72,10 +72,7 @@ section.on .card.c::after{opacity:1;animation:r3Trace 4.6s linear -2s infinite;w
 .brand{--lg-edge:var(--accent);--lg-face:var(--hi-2)}
 .nav ul a{font-size:13.5px;color:var(--text-2)}
 .nav ul a:hover{color:var(--hi-2);text-shadow:0 0 10px rgba(61,255,124,.7)}
-.th-btn,.con-btn{border-radius:0;background:rgba(0,0,0,.7)}
-.th-menu{border-radius:0;background:#000;border-color:rgba(61,255,124,.3)}
-.th-menu li > *{border-radius:0}
-.th-pop{border-radius:0}
+.con-btn{border-radius:0;background:rgba(0,0,0,.7)}
 
 /* ---------- the bus: a thick bright stream down the corridor wall; the packet is its white-hot leading glyph ---------- */
 .bus{width:26px;margin-left:-13px;overflow:hidden;-webkit-mask:none;mask:none;background:var(--r3-col) 1px 0/24px 264px repeat-y}

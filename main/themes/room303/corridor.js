@@ -298,7 +298,7 @@ export function corridor(cv){
   const ease = k => 1 - (1 - k) ** 3;
   let flexV = [0, 0, .2, 0], agentV = [0, 14, 0, 0], agentDir = 1;
 
-  let last = 0, t0 = performance.now(), frames = 0;
+  let last = 0, frames = 0, raf = 0; const t0 = performance.now();
   const room = document.getElementById('architect');
   function draw(now, force){
     const k = Math.min(1, (now - (last || now)) / 1000 * 9);
@@ -320,7 +320,7 @@ export function corridor(cv){
     if (now - last < 1000 / 30 - 2) return;   // 30 frames a second is the most it draws
     draw(now); last = now;
   }
-  let raf = requestAnimationFrame(loop);
+  raf = requestAnimationFrame(loop);
   let reT = 0;
   addEventListener('resize', () => { clearTimeout(reT); reT = setTimeout(resize, 120); });
   new ResizeObserver(() => { clearTimeout(reT); reT = setTimeout(measure, 300); }).observe(document.body);
@@ -333,7 +333,7 @@ export function corridor(cv){
     pause(on){ paused = on; },
     // arriving: the code settles into the corridor; leaving: you rush toward the light
     async travel(from, to, ms, fade){
-      if (fade) gain = fade[0], gainTo = fade[1];
+      if (fade){ gain = fade[0]; gainTo = fade[1]; }
       await tween(ms, k => { travel = from + (to - from) * ease(k); });
     },
     async light(v, ms){ const a = flare; await tween(ms, k => { flare = a + (v - a) * k; }); },

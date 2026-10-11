@@ -52,6 +52,7 @@ export async function rabbit({caught}){
 }
 
 /* ---------- the crack: open it, and the camera pushes into one of the wall's monitors ---------- */
+const dist = (a, b) => { const r = a.getBoundingClientRect(), s = b.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - s.left - s.width / 2, r.top + r.height / 2 - s.top - s.height / 2); };
 export async function openCrack(api, el){
   if (window.THEMES) THEMES.unlock('room303');
   await api.showSource(el);
@@ -60,9 +61,8 @@ export async function openCrack(api, el){
     const near = onScreen('.wr-tv .wr-scr, #dram, .card .media', 60, 40).sort((a, b) => dist(a, el) - dist(b, el))[0];
     if (near) await pushIn(api, near);
   }
-  window.MATRIX && MATRIX.awaken();
+  if (window.MATRIX) MATRIX.awaken();
 }
-const dist = (a, b) => { const r = a.getBoundingClientRect(), s = b.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - s.left - s.width / 2, r.top + r.height / 2 - s.top - s.height / 2); };
 // the monitor fills with green code and grows until it is the whole room
 async function pushIn(api, scr){
   const r = scr.getBoundingClientRect(), o = document.createElement('div'); o.className = 'wr-push'; o.setAttribute('aria-hidden', 'true');
@@ -130,6 +130,9 @@ export async function echo(){
 }
 
 /* ---------- Observed: the screens nearest you turn to look at you ---------- */
+let cx = innerWidth / 2, cy = innerHeight / 2;
+addEventListener('pointermove', e => { cx = e.clientX; cy = e.clientY; }, {passive:true});
+const cursorDist = el => { const b = el.getBoundingClientRect(); return Math.hypot(b.left + b.width / 2 - cx, b.top + b.height / 2 - cy); };
 export async function observed(){
   const r = room.reaction() === 'you' ? 'curiosity' : room.reaction();
   const near = onScreen('.card .media, .rec .lsn, #iceRes, .wr-g-scr, .asm', 60, 40).sort((a, b) => cursorDist(a) - cursorDist(b)).slice(0, 3);
@@ -140,9 +143,6 @@ export async function observed(){
   await wait(2800);
   await Promise.all(ovs.map((o, i) => wait(i * 220).then(() => { o.classList.add('wr-letgo'); return wait(200); }).then(() => o.remove())));
 }
-let cx = innerWidth / 2, cy = innerHeight / 2;
-addEventListener('pointermove', e => { cx = e.clientX; cy = e.clientY; }, {passive:true});
-const cursorDist = el => { const b = el.getBoundingClientRect(); return Math.hypot(b.left + b.width / 2 - cx, b.top + b.height / 2 - cy); };
 
 /* ---------- arriving: a white-out like entering the room, then the monitors power on one by one ---------- */
 export async function arrival(api){

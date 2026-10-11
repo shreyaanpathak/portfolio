@@ -344,7 +344,7 @@ export function makePost(renderer, scene, camera, w, h){
   return {
     composer, render, bloom, U,
     setScene(s, c){ render.mainScene = s; render.mainCamera = c; },
-    setSize(w, h){ composer.setSize(w, h, false); },
+    setSize(width, height){ composer.setSize(width, height, false); },
     draw(t){ U.uTime.value = t; composer.render(); },
     dispose(){ composer.dispose(); },
   };

@@ -21,7 +21,7 @@ const SMALL = 'h3, .rec .title, .reg-lane, .tier, .kvstat > div, .ice-chip, .chi
 function noise(W, H, cell){
   const gw = Math.ceil(W / cell) + 2, gh = Math.ceil(H / cell) + 2, g = Float32Array.from({length:gw * gh}, Math.random), out = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
-    const fx = x / cell, fy = y / cell, ix = fx | 0, iy = fy | 0, u = fx - ix, v = fy - iy, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v);
+    const gx = x / cell, gy = y / cell, ix = gx | 0, iy = gy | 0, u = gx - ix, v = gy - iy, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v);
     const a = g[iy * gw + ix], b = g[iy * gw + ix + 1], c = g[(iy + 1) * gw + ix], d = g[(iy + 1) * gw + ix + 1];
     out[y * W + x] = (a + (b - a) * s) * (1 - t) + (c + (d - c) * s) * t;
   }

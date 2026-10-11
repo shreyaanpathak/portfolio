@@ -37,7 +37,7 @@ function fit(cv, w, h){
 
 /* ---------- project photos as glyph art ---------- */
 const ART = [[.2, .2], [.3, .34], [.4, .48], [.5, .62], [.6, .76], [.7, .88, 1], [.85, .96, 2.5], [1, 1, 4.5]];
-let artSheets = {};
+const artSheets = {};
 export function photo(img){
   if (img._r3) return; img._r3 = true;
   const media = img.closest('.media'); if (!media) return;
@@ -215,7 +215,7 @@ function phone(){
     // the coiled cord, from the handset's end to the side of the body
     mc.lineWidth = 2.2; mc.beginPath();
     const [x0, y0] = up ? [-4, 30] : [6, 48], [x1, y1] = [12, 82];
-    for (let k = 0; k <= 24; k++){ const f = k / 24, x = x0 + (x1 - x0) * f + Math.sin(f * 26) * 3, y = y0 + (y1 - y0) * f; k ? mc.lineTo(x, y) : mc.moveTo(x, y); }
+    for (let k = 0; k <= 24; k++){ const f = k / 24, x = x0 + (x1 - x0) * f + Math.sin(f * 26) * 3, y = y0 + (y1 - y0) * f; if (k) mc.lineTo(x, y); else mc.moveTo(x, y); }
     mc.stroke(); mc.restore();
     return mc.getImageData(0, 0, N, N).data;
   }

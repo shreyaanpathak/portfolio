@@ -222,8 +222,8 @@ async function spawn({hp = 3} = {}){
       const d = tgt.clone().sub(pos);
       vel.addScaledVector(d, k2 * dt).multiplyScalar(Math.exp(-2.2 * Math.sqrt(k2) * dt));
       pos.addScaledVector(vel, dt);
-      if (mode === 'enter' && d.length() < .8){ mode = 'prowl'; nextMove = now + rand(1800, 3000); arrived && arrived(); }
-      if (mode === 'leave' && (pos.z < -34 || Math.abs(pos.x) > half()[0] * 2.2)){ mode = 'gone'; gone && gone(); }
+      if (mode === 'enter' && d.length() < .8){ mode = 'prowl'; nextMove = now + rand(1800, 3000); if (arrived) arrived(); }
+      if (mode === 'leave' && (pos.z < -34 || Math.abs(pos.x) > half()[0] * 2.2)){ mode = 'gone'; if (gone) gone(); }
       // face where it's going; staring, it looks straight at you; otherwise three-quarters across the page
       const speed = vel.length();
       look.position.copy(pos);

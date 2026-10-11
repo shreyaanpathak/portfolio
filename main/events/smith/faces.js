@@ -31,7 +31,7 @@ export function drawSmith(c, x, y, h, look = {}){
   c.strokeStyle = 'rgba(40,30,30,.75)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-12 + gx * .6, 26); c.lineTo(12 + gx * .6, 25); c.stroke();
   // the earpiece, and its coil down into the collar
   c.strokeStyle = k.ink; c.lineWidth = 2; c.beginPath(); c.arc(36 + gx * .3, 6, 4, 0, Math.PI * 2); c.stroke();
-  c.beginPath(); for (let t = 0; t <= 1; t += .04){ const px = 40 + gx * .3 + Math.sin(t * 40) * 3, py = 10 + t * 70; t ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+  c.beginPath(); for (let t = 0; t <= 1; t += .04){ const px = 40 + gx * .3 + Math.sin(t * 40) * 3, py = 10 + t * 70; if (t) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
   c.restore();
 }
 // a square tile of him, cached by size and look (the arrival grid and the wrong-place strip use many)

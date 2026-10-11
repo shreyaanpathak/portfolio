@@ -1,6 +1,6 @@
 /* THE FIGHT, on the glass: his lines and yours, the prompts, the cracks his blows leave in your view, the flashes, and
    at the end the DRAM's dot matrix spelling out what he's come to say, with the one button under it.
-     makeHUD(root, {reduce}) -> {say(text, {you, ms}), help(text), crack(x, y), cracks(fade), flash(k), red(k),
+     makeHUD(root, {reduce}) -> {say(text, {you, ms}), help(text), crack(x, y), cracks(ms), flash(k), red(k),
                                  dram(text), letIn() -> Promise, count(n, of), wave(on),
                                  fade(then) -> Promise,
                                  combo(keys, at, how), mark(how, name, style), hitFrom(angle, k)}
@@ -79,6 +79,7 @@ export function makeHUD(root, {reduce = false} = {}){
   const cv = $('.ff-crack'), c = cv.getContext('2d');
   const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; c.setTransform(d, 0, 0, d, 0, 0); };
   fit(); addEventListener('resize', fit);
+  let crackT = 0;
   function crack(x, y){
     // the older cracks fade a little each time, so the view never silts up
     c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(0, 0, innerWidth, innerHeight); c.restore();
@@ -94,15 +95,14 @@ export function makeHUD(root, {reduce = false} = {}){
     c.strokeStyle = 'rgba(235,255,240,.75)'; c.shadowColor = 'rgba(200,255,220,.6)'; c.shadowBlur = 4;
     for (let k = 0; k < arms; k++) line(x, y, k / arms * Math.PI * 2 + Math.random() * .3, R * (.5 + Math.random() * .7), 1.4, 0);
     // the rings of the impact
-    for (let r = 1; r <= 3; r++){ c.beginPath(); for (let k = 0; k <= arms; k++){ const a = k / arms * Math.PI * 2, rr = R * .12 * r * (.8 + Math.random() * .4); k ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.lineWidth = .9; c.stroke(); }
+    for (let r = 1; r <= 3; r++){ c.beginPath(); for (let k = 0; k <= arms; k++){ const a = k / arms * Math.PI * 2, rr = R * .12 * r * (.8 + Math.random() * .4); if (k) c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.lineWidth = .9; c.stroke(); }
     c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill();
     c.restore();
     cv.style.transition = 'none'; cv.style.opacity = '1'; clearTimeout(crackT);
     requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.transition = 'opacity 2000ms linear'; cv.style.opacity = '0'; }));
     crackT = setTimeout(() => { c.clearRect(0, 0, innerWidth, innerHeight); }, 2100);
   }
-  let crackT = 0;
-  function cracks(fade){ cv.style.transition = 'opacity ' + fade + 'ms'; cv.style.opacity = '0'; setTimeout(() => { c.clearRect(0, 0, innerWidth, innerHeight); cv.style.opacity = ''; }, fade); }
+  function cracks(ms){ cv.style.transition = 'opacity ' + ms + 'ms'; cv.style.opacity = '0'; setTimeout(() => { c.clearRect(0, 0, innerWidth, innerHeight); cv.style.opacity = ''; }, ms); }
   const pulse = (el, k, ms) => { el.style.transition = 'none'; el.style.opacity = String(k); requestAnimationFrame(() => { el.style.transition = `opacity ${ms}ms`; el.style.opacity = '0'; }); };
 
   // the DRAM: his words come up in its dots, row by row, the way the page's DRAM paints

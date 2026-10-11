@@ -38,6 +38,7 @@ const wordFor = (name, v) => WORDS[name].find(([from]) => v >= from)[1];
 const EKG = [[.08, .022, .12], [.165, .01, -.14], [.185, .011, 1], [.205, .011, -.3], [.38, .045, .26]];
 const SWEEP = 64, GAP = 10, GRID = [8, 40];   // (the traces' sweep, px a second; the erased gap ahead of the write head, px; the grid's fine and bold spacing, px)
 const GREEN = [156, 255, 192], RED = [255, 58, 42], CYAN = [143, 240, 255], GOLD = [255, 211, 107];   // (the traces' colours: the heart's, a blow's, the brain's, focus near full)
+const clamp = v => Math.max(0, Math.min(1, v));
 // your focus on the brain's wave: gold from FOCUS_GOLD of the way full (bullet time comes when it's full: film.js)
 const FOCUS_GOLD = .6;
 const focusGold = f => clamp((f - FOCUS_GOLD) / (1 - FOCUS_GOLD));
@@ -46,7 +47,6 @@ const mix = (a, b, k) => `rgb(${mix3(a, b, k).map(Math.round).join(',')})`;
 const SHOW_EVERY = .25;   // (the numbers' refresh, s: steady enough to read)
 const DIAL = {sweep:270, from:135, r:40};   // (the dial's arc: degrees round, its start, clockwise from 3 o'clock; radius in its 100 x 100 view)
 
-const clamp = v => Math.max(0, Math.min(1, v));
 const settle = (dt, s) => 1 - Math.exp(-dt / s);
 // the EKG's height s seconds into a beat lasting `interval` s
 const ekgAt = (s, interval) => { const k = Math.min(1, interval / .8), w = Math.max(k, .6); return EKG.reduce((v, [at, wd, h]) => v + h * Math.exp(-(((s - at * k) / (wd * w)) ** 2)), 0); };
@@ -93,7 +93,7 @@ function makeTrace(canvas, {gain}){
     draw(color){
       fit(); if (!w) return; c.clearRect(0, 0, w, h); grid();
       const y = i => h / 2 - vals[i] * gain * h / 2; c.beginPath(); let pen = false;
-      for (let i = 0; i < w; i++){ if (Number.isNaN(vals[i])){ pen = false; continue; } pen ? c.lineTo(i, y(i)) : c.moveTo(i, y(i)); pen = true; }
+      for (let i = 0; i < w; i++){ if (Number.isNaN(vals[i])){ pen = false; continue; } if (pen) c.lineTo(i, y(i)); else c.moveTo(i, y(i)); pen = true; }
       c.strokeStyle = color; c.lineWidth = 1; c.lineJoin = 'round'; c.shadowBlur = 3; c.shadowColor = color; c.stroke(); c.shadowBlur = 0;
       const at = (head - 1 + w) % w; if (!Number.isNaN(vals[at])){ c.fillStyle = '#eafff0'; c.beginPath(); c.arc(at, y(at), 1.6, 0, Math.PI * 2); c.fill(); }   // (the write head)
     },

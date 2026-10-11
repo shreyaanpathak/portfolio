@@ -21,7 +21,7 @@ export function initDoor(){
   if (btn){ btn.hidden = !me().found.fault; btn.addEventListener('click', goTerminal); }
   addEventListener('keydown', e => {
     const typing = e.target.closest && e.target.closest('input, textarea, [contenteditable]');
-    if ((e.key === '`' || e.key === '~') && !typing){ e.preventDefault(); me().found.fault ? goTerminal() : knock(); }
+    if ((e.key === '`' || e.key === '~') && !typing){ e.preventDefault(); if (me().found.fault) goTerminal(); else knock(); }
   });
   if (location.hash === '#architect' || location.hash === '#rabbit'){
     const rabbit = location.hash === '#rabbit', line = rabbit ? 'Follow the white rabbit.' : "Entering the Architect's room.";

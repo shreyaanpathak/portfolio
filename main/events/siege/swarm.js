@@ -9,7 +9,7 @@ export function buildSwarm(THREE, gltf, {top, R, max = 600} = {}){
   // one geometry from the model's parts, about four metres long, nose toward +z
   const parts = []; gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); parts.push(g.index ? g.toNonIndexed() : g); });
-  let geo = mergeGeometries(parts); parts.forEach(g => g.dispose());
+  const geo = mergeGeometries(parts); parts.forEach(g => g.dispose());
   geo.computeBoundingBox(); const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 8 / Math.max(bb.max.z - bb.min.z, 1e-3);
   geo.translate(-c.x, -c.y, -c.z); geo.scale(s, s, s); geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({color:0x14100e, metalness:.85, roughness:.4, envMapIntensity:1.4});
@@ -33,7 +33,7 @@ export function buildSwarm(THREE, gltf, {top, R, max = 600} = {}){
   return {
     group,
     get count(){ return count; },
-    set(c){ count = Math.max(0, Math.min(max, c | 0)); mesh.count = count; eg.setDrawRange(0, count); },
+    set(total){ count = Math.max(0, Math.min(max, total | 0)); mesh.count = count; eg.setDrawRange(0, count); },
     update(dt, t){
       for (let i = 0; i < count; i++){
         const b = B[i]; b.u = (b.u + b.w * dt) % 1;

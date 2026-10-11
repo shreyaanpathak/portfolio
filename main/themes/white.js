@@ -159,7 +159,7 @@
   };
 
   /* ---------- projects: photos in sepia, through the screen's scanlines (white.css) ---------- */
-  SKIN.photo = img => { img.closest('.media') && img.closest('.media').classList.add('wr-lit'); };
+  SKIN.photo = img => { if (img.closest('.media')) img.closest('.media').classList.add('wr-lit'); };
 
   /* ---------- skills: the cistern as a white plaster scale model standing on the glossy floor ---------- */
   // The floor is the waterline (y 150). Above it, the model's tip: faceted white plaster. Below it, in the floor's

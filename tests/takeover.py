@@ -89,5 +89,14 @@ with sync_playwright() as p:
         st = pg.evaluate("() => ({on: document.documentElement.classList.contains('sm-on'), copies: document.querySelectorAll('main > section.sm-copy').length, gold: !!document.querySelector('.nav a.gold')})")
         check(not st['on'] and st['copies'] == 0 and not st['gold'], f'cured: the tunnels are clean again ({st})', fails)
         ctx.close()
+        # and where he was, a thin gold scar down the bus, in every world, for good (fight/call.js's cure records it)
+        for world in ('depth', 'white'):
+            won = "localStorage.setItem('story.v1', JSON.stringify({pod: true, fight: 'won', scar: true, smith: {act: 'done', worlds: {}, at: Date.now()}}));"
+            ctx, pg, errs = fresh(seed=SEED + won)
+            pg.goto(BASE + f'/main/?theme={world}', wait_until='load'); time.sleep(4)
+            sc = pg.evaluate("() => { const l = document.querySelector('main > .sm-scar-line'), bus = document.querySelector('.bus'); return {cls:document.documentElement.classList.contains('sm-scar'), line:!!l, at:l && bus ? Math.abs(l.getBoundingClientRect().left - (bus.getBoundingClientRect().left + bus.offsetWidth / 2)) : null, tall:l ? l.offsetHeight > innerHeight : false}; }")
+            check(sc['cls'] and sc['line'] and sc['tall'] and sc['at'] is not None and sc['at'] < 8, f'{world}: the gold scar runs down the bus ({sc})', fails)
+            check(not errs, f'{world}: scar: no errors {errs[:2]}', fails)
+            ctx.close()
     b.close()
 done(fails, 'takeover')

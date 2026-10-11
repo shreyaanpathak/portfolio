@@ -15,7 +15,7 @@ export function createCity(ctx, opt){
   let W = 0, H = 0, D = 1, p = opt.p || 0, ps = p, run = !opt.reduce, alive = false, last = 0, t = 0, nextFlare = 1.2;
   const still = !!opt.reduce, rnd = seeded(2077);
   const towers = [], ground = [], embers = [], flares = [];
-  let sprite = {};
+  const sprite = {};
 
   /* ---------- the city, built once ---------- */
   function tower(X, Z, Ht, Wt, r){
@@ -153,6 +153,8 @@ export function createCity(ctx, opt){
       ctx.globalAlpha = env * .9; ctx.drawImage(sprite.flare, x - sz / 2, y - sz / 2, sz, sz);
     }
   }
+  const ember = init => ({x:Math.random() * W, y:init ? Math.random() * H : H * (.7 + Math.random() * .35), vy:-(7 + Math.random() * 20), vx:(Math.random() - .5) * 5,
+    ph:Math.random() * 6.28, life:init ? Math.random() * 6 : 0, max:5 + Math.random() * 9, r:.7 + Math.random() * 1.1, a:.35 + Math.random() * .55});
   function drift(dt, dy){
     while (embers.length < (W < 700 ? 22 : 44)) embers.push(ember(true));
     for (let i = embers.length - 1; i >= 0; i--){
@@ -162,8 +164,6 @@ export function createCity(ctx, opt){
       ctx.globalAlpha = a; ctx.drawImage(sprite.ember, e.x - sz / 2, e.y - sz / 2, sz, sz);
     }
   }
-  const ember = init => ({x:Math.random() * W, y:init ? Math.random() * H : H * (.7 + Math.random() * .35), vy:-(7 + Math.random() * 20), vx:(Math.random() - .5) * 5,
-    ph:Math.random() * 6.28, life:init ? Math.random() * 6 : 0, max:5 + Math.random() * 9, r:.7 + Math.random() * 1.1, a:.35 + Math.random() * .55});
   // the page reads on top of this: the city stays behind a dimmer veil down the middle, where the words are
   function veil(){
     const g = ctx.createLinearGradient(0, 0, W, 0), k = W < 700 ? .52 : .46;

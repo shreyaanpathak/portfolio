@@ -43,7 +43,7 @@ export function swapSlot(down, force, choose){
     else return;
   }
   holdStill(() => { const mark = document.createComment(''); truth.before(mark); wrong.before(truth); mark.replaceWith(wrong); });
-  site().placeBus && site().placeBus();
+  if (site().placeBus) site().placeBus();
   swapped = {wrong, truth, phase:'waiting'};
   tell('swapped', swapped);
 }
@@ -116,7 +116,7 @@ function restoreOrder(){
   if (now.every((s, i) => s === ORDER[i]) || now.some((s, i) => s !== ORDER[i] && inView(s))) return;
   const main = $('main');
   holdStill(() => ORDER.forEach(s => main.appendChild(s)));
-  site().placeBus && site().placeBus();
+  if (site().placeBus) site().placeBus();
 }
 export function settle(){
   sectionsNow().forEach(s => { if (inView(s)) rolled.delete(s); });   // seen again: it rolls again on the next approach

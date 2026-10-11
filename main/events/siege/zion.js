@@ -219,7 +219,7 @@ export function buildZion(THREE, {reduce = false} = {}){
     glowB.uniforms.uK.value = .45 + .08 * Math.sin(t * 1.7);
     warm.forEach((L, i) => { L.intensity = L.userData.base * (Math.sin(t * 23 + i * 7) > .992 ? .5 : 1); });
     // the searchlights sweep slowly across the air
-    searches.forEach(s => { s.arm.lookAt(Math.sin(t * .23 + s.ph) * 60, 40 + Math.sin(t * .31 + s.ph) * 50, Math.cos(t * .19 + s.ph) * 60); });
+    searches.forEach(light => { light.arm.lookAt(Math.sin(t * .23 + light.ph) * 60, 40 + Math.sin(t * .31 + light.ph) * 50, Math.cos(t * .19 + light.ph) * 60); });
   }
   return {group:outer, R, HOLE, K, top:new THREE.Vector3(0, topD * K, 0), tiers:TIERS.map(y => y * K), docks, vents, update, collide, sun, hemi};
 }

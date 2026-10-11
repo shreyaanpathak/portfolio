@@ -14,8 +14,8 @@ pill leads to the simulation (a work in progress). Static HTML, CSS and JavaScri
 | `terminal/` | A console on an old CRT, unlocked by opening a crack on the main page. |
 | `resume/` | The résumé, in gold code. |
 | `simulation/` | The blue pill (placeholder: its spec is still being written). |
-| `404.html` | The real 404 page, as Mobil Ave (not written yet). |
-| `index.html` | The front door: sends visitors to `intro/`. |
+| `404.html` | The real 404 page, as Mobil Ave: the platform from the third film, where a train stops and stepping on takes you back to the site. |
+| `index.html` | The front door: a first visit goes to `intro/`; a returning visitor goes back to the page they were on last. |
 
 ## How `main/` is put together
 
@@ -23,11 +23,16 @@ pill leads to the simulation (a work in progress). Static HTML, CSS and JavaScri
 |---|---|
 | `page/` | One module and stylesheet per component (bus, DRAM, latency, SIMD, projects, cistern, WAL, writing, FAQ, contact). |
 | `matrix/` | One module per Matrix effect (the code grid, glitches, the impossible loop, section swaps, cracks, the white rabbit, the Architect's room, the way into the terminal, Sentinels). |
-| `themes/` | The worlds: `themes.js` (registry, switcher, unlocks, travel) and a `<id>.css` + `<id>.js` per world. |
-| `events/` | The story's set pieces: the pod, the siege of the Last City, Agent Smith. |
-| `sentinel.js`, `models/` | The 3D Sentinel (three.js). |
+| `themes/` | The worlds: `themes.js` (registry, unlocks, travel), `chart.js` (the Navigate chart) and a `<id>.css` + `<id>.js` per world. |
+| `events/` | The story's set pieces: the pod, the siege of the Last City, Agent Smith's takeover, the fight. |
+| `shared/` | What several pages share: the sound (`sound.js`, and `sfx.js`, the site's sound layer and its speaker button), the fonts. |
+| `sound/` | The clips, built by `tools/sounds.py` (credits in `sound/CREDITS.txt`). |
+| `sentinel.js`, `models/` | The 3D Sentinel and the other models (three.js; `models/manifest.json` lists them). |
 
-Content lives in `shared/data.js`; what a visitor has found lives in their browser (`shared/state.js`). The design
+Every folder has a `README.md` listing its files.
+
+Content lives in `shared/data.js`; what a visitor has found lives in their browser (`shared/state.js`), and so does
+their choice of sound: every page has a speaker button, and the site stays silent until it's turned on. The design
 and the rules for building a world are in `docs/superpowers/specs/` (start with `theme-contract.md`; current status in
 `2026-10-04-handoff.md`).
 
@@ -89,7 +94,11 @@ overwritten with the secret their browser made it with.
   the fight's walk, idle, run and jog, baked onto the shared skeleton by tools/moves.py (in main/models/moves.glb).
 - "Infinite, 3D Head Scan" by Lee Perry-Smith (Infinite Realities), CC BY 3.0, from the three.js examples: the shape of the
   Deus Ex Machina's face on the résumé (resume/deus/LICENSE.txt).
-- Textures for the siege's dock: ambientCG (Rock030, MetalPlates013, MetalPlates006, Concrete046), CC0.
+- Textures for the siege's dock: ambientCG (Rock030, MetalPlates013, MetalPlates006, Concrete046), CC0; for the fight's
+  crater: ambientCG (Ground054, Concrete039), CC0.
+- The street lamp in Agent Smith's street: Kenney's City Kit (Roads), CC0, https://kenney.nl/assets/city-kit-roads (main/models/street_lamp.glb).
+- Sounds: BigSoundBank (CC0), Kenney (CC0), OpenGameArt (CC0) and Pixabay (the Pixabay Content License); each recording
+  and what it became is listed in `main/sound/CREDITS.txt`.
 - Particle sprites: Kenney, CC0. Photo textures: Poly Haven, CC0 (each world's own sources are credited in its files).
 - three.js (MIT; its r150 LightningStrike and LightningStorm vendored in main/vendor/lightning/ for the storm), @pmndrs/vanilla
   (MIT; BlurPass for the wet road's reflection, Clouds for the sky fight), Rapier (@dimforge/rapier3d-compat, Apache-2.0; what

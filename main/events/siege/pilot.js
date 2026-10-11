@@ -30,7 +30,7 @@ export function buildPilot(THREE, {tex, neb = null, reduce = false} = {}){
   function setView(v){
     view = v;
     if (v === 'fp'){ head.add(camera); camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); pit.group.visible = true; if (neb) neb.group.visible = false; }
-    else { ship.parent && ship.parent.add(camera); pit.group.visible = false; if (neb) neb.group.visible = true; camPos.copy(ship.localToWorld(camGoal.copy(tpOff))); camera.position.copy(camPos); }
+    else { if (ship.parent) ship.parent.add(camera); pit.group.visible = false; if (neb) neb.group.visible = true; camPos.copy(ship.localToWorld(camGoal.copy(tpOff))); camera.position.copy(camPos); }
   }
   // the ship takes its heading from where you're looking: set it to face a point (at the start)
   function face(at){ const d = at.clone().sub(ship.position).normalize(); tyaw = yaw = Math.atan2(-d.x, -d.z); tpitch = pitch = Math.asin(Math.max(-1, Math.min(1, d.y))); apply(); }

@@ -105,7 +105,7 @@
       <path d="M842 262l-14 22 10 2-16 28" class="nc-bolt"/><path d="M770 250l8 16-6 2 10 18" class="nc-bolt b2"/>
       <g class="nc-legend" transform="translate(24 572)"><circle cx="5" cy="-4" r="4" class="lg-here"/><text x="14" y="0">you are here</text><circle cx="104" cy="-4" r="4" class="lg-found"/><text x="113" y="0">found</text><circle cx="160" cy="-4" r="4" class="lg-unknown"/><text x="169" y="0">signal unknown</text></g></g>`;
   }
-  const badge = (id, open) => `<span class="nc-badge"><svg viewBox="0 0 24 24" aria-hidden="true">${open ? MARK[id] || '' : '<text x="12" y="17" text-anchor="middle" font-size="14" font-family="IBM Plex Mono" stroke="none" fill="currentColor">?</text>'}</svg></span>`;
+  const badge = (id, found) => `<span class="nc-badge"><svg viewBox="0 0 24 24" aria-hidden="true">${found ? MARK[id] || '' : '<text x="12" y="17" text-anchor="middle" font-size="14" font-family="IBM Plex Mono" stroke="none" fill="currentColor">?</text>'}</svg></span>`;
 
   let dlg = null, sel = null, busy = false;
   function build(){
@@ -137,9 +137,9 @@
     const sm = window.STATE.story.load().smith, spreading = typeof sm.act === 'number' && sm.act >= 2;
     const infected = id => (spreading && !['mobil', 'lastcity', 'city'].includes(id)) || (id === 'smith' && (spreading || sm.act === 'done'));
     dlg.querySelector('.nc-places').innerHTML = T.list.map(t => {
-      const [x, y] = AT[t.id] || [500, 300], open = v.unlocked.includes(t.id);
-      return `<button type="button" class="nc-place${open ? ' open' : ''}${t.id === here ? ' here' : ''}${open && infected(t.id) ? ' infected' : ''}" data-id="${t.id}" style="left:${x / 10}%;top:${y / 6.2}%;--c:${t.color}"
-        aria-label="${esc(open ? t.name + ', ' + t.place : t.word + ', signal unknown')}${t.id === here ? ', you are here' : ''}">${badge(t.id, open)}<span class="nc-label">${open ? `<b>${esc(t.name)}</b><small>${t.id === here ? 'you are here' : esc(t.word)}</small>` : `<b>signal unknown</b><small>${esc(t.word)}</small>`}</span></button>`;
+      const [x, y] = AT[t.id] || [500, 300], found = v.unlocked.includes(t.id);
+      return `<button type="button" class="nc-place${found ? ' open' : ''}${t.id === here ? ' here' : ''}${found && infected(t.id) ? ' infected' : ''}" data-id="${t.id}" style="left:${x / 10}%;top:${y / 6.2}%;--c:${t.color}"
+        aria-label="${esc(found ? t.name + ', ' + t.place : t.word + ', signal unknown')}${t.id === here ? ', you are here' : ''}">${badge(t.id, found)}<span class="nc-label">${found ? `<b>${esc(t.name)}</b><small>${t.id === here ? 'you are here' : esc(t.word)}</small>` : `<b>signal unknown</b><small>${esc(t.word)}</small>`}</span></button>`;
     }).join('');
     dlg.querySelectorAll('.nc-place').forEach(b => {
       b.addEventListener('click', () => choose(b.dataset.id));
@@ -150,17 +150,17 @@
   }
   // look at a place: the destination card, the route there lit, and Set course in its colour
   function choose(id){
-    const T = window.THEMES, t = T.byId(id), open = window.STATE.themes.has(id), here = id === T.current;
-    sel = open && !here ? id : null;
+    const T = window.THEMES, t = T.byId(id), found = window.STATE.themes.has(id), here = id === T.current;
+    sel = found && !here ? id : null;
     dlg.querySelectorAll('.nc-place').forEach(b => b.classList.toggle('sel', b.dataset.id === id));
-    const foot = dlg.querySelector('.nc-foot'); foot.style.setProperty('--c', t.color); foot.classList.toggle('locked', !open);
-    dlg.querySelector('.nc-tile').innerHTML = badge(id, open);
+    const foot = dlg.querySelector('.nc-foot'); foot.style.setProperty('--c', t.color); foot.classList.toggle('locked', !found);
+    dlg.querySelector('.nc-tile').innerHTML = badge(id, found);
     const legs = sel ? path(T.current, id) : [];
-    dlg.querySelector('.nc-kind').textContent = here ? 'you are here' : !open ? 'no signal' : `destination · ${legs.length} ${legs.length === 1 ? 'jump' : 'jumps'}${legs.length > 1 ? ' · via ' + legs.slice(0, -1).map(([, b]) => T.byId(b).name).join(', ') : ''}`;
-    dlg.querySelector('.nc-name').textContent = open ? t.name : `${t.word[0].toUpperCase() + t.word.slice(1)} · signal unknown`;
-    dlg.querySelector('.nc-desc').textContent = here ? `${t.place[0].toUpperCase() + t.place.slice(1)}.` : open ? `${t.place[0].toUpperCase() + t.place.slice(1)}.` : t.hint;
+    dlg.querySelector('.nc-kind').textContent = here ? 'you are here' : !found ? 'no signal' : `destination · ${legs.length} ${legs.length === 1 ? 'jump' : 'jumps'}${legs.length > 1 ? ' · via ' + legs.slice(0, -1).map(([, b]) => T.byId(b).name).join(', ') : ''}`;
+    dlg.querySelector('.nc-name').textContent = found ? t.name : `${t.word[0].toUpperCase() + t.word.slice(1)} · signal unknown`;
+    dlg.querySelector('.nc-desc').textContent = here ? `${t.place[0].toUpperCase() + t.place.slice(1)}.` : found ? `${t.place[0].toUpperCase() + t.place.slice(1)}.` : t.hint;
     const m = META[id] || {};
-    dlg.querySelector('.nc-meta').innerHTML = open ? `<span><i>location</i>${esc(m.where || '')}</span><span><i>danger</i>${esc(m.danger || '')}</span><span><i>signal</i>${esc(m.signal || '')}</span>` : '';
+    dlg.querySelector('.nc-meta').innerHTML = found ? `<span><i>location</i>${esc(m.where || '')}</span><span><i>danger</i>${esc(m.danger || '')}</span><span><i>signal</i>${esc(m.signal || '')}</span>` : '';
     dlg.querySelector('.nc-go').disabled = !sel;
     light(sel);
   }

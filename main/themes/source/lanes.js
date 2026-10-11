@@ -81,9 +81,9 @@ const line = pts => 'M' + pts.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L');
 function nerves(svg){
   if (svg.querySelector('.sx-fil')) return;
   const trs = [...svg.querySelectorAll('path.tr')]; if (trs.length < 4) return;
-  const lanes = trs.map(p => parse(p.getAttribute('d'))), n = lanes[0].length;
-  if (lanes.some(l => l.length !== n) || n < 2) return;
-  const mid = lanes[0].map((_, i) => [(lanes[1][i][0] + lanes[2][i][0]) / 2, (lanes[1][i][1] + lanes[2][i][1]) / 2]);
+  const routes = trs.map(p => parse(p.getAttribute('d'))), n = routes[0].length;
+  if (routes.some(l => l.length !== n) || n < 2) return;
+  const mid = routes[0].map((_, i) => [(routes[1][i][0] + routes[2][i][0]) / 2, (routes[1][i][1] + routes[2][i][1]) / 2]);
   const path = walk(smooth(corners(mid), 54), 3), L = path[path.length - 1].s, end = path[path.length - 1];
   let h = Math.round(mid[0][1] * 7 + L) | 0; const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
   const phase = rnd() * 6.28, SP = 6;

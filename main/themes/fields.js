@@ -178,12 +178,12 @@
     // the envelope
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(224,50,42,.05)'); g.addColorStop(.5, 'rgba(255,90,46,.32)'); g.addColorStop(1, 'rgba(224,50,42,.05)');
     c.fillStyle = g; c.beginPath();
-    recent.forEach((v, i) => { const x = xOf(i), a = amp(v); i ? c.lineTo(x, mid - a) : c.moveTo(x, mid - a); });
+    recent.forEach((v, i) => { const x = xOf(i), a = amp(v); if (i) c.lineTo(x, mid - a); else c.moveTo(x, mid - a); });
     for (let i = recent.length - 1; i >= 0; i--) c.lineTo(xOf(i), mid + amp(recent[i]));
     c.closePath(); c.fill();
     // the carrier
     c.strokeStyle = '#FF7A52'; c.lineWidth = 1.2; c.shadowColor = 'rgba(255,70,40,.9)'; c.shadowBlur = 6; c.beginPath();
-    recent.forEach((v, i) => { const x = xOf(i), y = mid + Math.sin((total - recent.length + i) * 1.3) * amp(v); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    recent.forEach((v, i) => { const x = xOf(i), y = mid + Math.sin((total - recent.length + i) * 1.3) * amp(v); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
     c.stroke(); c.shadowBlur = 0;
     c.fillStyle = '#FFE0D4'; recent.forEach((v, i) => { if (v >= p99){ c.beginPath(); c.arc(xOf(i), mid - amp(v), 1.4, 0, Math.PI * 2); c.fill(); } });
     c.fillStyle = '#FFF1EA'; c.shadowColor = '#FF6A40'; c.shadowBlur = 8; c.beginPath(); c.arc(pen, mid + Math.sin(total * 1.3) * amp(recent[recent.length - 1]), 1.8, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
@@ -289,9 +289,9 @@
     for (let k = 0; k < 9; k++){ const y = 30 + k * 76 + r() * 20; trench += `<path d="M0 ${f1(y)}C300 ${f1(y + (r() - .5) * 60)} 700 ${f1(y + (r() - .5) * 60)} 1000 ${f1(y + (r() - .5) * 40)}" stroke="#020104" stroke-width="${f1(3 + r() * 5)}" fill="none" opacity=".8"/>`; }
     for (let k = 0; k < 260; k++) lights += `<circle cx="${f1(r() * 1000)}" cy="${f1(r() * 656)}" r="${f1(.5 + r() * 1.1)}" fill="rgba(255,${80 + r() * 60 | 0},50,${(.15 + r() * .4).toFixed(2)})"/>`;
     N.forEach(n => {   // each node is a tower seen from above: its rings, its pods around the rim, a dark core
-      let pods = '';
-      for (let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2; pods += `<circle cx="${f1(n.x + Math.cos(a) * 24)}" cy="${f1(n.y + Math.sin(a) * 24 * .82)}" r="2.1" fill="rgba(255,96,56,${(.25 + r() * .5).toFixed(2)})"/>`; }
-      towers += `<g class="fl-twr"><ellipse cx="${n.x}" cy="${n.y}" rx="40" ry="33" fill="url(#flTwrGlow)"/><ellipse cx="${n.x}" cy="${n.y}" rx="30" ry="25" fill="#0D0A14" stroke="#000" stroke-width="2"/>${pods}<ellipse cx="${n.x}" cy="${n.y}" rx="17" ry="14" fill="#07050B" stroke="rgba(170,150,210,.18)"/><ellipse cx="${n.x}" cy="${n.y}" rx="9" ry="7.5" fill="#040306" stroke="rgba(255,120,90,.2)"/></g>`;
+      let rimPods = '';
+      for (let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2; rimPods += `<circle cx="${f1(n.x + Math.cos(a) * 24)}" cy="${f1(n.y + Math.sin(a) * 24 * .82)}" r="2.1" fill="rgba(255,96,56,${(.25 + r() * .5).toFixed(2)})"/>`; }
+      towers += `<g class="fl-twr"><ellipse cx="${n.x}" cy="${n.y}" rx="40" ry="33" fill="url(#flTwrGlow)"/><ellipse cx="${n.x}" cy="${n.y}" rx="30" ry="25" fill="#0D0A14" stroke="#000" stroke-width="2"/>${rimPods}<ellipse cx="${n.x}" cy="${n.y}" rx="17" ry="14" fill="#07050B" stroke="rgba(170,150,210,.18)"/><ellipse cx="${n.x}" cy="${n.y}" rx="9" ry="7.5" fill="#040306" stroke="rgba(255,120,90,.2)"/></g>`;
     });
     return `<defs><radialGradient id="flCityG" cx=".5" cy=".55" r=".7"><stop offset="0" stop-color="#E0322A" stop-opacity=".22"/><stop offset="1" stop-color="#E0322A" stop-opacity="0"/></radialGradient>
         <radialGradient id="flTwrGlow"><stop offset="0" stop-color="#E0322A" stop-opacity=".28"/><stop offset="1" stop-color="#E0322A" stop-opacity="0"/></radialGradient>

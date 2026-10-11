@@ -81,6 +81,8 @@ async function pulse(fromId, toId){
   const anim = p.animate([{top:y0 + 'px', opacity:0}, {opacity:1, offset:.1}, {top:y1 + 'px', opacity:1}], {duration:Math.min(2600, 600 + Math.abs(y1 - y0) * .6), easing:'cubic-bezier(.5,0,.5,1)'});
   await anim.finished.catch(() => {}); p.remove();
 }
+// how long until the next: a minute apart at first, faster the more of everything he has (a quarter minute at the end)
+const gap = () => Math.max(15000, 70000 / (1 + .3 * total()));
 async function infect(id, {quietly = false, ms} = {}){
   const prev = takenHere().slice(-1)[0];
   save(v => { v.worlds[WORLD] = [...new Set([...(v.worlds[WORLD] || []), id])]; v.act = Math.max(typeof v.act === 'number' ? v.act : 2, actFor(Object.values(v.worlds).reduce((n, x) => n + x.length, 0))); v.clock = 0; v.next = gap(); });
@@ -95,9 +97,8 @@ async function infect(id, {quietly = false, ms} = {}){
   if (line) say(line.replace('{n}', name()));
   if (total() >= 18 && !story().hinted){ save(v => { v.hinted = true; }); setTimeout(() => say('there is one program I cannot read. gold. go and look at it while you still can.', 6500), 5200); }
 }
-// how long until the next: a minute apart at first, faster the more of everything he has (a quarter minute at the end)
-const gap = () => Math.max(15000, 70000 / (1 + .3 * total()));
 
+let busy = false;
 // he spreads while you're here; faster while you look at what's already his
 function spread(){
   let last = performance.now(), saveAt = 0, helping = false;
@@ -117,7 +118,6 @@ function spread(){
 }
 
 /* ---------- root: back in the tunnels, watching him take them ---------- */
-let busy = false;
 async function corrupt(){
   busy = true;
   await new Promise(r => { const ok = () => document.documentElement.dataset.enter === 'done'; if (ok()) return r(); const t = setInterval(() => { if (ok()){ clearInterval(t); r(); } }, 100); setTimeout(() => { clearInterval(t); r(); }, 8000); });

@@ -72,7 +72,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   addEventListener('unhandledrejection', quiet);
   css();
   // start-up, timed: each step's milliseconds (BOOT.steps: [name, ms]), for the tests and for finding what's slow
-  const BOOT = {t0:performance.now(), last:performance.now(), steps:[]}, boot = name => { const n = performance.now(); BOOT.steps.push([name, Math.round(n - BOOT.last)]); BOOT.last = n; };
+  const BOOT = {t0:performance.now(), last:performance.now(), steps:[]}, boot = label => { const n = performance.now(); BOOT.steps.push([label, Math.round(n - BOOT.last)]); BOOT.last = n; };
   const small = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
   const root = document.createElement('div'); root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'The fight with Agent Smith.');
   root.className = 'ff ff-cut';   // (ff-cut: no HUD while it loads and until the fight's begun)
@@ -124,28 +124,11 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const DOWNPOUR = {vol:.16, by:{2:1, 3:1, 6:1, 7:.8, 9:.8, 10:1}}, ROOF_VOL = .2;
   const COAT_VOL = .12;   // (the rain on your coat, close, under the street's)
   let rainLoop = null, heavyLoop = null, roofLoop = null, coatLoop = null, droneLoop = null, warbleLoop = null, windLoop = null, lastBeat = -1;
+  let running = false;
   ST.onThunder(th => { if (running) SND.play('thunder', {vol:.3 + .5 * th.strength}); });   // (one clap a strike, as late and as loud as it's near: storm.js)
   // the sonic boom (there's no recording of one free to use): a low boom, an explosion slowed down, and the air rushing
   const SONIC = new Set(['leap', 'dive', 'rush']);
   function sonic(){ SND.play('boom', {vol:1}); SND.play('explode', {vol:.7, rate:.55}); SND.play('wind', {vol:.8, rate:1.4}); }
-  // footsteps: everyone on their feet, a step (and a splash, out in the rain) every STRIDE metres they cover, quieter
-  // the further off; at most STEPS_AT_ONCE in any tenth of a second (a crowd is many feet, not a roar)
-  const STRIDE = .75, STEPS_AT_ONCE = 4, feet = new Map(), footAt = new THREE.Vector3();
-  let stepBudget = STEPS_AT_ONCE, stepT = 0;
-  function stepFeet(real){
-    stepT += real; if (stepT > .1){ stepT = 0; stepBudget = STEPS_AT_ONCE; }
-    const out = ST.rain.uAlpha.value > .5, eye = camera.position;
-    for (const f of combat.fighters){
-      if (!f.body || f.air || f.out || f.alive === false) continue;
-      let k = feet.get(f); if (!k){ feet.set(f, k = {x:f.pos.x, z:f.pos.z, d:0, left:false}); continue; }
-      k.d += Math.hypot(f.pos.x - k.x, f.pos.z - k.z); k.x = f.pos.x; k.z = f.pos.z;
-      if (k.d < STRIDE) continue; k.d = 0; if (stepBudget <= 0) continue; stepBudget--;
-      const vol = .7 / (1 + Math.hypot(f.pos.x - eye.x, f.pos.z - eye.z) / 4);
-      SND.play('step', {vol, rate:.9 + Math.random() * .2}); if (!out) continue;
-      SND.play('splash', {vol:vol * .8, rate:.9 + Math.random() * .2});   // (in the street's flood: the splash, heard and seen at the foot coming down)
-      k.left = !k.left; if (f.pos.y < .3 && f.body.limb) FX.splash(f.body.limb(k.left ? 'fL' : 'fR', footAt));
-    }
-  }
   // the coat in a spin: a turning move of yours or his
   const SPINS = /spin|whirl|vault|round|wing|tail|backfist|hop|lapsau|pull|twist|whip|sweep/;
   const resize = () => { ST.resize(); post.resize(); };
@@ -159,7 +142,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   const moves = await loadMoves(THREE, {smith:smithG, you:youG});
   boot('moves');
   const events = [], marks = [], ear = [];
-  let ai = null, brawl = null, orbit = null, duel = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
+  let ai = null, brawl = null, orbit = null, duel = null, ctx = null, ft = 0, rt = 0;   // (the fight's clock and the real one; see below)
   const W0 = performance.now() / 1000; let wLast = 0;   // (the street, the rain with it, runs on the fight's clock: it slows with it)
   const combat = makeCombat({THREE, moves, on:(type, e) => { events.push({type, ...e, t:ft}); if (ai) ai.hear(type, e); if (brawl) brawl.hear(type, e); if (orbit) orbit.hear(type, e); if (duel) duel.hear(type, e); react(type, e); ear.slice().forEach(x => x.type === type && x.fn(e)); }});
   const controls = makeControls(root, {touch:small});
@@ -184,7 +167,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   /* ---------- time: the fight's clock (slowed, for bullet time and the set pieces) and the chapters' waits ---------- */
   let slowK = 1, slowGoal = 1, slowRate = 4, shakeK = 0, pushT = -1;
   const pushC = new THREE.Vector3(), timers = [], tickers = [];
-  let token = null, chapter = 0, runs = 0, running = false, result = null, aborted = false, abortFn = null, skipFn = null;
+  let token = null, chapter = 0, runs = 0, result = null, aborted = false, abortFn = null, skipFn = null;
   const alive = t => { if (!t || t.dead) throw STOP; };
   function wait(s, {real = false} = {}){
     const t = token; alive(t);
@@ -204,9 +187,10 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
 
   /* ---------- what you press ---------- */
   let fading = false;   // (V: the view's fade under way)
+  let taunting = 0;   // he's down: when (real seconds) you taunt him, by yourself (TAUNT_AFTER on)
   function press(a){
     const w = waiters.filter(x => x.names.has(a)); w.forEach(x => { waiters.splice(waiters.indexOf(x), 1); x.resolve(a); });
-    if (a === 'abort'){ aborted = true; abortFn && abortFn(); return; }
+    if (a === 'abort'){ aborted = true; if (abortFn) abortFn(); return; }
     if (a === 'skip'){ if (skipFn) skipFn(); return; }
     if (a === 'view'){ if (!cine.active && !fading){ fading = true; H.fade(() => { if (!cine.active) you.switchView(); }).then(() => { fading = false; }); } return; }
     if (!ctx.free || !running) return;
@@ -235,13 +219,13 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     punishSaid.at = rt; H.say(lines[punishSaid.n[why]++ % lines.length], {ms:PUNISH_SAY.ms});
   }
   let fought = false;   // (you've been free to fight at least once: before that, the opening and the loading, no HUD)
-  let taunting = 0;   // he's down: when (real seconds) you taunt him, by yourself (TAUNT_AFTER on)
   const TAUNT_AFTER = .9;
   // a blow landing on him in slow motion: his body takes it at its own speed for a moment (IMPACT.real seconds), then
   // the rest of it carries on slowed, easing back over IMPACT.ease (only while time's slowed past IMPACT.below)
   const IMPACT = {real:.16, ease:.25, below:.8};
   let stateHint = false;   // (a hint of the fight's showing: the strong next for the state he's in)
   let impact = null, paceNow = 1;   // (the real second the blow landed; the fight's pace this frame, every slowdown in it)
+  let broken = null, gold = 0;   // (gold: golden blasts shown, for the tests)
   function stepImpact(){
     if (impact === null) return;
     const hf = him.fighter, since = rt - impact, full = 1 / Math.max(.05, paceNow);
@@ -291,7 +275,6 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   // his guard broken: a golden blast where it broke, he staggers back (combat.js), and when he's done staggering,
   // BROKEN.for seconds (real) at BROKEN.pace
   const BROKEN = {for:1.5, pace:.3, gold:0xffcf5a};
-  let broken = null, gold = 0;   // (gold: golden blasts shown, for the tests)
   function guardBroken(e){
     if (broken && broken.at === combat.clock.t) return;   // (a guard break is heard twice: as itself and as a block)
     const p = e.point || him.body.chest(V()); gold++;
@@ -322,6 +305,25 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     ripple = Math.max(0, ripple - real / SPECIAL.ripple); U.uWarp.value = ripple * .8 * (reduce ? .3 : 1); U.uWarpT.value += real;
     const p = him.body.chest(tmp).project(camera); U.uWarpC.value.set((p.x + 1) / 2, (p.y + 1) / 2); if (p.z > 1 || ripple <= 0) U.uWarp.value = 0;
   }
+  // footsteps: everyone on their feet, a step (and a splash, out in the rain) every STRIDE metres they cover, quieter
+  // the further off; at most STEPS_AT_ONCE in any tenth of a second (a crowd is many feet, not a roar)
+  const STRIDE = .75, STEPS_AT_ONCE = 4, feet = new Map(), footAt = new THREE.Vector3();
+  let stepBudget = STEPS_AT_ONCE, stepT = 0;
+  function stepFeet(real){
+    stepT += real; if (stepT > .1){ stepT = 0; stepBudget = STEPS_AT_ONCE; }
+    const out = ST.rain.uAlpha.value > .5, eye = camera.position;
+    for (const f of combat.fighters){
+      if (!f.body || f.air || f.out || f.alive === false) continue;
+      let k = feet.get(f); if (!k){ feet.set(f, k = {x:f.pos.x, z:f.pos.z, d:0, left:false}); continue; }
+      k.d += Math.hypot(f.pos.x - k.x, f.pos.z - k.z); k.x = f.pos.x; k.z = f.pos.z;
+      if (k.d < STRIDE) continue; k.d = 0; if (stepBudget <= 0) continue; stepBudget--;
+      const vol = .7 / (1 + Math.hypot(f.pos.x - eye.x, f.pos.z - eye.z) / 4);
+      SND.play('step', {vol, rate:.9 + Math.random() * .2}); if (!out) continue;
+      SND.play('splash', {vol:vol * .8, rate:.9 + Math.random() * .2});   // (in the street's flood: the splash, heard and seen at the foot coming down)
+      k.left = !k.left; if (f.pos.y < .3 && f.body.limb) FX.splash(f.body.limb(k.left ? 'fL' : 'fR', footAt));
+    }
+  }
+  let physics = null, building = null, sky = null, crater = null;
   function stepSound(){
     const k = controls.paused ? 1 : slowK * cine.scale;
     SND.pace(k); SND.mute(controls.paused || SILENCED);
@@ -359,7 +361,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function markYours(type, e){
     if (!duel || !duel.on) return;   // (one on one, a fight of your own; and nothing before the fight's begun)
     const show = (how, m) => { const n = moveName(m, moves.def(String(m))); if (n) H.mark(how, n.name, n.style); };
-    if (type === 'hit' && e.from === you.fighter.id){ const gold = duel.taking; show(gold ? 'gold' : 'hit', e.move); if (!gold) FX.codeBurst(e.point || him.body.chest(V())); }   // (a plate taken: gold, its pop the gold code; else green, with green code)
+    if (type === 'hit' && e.from === you.fighter.id){ const taken = duel.taking; show(taken ? 'gold' : 'hit', e.move); if (!taken) FX.codeBurst(e.point || him.body.chest(V())); }   // (a plate taken: gold, its pop the gold code; else green, with green code)
     else if (type === 'whiff' && e.f === you.fighter.id) show('miss', e.move);
     else if (type === 'block' && e.from === you.fighter.id && !e.broken) show('miss', e.move);
     else if (type === 'block' && e.to === you.fighter.id && e.name) show('block', e.name);
@@ -396,7 +398,6 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function bolt(o = {}){ const b = ST.storm.strike(o); ai.bolt(); return b; }
 
   /* ---------- the sets, made when a chapter first needs them: Rapier, the building ---------- */
-  let physics = null, building = null, sky = null, crater = null;
   const getPhysics = async () => { if (!physics){ const {makePhysics} = await import('./physics.js'); physics = await makePhysics(THREE); physics.ground(0); } return physics; };
   async function getBuilding(){
     if (building) return building;
@@ -429,7 +430,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
     pct:{you:$('.fx-bar.you .fx-pct'), him:$('.fx-bar.him .fx-pct')}};   // (each health as a number)
   // a health's number, ticking down with it (a flash as it drops)
   function readout(el, frac){ const n = Math.max(0, Math.round(frac * 100)); if (+el.textContent === n) return; if (n < +el.textContent){ el.classList.remove('drop'); void el.offsetWidth; el.classList.add('drop'); } el.textContent = n; }
-  const ctx = {
+  ctx = {
     THREE, ST, scene, camera, renderer, reduce, small, name:NAME, Z0, V,
     combat, moves, you, him, ai, brawl, pole, orbit, cine, controls, H, FX, rings, crowd, U, towers,
     free:true, bounds:STREETB, streetBounds:STREETB, physics:getPhysics, building:getBuilding, sky:getSky, crater:getCrater, pointer, root, burnB:null,

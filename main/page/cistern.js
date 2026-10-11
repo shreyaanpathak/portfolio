@@ -87,11 +87,11 @@ export default function init({$, reduce, once, sleep, esc, fnv, C, SKIN, SITE}){
     });
   });
   add('ice-lvl', 0, L3.chainY - 14, `<b>${L3.name}</b>${L3.sub}`).style.left = 'auto';
-  L3.buckets.forEach((chain, b) => {
+  L3.buckets.forEach((keys, b) => {
     const x = L3.xs[b];
-    bkts.push(add('ice-bkt', x, L3.y, chain.length ? `b${b}` : `b${b} ∅`)); center.b.push([x, L3.y]);
-    chain.forEach((k, j) => { const ch = add('ice-chip', x, L3.chainY + j * L3.gap, k, 'button'); ch.type = 'button'; ch.dataset.k = k; where[k] = {level:3, bucket:b, pos:j}; });
-    nulls.push(chain.length ? add('ice-null', x, L3.chainY + chain.length * L3.gap - 8, '∅') : bkts[b]);
+    bkts.push(add('ice-bkt', x, L3.y, keys.length ? `b${b}` : `b${b} ∅`)); center.b.push([x, L3.y]);
+    keys.forEach((k, j) => { const ch = add('ice-chip', x, L3.chainY + j * L3.gap, k, 'button'); ch.type = 'button'; ch.dataset.k = k; where[k] = {level:3, bucket:b, pos:j}; });
+    nulls.push(keys.length ? add('ice-null', x, L3.chainY + keys.length * L3.gap - 8, '∅') : bkts[b]);
   });
   const ping = add('ping', 505, 110, '', 'i');
   $('#iceList').innerHTML = [L1, L2].map(lv => `<div><h4>${lv.name}, ${lv.sub}</h4><div class="row">${lv.blocks.flat().map(k => `<button type="button" class="ice-chip" data-k="${k}">${k}</button>`).join('')}</div></div>`).join('')
@@ -112,7 +112,7 @@ export default function init({$, reduce, once, sleep, esc, fnv, C, SKIN, SITE}){
     if (!k) return;
     const w = where[k], h = fnv(k), lvl = w ? w.level : 4;
     const home = w && lvl === 1 ? w.block : (HOME[k] ?? [0, 1, 3][h % 3]);
-    let [c1, c2] = CHOICE[k] || [h % 3, (h % 3 + 1 + (h >>> 5) % 2) % 3];
+    const [c1, c2] = CHOICE[k] || [h % 3, (h % 3 + 1 + (h >>> 5) % 2) % 3];
     const steps = [];   // [where the ping goes, element, class, path label, label style]
     steps.push([center.l1[home], blk1[home], lvl === 1 ? 'probe' : 'checked', `block ${home}`, lvl === 1 ? 'ok' : 'x']);
     if (lvl >= 2){
@@ -121,14 +121,14 @@ export default function init({$, reduce, once, sleep, esc, fnv, C, SKIN, SITE}){
       if (lvl === 2) steps.push([center.l2[w.bin], blk2[w.bin], 'probe', `bin ${w.bin}`, 'ok']);
     }
     if (lvl >= 3){
-      const b = w ? w.bucket : h % 3, chain = L3.buckets[b];
+      const b = w ? w.bucket : h % 3, keys = L3.buckets[b];
       steps.push([center.b[b], bkts[b], 'probe', `b${b}`, '']);
-      for (let j = 0; j < chain.length; j++){
-        const el = ice.querySelector(`.ice-chip[data-k="${chain[j]}"]`), hit = chain[j] === k;
-        steps.push([[L3.xs[b], L3.chainY + j * L3.gap], el, 'walk', chain[j], hit ? 'ok' : 'x']);
+      for (let j = 0; j < keys.length; j++){
+        const el = ice.querySelector(`.ice-chip[data-k="${keys[j]}"]`), hit = keys[j] === k;
+        steps.push([[L3.xs[b], L3.chainY + j * L3.gap], el, 'walk', keys[j], hit ? 'ok' : 'x']);
         if (hit) break;
       }
-      if (!w) steps.push([[L3.xs[b], chain.length ? L3.chainY + chain.length * L3.gap - 8 : L3.y], nulls[b], 'probe', '∅', 'x']);
+      if (!w) steps.push([[L3.xs[b], keys.length ? L3.chainY + keys.length * L3.gap - 8 : L3.y], nulls[b], 'probe', '∅', 'x']);
     }
     const know = w ? `<div class="know hit">I know ${esc(k)}.</div>` : `<div class="know">Not in the cistern yet.</div>`;
     const why = ['', 'One hash, one block, one look.', `Block ${home} was full, so it took the emptier of bins ${c1} and ${c2}.`,

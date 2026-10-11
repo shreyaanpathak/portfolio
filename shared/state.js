@@ -3,7 +3,8 @@
 //   architect.v1  the visitor (name, visits, what they've found, kills, deaths), kept by main/matrix/visitor.js
 //   themes.v1     {unlocked:[ids], current:id, pending:[ids]}: the worlds they've reached and the one they're in
 //                 (pending: unlocked on another page, announced on the main page next time)
-//   story.v1      {pod, watched, siege, smith:{act, taken:[section ids], at, away}}: where the events stand
+//   story.v1      {pod, watched, siege, mainframe, fight, scar, smith:{act, taken:[section ids], at, away}}: where the
+//                 events stand (scar: Smith beaten, his gold scar left down the bus)
 //   place.v1      {page, t}: the page they were on last (main, terminal, resume or simulation: each one notes itself);
 //                 the front door (index.html) sends a returning visitor back there instead of through the intro again
 //   sound.v1      'on' or 'off': the visitor's choice (the speaker button: main/shared/sfx.js). Not chosen yet, the site

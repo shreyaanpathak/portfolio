@@ -141,6 +141,7 @@ async function start({name = 'stranger'} = {}){
 
   // ---------- input: the mouse is locked to the helm ----------
   const lock = () => { try { const r = root.requestPointerLock({unadjustedMovement:true}); if (r && r.catch) r.catch(() => root.requestPointerLock()); } catch (e) { try { root.requestPointerLock(); } catch (x) {} } };
+  const setAxes = () => { const k = input.keys; input.throttle = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0); input.strafe = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0); };
   const onLock = () => {
     S.locked = document.pointerLockElement === root;
     if (S.locked){ S.paused = false; root.classList.remove('paused'); if (!S.keysT) S.keysT = performance.now(); }
@@ -156,7 +157,6 @@ async function start({name = 'stranger'} = {}){
     if (e.button === 2){ empFire(); e.preventDefault(); }
   };
   const onUp = e => { if (e.button === 0) S.firing = false; };
-  const setAxes = () => { const k = input.keys; input.throttle = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0); input.strafe = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0); };
   const kd = e => {
     const k = e.key.toLowerCase();
     if (k === 'escape'){ e.preventDefault(); if (S.paused && performance.now() - S.pausedAt > 300) S.over = S.over || 'aborted'; return; }   // (Esc first frees the mouse and pauses; again, leaves)
@@ -329,7 +329,7 @@ async function start({name = 'stranger'} = {}){
       targets.forEach(x => { if (x.f.alive()) x.f.head(x.pos); });
       fleet.update(dt, S.t, targets, (x, at) => kill(x.f, at));
       swarm.update(dt, S.t);
-      sparks.update && sparks.update(dt);
+      if (sparks.update) sparks.update(dt);
       bolts.update(dt, P.camera);
       Z.update(dt, S.t);
       // the helm's screens: the radar (the Sentinels in the ship's frame), the hull, the EMP, the count

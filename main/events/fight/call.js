@@ -31,7 +31,7 @@ export async function run(){
 
 // he's beaten: everything he took comes back, gold first
 async function cure(){
-  S.story.patch(v => { v.smith.act = 'done'; v.smith.worlds = {}; v.smith.taken = []; v.fight = 'won'; });
+  S.story.patch(v => { v.smith.act = 'done'; v.smith.worlds = {}; v.smith.taken = []; v.fight = 'won'; v.scar = true; });   // (scar: where he was, for good: smith/early.js)
   S.themes.unlock('source'); S.themes.set('source');   // (a reload from here on lands in The Source)
   try {
     const {copyWave, restoreSection} = await import('../smith/copy.js');

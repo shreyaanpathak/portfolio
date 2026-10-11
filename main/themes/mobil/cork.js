@@ -3,7 +3,7 @@
    the wall and the trolley, so a passing trolley runs in front of them and behind the text. Each board follows its
    section's content wherever the page puts it (walking sideways, scrolling down on a phone). */
 const PAD = 20;   // how far the board reaches past the content on every side
-let layer = null, boards = [], raf = 0;
+let layer = null, raf = 0; const boards = [];
 
 function place(){
   raf = 0;

@@ -34,6 +34,10 @@ const NOISE = `
     return mix(mix(mix(bH(i), bH(i + vec3(1, 0, 0)), f.x), mix(bH(i + vec3(0, 1, 0)), bH(i + vec3(1, 1, 0)), f.x), f.y),
                mix(mix(bH(i + vec3(0, 0, 1)), bH(i + vec3(1, 0, 1)), f.x), mix(bH(i + vec3(0, 1, 1)), bH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
   float bF(vec3 p){ return .5 * bN(p) + .25 * bN(p * 2.03) + .125 * bN(p * 4.01) + .0625 * bN(p * 8.07); }`;
+// the ink (his copy attempt): black spreading over you from a point (uInkC), uInk 0 none to 1 (about 0.9 m round it)
+const INK = `
+        float inkK = smoothstep(0., .1, uInk * .9 - distance(vBurnP, uInkC) + bF(vBurnP * 6. + uSeed) * .22) * step(.001, uInk);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.008, .009, .01), inkK);`;
 export function burnable(m, U, look = null, {instanced = false} = {}){
   // instanced (the crowd): each copy's burn and glow come from its own attribute, and its chest from its own matrix
   const LU = {uLookDesat:{value:look ? look.desat : 0}, uLookTint:{value:look ? look.tint.slice() : [1, 1, 1]}};   // (this part's own look; the program is shared)
@@ -70,10 +74,6 @@ ${NOISE}
   m.customProgramCacheKey = () => 'fight-burn' + (instanced ? '-i' : '');   // (the look is a uniform: one program for every part of a kind)
 }
 // how each figure's parts are dressed: [pattern, {material props}, look]
-// the ink (his copy attempt): black spreading over you from a point (uInkC), uInk 0 none to 1 (about 0.9 m round it)
-const INK = `
-        float inkK = smoothstep(0., .1, uInk * .9 - distance(vBurnP, uInkC) + bF(vBurnP * 6. + uSeed) * .22) * step(.001, uInk);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.008, .009, .01), inkK);`;
 const DRESS = {
   smith:[
     [/Smith_(coat\d|arm[LR]|leg[LR])$/, {roughness:.36, metalness:0, envMapIntensity:1.05}, {desat:.9, tint:[.24, .25, .27]}],   // the suit: near black, soaked (the rain's sheen on it, as in the films)
@@ -158,6 +158,7 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   }
   const W = (x, y, z, out) => root.localToWorld(out.set(x, y, z));
   const thumb = {L:[1, 2, 3].map(j => bones[`thumb_0${j}_l`]), R:[1, 2, 3].map(j => bones[`thumb_0${j}_r`])};
+  const hf = V(), hk = V(), hp = V(), tf = V(), tp = V(), bm = new THREE.Matrix4(), bq = Q(), cq = Q(), xq = Q(), zx = V();
   const ta = V(), tb = V(), tfr = V(), tpole = V();
   function fist(s, amt){
     if (amt <= 0) return;
@@ -179,7 +180,6 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
     turnWorld(t3, wq.setFromUnitVectors(d0, d1));
   }
   // the hand's own frame: along it (wrist to the middle knuckle), and the way its palm faces
-  const hf = V(), hk = V(), hp = V(), tf = V(), tp = V(), bm = new THREE.Matrix4(), bq = Q(), cq = Q(), xq = Q(), zx = V();
   function handFrame(s, outF, outP){
     const x = side(s);
     wpos(bones['hand_' + x], a); wpos(bones['middle_01_' + x], c); outF.subVectors(c, a).normalize();
@@ -258,8 +258,8 @@ export function makeBody(THREE, gltf, {kind = 'smith', near = true} = {}){
   return {
     root, bones, kind, burn:BU, pelvisRest,
     rest, pose, solve, aimHead, fist, cur,
-    // a leg reaching for a point in the world (its foot there, the knee bending toward `pole`), over whatever pose it has
-    reachLeg(s, target, pole){ const x = side(s); reach(bones['thigh_' + x], bones['calf_' + x], bones['foot_' + x], target, pole); },
+    // a leg reaching for a point in the world (its foot there, the knee bending toward `polePt`), over whatever pose it has
+    reachLeg(s, target, polePt){ const x = side(s); reach(bones['thigh_' + x], bones['calf_' + x], bones['foot_' + x], target, polePt); },
     hand(s, out = V()){ return wpos(bones['hand_' + side(s)], out); },
     foot(s, out = V()){ return wpos(bones['ball_' + side(s)], out); },
     headPos(out = V()){ return wpos(bones.head, out).add(tmp.set(0, .1, 0)); },

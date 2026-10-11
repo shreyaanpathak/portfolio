@@ -106,7 +106,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
   const picks = n => { const out = []; for (let i = 0; i < n; i++){ const m = pick(); out.push(m); last = m; } return out; };
   const blockChance = () => P.block[0] + (P.block[1] - P.block[0]) * Math.min(1, age / 120);
   const can = () => !off && him.down <= 0 && him.thrown <= 0 && him.stun <= 0 && you.down <= 0 && you.thrown <= 0;
-  const punishing = () => !!plan && plan.kind === 'punish';   // (his punishment under way: nothing you do stops it short of a dodge)
+  const punishing = () => !!plan && (plan.kind === 'punish' || !!plan.forced);   // (his punishment under way, or a flashy move whose counter you missed (plan.forced, duel.js): nothing you do stops it short of a dodge)
 
   // a plan: what he's about to do. approach -> tell -> strike, then the next blow's tell, and so on
   function begin(kind, steps, {tell = P.tell, feint = false} = {}){
@@ -150,7 +150,7 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
     else if (plan.kind === 'punish') combat.start(him, n);   // (out of whatever he's in, from its start: it's never telegraphed)
     else if (d && d.long && combat.free(him)) combat.start(him, n, {at:mainHit(d).from});   // from where its path (the trace) starts
     else combat.act(him, 'move:' + n);
-    plan.phase = 'strike'; plan.move = him.move; him.tell = null; him.unblockable = plan.kind === 'punish';
+    plan.phase = 'strike'; plan.move = him.move; him.tell = null; him.unblockable = plan.kind === 'punish' || !!plan.forced;
     him.lunge = 0; him.beatHit = plan.beatHit;   // (his blow keeps to the beat: no waiting on the step in, and only the blow on it lands)
     if (him.move && plan.beatHit && him.move.name === plan.beatHit.move) him.t += Math.max(0, combat.clock.t - plan.strikeAt) * (him.move.speed || 1) * (him.attackSpeed || 1);   // (a frame late: made up)
     if (plan.script) on('scripted', {f:him.id, move:n});

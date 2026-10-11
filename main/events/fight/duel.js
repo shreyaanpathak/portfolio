@@ -12,7 +12,8 @@
      harder-hitting (combat.js). Smith takes half the damage he would (him.armor): double health.
    - His flashy moves (his long, telegraphed ones): the counter plate. The plate that answers it (COUNTER) shows on him
      dimmed, with a circle closing in on it; as the circle touches it, it lights. Pressed then: the counter (his move
-     stopped, you block, and its strong move lands). Too early, too late, the wrong key: his move comes on and lands.
+     stopped, you block, and its strong move lands). Too early or the wrong key: nothing of yours thrown, and his move
+     comes on, unstoppable and unblockable (ai.plan.forced); too late, or no press: it lands as it would.
    - Bullet time (film.js, when your focus is full): its combo, DUEL.combo keys of W, A, S, D and Click, each one's move
      landing in turn, the last sending him stumbling back. A pause does nothing; a wrong key ends it.
      createDuel({you, him, combat, ai, hud, moves, rand, onTaken, now}) -> {on, hear(type, e), press(action) -> taken,
@@ -111,7 +112,7 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
         if (!KEY_OF[action]) return false;
         const c = DUEL.counter, t = now() - counter.t0, lit = t >= c.touch * c.real && t <= c.late * c.real;
         if (lit && action === counter.cat){ counterHit(counter.cat); return true; }
-        counter = null; return false;
+        counter = null; if (ai.plan) ai.plan.forced = true; return true;   // (missed: the key's swallowed, and his move comes on, unstoppable: smith-ai.js)
       }
       const x = shown(); if (!x) return false;
       // a plate: its key takes it, at once, whatever you're in (a blow of yours, or reeling from his)

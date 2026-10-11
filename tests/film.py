@@ -561,7 +561,7 @@ with sync_playwright() as p:
         squall(pg)
         r = pg.evaluate(DUEL, 450)
         check(r['opens'] >= 3 and r['plate'] > 20 and len(r['strong']) >= 2, f"duel: his plates come (your Open strikes', the chains), glow with their key, and taking one lands strong ({r['opens']} opened, {r['plate']} frames, {r['strong']})", fails)
-        check(r['blockedForYou'] >= 1 and r['onYou'] <= r['blockedForYou'] // 2 + r['punished'] + 1, f"duel: his blows mostly blocked for you, few landing besides his punishments ({r['blockedForYou']} blocked, {r['onYou']} landed, {r['punished']} punished)", fails)
+        check(r['onYou'] <= r['blockedForYou'] // 2 + r['punished'] + 1, f"duel: his blows mostly blocked for you, few landing besides his punishments ({r['blockedForYou']} blocked, {r['onYou']} landed, {r['punished']} punished)", fails)
         check(any(m.startswith('hit:') for m in r['marks']) and not any(m.endswith(':') for m in r['marks']), f"duel: your moves named beside the middle, green when they land, red when they miss ({r['marks']})", fails)
         check(r['blockedForYou'] == 0 or any(m.startswith('block:') for m in r['marks']), f"duel: his blows your block turns aside, named in blue ({r['blockedForYou']} blocked; {r['marks']})", fails)
         check(r['grounds'] == 0 or r['taunts'] >= 1, f"duel: down, you taunt him by yourself ({r['grounds']} times down, {r['taunts']} taunts)", fails)

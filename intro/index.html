@@ -170,7 +170,9 @@
   /* SKIP: big in the centre before connecting, then lives in the corner */
   #skip{position:fixed;z-index:20;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));background:rgba(3,5,3,.7);border:1px solid var(--g-faint);color:var(--g-dim);font:500 12px var(--mono);padding:9px 14px;border-radius:4px;cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s,background .2s,opacity .4s}
   #skip:hover,#skip:focus-visible{color:var(--g);border-color:var(--g);outline:none}
-  #skip{will-change:transform;transition:color .8s,border-color .8s,background .8s,opacity .4s}
+  #skip{will-change:transform;transition:color .8s,border-color .8s,background .8s,opacity .4s,scale .2s}
+  #skip:hover,#replay:hover{scale:1.06}   /* (single buttons grow a little under the pointer, as across the site) */
+  #replay{transition:color .2s,scale .2s}
   #skip.hi{color:var(--g);border-color:var(--g);background:rgba(69,224,127,.08);animation:beacon 1.8s ease-in-out infinite}
   @keyframes beacon{0%,100%{box-shadow:0 0 0 0 rgba(69,224,127,.35)}50%{box-shadow:0 0 0 9px rgba(69,224,127,0)}}
   #skip.gone{opacity:0;pointer-events:none}

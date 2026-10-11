@@ -1,0 +1,14 @@
+/* Every single button grows a little under the pointer: the `scale` property, apart from any transform a world or a
+   press gives it. Each keeps its own transitions, with scale's added. Loaded after the stylesheets that make these
+   buttons (base, contact, matrix, room, chart), so these transition lists are the ones that hold. */
+.btn:hover,.nav-go:hover,.con-btn:hover,.room-x:hover,.ns-back:hover,.nc-x:hover,.nc-act button:hover{scale:1.05}
+.phone:hover{scale:1.04}
+.btn{transition:transform .2s var(--ease),background .2s,border-color .2s,color .2s,box-shadow .2s,scale .2s var(--ease)}
+.nav-go{transition:color .2s,border-color .2s,background .2s,scale .2s var(--ease)}
+.con-btn{transition:background .2s,border-color .2s,box-shadow .2s,scale .2s var(--ease)}
+.room-x{transition:border-color .2s,color .2s,scale .2s var(--ease)}
+.ns-back{transition:color .2s,scale .2s var(--ease)}
+.nc-x{transition:color .2s,border-color .2s,background .2s,scale .2s var(--ease)}
+.nc-act button{transition:background .2s,border-color .2s,box-shadow .2s,transform .15s,opacity .2s,scale .2s var(--ease)}
+.phone{transition:background .3s,transform .2s var(--ease),scale .2s var(--ease)}
+@media (prefers-reduced-motion: reduce){ .btn:hover,.nav-go:hover,.con-btn:hover,.room-x:hover,.ns-back:hover,.nc-x:hover,.nc-act button:hover,.phone:hover{scale:none} }

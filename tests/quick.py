@@ -23,6 +23,17 @@ with sync_playwright() as p:
     pg, errs = page(p, theme='depth')
     check(pg.evaluate("() => !document.querySelector('body > footer')"), 'main: no footer', fails)
     pg.context.browser.close()
+  if want('hover'):
+    # single buttons grow a little under the pointer, on every page
+    b = chrome(p)
+    for path, sels in (('/main/?theme=depth', ['.nav-go', '#hero .btn', '#phone']), ('/resume/', ['#print', '#back']), ('/simulation/', ['.ways a']), ('/no/such/page', ['.note .btn'])):
+        pg, _ = tab(b); pg.goto(BASE + path, wait_until='load'); time.sleep(2)
+        for sel in sels:
+            el = pg.locator(sel).first; el.scroll_into_view_if_needed(); el.hover(force=True); time.sleep(.45)
+            sc = pg.evaluate(f"() => getComputedStyle(document.querySelector({sel!r})).scale")
+            check(sc not in ('none', '1', '') and float(sc.split()[0]) > 1.01, f'{path} {sel}: grows under the pointer ({sc})', fails)
+        pg.close()
+    b.close()
   if want('return'):
     # the front door: a first visit goes to the intro; a returning visitor back to the page they were on last
     b = chrome(p); pg, _ = tab(b)

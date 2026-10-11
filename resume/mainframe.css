@@ -38,7 +38,8 @@ html.mf-parted .seraph{overflow-x:clip}   /* the doors slide off the sides witho
 .mf-port.lit .well{color:#fff}
 .mf-port .go,.mf-deus button{font:600 13px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;color:#1A1200;background:#FFC94A;border:0;border-radius:8px;height:40px;padding:0 20px;cursor:pointer;
   box-shadow:0 0 24px -2px rgba(255,201,74,.75);text-decoration:none;display:inline-flex;align-items:center}
-.mf-port .go:hover,.mf-deus button:hover{background:#FFEAB0}
+.mf-port .go:hover,.mf-deus button:hover{background:#FFEAB0;scale:1.05}
+.mf-port .go,.mf-deus button{transition:background .2s,scale .2s}
 .mf-tag{display:grid;gap:6px;font-size:11px;letter-spacing:.24em;color:#FFEAB0}
 .mf-tag input{font:600 18px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.2em;text-align:center;width:9ch;padding:8px 10px;color:#FFEAB0;background:rgba(20,14,0,.85);border:1px solid rgba(255,201,74,.6);border-radius:8px;outline:none;text-transform:uppercase}
 .mf-tag input:focus{border-color:#FFEAB0;box-shadow:0 0 18px -4px rgba(255,201,74,.8)}

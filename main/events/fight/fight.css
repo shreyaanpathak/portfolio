@@ -210,6 +210,11 @@ html.ff-on body > :not(.ff){visibility:hidden}   /* the page under the street is
 .fx-fade.on{opacity:1}
 /* the keys: glass keycaps on a gentle curve low in the visor (data-look) */
 .fx-keys[data-look=lens]{bottom:11vh;gap:16px;align-items:flex-start}   /* (by their caps: the labels hang below, one, two or three lines) */
+/* his lines and the hints above the keys while they show (the key row's top: 11vh up, and about 118 px of caps, their curve and labels), under them in a shot,
+   as subtitles */
+:root{--keys-top:calc(11vh + 118px)}
+.ff:not(.ff-cut) .ff-say{bottom:var(--keys-top)}
+.ff:not(.ff-cut) .fx-hint{bottom:calc(var(--keys-top) + 70px)}
 .fx-keys[data-look=lens] .fx-key{width:64px;font:500 10px/1.25 var(--term-font);color:rgba(170,255,200,.55)}
 .fx-keys[data-look=lens] .fx-key b{width:46px;height:46px;border-radius:12px;border:1px solid rgba(150,255,190,.35);font:700 17px var(--term-font);color:#d8ffe4;
   background:linear-gradient(180deg,rgba(150,255,190,.12),rgba(0,22,9,.55));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -6px 12px rgba(0,0,0,.35),0 0 14px rgba(120,255,170,.12)}

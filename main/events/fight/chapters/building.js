@@ -11,6 +11,9 @@
 const FURY = [{attack:['jab', 'cross']}, {attack:['cross']}, {attack:['jab', 'cross', 'hook_l']}, {defend:4}, {attack:['cross']}, {attack:['hook_r']}, {defend:3},
   {attack:['cross']}, {attack:['heavy_hit']}];
 const turnTo = (f, p) => Math.atan2(p.x - f.pos.x, p.z - f.pos.z);
+// the window blast's two shots: inside, BLAST.back m behind the window and BLAST.side to the side; outside, BLAST.out m
+// out in front of it (twice as far to the side), for BLAST.outFor s; the fight slowed to BLAST.pace through both
+const BLAST = {back:6.5, side:1.4, out:9, outFor:1.4, pace:.4};
 const REACT = new Set(['stagger', 'spin_away', 'knockdown', 'hit_body', 'hit_head_back', 'hammer_thrown']);
 
 // both of you on the office floor, kept inside the room (and its walls, until they break)
@@ -88,13 +91,17 @@ export const inside = {
     let lined = false;   // (he's been carried to the window's front first, wherever the fury left him: by the hole, he'd go out by it)
     const through = () => lined && (hf.pos.x - (R.inX + s * .2)) * s <= 0;   // (he's reached the facade: on out from the window, never by the hole)
     const blast = c.tick(() => { if (!lined && hf.pos.distanceTo(front) < .6) lined = true; hf.vel.copy(tmp.subVectors(through() ? exit : lined ? pane : front, hf.pos).normalize().multiplyScalar(20)); });
-    const replay = c.shot('replay', {at:hf.pos.clone().add(V(0, 1.2, 0)), dur:1.4}); c.mark('blast');
+    // the blast as the film shows it, slowed (BLAST): from inside the room, behind, as he's driven back out through the
+    // glass; then from out in the rain in front of the window, looking back as he bursts out of it toward you
+    const depth = Math.abs(R.outX - R.inX), within = V(R.inX + s * Math.min(depth - .8, BLAST.back), F + 1.5, pane.z + BLAST.side);
+    c.shot('fixed', {at:within, look:hf, dur:3, scale:BLAST.pace}); c.mark('blast');
     await c.until(through, {timeout:3});
     c.outAt = hf.pos.clone();   // (where he went through the facade)
+    const outside = c.shot('fixed', {at:pane.clone().addScaledVector(deeper, -BLAST.out).add(V(0, .3, BLAST.side * 2)), look:hf, dur:BLAST.outFor, scale:BLAST.pace});
     FX.shards(pane, c.small ? 70 : 160, deeper.clone().negate()); FX.spray(pane.clone(), deeper.clone().negate(), 200); c.flash(.35, 260); c.mark('window');
     await c.until(() => (hf.pos.x - (R.inX - s * 3)) * s <= 0, {timeout:3});
     blast(); hf.vel.multiplyScalar(.4);
-    await replay;
+    await outside;
     c.broken = broken;
   },
 };

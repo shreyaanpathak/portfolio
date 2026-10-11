@@ -270,18 +270,27 @@ export function makeSmithAI({combat, him, you, moves, on = () => {}, rand = Math
   // SCRIPT_PATIENCE seconds in all: counted as thrown and the script goes on (heard as 'scripted', skipped), so the
   // film's part moves on however well you fight
   function timeHeld(sdt){
-    const st = script && script.steps[script.i]; if (!st || !st.attack || st.plan || can()) return;
+    const st = script && script.steps[script.i]; if (!st || !st.attack) return;
+    // (his combination for it telling or striking: not held; still closing in on you, or one you've stopped, gone
+    // till runScript clears it once he's free: held all that time)
+    if (st.plan ? st.plan === plan && plan.phase !== 'approach' : can()) return;
     st.held = (st.held || 0) + sdt; if (st.held < SCRIPT_PATIENCE) return;
+    if (st.plan) settle(st);   // (what of its combination he did throw, counted once)
     st.attack.forEach(move => on('scripted', {f:him.id, move, skipped:true})); script.i++; gap = st.gap ?? .35;
     if (!script.steps[script.i]){ script = null; on('script_done', {f:him.id}); }   // (its last: done now, whatever he's in)
+  }
+  // a combination of the script's over (thrown, or stopped): its step keeps only the blows still to come (a telegraphed
+  // blow you stopped is spent: heard as 'scripted', stopped)
+  function settle(st){
+    const p = st.plan, n = p.i + (p.phase === 'strike' || p.stopped ? 1 : 0); st.plan = null; st.attack = st.attack.slice(n);
+    if (p.stopped) on('scripted', {f:him.id, move:p.steps[p.i], stopped:true});
   }
   function runScript(sdt){
     const st = script.steps[script.i];
     if (!st){ script = null; on('script_done', {f:him.id}); return false; }
     if (st.attack){
       if (st.plan){   // (the combination's over: all of it thrown, or the rest of it next)
-        const p = st.plan, n = p.i + (p.phase === 'strike' || p.stopped ? 1 : 0); st.plan = null; st.attack = st.attack.slice(n);   // (p.stopped: a telegraphed blow you stopped is spent)
-        if (p.stopped) on('scripted', {f:him.id, move:p.steps[p.i], stopped:true});
+        settle(st);
         if (!st.attack.length){ script.i++; gap = st.gap ?? .35; } else gap = .4;
         return false;
       }

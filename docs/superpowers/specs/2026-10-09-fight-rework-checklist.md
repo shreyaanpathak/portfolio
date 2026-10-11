@@ -843,3 +843,5 @@ Every message from this discussion, as you wrote it.
 
 > Did you get rid of the gold circle visual effect from open. Also during the snap slow motion, the bullet time effects aren't showing up. For the gold plate attack make it so that the timing doesn't matter. Make it so for a green circle attack also the matrix glyphs come out but smaller than the gold plate.
 
+> no what the gold plate opening has a timer, im talking about when you break his guard
+

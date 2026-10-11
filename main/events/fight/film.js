@@ -393,7 +393,7 @@ export async function start({name = 'stranger', from} = {}){   // (from: a chapt
   function stepOpening(real){
     const open = duel.opening, b = open && him.body.bones[open.bone];
     if (!b){ FX.badge(null); return null; }
-    FX.badge(b.getWorldPosition(tmp), ...KEY[open.cat], real); return open;
+    FX.badge(b.getWorldPosition(tmp), ...KEY[open.cat], real, Number.isFinite(open.until) ? (open.until - combat.clock.t) / Math.max(.01, open.until - open.from) : 1); return open;   // (left: the circle draining; a full one with no clock)
   }
   // his telegraph's look, along its bell (tk: the pace it's set): the colour drained and the picture dimmed as time
   // slows, and the air warping round his fist or foot all through it

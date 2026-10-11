@@ -3,13 +3,13 @@
    (two) since his last attack began: then the count starts over, so pressing him well you take nothing.
    Your click, between his attacks, is a Snap; after DUEL.openSnaps of them (0 to 2, at random), your click is the
    Open strike (combat.js: a heavy blow that breaks his guard). Landed, it opens him: the gold W (Drive) opening on
-   him at once; take it. A Snap instead, while it's up, and he punishes it: a blow of his
+   him at once, with no clock: it stays till you take it or his next attack begins. A Snap instead, while it's up, and he punishes it: a blow of his
    that isn't a Snap, unblockable. After every DUEL.openEvery'th attack of his (every second), the moment its blow is
    spent, he's open too (never while his telegraph's combo is up: the two never show together): a gold opening
-   (openings.js), its category at random; its key takes it (landing strong, him into that
-   category's state), and then, half the time (DUEL.follow), the next opens: the strong next on that state. No clock
-   on any of them: an opening stays till you take it or his next attack begins, and taking it always lands (its move
-   steps you in and goes through his guard: combat.js).
+   (openings.js) for DUEL.openFor seconds, its category at random; its key takes it (landing strong, him into that
+   category's state), and then, half the time (DUEL.follow), the next opens: the strong next on that state. Any
+   opening goes as his next attack begins; taking one always lands (its move steps you in and goes through his
+   guard: combat.js).
    His telegraphed attack: a random combo (DUEL.combo keys of W, A, S, D and Click) to put in, in its slow motion: each
    key does its move, one after another into him, each landing before the next begins (keys put in faster wait their
    turn, so every one of them lands; the first stops his attack; a wrong key before the first is in is
@@ -23,7 +23,7 @@
        his, or null */
 import {AS_STATE, STATE_CAT, boneFor} from './openings.js';
 
-export const DUEL = {every:5, reset:2, openEvery:2, openSnaps:[0, 2], follow:.5, combo:[3, 4], stall:1.6};
+export const DUEL = {every:5, reset:2, openEvery:2, openSnaps:[0, 2], follow:.5, openFor:.8, combo:[3, 4], stall:1.6};
 const BLOWS = new Set(['punch', 'kick', 'special', 'combo']);
 const KEY_OF = {punch:'Click', drive:'W', turn:'A', floor:'S', lift:'D'}, COMBO_KEYS = Object.values(KEY_OF);
 const CATS = Object.keys(AS_STATE);
@@ -32,7 +32,8 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
   let on = false, landed = 0, attacks = 0, spent = null, combo = null, lastCat = null;
   const A = () => you.autoBlock, def = n => moves.def(n);
   const pick = list => list[Math.floor(rand() * list.length)];
-  function open(cat){ lastCat = cat; him.exposed = {cat, bone:boneFor(cat, rand), from:combat.clock.t, until:Infinity}; }   // (until: no clock; it goes when taken or as he attacks)
+  // an opening of his: its category, where it shows on him, and its clock (timed: DUEL.openFor; the Open strike's has none)
+  function open(cat, {timed = true} = {}){ lastCat = cat; const t = combat.clock.t; him.exposed = {cat, bone:boneFor(cat, rand), from:t, until:timed ? t + DUEL.openFor : Infinity}; }
   function close(){ him.exposed = null; }
   // the combo's next move, once the one before it has landed its blow (or has none): whatever you were in the middle
   // of is cut short and it's thrown
@@ -62,7 +63,7 @@ export function createDuel({you, him, combat, ai, hud, moves, rand = Math.random
       // an opening taken (strong: him into its state): the next, half the time
       if (type === 'state' && e.f === him.id && e.from === you.id && e.name !== 'open'){ if (him.exposed) onTaken(him.exposed); close(); const next = STATE_CAT[e.name]; if (next && !combo && rand() < DUEL.follow) open(next); }
       // your Open strike landed: the gold W on him, at once (a Snap instead, while it's up, he punishes)
-      if (type === 'open' && e.from === you.id && e.to === him.id && !combo){ open('drive'); him.exposed.fromOpen = true; }
+      if (type === 'open' && e.from === you.id && e.to === him.id && !combo){ open('drive', {timed:false}); him.exposed.fromOpen = true; }
       // his telegraphed blow told: its combo
       if (type === 'tell' && e.f === him.id && e.long){
         close(); spent = null;   // (the combo comes: any opening goes, and none opens while it's up)

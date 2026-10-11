@@ -3,9 +3,10 @@
    midair clash blows in, the crater and its dust, and (for the burn) embers and ash.
      makeFX(THREE, scene, {reduce}) -> {spray(at, dir, n), ring(at, {flat, size, color}), sparks(at, dir, n), gouge(from, to),
        shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), badge(at, key, word, dt), badgePop(), codeBurst(at), update(dt, cam), clear()}
-   badge(at, key, word, dt): his opening, on him: the key that takes it on a gold plate, its word under it, its gold
-   glow behind it and a gold circle round it, one piece, standing just off his body at that point (BADGE.off toward
-   you, BADGE.size across), pulsing; badge(null) hides it.
+   badge(at, key, word, dt, left): his opening, on him: the key that takes it on a gold plate, its word under it, its
+   gold glow behind it and a gold circle round it, one piece, standing just off his body at that point (BADGE.off
+   toward you, BADGE.size across), pulsing; the circle drains as a timed opening runs out (left: 1 to 0; 1 for one
+   with no clock: a full circle); badge(null) hides it.
    badgePop(): the opening taken: the badge, where it is, swells and fades at once (BADGE_POP), and gold code glyphs
    burst out of it across your view, flickering as they fall (GLYPH_BURST), acknowledging the key (call it before the badge is hidden; the next opening's badge shows meanwhile). */
 const VERT = `
@@ -189,16 +190,21 @@ export function makeFX(THREE, scene, {reduce = false} = {}){
     const grow = reduce ? 1 : 1 + (BADGE_POP.grow - 1) * (1 - (1 - u) ** 3);
     popS.scale.setScalar(BADGE.size * grow); popS.material.opacity = (1 - u) ** 2;
   }
-  // the gold circle round the badge, drawn once
-  { ringX.lineWidth = 3; ringX.strokeStyle = 'rgba(255,211,107,.85)'; ringX.shadowBlur = 5; ringX.shadowColor = 'rgba(255,200,80,.9)';
-    ringX.beginPath(); ringX.arc(64, 64, 56, 0, Math.PI * 2); ringX.stroke(); ringT.needsUpdate = true; }
+  // the gold circle round the badge: a faint track, and the time left of it bright, from the top, clockwise
+  let ringLeft = -1;
+  function drawRing(left){
+    ringX.clearRect(0, 0, 128, 128); ringX.lineWidth = 3; ringX.shadowBlur = 0; ringX.strokeStyle = 'rgba(255,215,110,.18)'; ringX.beginPath(); ringX.arc(64, 64, 56, 0, Math.PI * 2); ringX.stroke();
+    ringX.strokeStyle = 'rgba(255,211,107,.85)'; ringX.shadowBlur = 5; ringX.shadowColor = 'rgba(255,200,80,.9)'; ringX.beginPath(); ringX.arc(64, 64, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ringX.stroke(); ringX.shadowBlur = 0;
+    ringT.needsUpdate = true; ringLeft = left;
+  }
   return {
-    badge(at, key, word, dt = 0){
+    badge(at, key, word, dt = 0, left = 1){
       if (!at){ badgeS.visible = ringS.visible = false; return; }
       const map = badgeTexture(key, word); if (badgeS.material.map !== map){ badgeS.material.map = map; badgeS.material.needsUpdate = true; }
       badgeT += dt; const k = reduce ? 1 : 1 - BADGE.swell + BADGE.swell * Math.sin(badgeT * BADGE.pulse);
       badgeS.position.copy(at); if (eye) badgeS.position.add(tmp.subVectors(eye, at).normalize().multiplyScalar(BADGE.off));   // (just off his body, toward you)
       badgeS.scale.setScalar(BADGE.size * k); badgeS.visible = true;
+      left = Math.max(0, Math.min(1, left)); if (Math.abs(left - ringLeft) > .01) drawRing(left);
       ringS.position.copy(badgeS.position); ringS.scale.setScalar(BADGE.size * .62); ringS.visible = true;
     },
     spray(at, dir, n = 120){

@@ -853,3 +853,5 @@ Every message from this discussion, as you wrote it.
 
 > Also the design improvements. and other stuff you were working on. Refactoring for the code base etc., making it polished design wise, improved graphics assets sound design etc.
 
+> Can you make the rain drops thicker. Also in the flying rotating scene, it only rotates in 1 axis it should keep changing axes and rotating every 0.8 revolutions
+

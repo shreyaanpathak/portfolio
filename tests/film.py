@@ -861,7 +861,7 @@ with sync_playwright() as p:
         check(not errs, f'ai: no errors {errs[:2]}', fails); pg.close()
     if want('cine'):
         import time
-        DUR = {'walk': 4, 'face': 3, 'orbit': 3, 'replay': 1.2, 'follow': 2.5, 'hole': 2.5, 'crane': 3, 'over': 2.5}
+        DUR = {'walk': 4, 'face': 3, 'orbit': 3, 'replay': 1.2, 'follow': 2.5, 'hole': 2.5, 'crane': 3, 'over': 2.5, 'fixed': 2}
         for q in ('', '?reduce=1'):
             pg, errs = tab(b, w=1280, h=800)
             pg.goto(BASE + '/tests/arena.html' + q, wait_until='load'); pg.wait_for_function('() => window.READY && window.FRAMES > 20', timeout=120000)
@@ -870,7 +870,7 @@ with sync_playwright() as p:
                 pg.evaluate("""(kind) => { const A = window.ARENA, T = A.THREE, c = A.cam; A.cineLog = {kind, p0:c.position.toArray(), q0:c.quaternion.toArray(), head:[], moved:0, scale:[], eyes:0, t0:performance.now()};
                   const him = A.him, you = A.you.fighter, hole = new T.Vector3(4, 12, A.Z0), out = new T.Vector3(1, 0, 0);
                   const o = {walk:{you}, face:{a:you, b:him}, orbit:{at:him.pos.clone()}, replay:{at:him.pos.clone().add(new T.Vector3(0, 1.3, 0))}, follow:{target:him},
-                             hole:{at:hole, out}, crane:{at:him.pos.clone(), h0:1, h1:25}, over:{him, you}}[kind];
+                             hole:{at:hole, out}, crane:{at:him.pos.clone(), h0:1, h1:25}, over:{him, you}, fixed:{at:him.pos.clone().add(new T.Vector3(3, 1.6, 1)), look:him, scale:.4}}[kind];
                   let last = null; const L = A.cineLog;
                   A.cine.shot(kind, o).then(() => { L.ms = performance.now() - L.t0; });
                   (function f(){ if (!A.cine.active) return; L.head.push(c.layers.isEnabled(2)); L.scale.push(A.cine.scale); L.eyes = Math.max(L.eyes, A.you.eye().distanceTo(A.you.body.bones.head.getWorldPosition(new T.Vector3())));
@@ -890,6 +890,7 @@ with sync_playwright() as p:
                 check(back < .04 and turn < .002, f"{tag}: after it the first-person view is back where it was ({back:.3f} m, {turn:.4f})", fails)
                 check(L['eyes'] < .25, f"{tag}: your eyes (what he looks at) stay at your head, not the camera ({L['eyes']:.2f} m off)", fails)
                 if kind == 'replay': check(min(L['scale']) <= .3, f"{tag}: the replay slows time (to {min(L['scale'])})", fails)
+                if kind == 'fixed': check(.39 <= min(L['scale']) <= .41 and L['moved'] < .001, f"{tag}: a camera put in one place stays there, at the shot's own pace (scale {min(L['scale'])}, moved {L['moved'] * 1000:.1f} mm in a frame)", fails)
                 if q: check(L['moved'] < .001, f"{tag}: with reduced motion the camera holds still through the shot (moved {L['moved'] * 1000:.1f} mm in a frame)", fails)
                 elif kind in ('orbit', 'crane', 'walk'): check(L['moved'] > .005, f"{tag}: the camera moves through the shot ({L['moved'] * 1000:.0f} mm in a frame)", fails)
             if not q:   # a look at each (a screenshot stalls the page, so not while timing)

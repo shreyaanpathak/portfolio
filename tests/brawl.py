@@ -4,7 +4,8 @@
     aim: two Smiths, one near, one further: your view locks on the nearer, and your punch goes to him; when the further
     one comes at you, the lock goes to him (and your next punch with it)
     over: the brawl's view, behind and above you, looking where you look
-    python tests/brawl.py [lying] [aim] [over]"""
+    gait: a Smith walking toward you walks (his feet stepping at his pace), not a fighting shuffle slid along the road
+    python tests/brawl.py [lying] [aim] [over] [gait]"""
 import sys, time
 from playwright.sync_api import sync_playwright
 from pw import check, done, shot, chrome, tab, GPU, BASE
@@ -12,6 +13,12 @@ from pw import check, done, shot, chrome, tab, GPU, BASE
 ONLY = sys.argv[1:]
 want = lambda k: not ONLY or k in ONLY
 fails = []
+
+# the step each speed over the ground shows (him.js's gaitFor): forward 2.6 m/s (the brawl's walk) and 2.4 (his own),
+# a slow shuffle in, a jog, a run, backing off, circling, standing
+GAIT = r"""async () => { const {gaitFor} = await import('/main/events/fight/him.js');
+  const f = (vz, vx = 0) => gaitFor({move:{name:'stance'}, flying:false, yaw:0, vel:{x:vx, y:0, z:vz, length(){ return Math.hypot(vx, vz); }}});
+  return {brawl:f(2.6), his:f(2.4), shuffle:f(1), jog:f(4), run:f(8), back:f(-1.6), circle:f(0, -1.1), still:f(.2)}; }"""
 
 # four step out; then, five times, one is beaten (finished) and another steps out; where each fell, and how many
 # full bodies there were at most
@@ -67,6 +74,10 @@ with sync_playwright() as p:
           return {behind:+((c.position.x - e.x) * fw[0] + (c.position.z - e.z) * fw[1]).toFixed(2), above:+(c.position.y - e.y).toFixed(2), mode:y.mode}; }""")
         shot(pg, 'brawl_over')
         check(r['mode'] == 'over' and r['behind'] < -2 and r['above'] > .5, f"the brawl's view: behind you and above ({r})", fails)
+    if want('gait'):
+        r = pg.evaluate(GAIT)
+        want_g = {'brawl':'walk', 'his':'walk', 'shuffle':'step_f', 'jog':'jog', 'run':'run', 'back':'step_b', 'circle':'step_r', 'still':None}
+        check(r == want_g, f"a Smith walking toward you walks (not a shuffle slid along), and each other speed its own step ({r})", fails)
     check(not errs, f'no errors {errs[:2]}', fails)
     b.close()
 done(fails, 'brawl')

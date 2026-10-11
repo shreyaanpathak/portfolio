@@ -15,9 +15,12 @@
      hole {at, out}        from outside the building, looking in at the hole (2.5 s)
      crane {at, h0, h1}    rising up the towers, or dropping into the crater (3 s)
      over {him, you}       over his shoulder, onto you (2.5 s)
+     fixed {at, look, up}  a camera put in one place, turning to follow what it looks at (up: metres above that
+                           point it looks, 1) (2 s)
    opts.dur: a length of your own; opts.fov: a lens of your own (degrees, tall); opts.input: what you press still counts
-   (a shot you fight through). Reduced motion: a shot is a cut: the camera holds still through it, no zooms. */
-const DUR = {walk:4, face:3, orbit:3, replay:1.2, follow:2.5, hole:2.5, crane:3, over:2.5};
+   (a shot you fight through); opts.scale: how fast the fight runs through it (a replay's own: a quarter). Reduced motion: a shot is a cut: the camera holds still through it, no zooms. */
+const DUR = {walk:4, face:3, orbit:3, replay:1.2, follow:2.5, hole:2.5, crane:3, over:2.5, fixed:2};
+const SCALE = {replay:.25};   // (how fast the fight runs through a kind of shot, if not at full speed)
 const FOV = {face:38, replay:42, over:45};
 
 export function makeCine(THREE, camera, {reduce = false, you = null, controls = null} = {}){
@@ -47,6 +50,7 @@ export function makeCine(THREE, camera, {reduce = false, you = null, controls = 
       pos.set(a.x + Math.sin(ang) * r, a.y + h, a.z + Math.cos(ang) * r); look.copy(o.look ? at(o.look, b) : a); look.y += Math.max(1, h * .6); },
     over(o, u){ at(o.him, a); at(o.you, b); d.subVectors(b, a).setY(0).normalize(); side.set(-d.z, 0, d.x);
       pos.copy(a).addScaledVector(d, -1.35 + .2 * u).addScaledVector(side, -.6); pos.y = a.y + 1.9; look.copy(b).y += 1.35; },
+    fixed(o){ at(o.at, pos); at(o.look, look); look.y += o.up ?? 1; },
   };
 
   function place(dt){
@@ -78,6 +82,6 @@ export function makeCine(THREE, camera, {reduce = false, you = null, controls = 
     update(dt){ if (!cur) return; cur.t += dt; if (cur.t >= cur.dur) return finish(); place(dt); },
     get active(){ return !!cur; },
     get kind(){ return cur ? cur.kind : null; },
-    get scale(){ return cur && cur.kind === 'replay' ? .25 : 1; },
+    get scale(){ return cur ? cur.opts.scale ?? SCALE[cur.kind] ?? 1 : 1; },
   };
 }

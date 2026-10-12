@@ -1,7 +1,8 @@
 /* THE SITE'S SOUND: the effects and ambiences of every page but the games (the fight and the siege keep their own:
    events/fight/film.js, events/siege/game.js), through one makeSound (sound.js). On unless the visitor turns it off
-   with a speaker button (STATE.sound, remembered in sound.v1), and nothing is fetched while it's off. Inside a frame
-   (the intro reads the main page in one) it never makes a sound. window.SFX is the same, for the pages' classic scripts.
+   with a speaker button (STATE.sound, remembered in sound.v1). Nothing is fetched while it's off, or before the
+   visitor's first press (wake): nothing can be heard before that, and the page's own files come first on the way in.
+   Inside a frame (the intro reads the main page in one) it never makes a sound. window.SFX is the same, for the pages' classic scripts.
      play(name, {vol, rate, delay})   a one shot (nothing while sound is off)
      bed(name, {vol}) -> {stop()}      a loop the page wants under it: playing whenever sound is on, until it's stopped
      loop(name, {vol, rate}) -> {set({vol, rate}), stop(fade)}   a loop for a moment (a charge rising): only if sound
@@ -13,7 +14,7 @@
      button(cls) -> <button>           a speaker that turns sound on and off (each page puts one where it suits; cls:
                                        the page's own button class)
      on                                whether sound is on
-   SHORT: the one shots loaded as soon as sound is on, so the first of each is on time; anything else (the ambiences,
+   SHORT: the one shots loaded as soon as sound can be made, so the first of each is on time; anything else (the ambiences,
    the longer loops) is loaded when it's first asked for. */
 import { makeSound } from "./sound.js";
 
@@ -74,8 +75,10 @@ const beds = new Set(),
   buttons = new Set();
 let wanted = null, // the track the page wants, and the one playing
   track = null,
-  held = false; // (a game has the sound)
-const live = () => isOn() && !held; // (the page's beds and music play)
+  held = false, // (a game has the sound)
+  awake = false; // (the visitor has pressed something: until then nothing is fetched)
+const ready = () => isOn() && awake; // (sound can be made)
+const live = () => ready() && !held; // (the page's beds and music play)
 function playMusic() {
   if (wanted && !track && live())
     track = sound().music(MUSIC + wanted + ".m4a");
@@ -112,15 +115,29 @@ function show(btn) {
   btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[on ? "on" : "off"]}</svg>`;
 }
 
+// the visitor's first press: what the page has asked for so far starts (and is fetched) now
+function wake() {
+  if (awake) return;
+  awake = true;
+  removeEventListener("pointerdown", wake, true);
+  removeEventListener("keydown", wake, true);
+  if (live()) {
+    beds.forEach((b) => b.start());
+    playMusic();
+  }
+}
+addEventListener("pointerdown", wake, true);
+addEventListener("keydown", wake, true);
+
 // sound on (everything the page wants starts) or off (its beds fade out; one shots stop being played)
 function turn(on) {
   if (framed || !window.STATE) return;
   window.STATE.sound.set(on);
-  if (on) {
+  if (on && ready()) {
     sound().mute(false);
     if (!held) beds.forEach((b) => b.start());
     playMusic();
-  } else {
+  } else if (!on) {
     beds.forEach((b) => b.halt());
     stopMusic();
   }
@@ -132,13 +149,13 @@ export const sfx = {
     return isOn();
   },
   play(name, opts) {
-    if (isOn())
+    if (ready())
       sound()
         .want(name)
         .then(() => sound().play(name, opts));
   },
   loop(name, opts) {
-    if (!isOn()) return { set() {}, stop() {} };
+    if (!ready()) return { set() {}, stop() {} };
     sound().want(name);
     return sound().loop(name, opts);
   },
@@ -147,7 +164,7 @@ export const sfx = {
     if (held) {
       beds.forEach((b) => b.halt());
       stopMusic();
-    } else if (isOn()) {
+    } else if (live()) {
       beds.forEach((b) => b.start());
       playMusic();
     }

@@ -1,4 +1,5 @@
-"""The site's sound (main/shared/sfx.js): on by default, the speaker turns it off (and nothing is fetched while off), remembered,
+"""The site's sound (main/shared/sfx.js): on by default, nothing fetched before the first press (the page's own files come
+first), the speaker turns it off (and nothing is fetched while off), remembered,
 each page's speaker, and what plays where (the Matrix effects, the phone, the trolley on the 404, the terminal's keys, the
 intro's cues and beds, each world's track of the score, held while a game has the sound).
 What's played is read off window.SFX.play (the same object every module plays through); the music, off the <audio> elements
@@ -24,6 +25,7 @@ with sync_playwright() as p:
     got = []; pg.on('request', lambda r: got.append(r.url) if '/main/sound/' in r.url else None)
     pg.goto(BASE + '/main/?theme=depth', wait_until='load'); time.sleep(3)
     pg.evaluate("() => { MATRIX.FX.sentinel = [99999, 99999]; MATRIX.state.busy = true; }")
+    check(not got, f'main: nothing is fetched before the first press ({len(got)} files)', fails)
     btn = pg.locator('.nav-r .snd-btn')
     pg.mouse.click(5, 300); time.sleep(2.5)   # (a press: the browser lets the audio start)
     check(btn.count() == 1 and btn.get_attribute('aria-pressed') == 'true', 'main: a speaker in the nav, on by default', fails)
@@ -86,12 +88,12 @@ with sync_playwright() as p:
     check(not errs, f'music: no errors ({errs[:2]})', fails)
     b.close()
   if want('intro'):
-    # the intro: the code rain's sound while it waits, a press and the Matrix's ambience on the connect, the typing, then
-    # the progress screen's own sound under the query
+    # the intro: nothing fetched while it waits (nothing could be heard), then a press and the Matrix's ambience on the
+    # connect, the typing, then the progress screen's own sound under the query
     b = chrome(p); pg, errs = tab(b); pg.add_init_script(ON)
     got = []; pg.on('request', fetched(got))
     pg.goto(BASE + '/intro/', wait_until='load'); pg.wait_for_timeout(3000)
-    check('amb_code_rain.ogg' in got, f'intro: the rain is heard while it waits ({got})', fails)
+    check(not got, f'intro: nothing is fetched before the first press ({got})', fails)
     pg.evaluate(SPY); pg.mouse.click(640, 450)
     for _ in range(80):
         if 'amb_progress.ogg' in got and 'typewriter' in played(pg): break

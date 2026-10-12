@@ -1001,3 +1001,5 @@ Every message from this discussion, as you wrote it.
 > As you see its more about removing redundant text that doesn't mean anything
 
 > No you got rid of too much please bring it back, and in a document tell me exactly what you got rid of and the text it says exactly
+
+> ok make sure to get it pushed

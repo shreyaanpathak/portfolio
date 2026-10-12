@@ -128,8 +128,10 @@ SOUNDS = {
     # folder's SOURCES.md says where each came from; credited in CREDITS.txt)
     'amb_code_rain': [(C + 'code_rain/freesound-frozen-glitch-rain.mp3', 20, 20, -14)],
     'press': [(C + 'press/mixkit-modern-tech-select.mp3', 0, .3, -4)],
-    'typewriter': [(C + 'typewriter/mixkit-typewriter-soft-click.mp3', .06, .16, -4), (C + 'typewriter/mixkit-typewriter-hit.mp3', 0, .22, -6),
-                   (C + 'typewriter/mixkit-single-mechanical-hit.mp3', .07, .3, -6)],
+    # a real typewriter (BigSoundBank's Hermes Precisa 305): single keystrokes, each with its ring, from a slow typing
+    # take (the strikes with room before the next key) and a lone key
+    'typewriter': [(C + 'typewriter-bsb/2836.mp3', s - .004, .34, -4) for s in (4.92, 6.785, 10.295, 12.66, 13.415, 16.605, 17.385, 17.995)]
+                  + [(C + 'typewriter-bsb/2842.mp3', .166, .34, -4)],
     'pulse': [(C + 'pulse/kenney-forcefield-%02d.ogg' % i, 0, .7, -10) for i in range(5)],
     'screen_glitch': [(C + 'screen_glitch/mixkit-glitch-roar.mp3', 0, .65, -2)],
     'fail': [(C + 'fail/freesound-suntemple-access-denied.mp3', 0, None, -4)],

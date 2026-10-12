@@ -44,8 +44,6 @@ Freesound (freesound.org), CC0:
 
 Mixkit (mixkit.co), the Mixkit Sound Effects Free License (no credit required):
   Modern technology select                     press                          https://mixkit.co/free-sound-effects/click/
-  Typewriter soft click, Typewriter hit, Typewriter single mechanical hit
-                                               typewriter                     https://mixkit.co/free-sound-effects/typewriter/
   Glitch roar                                  screen_glitch                  https://mixkit.co/free-sound-effects/glitch/
   Digital glitch break                         error_glitch                   https://mixkit.co/free-sound-effects/glitch/
   Choir magic shine                            beam                           https://mixkit.co/free-sound-effects/choir/
@@ -84,6 +82,8 @@ the fight's and the siege's extras (number, title, what it became, its page):
   2512  Radio interference #3              static                         https://bigsoundbank.com/sound-s2512.html
   2617  Radio, frequency sweep #1          deja                           https://bigsoundbank.com/sound-s2617.html
   2645  Dial Tone, Call Ends               hangup                         https://bigsoundbank.com/sound-s2645.html
+  2836  Typewriter #3                      typewriter (single keystrokes)  https://bigsoundbank.com/typewriter-3-s2836.html
+  2842  Typewriter, Key                    typewriter                     https://bigsoundbank.com/typewriter-key-s2842.html
   3032  Metro station entrance             amb_mobil                      https://bigsoundbank.com/sound-s3032.html
   3041  Metro: Stopping and starting #2    tram_in                        https://bigsoundbank.com/sound-s3041.html
   3411  Evacuation Alarm #1                klaxon                         https://bigsoundbank.com/sound-s3411.html

@@ -121,7 +121,7 @@ Volume guide: **A** ambience (quiet, looping), **E** effect (one shot), **S** st
 | The code rain        | A    | Falling behind the connect screen, till the connect              | `amb_code_rain`                         |
 | Click to connect     | E    | The box pressed (and a pill taken)                               | `press`                                 |
 | The Matrix           | A    | From the connect on                                              | `amb_matrix`                            |
-| Typing               | E    | Every couple of letters typed                                    | `typewriter`                            |
+| Typing               | E    | Every couple of letters typed                                    | `typewriter` (a real Hermes typewriter) |
 | The progress screen  | A    | Under the query                                                  | `amb_progress`                          |
 | Energy               | E    | Data pulsing along the plan's edges                              | `pulse`                                 |
 | Glitches             | E    | The hard glitch; a red line failing; the cut to black after them | `screen_glitch`, `fail`, `error_glitch` |

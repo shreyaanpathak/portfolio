@@ -348,6 +348,7 @@ export function createStreet({
       bulb,
       group: g,
       side: s,
+      h: LAMP_POST.h,
       built: [pole, arm, head],
       torn: null,
       rip(dir, force = 10) {
@@ -605,6 +606,10 @@ export function createStreet({
         return;
       }
       if (l.torn) return;
+      if (l.pulled) {
+        l.light.intensity = 0;
+        return;
+      } // (torn out to fight with: fight/pole.js has it)
       l.light.intensity = l.base * (Math.sin(t * 37 + i * 3) > 0.985 ? 0.4 : 1); // a lamp buzzes now and then
     });
     rainMat.uniforms.uT.value = t;

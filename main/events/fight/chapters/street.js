@@ -220,8 +220,8 @@ const shown = (l, on) => {
 };
 
 // the throw, and the pole (B2 1:04 to 1:15): one of them hurls you into the nearest lamp post (our street's wall: the
-// towers stand back behind the crowd); the concrete round its foot cracks; you get up, grab it low, wrench it out of
-// the road, and fight on with it
+// towers stand back behind the crowd); the concrete round its foot cracks; you get up, grab it low, wrench that lamp
+// out of the road, all of it, and fight on with it (pole.js)
 async function wallAndPole(c) {
   const { you, V, combat, FX, ST } = c,
     yf = you.fighter,
@@ -274,6 +274,7 @@ async function wallAndPole(c) {
   c.shake(0.8);
   FX.dust(V(lp.x, 0.2, lp.z));
   FX.sparks(V(lp.x, 0.3, lp.z), V(0, 1, 0), 40);
+  c.pole.wield(lamp); // (its own post, arm and head, in your hands)
   shown(lamp, false);
   lamp.pulled = true;
   you.hold(c.pole);
@@ -468,6 +469,7 @@ export const squall = {
     you.at(V(0, 0, Z0 + 2.4), Math.PI);
     him.at(V(0, 0, Z0), 0);
     c.crowd.restore(); // (starting again: the crowd back on the pavements, no one lying in the road, the lamp post back)
+    c.pole.restore();
     c.ST.lamps.forEach((l) => {
       if (l.pulled) {
         l.pulled = false;

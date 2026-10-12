@@ -397,6 +397,11 @@ with sync_playwright() as p:
             # the throw into the lamp post, and the pole: in your hands, its blows landing; dropped when the swarm's done
             pg.wait_for_function(MARK('wall'), timeout=120000); time.sleep(.3); shot(pg, 'film_ch2_wall')
             pg.wait_for_function(MARK('pole'), timeout=20000); time.sleep(.6); shot(pg, 'film_ch2_pole'); held = pg.evaluate("() => window.__film.you.fighter.weapon")
+            # the pole is the street's own lamp, the one you were thrown into, all of it: its meshes in your hands, its full height
+            lamp = pg.evaluate("""() => { const c = window.__film.ctx, P = c.pole, L = P.lamp; if (!L) return null;
+              const inHand = (o) => { for (let p = o.parent; p; p = p.parent) if (p === P.group) return true; return false; };
+              return {street:c.ST.lamps.includes(L), carried:L.built.every(inHand), long:+P.length.toFixed(1)}; }""")
+            check(lamp and lamp['street'] and lamp['carried'] and lamp['long'] > 7, f"ch2: the pole is the street lamp you were thrown into, all of it ({lamp})", fails)
             landed = True
             try: pg.wait_for_function("() => window.__film.events.some(e => e.type === 'hit' && e.from === 'you' && /^pole_/.test(e.move))", timeout=40000)
             except Exception: landed = False
@@ -410,6 +415,8 @@ with sync_playwright() as p:
             ang = pg.evaluate("() => window.__ang")
             check(len(ang) >= 3 and max(ang) <= 90, f"ch2: in the crowd, a blow never comes from behind you (where each attack began, degrees off where you face: worst {max(ang) if ang else None} of {len(ang)})", fails)
             dropped = pg.evaluate("() => !window.__film.you.fighter.weapon")
+            lay = pg.evaluate("() => { const c = window.__film.ctx, p = c.pole.group.getWorldPosition(c.V()); return {shown:c.pole.group.visible, y:+p.y.toFixed(2)}; }")
+            check(lay['shown'] and lay['y'] < .6, f"ch2: put down, the lamp lies in the road ({lay})", fails)
             check(held == 'pole' and landed and dropped, f"ch2: thrown into the lamp post, you tear it out and fight with it, and put it down when they're done (held {held}, landed {landed}, dropped {dropped})", fails)
             pg.wait_for_function(MARK('matched'), timeout=60000)
         except Exception as e: won = False; print('   ', str(e)[:160])

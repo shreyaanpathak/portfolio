@@ -1005,3 +1005,5 @@ Every message from this discussion, as you wrote it.
 > ok make sure to get it pushed
 
 > Lets get an actual typewriter sound instead of the one you synthesized
+
+> also the backspace/deletion should also have the sound of the typewrite and then in the chaotic rabbit scene there should be more glitch and error sound effects for every single glitch

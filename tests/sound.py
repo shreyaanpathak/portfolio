@@ -101,6 +101,18 @@ with sync_playwright() as p:
     check('press' in played(pg) and 'amb_matrix.ogg' in got, f'intro: the connect presses, and the Matrix is heard ({played(pg)[:4]})', fails)
     check('typewriter' in played(pg), 'intro: the typing is heard', fails)
     check('amb_progress.ogg' in got, 'intro: the progress screen has its sound', fails)
+    # on through the fall: each sound with the line being typed (or taken back) as it played
+    pg.evaluate("() => { window.__heard = []; const p = window.SFX.play; window.SFX.play = (n, o) => { const t = document.querySelector('.ln.active .t'); window.__heard.push([n, t ? t.textContent : '']); return p(n, o); }; }")
+    for _ in range(140):
+        if any(n == 'whoosh' for n, _ in pg.evaluate('() => window.__heard')): break
+        pg.wait_for_timeout(500)
+    heard = pg.evaluate('() => window.__heard')
+    lens = [len(t) for n, t in heard if n == 'typewriter' and t and 'Connection succeeded.'.startswith(t)]   # (that line, key by key)
+    check(any(b < a for a, b in zip(lens, lens[1:])), f'intro: taking a line back is heard, a key at a time ({lens})', fails)
+    names = [n for n, _ in heard]
+    fall = names[names.index('warp'):names.index('whoosh')] if 'warp' in names and 'whoosh' in names else []
+    glitches = sum(n in ('glitch', 'static', 'screen_glitch', 'error_glitch', 'fail') for n in fall)
+    check(glitches >= 60, f'intro: every glitch of the fall is heard ({glitches} glitch and error sounds)', fails)
     check(not errs, f'intro: no errors ({errs[:2]})', fails)
     b.close()
   if want('pages'):

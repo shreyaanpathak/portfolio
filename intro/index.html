@@ -1049,12 +1049,14 @@
         // what each sound hook plays (main/shared/sfx.js: window.SFX), and how loud
         const SOUND = {
           press: ["press", 0.8], // click to connect, a pill taken
-          type: ["typewriter", 0.4], // every couple of letters typed
+          type: ["typewriter", 0.4], // every couple of letters typed, or taken back
           choice: ["amb_choice", 0.7], // the choice of pills, as it shows
           energy: ["pulse", 0.35], // data pulsing along the plan's edges
           glitch: ["screen_glitch", 0.8], // the hard glitch
           fail: ["fail", 0.55], // a red line: something failed
-          errglitch: ["error_glitch", 0.7], // the cut to black after them
+          errglitch: ["error_glitch", 0.7], // the cut to black after them; a banner, a flash in the fall
+          blip: ["glitch", 0.3], // a terminal window glitching in, in the fall
+          static: ["static", 0.35], // a piece of the site breaking through, a burst of noise, in the fall
           hop: ["hop", 0.4], // each hop of the rabbit
           warp: ["warp", 0.8], // the fall
           whoosh: ["whoosh", 0.8], // the door rushing in
@@ -1532,9 +1534,23 @@
           ln.style.display = "block";
           ln.classList.add("active");
         };
+        // a typewriter key for every couple of letters that change in el, typed in or taken back
+        function keys(el) {
+          let last = null,
+            moved = 0;
+          return () => {
+            const now = el.textContent;
+            if (last !== null && now !== last)
+              moved += Math.max(1, Math.abs(now.length - last.length));
+            last = now;
+            if (moved >= 2) {
+              moved = 0;
+              SFX("type", { rate: 0.94 + Math.random() * 0.12 });
+            }
+          };
+        }
         function type(tl, ln, str, dur, at) {
           const el = ln.querySelector(".t");
-          let typed = 0;
           tl.call(activate, [ln], at);
           tl.to(
             el,
@@ -1542,20 +1558,15 @@
               duration: dur,
               text: { value: str },
               ease: "none",
-              onUpdate() {
-                const n = el.textContent.length;
-                if (n >= typed + 2) {
-                  typed = n;
-                  SFX("type", { rate: 0.94 + Math.random() * 0.12 });
-                }
-              },
+              onUpdate: keys(el),
             },
             at,
           );
         }
         function erase(tl, ln, dur, at) {
           const t = ln.querySelector(".t"),
-            o = { p: 0 };
+            o = { p: 0 },
+            key = keys(t);
           let s = "";
           tl.to(
             o,
@@ -1568,6 +1579,7 @@
               },
               onUpdate() {
                 t.textContent = s.slice(0, Math.round(s.length * (1 - o.p)));
+                key();
               },
             },
             at,
@@ -2180,7 +2192,8 @@
             el.style.left = rand(2, 40) + "vw";
             el.style.top = rand(12, 72) + "vh";
             fx.appendChild(el);
-            if (red) SFX("errglitch", { vol: 0.35 }); // (a red banner: an error glitching through)
+            SFX("errglitch", { vol: red ? 0.7 : 0.45 }); // (an error glitching through)
+            if (red) SFX("fail");
             gsap
               .timeline({ onComplete: () => el.remove() })
               .to(
@@ -2388,6 +2401,7 @@
                 duration: 0.5,
                 text: { value: "Retrieving profile..." },
                 ease: "none",
+                onUpdate: keys(plabel),
               },
               t + 0.05,
             );
@@ -2639,6 +2653,7 @@
                 duration: 0.35,
                 text: { value: "Profile retrieved." },
                 ease: "none",
+                onUpdate: keys(plabel),
               },
               endExec + 0.4,
             );
@@ -2895,6 +2910,13 @@
             tl.to(S, { shake: 24, duration: FALL, ease: "power4.in" }, t); // barely moves at first, violent at the end
             tl.to(S, { freak: 1, duration: 8, ease: "power1.in" }, t + 1);
             tl.to(S, { flood: 1, duration: FALL - 1.2, ease: "power2.in" }, t); // a trickle, then a flood
+            // every glitch is heard, quiet at first and louder as it builds: a blip for each window (an error for a
+            // trace), static for each piece of the site and each burst of noise, the hard glitch for each tear
+            const hit = (name, d) =>
+              SFX(name, {
+                vol: SOUND[name][1] * (0.4 + (0.6 * d) / FALL),
+                rate: 0.85 + Math.random() * 0.3,
+              });
             // pieces of the real site; every fourth repeats in the same spot (deja vu)
             let lastPos = [10, 20];
             ramp(22, 1.5, FALL - 0.1, 3.4).forEach((d, k) => {
@@ -2905,6 +2927,7 @@
                 () => {
                   const n = fragCount();
                   spawnFrag(rep ? (k - 1) % n : k % n, pos, rep);
+                  hit("static", d);
                 },
                 null,
                 t + d,
@@ -2914,7 +2937,14 @@
             ramp(52, 1.2, FALL - 0.2, 4).forEach((d) => {
               const r = Math.random(),
                 kind = r < 0.62 ? "log" : r < 0.92 ? "hex" : "trace";
-              tl.call(spawnWin, [kind], t + d);
+              tl.call(
+                () => {
+                  spawnWin(kind);
+                  hit(kind === "trace" ? "fail" : "blip", d);
+                },
+                null,
+                t + d,
+              );
             });
             // big errors: nine, all green except one red
             ramp(7, 4.5, FALL - 0.2, 2.8).forEach((d, i) =>
@@ -2922,7 +2952,14 @@
             );
             // tears, noise bursts and flashes, all getting more frequent and stronger
             ramp(14, 4.5, FALL - 0.1, 3).forEach((d) =>
-              tl.call(tearWin, null, t + d),
+              tl.call(
+                () => {
+                  tearWin();
+                  hit("glitch", d);
+                },
+                null,
+                t + d,
+              ),
             );
             ramp(16, 3, FALL, 3).forEach((d) => {
               tl.to(
@@ -2931,18 +2968,22 @@
                 t + d,
               );
               tl.to(S, { noise: 0, duration: 0.18 }, t + d + 0.08);
+              tl.call(() => hit("static", d), null, t + d);
             });
             ramp(7, 5, FALL, 2.8).forEach((d) => {
               tl.set("#white", { opacity: rand(0.25, 0.55) }, t + d);
               tl.set("#white", { opacity: 0 }, t + d + 0.05);
+              tl.call(() => hit("errglitch", d), null, t + d);
             });
             ramp(3, 7, FALL - 0.1, 2).forEach((d) => {
               tl.set("#red", { opacity: rand(0.25, 0.45) }, t + d);
               tl.set("#red", { opacity: 0 }, t + d + 0.07);
+              tl.call(() => hit("fail", d), null, t + d);
             });
             ramp(3, 7.5, FALL, 2).forEach((d) => {
               tl.set(stage, { filter: "grayscale(1) brightness(1.9)" }, t + d);
               tl.set(stage, { filter: "none" }, t + d + 0.06);
+              tl.call(() => hit("glitch", d), null, t + d);
             }); // a white blow-out (an invert would turn the green magenta)
             t += FALL + 0.1;
 

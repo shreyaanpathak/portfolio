@@ -1,21 +1,22 @@
 /* THE SOUNDS (Web Audio): the clips in main/sound/ (tools/sounds.py; CC0, CREDITS.txt), played once or looped, all of
    them through one master that the fight slows and muffles: a slowdown plays every sound slower and lower (pace), and
    its bell muffles them (dull). Browsers start audio only after a press, so it waits for the first.
-     makeSound({base, only}) -> {play(name, {vol, rate, delay}), loop(name, {vol, rate}) -> {set({vol, rate}), stop(fade)},
-                           music(src) -> {time, stop()}, pace(k), dull(k), mute(on), want(name) -> Promise, ready: Promise,
-                           loaded (clips decoded)}
+     makeSound({base, only, defer}) -> {play(name, {vol, rate, delay}), loop(name, {vol, rate}) -> {set({vol, rate}),
+                           stop(fade)}, music(src) -> {time, stop()}, pace(k), dull(k), mute(on), want(name) -> Promise,
+                           load() -> Promise, ready: Promise, loaded (clips decoded)}
    music(src): a track streamed (an <audio> element, looping), through the same master: it slows with a slowdown (its
    pitch with it) and muffles with the bell; time: where it's at (seconds). MIX: the music's level against the clips'.
    base: the folder (main/sound/); its names.json: {name: how many clips (1: <name>.ogg; n: <name>_1.ogg ..
    <name>_n.ogg, one at random each time)}; only: the names this page loads (an array, or a test of a name), all of them
-   when left out; want(name) loads one more later. A loop asked for before its clip is decoded, or before the first
-   press, starts as soon as it can.
+   when left out; want(name) loads one more later. defer: nothing is fetched until load() (or a want): the engine can
+   be made early, its audio context waiting, and fetch only once it's needed; ready resolves once they're in (asking
+   for it loads them). A loop asked for before its clip is decoded, or before the first press, starts as soon as it can.
    vol: 0..1 (gain); rate: playback rate (1: as recorded); pace(k): every sound's rate times k (0.15..1); dull(k): 0..1,
    the master's low-pass closing from 20 kHz to about 500 Hz. Nothing plays in a hidden tab. */
 const DULL = { open: 20000, shut: 500 },
   MIX = { music: 0.5 };
 
-export function makeSound({ base, only = null }) {
+export function makeSound({ base, only = null, defer = false }) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC)
     return {
@@ -30,6 +31,7 @@ export function makeSound({ base, only = null }) {
       dull() {},
       mute() {},
       want: () => Promise.resolve(),
+      load: () => Promise.resolve(),
       ready: Promise.resolve(),
       loaded: 0,
     };
@@ -74,13 +76,15 @@ export function makeSound({ base, only = null }) {
     }
   });
   const file = (n, c, i) => base + (c > 1 ? `${n}_${i}.ogg` : `${n}.ogg`);
-  const names = fetch(base + "names.json")
-      .then((r) => r.json())
-      .catch(() => ({})),
+  let names = null; // (the clips' index, fetched when it's first needed)
+  const index = () =>
+      (names ||= fetch(base + "names.json")
+        .then((r) => r.json())
+        .catch(() => ({}))),
     asked = {};
   // a name's clips fetched and decoded, once (a loop waiting on them starts when they're in)
   const want = (n) =>
-    (asked[n] ||= names
+    (asked[n] ||= index()
       .then((all) =>
         Promise.all(
           Array.from({ length: all[n] || 0 }, (_, i) =>
@@ -95,9 +99,13 @@ export function makeSound({ base, only = null }) {
         ),
       )
       .then(late));
-  const ready = names.then((all) =>
-    Promise.all(Object.keys(all).filter(wanted).map(want)),
-  );
+  // the page's clips (only), fetched and decoded: now, or at load() when deferred
+  let loading = null;
+  const load = () =>
+    (loading ||= index().then((all) =>
+      Promise.all(Object.keys(all).filter(wanted).map(want)),
+    ));
+  if (!defer) load();
   const pick = (n) => {
     const b = bufs[n];
     return b && b.length ? b[Math.floor(Math.random() * b.length)] : null;
@@ -120,7 +128,10 @@ export function makeSound({ base, only = null }) {
     return v;
   }
   return {
-    ready,
+    get ready() {
+      return load();
+    },
+    load,
     want,
     get loaded() {
       return Object.values(bufs).reduce((a, b) => a + b.length, 0);

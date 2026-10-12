@@ -70,7 +70,8 @@ const framed = window.top !== window;
 const isOn = () =>
   !framed && !!window.STATE && window.STATE.sound.on() !== false; // (not chosen yet: on)
 let engine = null;
-const sound = () => (engine ||= makeSound({ base: BASE, only: SHORT }));
+const sound = () =>
+  (engine ||= makeSound({ base: BASE, only: SHORT, defer: true })); // (fetches nothing until wake: load)
 const beds = new Set(),
   buttons = new Set();
 let wanted = null, // the track the page wants, and the one playing
@@ -121,6 +122,7 @@ function wake() {
   awake = true;
   removeEventListener("pointerdown", wake, true);
   removeEventListener("keydown", wake, true);
+  if (ready()) sound().load();
   if (live()) {
     beds.forEach((b) => b.start());
     playMusic();
@@ -128,6 +130,9 @@ function wake() {
 }
 addEventListener("pointerdown", wake, true);
 addEventListener("keydown", wake, true);
+// made now, while the page loads (its audio context waiting for the press, nothing fetched): made inside the press,
+// the context starting up takes the first frames of whatever that press sets moving
+if (isOn()) sound();
 
 // sound on (everything the page wants starts) or off (its beds fade out; one shots stop being played)
 function turn(on) {

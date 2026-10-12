@@ -55,12 +55,6 @@ function tunnelMouth() {
     "afterbegin",
     `<div class="mb-portal" aria-hidden="true">${cables()}<i class="mb-graf"></i><i class="mb-deep"></i><i class="mb-signal"><b></b><b></b></i></div>`,
   );
-  const top = c.querySelector(".exit-top");
-  if (top)
-    top.insertAdjacentHTML(
-      "beforebegin",
-      '<div class="mb-warn" aria-hidden="true">Trains only beyond this point</div>',
-    );
   const ph = c.querySelector("#phone");
   if (ph)
     ph.insertAdjacentHTML(

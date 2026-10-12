@@ -392,10 +392,6 @@ function cistern() {
       }
     });
     c.globalCompositeOperation = "source-over";
-    c.font = `${Math.max(9, 12 * S)}px "JetBrains Mono", monospace`;
-    c.fillStyle = "rgba(134,214,160,.6)";
-    c.textBaseline = "alphabetic";
-    c.fillText("surface: every lookup starts here", 24 * S, 92 * S);
   }
   if (reduce) {
     frame(0);

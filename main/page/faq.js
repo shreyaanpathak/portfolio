@@ -25,17 +25,13 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
   const pool = Array(NB).fill(null),
     seqs = {};
   let sysB = null,
-    clock = 0,
-    hits = 0,
-    reused = 0,
-    evictions = 0;
+    clock = 0;
   const blocksEl = $("#blocks"),
     faqEl = $("#faqList");
-  blocksEl.innerHTML = Array.from(
-    { length: NB },
-    (_, b) =>
-      `<div class="kb"><div class="kh"><span>#${String(b).padStart(2, "0")}</span><span class="own">free</span></div><div class="kt"></div></div>`,
-  ).join("");
+  blocksEl.innerHTML =
+    '<div class="kb"><div class="kh"><span class="own"></span></div><div class="kt"></div></div>'.repeat(
+      NB,
+    );
   const kb = (b) => blocksEl.children[b];
   function drawB(b) {
     const p = pool[b],
@@ -43,7 +39,7 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
     el.classList.toggle("sys", !!p && p.owner === "sys");
     el.classList.toggle("used", !!p && p.owner !== "sys");
     el.querySelector(".own").textContent = !p
-      ? "free"
+      ? ""
       : p.owner === "sys"
         ? `prompt ×${Object.keys(seqs).length}`
         : "Q" + (p.owner + 1);
@@ -60,30 +56,14 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
       setTimeout(() => el.classList.remove(cls), reduce ? 300 : ms);
     });
   }
-  function kstats() {
-    $("#kHit").textContent = hits;
-    $("#kTok").textContent = reused;
-    $("#kEv").textContent = evictions;
-    $("#kFreeH").textContent = `${free.length} free`;
+  // the prompt's shared blocks, redrawn: how many answers share them
+  function drawShared() {
     if (sysB) sysB.forEach(drawB);
   }
   const qaParts = (i) => {
     const el = faqEl.children[i];
-    return {
-      txt: el.querySelector(".txt"),
-      badge: el.querySelector(".badge"),
-      btab: el.querySelector(".btab"),
-    };
+    return { txt: el.querySelector(".txt"), badge: el.querySelector(".badge") };
   };
-  function drawTab(i) {
-    const s = seqs[i],
-      { btab } = qaParts(i);
-    btab.classList.remove("gone");
-    btab.innerHTML =
-      "block table" +
-      (sysB || []).map((b) => `<i class="s">${b}</i>`).join("") +
-      (s ? s.blocks.map((b) => `<i>${b}</i>`).join("") : "");
-  }
   function evict() {
     if (SITE.faq && SITE.faq.noEvict) return false; // a takeover that is never evicted
     const v = Object.entries(seqs)
@@ -92,18 +72,16 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
     if (!v) return false;
     const [vi, vs] = v;
     delete seqs[vi];
-    evictions++;
     vs.blocks.forEach((b) => {
       pool[b] = null;
       drawB(b);
       flash([b], "evict", 900);
       free.push(b);
     });
-    const { badge, btab } = qaParts(+vi);
+    const { badge } = qaParts(+vi);
     badge.className = "badge gone";
-    badge.textContent = "evicted (least recently used), recomputes next time";
-    btab.classList.add("gone");
-    kstats();
+    badge.textContent = "Evicted. Recomputed next time.";
+    drawShared();
     return true;
   }
   function alloc(owner) {
@@ -118,7 +96,7 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
       ([
         q,
       ]) => `<div class="qa"><button class="q" type="button" aria-expanded="false">${esc(q)}<i class="ph ph-plus"></i></button>
-    <div class="a"><div class="txt"></div><div class="meta"><span class="badge"></span><span class="btab"></span></div></div></div>`,
+    <div class="a"><div class="txt"></div><div class="meta"><span class="badge"></span></div></div></div>`,
     ).join("");
   };
   drawFaq();
@@ -130,21 +108,16 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
     if (s) {
       // still resident: every K/V is already in its blocks
       s.used = ++clock;
-      hits++;
-      reused += SYS.length + s.ntok;
       txt.textContent = ans;
-      badge.className = "badge hit";
-      badge.innerHTML = `<i class="ph ph-lightning"></i> cache hit: ${SYS.length + s.ntok} tokens of K/V already in blocks`;
-      drawTab(i);
       flash([...sysB, ...s.blocks], "hit", 1100);
-      kstats();
+      drawShared();
       return;
     }
     const S = (seqs[i] = { blocks: [], used: ++clock, state: "busy", ntok: 0 });
     txt.textContent = "";
-    badge.className = "badge run";
+    badge.className = "badge";
+    badge.textContent = ""; // (an earlier eviction's note, gone: it's being recomputed)
     // PREFILL: the system prompt (shared blocks) and the question, all in one pass
-    const sysHit = !!sysB;
     if (!sysB) {
       sysB = [];
       for (let k = 0; k < SYS.length; k += BS) {
@@ -154,10 +127,7 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
         drawB(b);
       }
       flash(sysB, "write", 600);
-    } else {
-      reused += SYS.length;
-      flash(sysB, "hit", 900);
-    }
+    } else flash(sysB, "hit", 900);
     const qt = q.split(" ");
     let cur = -1;
     for (const t of qt) {
@@ -171,9 +141,7 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
     }
     S.blocks.forEach(drawB);
     flash(S.blocks, "write", 600);
-    drawTab(i);
-    kstats();
-    badge.textContent = `prefill: ${SYS.length + qt.length} prompt tokens in one pass${sysHit ? `, ${SYS.length} of them shared from cache` : ""}`;
+    drawShared();
     await sleep(900);
     // DECODE: one token at a time, each reading every cached K/V before it
     const at = ans.split(" ");
@@ -185,10 +153,7 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
         pool[cur].toks.length >= BS
       ) {
         cur = alloc(i);
-        if (cur >= 0) {
-          S.blocks.push(cur);
-          drawTab(i);
-        }
+        if (cur >= 0) S.blocks.push(cur);
       }
       if (cur >= 0) {
         pool[cur].toks.push(at[k]);
@@ -197,19 +162,16 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
         flash([cur], "write", 260);
       }
       S.ntok++;
-      badge.textContent = `decode: token ${k + 1} of ${at.length}, attends to ${SYS.length + S.ntok - 1} cached K/V`;
       const sp = document.createElement("span");
       sp.className = "tk new";
       sp.textContent = (k ? " " : "") + at[k];
       txt.appendChild(sp);
       setTimeout(() => sp.classList.remove("new"), 300);
-      kstats();
+      drawShared();
       await sleep(75);
     }
     S.state = "done";
     S.used = ++clock;
-    badge.className = "badge";
-    badge.textContent = `generated ${at.length} tokens · ${S.blocks.length} own blocks + ${sysB.length} shared`;
   }
   faqEl.addEventListener("click", (e) => {
     const btn = e.target.closest("button.q");
@@ -221,7 +183,7 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
     btn.setAttribute("aria-expanded", String(open));
     if (open) openQA(i);
   });
-  kstats();
+  drawShared();
   // a takeover can rewrite the answers (the questions stay); what's cached stays cached until it's evicted
   // set(list): new answers; anything cached was cached for the old ones, so it's let go (quietly: that's not an eviction)
   SITE.faq = {
@@ -235,14 +197,13 @@ export default function init({ $, reduce, sleep, esc, C, SKIN, SITE }) {
           free.push(b);
         });
         delete seqs[k];
-        const { badge, btab, txt } = qaParts(+k);
+        const { badge, txt } = qaParts(+k);
         badge.className = "badge";
         badge.textContent = "";
-        btab.innerHTML = "";
         txt.textContent = "";
         faqEl.children[k].classList.remove("open");
       });
-      kstats();
+      drawShared();
     },
     list: () => FAQ,
     open: openQA,

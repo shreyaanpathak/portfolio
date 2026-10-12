@@ -42,26 +42,13 @@
 
   /* ---------- words ---------- */
   SKIN.copy = {
-    ".bank-h b": "DRAM bank 0 · the fields",
-    ".bank-f > div:nth-child(1)": '<b id="dRow">0x0000</b>harvester row',
-    ".bank-f > div:nth-child(2)": '<b id="dLive">0</b>pods lit',
-    ".bank-f > div:nth-child(3)": '<b id="dLost">0</b>pods dimming',
-    ".bank-f > div:nth-child(4)": "<b>64 ms</b>harvest period",
     "#skills h2": "Skills, wired through the <em>great spire.</em>",
     "#skills .lede":
-      "Every key hashes to one block in the upper city, just under the clouds. If that block is full it gets two choices in the mid-city and takes the emptier bin. Only when both are full does it fall to the chained hooks in the furnace depths.",
-    "#iceRes p":
-      "Every lookup starts at the clouds and falls only as deep as it has to.",
+      "Each skill hashes to a block in the upper city; only collisions fall deeper.",
     "#experience .lede":
       "Written like a write-ahead log: each record is a floor made durable before the next one lights.",
     "#writing .lede":
-      "The graph lives on the SSD, down in the deep vaults. Only compressed vectors sit in RAM, in the mid-city, so each hop costs one disk read, and the CPU, up in the sky, decides where to hop next.",
-    "#mem .mrow:nth-child(2) .th":
-      "<b>Sky · CPU</b><small>~1 ns · distance math</small>",
-    "#mem .mrow:nth-child(3) .th":
-      "<b>Mid-city · RAM</b><small>~100 ns · PQ codes + buffer</small>",
-    "#mem .mrow:nth-child(4) .th":
-      "<b>Deep vaults · SSD</b><small>~100 µs · one 4 KB sector per node</small>",
+      "Search my writing the way DiskANN searches vectors: one read from the deep vaults per hop.",
     "#contact h2": "Make <em>contact.</em>",
   };
   // the Deus Ex Machina answers one more question, for whoever is curious enough to ask it
@@ -155,7 +142,7 @@
   // the front layer: every column of pods hangs on a stalk, every eighth on a tower's spine; mist low down
   function fieldGlass(gc, W, H) {
     const cell = W < 480 ? 7 : 9,
-      gut = W < 480 ? 48 : 62,
+      gut = 8, // (the bank's grid: its cells' left edge, the same margin as on the right)
       cols = Math.floor((W - gut - 8) / cell);
     for (let x = 0; x < cols; x++) {
       const cx = gut + x * cell + cell / 2;
@@ -250,118 +237,10 @@
     levels: 12,
     fps: 30,
     ink: {
-      addr: "rgba(160,168,255,.5)",
-      hi: "#EEF0FF",
-      rule: "rgba(150,158,255,.16)",
       cross: "rgba(150,158,255,.07)",
       sweep: "170,184,255",
       line: "#DCE3FF",
     },
-    labels: {
-      refreshing: "harvesting",
-      leaking: "dimming",
-      idle: "awaiting the harvester",
-      ref: "HARVEST row",
-      wr: "SOW row",
-    },
-  };
-
-  /* ---------- latency: four energy pylons filling with light; the strip is a strike log ---------- */
-  const PY = ["#8FB4FF", "#9C8CFF", "#C59BFF", "#EEE8FF"];
-  function pylon(name, col, i) {
-    const id = "cityPy" + i,
-      el = document.createElement("div");
-    el.className = "gauge pylon";
-    const lx = (y) => 10 + ((124 - y) / 94) * 16,
-      rx = (y) => 54 - ((124 - y) / 94) * 16,
-      lv = [124, 104, 86, 70, 56, 44, 34];
-    let brace = "";
-    for (let k = 0; k < lv.length - 1; k++) {
-      const a = lv[k],
-        b = lv[k + 1];
-      brace += `M${lx(a).toFixed(1)} ${a}L${rx(b).toFixed(1)} ${b}M${rx(a).toFixed(1)} ${a}L${lx(b).toFixed(1)} ${b}`;
-    }
-    el.innerHTML = `<svg viewBox="0 0 64 128" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${col}" stop-opacity=".3"/><stop offset=".72" stop-color="${col}" stop-opacity=".95"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient></defs>
-      <path class="py-leg" d="M10 124L26 30M54 124L38 30"/><path class="py-brace" d="${brace}"/>
-      <path class="py-arm" d="M7 31H57M15 23H49"/><g class="py-ins"><rect x="8" y="31" width="3" height="7" rx="1"/><rect x="53" y="31" width="3" height="7" rx="1"/><rect x="15" y="23" width="3" height="6" rx="1"/><rect x="46" y="23" width="3" height="6" rx="1"/></g>
-      <rect class="py-tube" x="26.5" y="26" width="11" height="96" rx="5.5"/><rect class="py-lvl" x="28.5" y="28" width="7" height="92" rx="3.5" fill="url(#${id})"/>
-      <path class="py-arc" d="M32 21l-2.6-4.6 3.2-2.2-2.4-6.2M32 21l3-3.4-1.4-3"/><circle class="py-cap" cx="32" cy="23.5" r="2.5"/>
-    </svg><span class="py-n">${name}</span><b>…</b>`;
-    el.style.setProperty("--c", col);
-    return el;
-  }
-  SKIN.gauges = {
-    colors: PY,
-    make: pylon,
-    set(el, v, mx, text) {
-      el.querySelector("b").textContent = text;
-      const k = Math.min(1, v / mx);
-      el.querySelector(".py-lvl").style.transform =
-        `scaleY(${Math.max(0.02, k).toFixed(3)})`;
-      el.classList.toggle("hot", k > 0.78);
-    },
-  };
-  // every frame is a strike: a tick of lightning from the cloud line, as long as the frame took; p99 spikes fork
-  SKIN.spark = (sc, w, h, st) => {
-    const { recent, p95, p99, mx, total } = st,
-      pen = w - 6,
-      bw = pen / 120;
-    const sky = sc.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, "rgba(90,76,190,.32)");
-    sky.addColorStop(0.35, "rgba(40,32,110,.12)");
-    sky.addColorStop(1, "rgba(10,8,30,0)");
-    sc.fillStyle = sky;
-    sc.fillRect(0, 0, w, h);
-    const yOf = (v) => 2 + Math.min(1, v / mx) * (h - 5);
-    sc.fillStyle = "rgba(160,170,255,.28)";
-    sc.fillRect(0, h - 1, w, 1);
-    for (let x = pen - ((total * bw) % 14); x > 0; x -= 14)
-      sc.fillRect(x, h - 3, 0.6, 2);
-    if (st.count) {
-      sc.setLineDash([2, 4]);
-      sc.strokeStyle = "rgba(190,160,255,.45)";
-      sc.lineWidth = 1;
-      sc.beginPath();
-      sc.moveTo(0, yOf(p95));
-      sc.lineTo(w, yOf(p95));
-      sc.stroke();
-      sc.setLineDash([]);
-    }
-    sc.lineJoin = "round";
-    sc.lineCap = "round";
-    recent.forEach((v, i) => {
-      const x = pen - (recent.length - 1 - i) * bw,
-        idx = total - (recent.length - 1 - i),
-        y1 = yOf(v),
-        big = v >= p99 && st.count > 20;
-      let s = (idx * 2654435761) >>> 0;
-      const r = () =>
-        (s = Math.imul(s ^ (s >>> 15), 2246822507) >>> 0) / 4294967296;
-      const pts = [[x, 1]];
-      for (let k = 1; k <= 3; k++)
-        pts.push([x + (r() - 0.5) * (big ? 6 : 2.4), 1 + ((y1 - 1) * k) / 3]);
-      const line = (p, w2, c) => {
-        sc.strokeStyle = c;
-        sc.lineWidth = w2;
-        sc.beginPath();
-        p.forEach(([a, b], j) => (j ? sc.lineTo(a, b) : sc.moveTo(a, b)));
-        sc.stroke();
-      };
-      if (big) {
-        line(pts, 4, "rgba(140,150,255,.25)");
-        line(pts, 1.2, "#F4F6FF");
-        line(
-          [pts[1], [pts[1][0] + 5, pts[1][1] + 6]],
-          0.8,
-          "rgba(220,226,255,.8)",
-        );
-      } else
-        line(
-          pts,
-          0.75,
-          i === recent.length - 1 ? "#EEF2FF" : "rgba(150,165,255,.5)",
-        );
-    });
   };
 
   /* ---------- projects: photos graded indigo, once, on a canvas ---------- */
@@ -418,19 +297,10 @@
     return '<svg class="city-ice-ph" viewBox="0 0 1000 720" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="720" fill="#070620"/></svg>';
   };
   SKIN.cisternBubbles = false;
-  SKIN.levels = {
-    l1: ["Upper city", "under the clouds · 5 blocks × 4 slots"],
-    l2: ["Mid-city", "two choices · the emptier bin"],
-    l3: ["Furnace depths", "chained buckets · rare"],
-  };
+  SKIN.levels = { l1: "Upper city", l2: "Mid-city", l3: "Furnace depths" };
 
-  /* ---------- experience: lit floors climbing a tower's flank; the checkpoint is the gate at the top ---------- */
+  /* ---------- experience: lit floors climbing a tower's flank; the last is the gate at the top ---------- */
   SKIN.wal = {
-    sync: "grounded · fsync ok",
-    lsn: (n) => "LSN " + String(n).padStart(4, "0"),
-    ckpt: "CHECKPOINT · THE GATE",
-    title: (n) =>
-      `${n} floors lit, each made durable before the next. The tower keeps climbing on LinkedIn.`,
     d: "Three published papers are up there too:",
     more: "Climb the rest of the tower",
   };
@@ -472,7 +342,7 @@
       col.className = "city-faqcol";
       list.before(col);
       col.innerHTML =
-        '<figure class="city-dem" aria-hidden="true"><canvas></canvas><figcaption><span>Deus Ex Machina</span><span class="st">listening</span></figcaption></figure>';
+        '<figure class="city-dem" aria-hidden="true"><canvas></canvas></figure>';
       col.appendChild(list);
     }
     document.querySelectorAll("main > section[data-chip]").forEach((sec, i) => {
@@ -482,8 +352,7 @@
       m.innerHTML = `<b>TOWER ${String(i + 1).padStart(2, "0")}</b><span> · ${sec.dataset.chip}</span>`;
       sec.appendChild(m);
     });
-    SITE.callLine = (s) =>
-      `Link open · ${String((s / 60) | 0).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}. Say hi below.`;
+    SITE.callLine = () => "Link open. Say hi below.";
   };
 
   /* ---------- the world's own events, and the Matrix effects as they look here ---------- */

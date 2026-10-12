@@ -118,12 +118,6 @@ main .kicker::before {
 main h3 {
   color: var(--ivory);
 }
-/* a label flickering into gold code (source/glow.js) */
-.sx-code {
-  color: #ffe7a8 !important;
-  text-shadow: 0 0 8px rgba(255, 194, 74, 0.85) !important;
-  fill: #ffe7a8 !important;
-}
 
 /* ---------- nav ---------- */
 .nav {
@@ -259,7 +253,6 @@ main h3 {
 
 /* ---------- panels: dark glass rimmed with light, a fine gold lattice inside ---------- */
 main .panel,
-main .lat,
 main .card,
 main .rec.ckpt,
 main .qa,
@@ -270,7 +263,6 @@ main .ice-res {
   box-shadow: var(--rim-glow);
 }
 main .panel,
-main .lat,
 main .rec.ckpt,
 main .qa {
   position: relative;
@@ -469,13 +461,26 @@ main .qa {
     transform: scale(1.06) rotate(2deg);
   }
 }
+/* its label sits close, as the page sets it, lifted just clear of the flare's arm (further out it ran off the screen) */
 .bus-pkt span {
-  right: calc(100% + 34px);
+  top: calc(50% - 9px);
   font-size: 10px;
   color: rgba(255, 214, 150, 0.8);
   text-shadow:
     0 0 6px #000,
     0 0 2px #000;
+}
+/* where the bus runs close to the screen's edge, the label folds onto two lines above the arm, so all of it shows */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .bus-pkt span {
+    top: auto;
+    bottom: calc(50% + 4px);
+    transform: none;
+    width: 7ch;
+    white-space: normal;
+    text-align: right;
+    line-height: 1.3;
+  }
 }
 
 /* the lanes: filaments twisting round each other, reaching the component like nerves (source/lanes.js) */
@@ -768,18 +773,6 @@ section.on > .chip .led {
   font-weight: 500;
   letter-spacing: 0.04em;
 }
-.bank-h #dAddr {
-  color: rgba(255, 194, 74, 0.85);
-}
-.bank-h .live {
-  color: var(--gold);
-}
-.bank-h .live::before {
-  background: #fff6dd;
-  box-shadow:
-    0 0 8px var(--gold),
-    0 0 2px #fff;
-}
 #dram {
   background: #040201;
   border-radius: 6px;
@@ -787,161 +780,6 @@ section.on > .chip .led {
     inset 0 0 0 1px rgba(255, 194, 74, 0.12),
     0 0 0 1px rgba(0, 0, 0, 0.7),
     inset 0 0 40px rgba(0, 0, 0, 0.9);
-}
-.bank-f div {
-  color: var(--muted);
-}
-.bank-f b {
-  color: var(--ivory);
-}
-
-/* latency: four columns of light, each a flare as high as its value */
-.lat {
-  padding: 14px 16px 12px;
-}
-.lat-h {
-  color: var(--text-2);
-}
-.lat-h .dot {
-  background: var(--gold);
-  box-shadow: 0 0 8px var(--gold);
-}
-.gauges {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-}
-.sx-flare {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-family: var(--mono);
-  min-width: 0;
-}
-.sx-flare .col {
-  position: relative;
-  width: 100%;
-  height: 92px;
-  margin-bottom: 6px;
-  background:
-    radial-gradient(
-      50% 14% at 50% 100%,
-      rgba(255, 170, 60, 0.14),
-      rgba(255, 170, 60, 0)
-    ),
-    linear-gradient(
-      90deg,
-      transparent calc(50% - 0.5px),
-      rgba(255, 194, 74, 0.14) calc(50% - 0.5px) calc(50% + 0.5px),
-      transparent calc(50% + 0.5px)
-    );
-}
-.sx-flare .beam {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 22px;
-  height: 100%;
-  margin-left: -11px;
-  transform-origin: 50% 100%;
-  transform: scaleY(var(--f, 0.04));
-  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-.sx-flare .beam::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    50% 100% at 50% 0%,
-    color-mix(in srgb, var(--c) 40%, transparent),
-    transparent 80%
-  );
-}
-.sx-flare .beam::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: linear-gradient(
-    180deg,
-    var(--c),
-    color-mix(in srgb, var(--c) 30%, transparent) 60%,
-    transparent
-  );
-}
-.sx-flare .star {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 34px;
-  height: 34px;
-  margin: 0 0 -17px -17px;
-  transform: translateY(calc(var(--f, 0.04) * -92px));
-  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-.sx-flare .star::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  animation: sxStar 2.4s ease-in-out infinite;
-  background:
-    radial-gradient(
-      circle,
-      #ffffff 0 1.3px,
-      var(--c) 2.6px,
-      color-mix(in srgb, var(--c) 30%, transparent) 5px,
-      transparent 10px
-    ),
-    linear-gradient(90deg, transparent, var(--c), transparent) center/34px 1px
-      no-repeat,
-    linear-gradient(0deg, transparent, var(--c), transparent) center/1px 26px
-      no-repeat;
-}
-.sx-flare:nth-child(3) .star::before {
-  animation-delay: -0.6s;
-}
-.sx-flare:nth-child(4) .star::before {
-  animation-delay: -1.2s;
-}
-.sx-flare:nth-child(5) .star::before {
-  animation-delay: -1.8s;
-}
-@keyframes sxStar {
-  0%,
-  100% {
-    transform: scale(0.85);
-    opacity: 0.85;
-  }
-  50% {
-    transform: scale(1.12);
-    opacity: 1;
-  }
-}
-.sx-flare > span {
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-.sx-flare b {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--ivory);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-#spark {
-  height: 40px;
-  border-radius: 4px;
-  background: rgba(4, 2, 1, 0.7);
-  box-shadow: inset 0 0 0 1px rgba(255, 194, 74, 0.1);
-}
-.lat-f {
-  color: var(--muted);
 }
 
 /* ---------- SIMD: each lane a column of light; the add is two beams merging into one brighter one ---------- */
@@ -974,12 +812,6 @@ section.on > .chip .led {
   box-shadow:
     inset 2px 0 #fff6dd,
     inset 8px 0 12px -8px rgba(255, 214, 140, 0.9);
-}
-.ruler .cells span {
-  color: var(--muted);
-}
-.ruler .cells span b {
-  color: var(--text-2);
 }
 .regrow .nm {
   color: var(--ivory);
@@ -1130,9 +962,6 @@ section.on > .chip .led {
   background: radial-gradient(circle, #fffbef, #ffd878);
   box-shadow: 0 0 20px 3px rgba(255, 214, 140, 0.75);
 }
-.alurow .nm {
-  color: var(--muted);
-}
 .seg {
   border-color: rgba(255, 194, 74, 0.26);
   background: rgba(10, 5, 2, 0.5);
@@ -1201,13 +1030,6 @@ main .card {
 .card:hover .media img {
   filter: brightness(1.15);
 }
-.card .kind {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
 .card h3 {
   color: var(--ivory);
   text-shadow: 0 0 12px rgba(255, 170, 60, 0.2);
@@ -1238,25 +1060,8 @@ main .ice-stage {
 .ice-stage .ice-null {
   transform: translate(-50%, -50%) scaleY(-1);
 }
-.ice-stage .ice-lvl,
-.ice-stage .ice-cap {
+.ice-stage .ice-lvl {
   transform: scaleY(-1);
-}
-.ice-stage .ice-cap {
-  top: auto;
-  bottom: 3px;
-}
-.ice-res .path {
-  color: var(--muted);
-}
-.ice-res .path b {
-  border-color: rgba(255, 194, 74, 0.24);
-  color: var(--text-2);
-}
-.ice-res .path b.ok {
-  background: radial-gradient(circle, #ffe7a8, #ffc24a);
-  color: #1a0e02;
-  border-color: #fff6dd;
 }
 .ice-res .know {
   color: var(--ivory);
@@ -1287,7 +1092,6 @@ main .ice-stage {
 }
 .ice-slot {
   border-color: rgba(255, 194, 74, 0.2);
-  color: rgba(168, 140, 94, 0.55);
 }
 .ice-blk {
   border: 1px solid rgba(255, 194, 74, 0.22);
@@ -1324,18 +1128,11 @@ main .ice-stage {
     0 0 28px rgba(255, 194, 74, 0.5),
     inset 0 0 16px rgba(255, 194, 74, 0.28);
 }
-.ice-cap {
-  color: rgba(168, 140, 94, 0.85);
-}
-.ice-blk.checked .ice-cap {
-  color: var(--hi);
-}
 .ice-bkt {
   width: 4%;
   border-radius: 50%/40%;
   border: 1px solid rgba(255, 194, 74, 0.55);
   background: #0a0502;
-  color: var(--gold);
   box-shadow: 0 0 14px -2px rgba(255, 194, 74, 0.6);
 }
 .ice-bkt.probe {
@@ -1345,15 +1142,14 @@ main .ice-stage {
     rgba(255, 246, 221, 0.6),
     rgba(255, 194, 74, 0.3)
   );
-  color: #1a0e02;
   box-shadow: 0 0 22px rgba(255, 214, 140, 0.8);
 }
 .ice-null {
-  color: rgba(168, 140, 94, 0.75);
+  background: rgba(168, 140, 94, 0.75);
 }
 .ice-null.probe {
-  color: #fff6dd;
-  text-shadow: 0 0 10px var(--gold);
+  background: #fff6dd;
+  box-shadow: 0 0 10px var(--gold);
 }
 .ice-lvl {
   color: var(--muted);
@@ -1404,7 +1200,7 @@ main .ice-stage {
   position: static;
 }
 
-/* ---------- experience: nodes lighting up along a filament; fsync flares white; the checkpoint is a bright knot ---------- */
+/* ---------- experience: nodes lighting up along a filament; the checkpoint is a bright knot ---------- */
 .wal {
   padding-left: 34px;
 }
@@ -1474,43 +1270,11 @@ main .ice-stage {
 .rec.ckpt::after {
   display: none;
 }
-.rec .lsn {
-  color: var(--muted);
-}
-.rec .lsn b {
-  color: var(--gold);
-}
 .rec .title {
   color: var(--ivory);
 }
 .rec .d {
   color: var(--text-2);
-}
-.rec .sync {
-  color: var(--muted);
-}
-.rec .sync::before {
-  background: var(--gold);
-  box-shadow: 0 0 6px var(--gold);
-}
-.rec.in .sync::before {
-  animation: sxFsync 1.2s ease-out 0.25s both;
-}
-@keyframes sxFsync {
-  0% {
-    background: #ffffff;
-    box-shadow:
-      0 0 0 0 rgba(255, 246, 221, 0.9),
-      0 0 12px 4px #fff6dd;
-    transform: scale(1.6);
-  }
-  100% {
-    background: var(--gold);
-    box-shadow:
-      0 0 0 9px rgba(255, 246, 221, 0),
-      0 0 6px var(--gold);
-    transform: none;
-  }
 }
 .rec.ckpt {
   margin-top: 16px;
@@ -1551,9 +1315,6 @@ main .ice-stage {
     transform: none;
   }
 }
-.rec.ckpt .lsn b {
-  color: #ffe3a2;
-}
 .pubs li {
   color: var(--text-2);
 }
@@ -1592,7 +1353,6 @@ main .ice-stage {
 }
 .cl-label {
   fill: rgba(255, 194, 74, 0.32);
-  letter-spacing: 0.2em;
 }
 .gn i {
   width: 12px;
@@ -1611,9 +1371,6 @@ main .ice-stage {
 }
 .gn.entry span {
   color: var(--text-2);
-}
-.gn.entry span::after {
-  color: var(--gold);
 }
 .gn.seen i {
   border-color: #ffd98a;
@@ -1642,11 +1399,6 @@ main .ice-stage {
       0 0 30px rgba(255, 194, 74, 0.95);
   }
 }
-.gn .read {
-  color: var(--gold);
-  background: rgba(255, 194, 74, 0.1);
-  border-color: rgba(255, 194, 74, 0.4);
-}
 .sx-hop {
   position: absolute;
   left: 0;
@@ -1674,24 +1426,12 @@ main .ice-stage {
 .ann aside {
   border-left-color: rgba(255, 194, 74, 0.12);
 }
-.ann .q,
-.mem {
+.ann .q {
   border-color: rgba(255, 194, 74, 0.12);
 }
-.tier,
 .hits li {
   border-color: rgba(255, 194, 74, 0.16);
   background: rgba(8, 4, 2, 0.45);
-}
-.tier span {
-  color: var(--text-2);
-}
-.tier span small {
-  color: var(--muted);
-}
-.tier b {
-  color: var(--gold);
-  text-shadow: 0 0 10px rgba(255, 194, 74, 0.45);
 }
 .hits li:first-child {
   border-color: rgba(255, 214, 140, 0.5);
@@ -1703,84 +1443,13 @@ main .ice-stage {
 .hits .t {
   color: var(--ivory);
 }
-.side-h,
-.mem-h {
+.side-h {
   color: var(--muted);
-}
-.mrow .th b {
-  color: var(--ivory);
-}
-.mrow .th small {
-  color: var(--muted);
-}
-.cpu-out {
-  border-color: rgba(255, 194, 74, 0.16);
-  background: rgba(4, 2, 1, 0.6);
-  color: var(--text-2);
-}
-.cpu-out b {
-  color: var(--gold);
-}
-.pq {
-  border-color: rgba(255, 194, 74, 0.14);
-}
-.pq small {
-  color: var(--muted);
-}
-.pq i {
-  background: rgba(255, 194, 74, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(255, 194, 74, 0.12);
-}
-.pq i.cmp {
-  background: #fff6dd;
-  box-shadow: 0 0 10px rgba(255, 214, 140, 0.9);
-}
-.slot {
-  border-color: rgba(255, 194, 74, 0.2);
-  color: var(--muted);
-}
-.slot.full {
-  border-color: rgba(255, 214, 140, 0.55);
-  background: rgba(255, 194, 74, 0.08);
-  color: var(--ivory);
-  box-shadow: inset 0 0 14px -6px rgba(255, 194, 74, 0.6);
-}
-.sec-b {
-  border-color: rgba(255, 194, 74, 0.14);
-  color: var(--muted);
-}
-.sec-b b {
-  color: var(--text-2);
-}
-.sec-b.reading {
-  background: radial-gradient(circle, #ffffff, #ffe3a2);
-  border-color: #fff6dd;
-  color: #2a1404;
-  box-shadow: 0 0 16px rgba(255, 214, 140, 0.8);
-}
-.sec-b.reading b {
-  color: #2a1404;
-}
-.sec-b.done {
-  border-color: rgba(255, 194, 74, 0.55);
-  color: var(--text-2);
-}
-.pkt {
-  background: #ffffff;
-  box-shadow:
-    0 0 0 4px rgba(255, 214, 140, 0.2),
-    0 0 16px 4px rgba(255, 194, 74, 0.8);
 }
 
 /* ---------- FAQ: a gold lattice of blocks; answers stream in as gold code, then settle into ivory ---------- */
 .pool {
   padding: 14px;
-}
-.pool-h {
-  color: var(--muted);
-}
-.pool-h b {
-  color: var(--text-2);
 }
 .blocks {
   gap: 1px;
@@ -1843,14 +1512,6 @@ main .ice-stage {
     #120302;
   box-shadow: inset 0 0 0 1px rgba(255, 90, 40, 0.6);
 }
-.kvstat div {
-  border-color: rgba(255, 194, 74, 0.16);
-  background: rgba(8, 4, 2, 0.5);
-  color: var(--muted);
-}
-.kvstat b {
-  color: var(--ivory);
-}
 .qa.open {
   border-color: rgba(255, 214, 140, 0.42);
 }
@@ -1898,30 +1559,10 @@ main .ice-stage {
   border-color: rgba(255, 194, 74, 0.24);
   color: var(--text-2);
 }
-.badge.hit {
-  border-color: rgba(255, 214, 140, 0.55);
-  color: var(--gold);
-  background: rgba(255, 194, 74, 0.1);
-}
-.badge.run::before {
-  background: #fff6dd;
-  box-shadow: 0 0 6px var(--gold);
-}
 .badge.gone {
   border-color: rgba(216, 54, 28, 0.55);
   color: #ff7a50;
   background: rgba(40, 6, 2, 0.6);
-}
-.btab {
-  color: var(--muted);
-}
-.btab i {
-  border-color: rgba(255, 194, 74, 0.4);
-  color: var(--gold);
-}
-.btab i.s {
-  border-color: rgba(168, 140, 94, 0.3);
-  color: var(--text-2);
 }
 
 /* ---------- contact: the connection itself; answering bursts like Neo's cross ---------- */
@@ -2352,15 +1993,6 @@ html.mx-seeing footer {
   }
 }
 @media (max-width: 860px) {
-  .gauges {
-    gap: 6px;
-  }
-  .sx-flare .col {
-    height: 76px;
-  }
-  .sx-flare .star {
-    transform: translateY(calc(var(--f, 0.04) * -76px));
-  }
   .phone {
     width: 128px;
     height: 128px;

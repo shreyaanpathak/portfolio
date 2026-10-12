@@ -12,7 +12,7 @@ export function create({ sky, reduce }) {
   async function glitch(api) {
     const el = api.pick(
       api.onScreen(
-        "h3, .rec .title, .reg-lane, .tier, .kvstat > div, .ice-chip, .btn, .gauge, .kb, .hits li",
+        "h3, .rec .title, .reg-lane, .ice-chip, .btn, .kb, .hits li",
         24,
         340 * 140,
       ),

@@ -1,14 +1,13 @@
 /* THE PAGE: every component of main/, each in its own module here, built from the shared content (shared/data.js)
    and drawn the way the active world says. The world's script (themes/<id>.js) runs before this one and leaves its
-   hooks in window.SKIN; anything it leaves out falls back to Broadcast Depth, the default look (green CRTs, steel
-   gauges, the flooded cistern). The hooks are all optional; docs/superpowers/specs/theme-contract.md lists them.
+   hooks in window.SKIN; anything it leaves out falls back to Broadcast Depth, the default look (green CRTs, the
+   flooded cistern). The hooks are all optional; docs/superpowers/specs/theme-contract.md lists them.
    Each section represents a memory-system idea (DRAM, SIMD, Iceberg hashing, WAL, DiskANN, PagedAttention): they
    illustrate the idea, they don't implement it. Each component is started on its own, so one failing never takes
    the rest of the page with it. What the Matrix layer, the worlds and the story need is left on window.SITE. */
 import * as U from "./util.js";
 import bus from "./bus.js";
 import dram from "./dram.js";
-import latency from "./latency.js";
 import simd from "./simd.js";
 import projects from "./projects.js";
 import cistern from "./cistern.js";
@@ -39,7 +38,6 @@ const ctx = { ...U, C, SKIN, SITE };
 for (const [name, init] of Object.entries({
   bus,
   dram,
-  latency,
   simd,
   projects,
   cistern,

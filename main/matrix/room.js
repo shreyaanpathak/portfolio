@@ -9,7 +9,7 @@
 //   to the rest of the page; the rabbit (or the console) pans back up to it.
 import { $, mx, reduce } from "./state.js";
 import { hiDPI } from "./code.js";
-import { me, store, tag } from "./visitor.js";
+import { me, store } from "./visitor.js";
 import { sfx } from "../shared/sfx.js";
 
 export const hooks = { portrait: null };
@@ -505,7 +505,7 @@ export async function buildRoom() {
         s,
         i,
       ) => `<div class="tv${s.big ? " big" : ""}" data-i="${i}"><div class="scr">${s.v || s.arch ? "<canvas></canvas>" : `<div class="noise" style="background-image:url(${snowTile()})"></div>`}</div>
-    <div class="cap">${s.arch ? "<span>The Architect</span><span>speaking</span>" : s.v ? (s.v === ME && s.react === "you" ? `<span>${esc(s.v.name)} · anomaly ${tag(s.v)}</span><span>you</span>` : `<span>${esc(s.v.name)}</span><span>${s.react === "you" ? tag(s.v) : s.react}</span>`) : "<span>no signal</span><span>awaiting</span>"}</div></div>`,
+    ${s.arch ? '<div class="cap">The Architect</div>' : s.v ? `<div class="cap">${esc(s.v.name)}</div>` : ""}</div>`,
     )
     .join("");
   requestAnimationFrame(() => {
@@ -527,10 +527,7 @@ export async function buildRoom() {
     });
   });
   const days = Math.max(0, Math.round((Date.now() - ME.first) / 864e5));
-  const seen = others.length
-    ? ` ${others.length} other${others.length === 1 ? "" : "s"} on record.`
-    : "";
   $("#roomNote").textContent =
-    `This browser is anomaly ${tag(ME)}, known as ${ME.name}. Visits: ${ME.visits}. First seen ${days ? days + " days ago" : "today"}. Deepest chip reached: ${ME.deepest}.${seen} Screens without a signal are waiting for the next anomaly.`;
+    `You are ${ME.name}. First seen ${days ? days + (days === 1 ? " day ago" : " days ago") : "today"}.`;
   say();
 }

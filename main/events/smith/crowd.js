@@ -127,7 +127,7 @@ export function reflections(on) {
   glassT = setInterval(() => {
     if (document.hidden) return;
     const els = [
-      ...document.querySelectorAll(".panel, .bank, .lat, .card, .qa.open"),
+      ...document.querySelectorAll(".panel, .bank, .card, .qa.open"),
     ].filter((e) => {
       const r = e.getBoundingClientRect();
       return r.top > 60 && r.bottom < innerHeight && r.width > 200;

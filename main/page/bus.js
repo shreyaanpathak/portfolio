@@ -294,7 +294,9 @@ export default function init({ $, reduce, hx, fnv, SITE }) {
       m = Math.max(0, (vw - 1240) / 2),
       bx = vw >= 1600 ? m - 46 : Math.max(44, m + 36);
     document.documentElement.style.setProperty("--busx", bx + "px");
-    busPkt.classList.toggle("tight", bx < 74);
+    // its label sits left of the bus: hidden when the gutter is too narrow for it (its width plus the gap to the packet)
+    const label = busPkt.querySelector("span");
+    busPkt.classList.toggle("tight", !label || bx < label.offsetWidth + 24);
     const max = Math.max(
       1,
       document.documentElement.scrollHeight - innerHeight,

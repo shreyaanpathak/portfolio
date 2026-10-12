@@ -124,38 +124,6 @@
   letter-spacing: -0.01em;
   color: #f2f7f4;
 }
-.nc-title small {
-  display: block;
-  margin-top: 3px;
-  font-size: 10.5px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: #6e8278;
-}
-.nc-here {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: #c9d7d0;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(170, 230, 195, 0.12);
-}
-.nc-here::before {
-  content: "you are in";
-  color: #6e8278;
-}
-.nc-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 0 10px var(--c);
-}
 .nc-x {
   display: grid;
   place-items: center;
@@ -244,27 +212,6 @@
       0 0 0 rgba(69, 224, 127, 0);
   }
 }
-.nc-op-h {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 16px 0;
-  font-size: 10.5px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: #6fbf92;
-}
-.nc-op-h i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #45e07f;
-  box-shadow: 0 0 8px #45e07f;
-}
-.nc-op-k {
-  margin-left: auto;
-  color: #4d6a5b;
-}
 .nc-say {
   min-height: 3.4em;
   padding: 6px 16px 12px;
@@ -307,19 +254,6 @@
     rgba(69, 224, 127, 0.05) 45%,
     rgba(69, 224, 127, 0.01) 80%
   );
-}
-.nav-chart.msg .nc-op-h {
-  color: #ff8a78;
-}
-.nav-chart.msg .nc-op-h i {
-  background: #ff5c48;
-  box-shadow: 0 0 10px #ff5c48;
-  animation: ncBlink 0.8s steps(1) infinite;
-}
-@keyframes ncBlink {
-  50% {
-    opacity: 0.15;
-  }
 }
 .nav-chart.msg .nc-say {
   font-size: 16.5px;
@@ -408,7 +342,6 @@
   font:
     600 11px "IBM Plex Mono",
     monospace;
-  letter-spacing: 0.34em;
   fill: rgba(205, 235, 215, 0.38);
 }
 .nc-realm.limbo {
@@ -564,23 +497,6 @@
   stroke: rgba(205, 235, 215, 0.22);
   stroke-width: 1;
 }
-.nc-coord {
-  font:
-    9px "IBM Plex Mono",
-    monospace;
-  fill: rgba(205, 235, 215, 0.3);
-}
-.nc-scale {
-  stroke: rgba(220, 200, 180, 0.35);
-  stroke-width: 1;
-}
-.nc-depth {
-  font:
-    9.5px "IBM Plex Mono",
-    monospace;
-  fill: rgba(220, 200, 180, 0.42);
-  letter-spacing: 0.06em;
-}
 .nc-cap {
   font:
     italic 400 11px "IBM Plex Sans",
@@ -636,34 +552,6 @@
   92% {
     opacity: 0;
   }
-}
-.nc-legend text {
-  font:
-    10px "IBM Plex Mono",
-    monospace;
-  fill: rgba(205, 235, 215, 0.5);
-}
-.nc-legend .lg-here {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.5;
-}
-.nc-legend .lg-found {
-  fill: #45e07f;
-}
-.nc-legend .lg-unknown {
-  fill: none;
-  stroke: rgba(205, 235, 215, 0.5);
-  stroke-dasharray: 2 2;
-}
-.nc-count {
-  position: absolute;
-  right: 16px;
-  bottom: 12px;
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(205, 235, 215, 0.45);
 }
 
 /* a place: its mark in a badge, its name under it */
@@ -753,16 +641,12 @@
 }
 .nc-label small {
   font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: color-mix(in srgb, var(--c) 70%, #999);
 }
 .nc-place:not(.open) .nc-label b {
   font:
     500 10.5px "IBM Plex Mono",
     monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: rgba(200, 210, 205, 0.5);
 }
 .nc-place:hover .nc-badge,
@@ -856,10 +740,11 @@
   gap: 2px;
   min-width: 0;
 }
+.nc-kind:empty {
+  display: none;
+}
 .nc-kind {
   font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: color-mix(in srgb, var(--c) 75%, #aaa);
 }
 .nc-name {
@@ -895,8 +780,6 @@
   font-style: normal;
   margin-right: 6px;
   font-size: 9.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: #6e8278;
 }
 .nc-act {
@@ -1002,18 +885,12 @@
     padding: 14px 14px 4px;
     gap: 10px;
   }
-  .nc-here {
-    display: none;
-  }
   .nc-op {
     margin: 8px 14px 10px;
   }
   .nc-say,
   .nav-chart.msg .nc-say {
     font-size: 13.5px;
-  }
-  .nc-op-k {
-    display: none;
   }
   .nc-board {
     margin: 0 10px;
@@ -1043,11 +920,7 @@
   .nc-realm {
     font-size: 16px;
   }
-  .nc-count,
-  .nc-legend,
-  .nc-cap,
-  .nc-coord,
-  .nc-depth {
+  .nc-cap {
     display: none;
   }
   .nc-foot {
@@ -1078,7 +951,6 @@
   .nc-say div:last-child::after,
   .nc-op.nc-ping,
   .nc-op.nc-ping::after,
-  .nav-chart.msg .nc-op-h i,
   .nc-bolt,
   .nc-lit .flare {
     animation: none;
@@ -1138,18 +1010,11 @@
 }
 .nc-place.infected .nc-label small {
   color: #3e8a57;
-  letter-spacing: 0.22em;
-}
-.nc-place.infected .nc-label small::before {
-  content: "SMITH · ";
 }
 /* an urgent call: the header beats red */
 .nav-chart.urgent .nc-op {
   animation: ncUrgent 1s steps(1) infinite;
   border-left-color: #ff3a2a;
-}
-.nav-chart.urgent .nc-op-h {
-  color: #ff6a55;
 }
 @keyframes ncUrgent {
   50% {

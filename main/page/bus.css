@@ -378,8 +378,8 @@ h2.rx {
   white-space: nowrap;
 }
 .bus-pkt.tight span {
-  display: none;
-}
+  visibility: hidden;
+} /* (hidden, not gone: it's still measured, so it shows again once there's room) */
 .bus-pkt span {
   transition: opacity 0.2s;
 }

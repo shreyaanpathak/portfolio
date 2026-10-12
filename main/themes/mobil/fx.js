@@ -21,7 +21,7 @@ const TILE = 32; // the wall's tiles, in css px (tile.webp at 512px)
 export async function glitch(api) {
   const el = pick(
     api.onScreen(
-      ".panel, .card, .lat, .rec.ckpt, .ice-stage, .qa.open, .ice-res",
+      ".panel, .card, .rec.ckpt, .ice-stage, .qa.open, .ice-res",
       160,
       Infinity,
       true,

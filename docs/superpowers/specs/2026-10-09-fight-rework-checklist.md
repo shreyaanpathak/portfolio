@@ -968,3 +968,34 @@ Every message from this discussion, as you wrote it.
 > did you have some sort of report of the visual clutter of text as we discussed
 
 > I hit my usage limit while you were working, but it has reset now. Please continue from where you left off.
+
+> Location stamps each world adds: KEEP ALL OF THEM
+>
+> - Tunnels: “Sector 0N”, “LOCKER”, “RX-0N”
+> - Fields: “TOWER 07 · RING”; the Machine City: “TOWER 0N”
+> - Last City: four kinds of “BAY” label and “Q-0N”
+> - Mobil Ave: 8 platform plaques
+> - Also the scroll position shown in hex (“DECK · 0x00000”) and the tiny 7 px chip captions.
+>
+> Vectorization panel: get rid of the:{
+>
+> lane 3 · systems
+> 255:192
+> lane 2 · databases
+> 191:128
+> lane 1 · LLM memory
+> 127:64
+> lane 0 · caching
+> 63:0
+>
+> , 4x ALU, 4 instructions retired · 4 lanes per add}
+> Everything else keep the same in the vectorization panel
+>
+> 8. Intro keep the same
+> 9. Other pages everything is good for now
+>
+> For navigation UI get rid of the name of the color below the location name. There are two places where it says operator channel, You are in the ___ room can be removed since there are enough hints for the user. The 9 out of 9 worlds found, the legend.
+>
+> Everything else you mentioned also go ahead and do that
+>
+> As you see its more about removing redundant text that doesn't mean anything

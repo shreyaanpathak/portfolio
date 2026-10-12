@@ -4,8 +4,9 @@
    only sources, each with a faint warm glow on the wall. Charcoal bezels are the only large dark masses; every screen
    is grayscale with a warm sepia cast, with scanlines, curvature and a little noise (all texture lives inside the
    screens). Neo black is the single accent. Matrix green appears only in code effects.
-   Type: IBM Plex Sans, light, for reading, with small wide-tracked uppercase labels; IBM Plex Serif for the
-   Architect's voice; Plex Mono for the captions on the bezels. white.js and white/*.js build what this file styles. */
+   Type: IBM Plex Sans, light, for reading and for the small labels; IBM Plex Serif for the Architect's voice and the
+   years on the record's monitors; Plex Mono for the blueprints' figures. white.js and white/*.js build what this file
+   styles. */
 :root {
   --bg: #ffffff;
   --surface: #ffffff;
@@ -129,9 +130,7 @@ main .lede {
 }
 main .kicker {
   font-family: "IBM Plex Sans", sans-serif;
-  font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.34em;
   color: var(--muted);
   gap: 12px;
 }
@@ -151,10 +150,8 @@ main .kicker::before {
   height: 44px;
   padding: 0 20px;
   border-radius: 2px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
 }
 .btn .ph {
   font-size: 14px;
@@ -225,16 +222,14 @@ html .nav-go .nc-mark {
 } /* (the Navigate mark in black: the room's own white would vanish on the white bar) */
 .nav ul a {
   color: var(--text-2);
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-size: 13px;
 }
 .nav ul a:hover {
   color: var(--neo);
 }
 .nav .btn {
   height: 36px;
-  font-size: 10.5px;
+  font-size: 12.5px;
 }
 .con-btn {
   color: #1d7a45;
@@ -398,21 +393,6 @@ footer {
   pointer-events: none;
   border-radius: inherit;
   background: var(--scan-lite), var(--vig), var(--glare);
-}
-.wr-tv .wr-cap {
-  position: absolute;
-  left: 8px;
-  right: 16px;
-  bottom: 3px;
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  font: 500 6.5px/1.45 var(--mono);
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: #9a948a;
-  white-space: nowrap;
-  overflow: hidden;
 }
 .wr-tv .wr-led {
   position: absolute;
@@ -793,25 +773,12 @@ section.on > .chip .die .bp {
   box-shadow: 0 0 6px var(--lamp);
 }
 .bank-h {
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
   color: #9e988c;
   padding: 0 6px 11px;
 }
 .bank-h b {
   color: #ddd5c5;
   font-weight: 500;
-}
-.bank-h #dAddr {
-  color: #b9b2a4;
-}
-.bank-h .live {
-  color: #e7dbc1;
-}
-.bank-h .live::before {
-  background: var(--lamp);
-  box-shadow: 0 0 6px var(--lamp);
 }
 #dram {
   height: clamp(270px, 42vh, 420px);
@@ -821,168 +788,14 @@ section.on > .chip .die .bp {
     0 0 0 2px #0c0d0c,
     0 0 0 3px rgba(255, 255, 255, 0.05);
 }
-.bank-f {
-  padding: 11px 8px 1px;
-  gap: 8px;
-}
-.bank-f div {
-  font-size: 8.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #8d877b;
-}
-.bank-f b {
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: #ece4d3;
-  text-transform: none;
-}
-/* latency: four small monitors with large numerals, the bars an oscilloscope */
-.lat {
-  width: min(440px, 100%);
-  margin-top: 34px;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: none;
-}
-.lat-h {
-  padding: 0 2px 10px;
-  color: var(--muted);
-  font-size: 9.5px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-}
-.lat-h .dot {
-  background: var(--neo);
-  box-shadow: none;
-}
-.gauges {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.wr-g {
-  position: relative;
-  padding: 5px 5px 15px;
-  border-radius: 7px;
-  background: var(--bz);
-  box-shadow: var(--bz-sh);
-}
-.wr-g-scr {
-  position: relative;
-  height: 60px;
-  border-radius: 7px/10px;
-  overflow: hidden;
-  background: var(--scr);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.wr-g-scr::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: var(--scan), var(--vig), var(--glare);
-}
-.wr-g-n {
-  position: absolute;
-  left: 6px;
-  top: 4px;
-  font: 500 7px var(--mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--sep-3);
-}
-.wr-g b {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-  margin-top: 6px;
-  font:
-    300 21px/1 "IBM Plex Sans",
-    sans-serif;
-  letter-spacing: -0.03em;
-  color: var(--gc);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 10px rgba(255, 234, 200, 0.35);
-  white-space: nowrap;
-}
-.wr-g b small {
-  font: 500 7px var(--mono);
-  letter-spacing: 0.1em;
-  color: var(--sep-3);
-  text-transform: uppercase;
-}
-.wr-g-bar {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 5px;
-  height: 2px;
-  background: rgba(242, 235, 220, 0.12);
-}
-.wr-g-bar s {
-  display: block;
-  height: 100%;
-  background: var(--gc);
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.wr-g-cap {
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: 2px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font: 500 6px/1.6 var(--mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #958f84;
-}
-.wr-g-cap i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--lamp);
-}
-.lat .strip {
-  position: relative;
-  margin-top: 10px;
-  padding: 5px 5px 13px;
-  border-radius: 7px;
-  background: var(--bz);
-  box-shadow: var(--bz-sh);
-}
-.lat .strip::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  right: 5px;
-  top: 5px;
-  bottom: 13px;
-  border-radius: 6px/10px;
-  pointer-events: none;
-  background: var(--vig), var(--glare);
-}
-#spark {
-  height: 46px;
+.hero .bank-hint {
+  max-width: none;
   margin: 0;
-  border-radius: 6px/10px;
-  background: #151412;
-}
-.lat-f {
-  margin-top: 8px;
-  padding: 0 2px;
-  color: var(--muted);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  padding: 11px 6px 1px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #8d877b;
 }
 
 /* ---------- SIMD: the program on one monitor, four lane monitors side by side ---------- */
@@ -1009,19 +822,9 @@ section.on > .chip .die .bp {
     var(--bz) border-box;
   color: var(--sep-2);
 }
-.asm::after {
-  content: "PROGRAM · CH 01";
-  position: absolute;
-  left: 2px;
-  bottom: -17px;
-  font: 500 6.5px/1.6 var(--mono);
-  letter-spacing: 0.16em;
-  color: #958f84;
-}
 .asm-h {
   color: var(--sep-3);
   font-size: 9px;
-  letter-spacing: 0.2em;
 }
 .asm .l {
   color: var(--sep-2);
@@ -1044,29 +847,15 @@ section.on > .chip .die .bp {
   position: relative;
   padding: 0 0 26px;
 }
-.ruler,
 .regrow,
 .alurow {
   grid-template-columns: 86px minmax(0, 1fr);
   position: relative;
   z-index: 1;
 }
-.ruler .cells,
 .regrow .bar,
 .alurow .cells {
   gap: 24px;
-}
-.ruler .cells span {
-  color: var(--sep-3);
-  padding: 2px 8px 10px;
-  font-size: 9.5px;
-}
-.ruler .cells span b {
-  color: var(--sep);
-  font-weight: 500;
-}
-.ruler .cells span em {
-  color: var(--sep-3);
 }
 .regrow .nm {
   color: var(--neo);
@@ -1075,8 +864,6 @@ section.on > .chip .die .bp {
 .regrow .nm small {
   color: var(--muted);
   font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 .regrow .bar {
   border: none;
@@ -1127,12 +914,6 @@ section.on > .chip .die .bp {
   color: #fffbf2;
   box-shadow: 0 0 16px rgba(255, 236, 204, 0.5);
 }
-.alurow .nm {
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
 .wr-lanes {
   position: absolute;
   inset: 0;
@@ -1161,24 +942,14 @@ section.on > .chip .die .bp {
   border-radius: inherit;
   background: var(--scan), var(--vig), var(--glare);
 }
-.wr-lmon .wr-cap {
+.wr-lmon .wr-led {
   position: absolute;
-  left: 11px;
-  bottom: 5px;
-  font: 500 7px/1.4 var(--mono);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #958f84;
-}
-.wr-lmon .wr-cap::after {
-  content: "";
-  display: inline-block;
+  right: 11px;
+  bottom: 8px;
   width: 3px;
   height: 3px;
-  margin-left: 7px;
   border-radius: 50%;
   background: #5e5a52;
-  vertical-align: 1px;
   transition:
     background 0.3s,
     box-shadow 0.3s;
@@ -1199,10 +970,10 @@ section.on > .chip .die .bp {
     background 0.08s,
     box-shadow 0.08s;
 }
-#simd:has(.alu[data-l="0"].fire) .wr-lmon[data-l="0"] .wr-cap::after,
-#simd:has(.alu[data-l="1"].fire) .wr-lmon[data-l="1"] .wr-cap::after,
-#simd:has(.alu[data-l="2"].fire) .wr-lmon[data-l="2"] .wr-cap::after,
-#simd:has(.alu[data-l="3"].fire) .wr-lmon[data-l="3"] .wr-cap::after {
+#simd:has(.alu[data-l="0"].fire) .wr-lmon[data-l="0"] .wr-led,
+#simd:has(.alu[data-l="1"].fire) .wr-lmon[data-l="1"] .wr-led,
+#simd:has(.alu[data-l="2"].fire) .wr-lmon[data-l="2"] .wr-led,
+#simd:has(.alu[data-l="3"].fire) .wr-lmon[data-l="3"] .wr-led {
   background: var(--lamp);
   box-shadow: 0 0 5px var(--lamp);
   transition: none;
@@ -1233,14 +1004,12 @@ section.on > .chip .die .bp {
 .bento {
   gap: 46px 36px;
   margin-top: 60px;
-  counter-reset: wrch;
 }
 .card {
   background: none;
   border: none;
   border-radius: 0;
   overflow: visible;
-  counter-increment: wrch;
 }
 .card:hover {
   transform: none;
@@ -1273,16 +1042,6 @@ section.on > .chip .die .bp {
   border-radius: 9px/13px;
   z-index: 2;
   background: var(--scan), var(--vig), var(--glare);
-}
-.card .media::before {
-  content: "CH 0" counter(wrch) " · RECORD";
-  position: absolute;
-  left: 2px;
-  bottom: -17px;
-  font: 500 6.5px/1.6 var(--mono);
-  letter-spacing: 0.16em;
-  color: #958f84;
-  z-index: 2;
 }
 .card:hover .media {
   box-shadow:
@@ -1330,14 +1089,6 @@ section.on > .chip .die .bp {
 }
 .card.d .body {
   padding: 0;
-}
-.card .kind {
-  font:
-    500 10px/1.4 "IBM Plex Sans",
-    sans-serif;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 .card h3 {
   font-weight: 300;
@@ -1388,33 +1139,6 @@ section.on > .chip .die .bp {
     var(--scr) padding-box,
     var(--bz) border-box;
 }
-#iceRes::after {
-  content: attr(data-cap);
-  position: absolute;
-  left: 2px;
-  bottom: -17px;
-  font: 500 6.5px/1.6 var(--mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #958f84;
-}
-.ice-res .path {
-  color: var(--sep-3);
-}
-.ice-res .path b {
-  border-color: rgba(205, 191, 163, 0.3);
-  color: var(--sep-2);
-  border-radius: 2px;
-}
-.ice-res .path b.x {
-  color: var(--sep-3);
-  text-decoration-color: rgba(205, 191, 163, 0.5);
-}
-.ice-res .path b.ok {
-  background: var(--sep);
-  border-color: var(--sep);
-  color: #141311;
-}
 .ice-res .know {
   font-family: var(--serif);
   font-weight: 300;
@@ -1445,17 +1169,6 @@ section.on > .chip .die .bp {
   fill: rgba(13, 15, 14, 0.42);
   stroke: none;
 }
-.wr-svg-cap {
-  font:
-    500 10px "IBM Plex Mono",
-    monospace;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  fill: rgba(13, 15, 14, 0.5);
-}
-.wr-svg-cap.dim {
-  fill: rgba(13, 15, 14, 0.3);
-}
 .ice-blk {
   border: 1px solid rgba(13, 15, 14, 0.13);
   border-radius: 2px;
@@ -1465,16 +1178,10 @@ section.on > .chip .die .bp {
   border-color: rgba(13, 15, 14, 0.42);
   background: rgba(255, 255, 255, 0.5);
 }
-.ice-blk.checked .ice-cap {
-  color: var(--neo);
-}
 .ice-blk.probe {
   border: 1.5px solid var(--neo);
   background: rgba(255, 255, 255, 0.7);
   box-shadow: 0 12px 26px -16px rgba(0, 0, 0, 0.45);
-}
-.ice-cap {
-  color: rgba(13, 15, 14, 0.42);
 }
 .ice-chip {
   background: #fff;
@@ -1496,7 +1203,6 @@ section.on > .chip .die .bp {
 .ice-slot {
   border: 1px dashed rgba(13, 15, 14, 0.17);
   border-radius: 2px;
-  color: rgba(13, 15, 14, 0.32);
 }
 .ice-lvl {
   color: rgba(13, 15, 14, 0.48);
@@ -1508,20 +1214,18 @@ section.on > .chip .die .bp {
   background: #fff;
   border-color: rgba(13, 15, 14, 0.28);
   border-radius: 2px;
-  color: rgba(13, 15, 14, 0.6);
 }
 .ice-bkt.probe {
   background: var(--neo);
   border-color: var(--neo);
-  color: #fff;
   box-shadow: none;
 }
 .ice-null {
-  color: rgba(13, 15, 14, 0.4);
+  background: rgba(13, 15, 14, 0.4);
 }
 .ice-null.probe {
-  color: var(--neo);
-  text-shadow: none;
+  background: var(--neo);
+  box-shadow: none;
 }
 .ping {
   background: var(--neo);
@@ -1531,16 +1235,15 @@ section.on > .chip .die .bp {
 }
 .ice-list h4 {
   color: var(--muted);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
-/* ---------- experience: versions of the system, each on its own captioned monitor ---------- */
+/* ---------- experience: versions of the system, each year on its own monitor ---------- */
 .wal-wrap {
   display: block;
 }
 .wal-wrap .intro {
   max-width: 600px;
+  min-height: 200px; /* (as tall as the bank of monitors beside it, so the versions start below it) */
 }
 .wal {
   display: grid;
@@ -1565,7 +1268,6 @@ section.on > .chip .die .bp {
   opacity: 1;
 }
 .rec .lsn {
-  order: 0;
   position: relative;
   height: 150px;
   padding: 12px 16px;
@@ -1580,33 +1282,13 @@ section.on > .chip .die .bp {
   color: var(--sep-3);
   overflow: visible;
 }
-.rec .lsn b {
+.wr-yr {
   display: block;
-  font-weight: inherit;
-}
-.wr-v {
-  display: block;
-  font: 500 8.5px/1.4 var(--mono);
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--sep-3);
-}
-.wr-vn {
-  display: block;
-  margin-top: 6px;
+  margin-top: 18px;
   font: 300 64px/1 var(--serif);
   letter-spacing: -0.02em;
   color: var(--sep);
   text-shadow: 0 0 22px rgba(255, 234, 200, 0.28);
-}
-.wr-yr {
-  position: absolute;
-  right: 15px;
-  top: 12px;
-  font: 500 8.5px/1.4 var(--mono);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--sep-2);
 }
 .wr-glass {
   position: absolute;
@@ -1645,30 +1327,14 @@ section.on > .chip .die .bp {
     transform: scale(1, 1);
   }
 }
-.rec .sync {
-  order: 1;
-  margin-top: 9px;
-  font: 500 7px/1.4 var(--mono);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.rec .sync::before {
-  width: 4px;
-  height: 4px;
-  background: var(--lamp);
-  box-shadow: 0 0 4px var(--lamp);
-}
 .rec .title {
-  order: 2;
-  margin: 10px 0 3px;
+  margin: 16px 0 3px;
   font-size: 17px;
   font-weight: 500;
   letter-spacing: -0.015em;
   color: var(--neo);
 }
 .rec .d {
-  order: 3;
   font-size: 14.5px;
   font-weight: 300;
   line-height: 1.6;
@@ -1676,36 +1342,11 @@ section.on > .chip .die .bp {
 }
 .rec.ckpt {
   grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
-  gap: 0 40px;
-  align-items: start;
   margin-top: 4px;
   padding: 0;
   border: none;
   border-radius: 0;
   background: none;
-}
-.rec.ckpt .lsn {
-  grid-row: 1 / span 5;
-  height: 176px;
-}
-.rec.ckpt .wr-vn::after {
-  content: "";
-  display: inline-block;
-  width: 0.36em;
-  height: 0.07em;
-  margin-left: 0.1em;
-  background: var(--sep);
-  animation: wrBlink 1.1s steps(1) infinite;
-}
-@keyframes wrBlink {
-  50% {
-    opacity: 0;
-  }
-}
-.rec.ckpt .sync {
-  display: none;
 }
 .rec.ckpt .title {
   margin-top: 2px;
@@ -1735,15 +1376,15 @@ section.on > .chip .die .bp {
   color: var(--neo);
 }
 .rec.ckpt .btn {
-  justify-self: start;
+  align-self: flex-start;
 }
 
-/* ---------- writing: a blueprint on a light table; the memory panel three small monitors ---------- */
+/* ---------- writing: a blueprint on a light table, each hop measured ---------- */
 .ann {
   border: none;
   border-radius: 4px;
   background: #fdfdfc;
-  margin-top: 52px;
+  margin-top: 76px; /* (clear of the bank of monitors beside the heading) */
   box-shadow:
     0 0 0 1px rgba(13, 15, 14, 0.08),
     0 0 0 10px #eeeeec,
@@ -1786,20 +1427,12 @@ section.on > .chip .die .bp {
     500 10px "IBM Plex Mono",
     monospace;
   fill: rgba(13, 15, 14, 0.42);
-  letter-spacing: 0.3em;
 }
 .wr-ruler-n text {
   font:
     500 8px "IBM Plex Mono",
     monospace;
   fill: rgba(13, 15, 14, 0.38);
-}
-.wr-tb text {
-  font:
-    500 7.5px "IBM Plex Mono",
-    monospace;
-  fill: rgba(13, 15, 14, 0.6);
-  letter-spacing: 0.1em;
 }
 .gn i {
   width: 12px;
@@ -1820,9 +1453,6 @@ section.on > .chip .die .bp {
 .gn.entry span {
   color: var(--neo);
 }
-.gn.entry span::after {
-  color: var(--muted);
-}
 .gn.seen i {
   border-color: var(--neo);
 }
@@ -1838,12 +1468,6 @@ section.on > .chip .die .bp {
   box-shadow:
     0 0 0 5px rgba(255, 255, 255, 0.9),
     0 0 0 6px rgba(13, 15, 14, 0.45);
-}
-.gn .read {
-  color: var(--neo);
-  background: #fff;
-  border-color: rgba(13, 15, 14, 0.28);
-  border-radius: 1px;
 }
 .wr-meas {
   animation: wrMeas 0.5s 0.45s both;
@@ -1881,26 +1505,8 @@ section.on > .chip .die .bp {
 .ann aside {
   border-left: 1px solid rgba(13, 15, 14, 0.08);
 }
-.tier {
-  border: 1px solid rgba(13, 15, 14, 0.1);
-  border-radius: 2px;
-  background: #fff;
-}
-.tier span {
-  color: var(--text-2);
-}
-.tier b {
-  color: var(--neo);
-  font:
-    300 26px/1 "IBM Plex Sans",
-    sans-serif;
-  letter-spacing: -0.03em;
-}
-.side-h,
-.mem-h {
+.side-h {
   color: var(--muted);
-  font-size: 9.5px;
-  letter-spacing: 0.26em;
 }
 .hits li {
   border-color: rgba(13, 15, 14, 0.1);
@@ -1914,114 +1520,6 @@ section.on > .chip .die .bp {
   font-weight: 500;
   color: var(--neo);
 }
-.mem {
-  border-top: 1px solid rgba(13, 15, 14, 0.08);
-  gap: 30px;
-  padding: 24px 24px 34px;
-}
-.mrow {
-  position: relative;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 4px;
-  border: 8px solid transparent;
-  border-bottom-width: 16px;
-  border-radius: 13px;
-  background: var(--bz) border-box;
-  box-shadow: var(--bz-sh);
-}
-.mrow::after {
-  content: attr(data-cap);
-  position: absolute;
-  left: 2px;
-  bottom: -13px;
-  font: 500 6.5px/1.6 var(--mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #958f84;
-}
-.mrow .th {
-  padding: 6px 10px;
-}
-.mrow .th b {
-  color: #e6decd;
-}
-.mrow .th small {
-  color: #8f897d;
-}
-.cpu-out {
-  min-height: 46px;
-  border: none;
-  border-radius: 6px/10px;
-  background: var(--glare), var(--scan), var(--scr);
-  color: var(--sep-2);
-}
-.cpu-out b {
-  color: var(--sep);
-}
-.ramrow {
-  padding: 8px;
-  border-radius: 6px/10px;
-  background: var(--scan), var(--scr);
-}
-.pq {
-  border-color: rgba(205, 191, 163, 0.18);
-  border-radius: 3px;
-}
-.pq small {
-  color: var(--sep-3);
-}
-.pq i {
-  background: rgba(205, 191, 163, 0.15);
-  border-radius: 1px;
-}
-.pq i.cmp {
-  background: var(--sep);
-  box-shadow: 0 0 8px rgba(255, 236, 204, 0.6);
-}
-.slot {
-  border-color: rgba(205, 191, 163, 0.22);
-  border-radius: 3px;
-  color: var(--sep-3);
-}
-.slot small {
-  color: var(--sep-3);
-}
-.slot.full {
-  border-color: rgba(242, 235, 220, 0.5);
-  background: rgba(242, 235, 220, 0.08);
-  color: var(--sep);
-}
-.sectors {
-  padding: 8px;
-  border-radius: 6px/10px;
-  background: var(--scan), var(--scr);
-}
-.sec-b {
-  border-color: rgba(205, 191, 163, 0.16);
-  border-radius: 2px;
-  color: var(--sep-3);
-}
-.sec-b b {
-  color: var(--sep-2);
-}
-.sec-b.reading {
-  background: var(--sep);
-  border-color: var(--sep);
-  color: #141311;
-}
-.sec-b.reading b {
-  color: #141311;
-}
-.sec-b.done {
-  border-color: rgba(242, 235, 220, 0.45);
-  color: var(--sep-2);
-}
-.pkt {
-  background: #fff6e6;
-  box-shadow:
-    0 0 0 4px rgba(255, 236, 204, 0.22),
-    0 0 12px rgba(255, 236, 204, 0.9);
-}
 
 /* ---------- FAQ: the Architect answers on a monitor; the KV pool a grid of tiny screens ---------- */
 .pool {
@@ -2031,25 +1529,6 @@ section.on > .chip .die .bp {
   border: none;
   border-radius: 0;
   background: none;
-}
-.pool::after {
-  content: attr(data-cap);
-  position: absolute;
-  right: 0;
-  bottom: -18px;
-  font: 500 6.5px/1.6 var(--mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.pool-h {
-  color: var(--muted);
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.pool-h b {
-  color: var(--neo);
 }
 .blocks {
   gap: 7px;
@@ -2123,25 +1602,6 @@ section.on > .chip .die .bp {
     var(--bz) border-box;
   transition: none;
 }
-.kvstat {
-  margin-top: 28px;
-}
-.kvstat div {
-  border: 1px solid rgba(13, 15, 14, 0.1);
-  border-radius: 2px;
-  background: #fff;
-  color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.kvstat b {
-  color: var(--neo);
-  font:
-    300 24px/1.1 "IBM Plex Sans",
-    sans-serif;
-  letter-spacing: -0.03em;
-}
 .qa {
   border: 1px solid rgba(13, 15, 14, 0.1);
   border-radius: 2px;
@@ -2180,15 +1640,6 @@ section.on > .chip .die .bp {
     var(--scr) padding-box,
     var(--bz) border-box;
 }
-.qa .a::after {
-  content: "THE ARCHITECT · ON RECORD";
-  position: absolute;
-  left: 2px;
-  bottom: -17px;
-  font: 500 6.5px/1.6 var(--mono);
-  letter-spacing: 0.16em;
-  color: #958f84;
-}
 .qa .txt {
   font-family: var(--serif);
   font-weight: 300;
@@ -2206,29 +1657,9 @@ section.on > .chip .die .bp {
   color: var(--sep-2);
   font-size: 10px;
 }
-.badge.hit {
-  border-color: var(--sep);
-  color: var(--sep);
-  background: rgba(242, 235, 220, 0.08);
-}
-.badge.run::before {
-  background: var(--sep);
-}
 .badge.gone {
   border-color: rgba(205, 191, 163, 0.3);
   color: var(--sep-3);
-}
-.btab {
-  color: var(--sep-3);
-}
-.btab i {
-  border-color: rgba(242, 235, 220, 0.4);
-  color: var(--sep);
-  border-radius: 2px;
-}
-.btab i.s {
-  border-color: rgba(205, 191, 163, 0.22);
-  color: var(--sep-2);
 }
 
 /* ---------- contact: two doors, the film's last choice, and a small monitor over them with the phone ---------- */
@@ -2248,9 +1679,7 @@ section.on > .chip .die .bp {
 }
 .callid {
   color: var(--text-2);
-  font-size: 10px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
+  font-size: 12px;
 }
 .callid i {
   background: var(--neo);
@@ -2271,9 +1700,7 @@ section.on > .chip .die .bp {
 }
 .exit .links a {
   color: var(--text-2);
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 13px;
 }
 .exit .links a:hover {
   color: var(--neo);
@@ -2437,18 +1864,6 @@ section.on > .chip .die .bp {
 .wr-door:has(#mail.call) .wr-leaf {
   transform: rotateY(-14deg);
 }
-.wr-door-n {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 14px);
-  text-align: center;
-  font: 500 7.5px/1.4 var(--mono);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--muted);
-  z-index: 2;
-}
 .wr-doors .wr-door > a {
   position: absolute;
   inset: 0;
@@ -2466,10 +1881,8 @@ section.on > .chip .die .bp {
   box-shadow: none;
   color: var(--neo);
   font:
-    500 10.5px/1.5 "IBM Plex Sans",
+    500 13px/1.5 "IBM Plex Sans",
     sans-serif;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
   text-align: center;
   white-space: normal;
   text-decoration: none;
@@ -2570,23 +1983,10 @@ section.on > .chip .die .bp {
 .phone.answered .wr-ph-waves {
   opacity: 0;
 }
-.wr-ph-t {
-  font:
-    500 10px "IBM Plex Mono",
-    monospace;
-  fill: #f2ebdc;
-}
-.wr-ph-t.open,
-.phone.answered .wr-ph-t.ring {
-  display: none;
-}
-.phone.answered .wr-ph-t.open {
-  display: inline;
-}
 .wr-ph-cap {
   font:
-    500 7px "IBM Plex Mono",
-    monospace;
+    500 9px "IBM Plex Sans",
+    sans-serif;
   fill: #958f84;
 }
 .wr-ph-led {
@@ -2899,19 +2299,6 @@ canvas.wr-rolling,
   width: 100%;
   height: 100%;
 }
-.wr-echo span {
-  position: absolute;
-  left: 7%;
-  bottom: 7%;
-  z-index: 4;
-  font:
-    500 8px/1.4 "IBM Plex Mono",
-    monospace;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(242, 235, 220, 0.7);
-  white-space: nowrap;
-}
 .wr-echo.wr-letgo::before {
   content: "";
   position: absolute;
@@ -3069,6 +2456,12 @@ canvas.wr-rolling,
   main .wr-bank:not(.wr-hrow) {
     display: none;
   }
+  .wal-wrap .intro {
+    min-height: 0;
+  }
+  .ann {
+    margin-top: 52px;
+  }
   #simd.simd {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3098,17 +2491,8 @@ canvas.wr-rolling,
   .wr-hrow .wr-tv:nth-child(4) {
     display: none;
   }
-  .gauges {
-    gap: 6px;
-  }
-  .wr-g b {
-    font-size: 16px;
-  }
   #dram {
     height: 300px;
-  }
-  .bank-f {
-    grid-template-columns: repeat(2, 1fr);
   }
   .wr-lanes {
     display: none;
@@ -3138,19 +2522,8 @@ canvas.wr-rolling,
   .rec .lsn {
     height: 130px;
   }
-  .wr-vn {
+  .wr-yr {
     font-size: 52px;
-  }
-  .rec.ckpt {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rec.ckpt .lsn {
-    grid-row: auto;
-    margin-bottom: 14px;
-    height: 140px;
-  }
-  .mrow {
-    grid-template-columns: minmax(0, 1fr);
   }
   .exit {
     padding: 100px 0 var(--wr-floor);
@@ -3173,13 +2546,9 @@ canvas.wr-rolling,
   .wr-door {
     height: 280px;
   }
-  .wr-door-n {
-    display: none;
-  }
   .wr-doors .wr-door > a {
     padding-top: 42%;
-    font-size: 9.5px;
-    letter-spacing: 0.18em;
+    font-size: 12px;
   }
 }
 /* the entrance (white/enter.js): blinding white light, slowly coming down until the room is seen */

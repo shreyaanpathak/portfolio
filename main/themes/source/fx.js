@@ -24,7 +24,7 @@ export default function fx() {
 
 /* ---------- burn ---------- */
 const SMALL =
-  "h3, .rec .title, .reg-lane, .tier, .kvstat > div, .ice-chip, .chips button, .card .meta span, .bank-f > div, .hits li, .kb, .sec-b, .slot, .asm .l, .qa button.q, .btn, .ice-res .know, .gauge";
+  "h3, .rec .title, .reg-lane, .ice-chip, .chips button, .card .meta span, .hits li, .kb, .asm .l, .qa button.q, .btn, .ice-res .know";
 // smooth noise, 0..1, for the ragged edge of the burn
 function noise(W, H, cell) {
   const gw = Math.ceil(W / cell) + 2,

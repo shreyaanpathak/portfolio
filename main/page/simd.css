@@ -50,7 +50,6 @@
   padding: 18px 22px 20px;
   min-width: 0;
 }
-.ruler,
 .regrow,
 .alurow {
   display: grid;
@@ -58,24 +57,10 @@
   gap: 12px;
   align-items: center;
 }
-.ruler .cells,
 .regrow .bar,
 .alurow .cells {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.ruler .cells span {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--muted);
-  padding: 0 10px 8px;
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-.ruler .cells span b {
-  color: var(--text-2);
-  font-weight: 500;
 }
 .regrow + .regrow {
   margin-top: 8px;
@@ -192,11 +177,6 @@
   color: var(--accent);
   box-shadow: 0 0 16px -2px var(--accent-glow);
 }
-.alurow .nm {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted);
-}
 .simd-ctl {
   display: flex;
   justify-content: space-between;
@@ -252,10 +232,6 @@
   .rf {
     padding: 14px;
   }
-  .ruler {
-    display: none;
-  }
-  .ruler,
   .regrow,
   .alurow {
     grid-template-columns: minmax(0, 1fr);
@@ -273,7 +249,7 @@
   .reg-lane code {
     font-size: 10px;
   }
-  .alurow .nm {
+  .alurow .lead {
     display: none;
-  }
+  } /* (the ALU row's empty first column, under the registers' names) */
 }

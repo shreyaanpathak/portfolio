@@ -130,7 +130,6 @@ main .lede {
 }
 .kicker {
   font: 600 12.5px/1 var(--cond);
-  letter-spacing: 0.2em;
   color: var(--lamp);
   text-shadow: 0 1px 2px #000;
 }
@@ -529,8 +528,6 @@ html.lc-out .lc-lamp b {
 }
 .nav ul a {
   font: 500 14px var(--cond);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: #b3a690;
 }
 .nav ul a:hover {
@@ -546,8 +543,6 @@ html.lc-out .lc-lamp b {
 .btn {
   border-radius: 3px;
   font: 600 14px var(--cond);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   border: none;
 }
 .btn-primary {
@@ -665,8 +660,6 @@ html.lc-out .lc-lamp b {
 .seg button {
   border-radius: 2px;
   font: 600 12.5px var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: #a89a84;
 }
 .seg button.on {
@@ -1133,23 +1126,7 @@ h2.rx {
 }
 .bank-h b {
   font: 700 15px/1 var(--cond);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: var(--paint);
-}
-.bank-h #dAddr {
-  color: rgba(255, 196, 110, 0.72);
-}
-.bank-h .live {
-  color: var(--lamp);
-  font-family: var(--cond);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: 11.5px;
-}
-.bank-h .live::before {
-  background: var(--lamp);
-  box-shadow: 0 0 8px var(--lamp);
 }
 #dram {
   background: radial-gradient(120% 90% at 50% 40%, #140d07, #090604 70%);
@@ -1161,132 +1138,8 @@ h2.rx {
     0 0 0 9px #000,
     inset 0 0 30px rgba(0, 0, 0, 0.8);
 }
-.bank-f {
-  padding: 20px 6px 2px;
-}
-.bank-f div {
-  color: #8d806e;
+.bank-hint {
   font-family: var(--cond);
-  letter-spacing: 0.06em;
-}
-.bank-f b {
-  color: #f0e6d3;
-  font-family: var(--mono);
-}
-
-/* ---------- latency: brass pressure gauges on a riveted bar, a strip-chart recorder under them ---------- */
-.lat {
-  border: none;
-  border-radius: 3px;
-  background: var(--plate);
-  background-color: #1a1612;
-  padding: 16px 18px 14px;
-  box-shadow:
-    var(--bevel),
-    0 22px 44px -24px #000;
-}
-.lat-h {
-  padding: 0 4px;
-  color: #c9bca5;
-  font-family: var(--cond);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: 11.5px;
-}
-.lat-h .dot {
-  background: var(--lamp);
-  box-shadow: 0 0 8px var(--lamp);
-}
-.gauges {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-}
-.gauge {
-  text-align: center;
-  font-family: var(--mono);
-}
-.gauge svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.7));
-}
-.gauge b {
-  display: block;
-  margin-top: 5px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.gauge .needle {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
-  transition: transform 0.7s cubic-bezier(0.3, 1.45, 0.55, 1);
-}
-.gauge .gl {
-  font:
-    600 9px "IBM Plex Mono",
-    monospace;
-  text-anchor: middle;
-}
-.gauge .gu {
-  font:
-    600 6.5px "IBM Plex Sans Condensed",
-    sans-serif;
-  fill: #5a4a36;
-  text-anchor: middle;
-  letter-spacing: 0.14em;
-}
-.strip {
-  position: relative;
-  margin-top: 12px;
-  padding: 6px 6px 6px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #2a231c, #15110d);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 226, 180, 0.1),
-    0 0 0 1px #000;
-}
-.strip::before {
-  content: "";
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  top: 2px;
-  height: 3px;
-  background: repeating-linear-gradient(
-    90deg,
-    #0a0806 0 2px,
-    transparent 2px 7px
-  );
-}
-.strip::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 240, 215, 0.12),
-      rgba(255, 240, 215, 0) 40%
-    ),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0) 8px);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
-}
-#spark {
-  height: 48px;
-  margin-top: 0;
-  border-radius: 1px;
-}
-.lat-f {
-  margin-top: 8px;
-  padding: 0 4px;
-  color: #8d806e;
 }
 
 /* ---------- SIMD: the program on an amber terminal; registers as racks of bays; the ALUs as heavy switches ---------- */
@@ -1350,14 +1203,6 @@ h2.rx {
   background: rgba(255, 170, 70, 0.13);
   color: #fff1da;
   box-shadow: inset 3px 0 #ffb347;
-}
-.ruler .cells span {
-  color: #8d806e;
-}
-.ruler .cells span b {
-  color: #c9bca5;
-  font-family: var(--cond);
-  letter-spacing: 0.06em;
 }
 .regrow .nm {
   font-family: var(--mono);
@@ -1645,12 +1490,6 @@ h2.rx {
   letter-spacing: 0.22em;
   color: rgba(231, 220, 197, 0.4);
 }
-.card .kind {
-  font: 600 11.5px var(--cond);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--lamp);
-}
 .card h3 {
   font: 700 28px/1.08 var(--cond);
   letter-spacing: 0.01em;
@@ -1707,12 +1546,6 @@ h2.rx {
   fill: #77684f;
   stroke: none;
 }
-.ice-stage .note {
-  font:
-    500 12px "IBM Plex Mono",
-    monospace;
-  fill: rgba(231, 220, 197, 0.5);
-}
 .ice-chip {
   border-radius: 2px;
   background: linear-gradient(180deg, #2e271f, #18140f);
@@ -1744,18 +1577,13 @@ h2.rx {
 .ice-slot {
   border-radius: 2px;
   border-color: rgba(214, 190, 150, 0.2);
-  color: rgba(214, 190, 150, 0.38);
 }
 .ice-lvl {
   right: 1.8%;
-  color: rgba(231, 220, 197, 0.5);
 }
 .ice-lvl b {
   font: 800 clamp(14px, 1.6vw, 21px)/1 var(--stencil);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: rgba(255, 206, 140, 0.82);
-  margin-bottom: 3px;
 }
 .ice-blk {
   border-radius: 2px;
@@ -1794,23 +1622,9 @@ h2.rx {
   background-color: rgba(230, 162, 60, 0.16);
   box-shadow: 0 0 24px rgba(255, 160, 60, 0.45);
 }
-.ice-cap {
-  color: rgba(231, 220, 197, 0.55);
-  font-family: var(--cond);
-  letter-spacing: 0.08em;
-}
-.ice-blk.bin .ice-cap {
-  top: -19px;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
 .ice-bkt {
   border-radius: 2px;
   border: 2px solid #4a3f33;
-  color: #efe5d2;
-  text-shadow: 0 1px 2px #000;
   background:
     repeating-linear-gradient(90deg, #2e271f 0 2px, #0b0907 2px 5px), #0b0907;
 }
@@ -1820,21 +1634,13 @@ h2.rx {
   box-shadow: 0 0 16px rgba(var(--core-rgb), 0.5);
 }
 .ice-null {
-  color: rgba(231, 220, 197, 0.5);
+  background: rgba(231, 220, 197, 0.5);
 }
 .ping {
   background: #ffe2b0;
   box-shadow:
     0 0 0 5px rgba(255, 170, 70, 0.25),
     0 0 18px rgba(255, 160, 60, 0.9);
-}
-.ice-res .path b {
-  border-radius: 2px;
-}
-.ice-res .path b.ok {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
 }
 .ice-res .know {
   font-family: var(--cond);
@@ -1879,12 +1685,7 @@ h2.rx {
 .rec .lsn {
   font: 800 20px/1.1 var(--stencil);
   letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: rgba(231, 220, 197, 0.55);
-}
-.rec .lsn b {
-  font-weight: 800;
-  color: var(--lamp);
 }
 .rec .title {
   margin: 6px 0 3px;
@@ -1895,16 +1696,6 @@ h2.rx {
 }
 .rec .d {
   color: #b7aa94;
-}
-.rec .sync {
-  font-family: var(--cond);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #8d806e;
-}
-.rec .sync::before {
-  background: var(--lamp);
-  box-shadow: 0 0 6px var(--lamp);
 }
 .rec.ckpt {
   margin-top: 30px;
@@ -1931,12 +1722,6 @@ h2.rx {
 .rec.ckpt::before {
   left: -29px;
   top: 22px;
-}
-.rec.ckpt .lsn {
-  color: rgba(231, 220, 197, 0.65);
-}
-.rec.ckpt .lsn b {
-  color: #e8644a;
 }
 .pubs {
   list-style: none;
@@ -2022,7 +1807,6 @@ h2.rx {
   font-family: var(--stencil);
   font-weight: 800;
   font-size: 17px;
-  letter-spacing: 0.22em;
   fill: rgba(231, 220, 197, 0.2);
 }
 .gn i {
@@ -2065,135 +1849,26 @@ h2.rx {
   border-radius: 1px;
   color: #a89a84;
 }
-.gn .read {
-  color: var(--lamp);
-  border-color: rgba(230, 162, 60, 0.4);
-  background: rgba(230, 162, 60, 0.1);
-  border-radius: 1px;
-}
 .ann aside {
   border-left: none;
   box-shadow:
     inset 1px 0 0 #000,
     inset 2px 0 0 rgba(255, 226, 180, 0.05);
 }
-.tier,
 .hits li {
   border: none;
   background: rgba(0, 0, 0, 0.28);
   border-radius: 2px;
   box-shadow: inset 0 0 0 1px rgba(214, 190, 150, 0.1);
 }
-.tier b {
-  color: var(--lamp);
-}
 .hits li:first-child {
   box-shadow: inset 0 0 0 1px rgba(230, 162, 60, 0.45);
 }
-.side-h,
-.mem-h {
+.side-h {
   font-family: var(--cond);
-  letter-spacing: 0.16em;
-}
-.mem {
-  border-top: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.15));
-  box-shadow:
-    inset 0 1px 0 #000,
-    inset 0 2px 0 rgba(255, 226, 180, 0.05);
-}
-.mem-h span:first-child {
-  color: var(--lamp);
-}
-.cpu-out {
-  position: relative;
-  border: none;
-  border-radius: 8px/10px;
-  background: radial-gradient(120% 140% at 50% 40%, #1b1006, #090603);
-  color: rgba(255, 190, 105, 0.9);
-  text-shadow: 0 0 6px rgba(255, 150, 50, 0.35);
-  box-shadow:
-    0 0 0 5px #201b15,
-    0 0 0 6px #000,
-    inset 0 0 18px rgba(0, 0, 0, 0.9);
-}
-.cpu-out b {
-  color: #ffe7c2;
-}
-.cpu-out::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.3) 0 1px,
-    transparent 1px 3px
-  );
-}
-.pq {
-  border: none;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px rgba(214, 190, 150, 0.08);
-}
-.pq i {
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #4a3a26, #1a130c);
-  box-shadow: 0 0 0 1px #000;
-}
-.pq i.cmp {
-  background: radial-gradient(circle at 42% 38%, #fff4dc, #ffc46e 45%, #c27424);
-  box-shadow:
-    0 0 0 1px #000,
-    0 0 8px rgba(255, 160, 60, 0.7);
-}
-.slot {
-  border-radius: 2px;
-  border-color: rgba(214, 190, 150, 0.2);
-  background: rgba(0, 0, 0, 0.28);
-}
-.slot.full {
-  border-style: solid;
-  border-color: rgba(230, 162, 60, 0.55);
-  background: linear-gradient(
-    180deg,
-    rgba(230, 162, 60, 0.14),
-    rgba(230, 162, 60, 0.05)
-  );
-}
-.sec-b {
-  border: none;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #221d17, #14110d);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 226, 180, 0.08),
-    0 0 0 1px #050403;
-}
-.sec-b.reading {
-  background:
-    var(--hazard) 0 0/100% 4px no-repeat,
-    linear-gradient(180deg, #e8aa4a, #c88a30);
-  color: #1a1108;
-}
-.sec-b.reading b {
-  color: #1a1108;
-}
-.sec-b.done {
-  box-shadow:
-    inset 0 0 0 1px rgba(230, 162, 60, 0.5),
-    0 0 0 1px #050403;
-  color: #c9bca5;
-}
-.pkt {
-  background: #ffe2b0;
-  box-shadow:
-    0 0 0 4px rgba(255, 170, 70, 0.25),
-    0 0 14px rgba(255, 160, 60, 0.9);
 }
 
-/* ---------- FAQ: the dock's query log; the KV pool is a rack of numbered berths ---------- */
+/* ---------- FAQ: the dock's query log; the KV pool is a rack of berths ---------- */
 .faq {
   counter-reset: q;
 }
@@ -2265,27 +1940,13 @@ h2.rx {
   background: rgba(0, 0, 0, 0.3);
   box-shadow: inset 0 0 0 1px rgba(214, 190, 150, 0.18);
 }
-.badge.hit {
-  color: var(--lamp);
-  background: rgba(230, 162, 60, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(230, 162, 60, 0.5);
-}
 .badge.gone {
   color: #e8644a;
   box-shadow: inset 0 0 0 1px rgba(194, 69, 44, 0.55);
 }
-.btab i {
-  border-radius: 2px;
-  border-color: rgba(230, 162, 60, 0.45);
-  color: var(--lamp);
-}
 .pool {
   background: var(--plate);
   background-color: #1a1612;
-}
-.pool-h b {
-  font-family: var(--cond);
-  letter-spacing: 0.1em;
 }
 .kb {
   position: relative;
@@ -2367,21 +2028,6 @@ h2.rx {
 .kb.evict::after {
   background: #e8644a;
 }
-.kh {
-  color: #8d806e;
-}
-.kb.used .own {
-  color: var(--lamp);
-}
-.kvstat div {
-  border: none;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.3);
-  box-shadow: inset 0 0 0 1px rgba(214, 190, 150, 0.1);
-}
-.kvstat b {
-  color: #f0e6d3;
-}
 
 /* ---------- contact: the gate's comms unit; it rings with a beacon ---------- */
 .exit {
@@ -2390,8 +2036,6 @@ h2.rx {
 }
 .callid {
   font-family: var(--cond);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 .callid i {
   background: var(--lamp);
@@ -2513,15 +2157,12 @@ h2.rx {
   font-family: var(--cond);
   font-weight: 700;
   letter-spacing: -0.01em;
-  text-transform: uppercase;
 }
 .exit .copied {
   color: var(--lamp);
 }
 .exit .links a {
   font-family: var(--cond);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: #b3a690;
 }
 .exit .links a:hover {
@@ -3159,28 +2800,8 @@ html.lc-quake .lc-lamp {
   background: radial-gradient(circle at 50% 20%, #fff1d0, #ffae45 45%, #8a4a10);
   box-shadow: 0 0 22px 6px rgba(255, 160, 50, 0.6);
 }
-.lc-gate.open .lc-gate-beacon,
-.lc-gate.open .lc-gate-msg {
+.lc-gate.open .lc-gate-beacon {
   opacity: 0;
-}
-.lc-gate-msg {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  transform: translateX(-50%);
-  padding: 8px 14px;
-  font: 600 13px/1 var(--mono);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: #ffc46e;
-  background: rgba(8, 6, 4, 0.86);
-  box-shadow: 0 0 0 1px rgba(230, 162, 60, 0.4);
-  text-shadow: 0 0 8px rgba(255, 150, 50, 0.6);
-  white-space: nowrap;
-  transition: opacity 0.3s;
-}
-.lc-gate-msg:empty {
-  display: none;
 }
 
 /* ---------- the siege alarm ---------- */
@@ -3429,12 +3050,6 @@ html.lc-alarm .kicker[data-bay]::before {
   }
   .lc-level::after {
     display: none;
-  }
-  .gauges {
-    gap: 6px;
-  }
-  .gauge b {
-    font-size: 10.5px;
   }
   .card.d .media {
     margin: 12px 12px 0;

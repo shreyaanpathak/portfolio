@@ -105,7 +105,7 @@ main li,
   color: var(--text-2);
   font-size: 16px;
 }
-.hero p {
+.hero > div > p {
   font-size: 16.5px;
   color: var(--text-2);
 }
@@ -153,7 +153,6 @@ h2 {
   font-family: var(--mono);
   font-weight: 600;
   color: var(--accent);
-  letter-spacing: 0.14em;
 }
 .kicker::before {
   content: "\FF8A";
@@ -171,7 +170,6 @@ h3 {
 
 /* ---------- panels: denser patches of code, outlined in glyphs; the section you're in has a stream tracing its edge ---------- */
 .panel,
-.lat,
 .card,
 .qa,
 .ice-res {
@@ -185,7 +183,6 @@ h3 {
     0 0 46px -14px rgba(61, 255, 124, 0.18);
 }
 .panel::after,
-.lat::after,
 .card::after,
 .qa::after,
 .ice-res::after {
@@ -201,7 +198,6 @@ h3 {
   background: var(--r3-trail) 0 100%/10px 150px no-repeat;
 }
 section.on .panel::after,
-section.on .lat::after,
 section.on .card.a::after,
 section.on .qa.open::after,
 section.on .ice-res::after {
@@ -544,121 +540,10 @@ section.on > .chip b {
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-.bank-h #dAddr {
-  color: var(--hi);
-}
-.bank-h .live {
-  color: var(--accent);
-}
-.bank-h .live::before {
-  border-radius: 0;
-}
 #dram {
   background: #000;
   border-radius: 0;
   box-shadow: 0 0 0 1px rgba(61, 255, 124, 0.12);
-}
-.bank-f div {
-  color: var(--muted);
-}
-.bank-f b {
-  color: var(--hi-2);
-  font-weight: 600;
-}
-/* latency: four columns of falling code whose heights are the values */
-.lat {
-  width: min(420px, 100%);
-  padding: 16px 18px 14px;
-}
-.lat-h .dot {
-  border-radius: 0;
-  background: var(--accent);
-}
-.gauges {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-.r3-gz {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  font-family: var(--mono);
-  text-align: center;
-}
-.r3-col {
-  position: relative;
-  width: 100%;
-  height: 78px;
-  overflow: hidden;
-  background: var(--mass), rgba(0, 0, 0, 0.6);
-  box-shadow: inset 0 0 0 1px rgba(61, 255, 124, 0.12);
-}
-.r3-fill {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--h, 4%);
-  transition: height 0.7s cubic-bezier(0.3, 1, 0.4, 1);
-  background: linear-gradient(
-    180deg,
-    rgba(var(--acc-rgb), 0.16),
-    rgba(var(--acc-rgb), 0.04)
-  );
-}
-.r3-fill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--c);
-  -webkit-mask: var(--r3-bright) 0 0/168px 168px;
-  mask: var(--r3-bright) 0 0/168px 168px;
-  animation: r3Mask 3s steps(24) infinite;
-}
-.r3-fill::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  z-index: 1;
-  background: var(--c);
-  box-shadow: 0 0 10px var(--c);
-}
-@keyframes r3Mask {
-  to {
-    -webkit-mask-position: 0 168px;
-    mask-position: 0 168px;
-  }
-}
-.r3-nm {
-  margin-top: 3px;
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  color: var(--text-2);
-}
-.r3-gz b {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--c);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 8px rgba(61, 255, 124, 0.45);
-}
-.strip {
-  margin-top: 12px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-#spark {
-  height: 44px;
-  margin-top: 0;
-}
-.lat-f {
-  color: var(--muted);
 }
 
 /* ---------- NOW: SIMD; registers are vertical streams, vpaddq pours two into one ---------- */
@@ -680,12 +565,6 @@ section.on > .chip b {
   color: #fff;
   box-shadow: inset 3px 0 var(--hi-2);
   text-shadow: 0 0 8px rgba(61, 255, 124, 0.8);
-}
-.ruler .cells span {
-  color: var(--muted);
-}
-.ruler .cells span b {
-  color: var(--text-2);
 }
 .regrow .bar {
   border: none;
@@ -831,13 +710,6 @@ section.on > .chip b {
 .card .body {
   gap: 7px;
 }
-.card .kind {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
 .card h3 {
   font-weight: 800;
   font-size: 21px;
@@ -859,14 +731,6 @@ section.on > .chip b {
 }
 
 /* ---------- SKILLS: the cistern as a cloud of glyphs (scenes.js draws it) ---------- */
-.ice-res .path b {
-  border-radius: 0;
-}
-.ice-res .path b.ok {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
 .ice-res .know {
   font-weight: 800;
   font-size: 24px;
@@ -915,7 +779,6 @@ section.on > .chip b {
 .ice-slot {
   border-radius: 0;
   border: 1px dashed rgba(61, 255, 124, 0.24);
-  color: rgba(61, 255, 124, 0.45);
   background: rgba(0, 0, 0, 0.6);
 }
 .ice-blk {
@@ -931,14 +794,6 @@ section.on > .chip b {
   background: rgba(61, 255, 124, 0.1);
   box-shadow: 0 0 26px rgba(61, 255, 124, 0.4);
 }
-.ice-cap {
-  color: rgba(140, 220, 170, 0.75);
-  background: rgba(0, 0, 0, 0.7);
-  padding: 0 3px;
-}
-.ice-lvl {
-  color: rgba(140, 220, 170, 0.7);
-}
 .ice-lvl b {
   color: var(--hi-2);
 }
@@ -946,14 +801,14 @@ section.on > .chip b {
   border-radius: 0;
   background: #000;
   border-color: rgba(61, 255, 124, 0.5);
-  color: var(--hi);
 }
 .ice-bkt.probe {
   background: rgba(61, 255, 124, 0.25);
-  color: #fff;
 }
+/* the end of a chain: one square cell of code */
 .ice-null {
-  color: rgba(61, 255, 124, 0.6);
+  border-radius: 0;
+  background: rgba(61, 255, 124, 0.6);
 }
 .ping {
   width: 16px;
@@ -1031,10 +886,6 @@ section.on > .chip b {
 .rec .lsn {
   font-family: var(--mono);
 }
-.rec .lsn b {
-  color: var(--accent);
-  font-weight: 700;
-}
 .rec .title {
   font-weight: 800;
   font-size: 19px;
@@ -1060,28 +911,6 @@ section.on > .chip b {
 .rec .d {
   font-size: 14.5px;
   color: var(--text-2);
-}
-.rec .sync {
-  color: var(--accent);
-}
-.rec .sync::before {
-  border-radius: 0;
-}
-.rec.in .sync {
-  animation: r3Sync 0.9s both;
-}
-@keyframes r3Sync {
-  0%,
-  70% {
-    opacity: 0;
-  }
-  78% {
-    opacity: 1;
-    color: #fff;
-  }
-  100% {
-    opacity: 1;
-  }
 }
 /* the checkpoint: a solid block of still code */
 .rec.ckpt {
@@ -1109,8 +938,7 @@ section.on > .chip b {
 .rec.ckpt::after {
   display: none;
 }
-.rec.ckpt .title,
-.rec.ckpt .sync {
+.rec.ckpt .title {
   animation: none;
 }
 .pubs {
@@ -1210,125 +1038,15 @@ section.on > .chip b {
 .gn.visited span {
   color: var(--hi-2);
 }
-.gn .read {
-  bottom: calc(100% + 1px);
-  border-radius: 0;
-  background: rgba(0, 0, 0, 0.85);
-  border-color: rgba(61, 255, 124, 0.45);
-}
 .ann aside {
   border-left: 1px solid var(--line);
 }
-.tier,
-.hits li,
-.kvstat div,
-.slot,
-.sec-b,
-.pq {
+.hits li {
   border-radius: 0;
   background: rgba(0, 0, 0, 0.55);
 }
-.tier b {
-  color: var(--accent);
-  text-shadow: 0 0 10px rgba(61, 255, 124, 0.5);
-}
 .hits .t {
   color: var(--hi-2);
-}
-/* the memory hierarchy as three depths of code: the CPU nearest and brightest, the SSD dimmest and furthest away */
-.mem {
-  border-top: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.4);
-}
-.mrow {
-  position: relative;
-  padding: 8px 10px;
-}
-.mem > .mrow:nth-child(2) {
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.86) 30%),
-    var(--r3-bright) 0 0/168px 168px;
-}
-.mem > .mrow:nth-child(3) {
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.88) 30%),
-    var(--r3-mass) 0 0/140px 140px;
-}
-.mem > .mrow:nth-child(4) {
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.9) 30%),
-    var(--r3-mass) 0 0/92px 92px;
-  margin: 0 14px;
-}
-.mem > .mrow:nth-child(2) .th b {
-  color: #fff;
-  text-shadow: 0 0 10px rgba(61, 255, 124, 0.8);
-}
-.mem > .mrow:nth-child(3) .th b {
-  color: var(--hi);
-}
-.mem > .mrow:nth-child(4) .th b {
-  color: var(--muted);
-}
-.mem > .mrow:nth-child(4) .sec-b {
-  opacity: 0.82;
-}
-.cpu-out {
-  border-radius: 0;
-  background: rgba(0, 0, 0, 0.72);
-  border-color: rgba(61, 255, 124, 0.3);
-  color: var(--hi);
-}
-.cpu-out b {
-  color: #fff;
-}
-.pq i {
-  border-radius: 0;
-  background:
-    var(--r3-dense) 0 0/80px 80px,
-    #000;
-  opacity: 0.6;
-}
-.pq i.cmp {
-  background:
-    var(--r3-bright) 0 0/84px 84px,
-    rgba(61, 255, 124, 0.5);
-  opacity: 1;
-  box-shadow: 0 0 10px rgba(61, 255, 124, 0.8);
-}
-.slot.full {
-  border-style: solid;
-  border-color: rgba(61, 255, 124, 0.55);
-  background: rgba(61, 255, 124, 0.1);
-}
-.sec-b.reading {
-  background: var(--hi-2);
-  border-color: #fff;
-  color: var(--on-accent);
-}
-.sec-b.done {
-  border-color: rgba(61, 255, 124, 0.55);
-}
-.pkt {
-  width: 14px;
-  height: 14px;
-  margin: -7px;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.pkt::after {
-  content: "\FF8B";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font: 14px/1 var(--kana);
-  color: #fff;
-  transform: scaleX(-1);
-  text-shadow:
-    0 0 4px #fff,
-    0 0 12px #3dff7c;
 }
 
 /* ---------- FAQ: KV blocks are glyph blocks; answers decode out of the rain; a cache hit lights them all ---------- */
@@ -1358,17 +1076,11 @@ section.on > .chip b {
   border-radius: 0;
   background: rgba(0, 0, 0, 0.6);
 }
-.badge.hit {
-  background: rgba(61, 255, 124, 0.14);
-}
 .badge.gone {
   border-color: rgba(130, 160, 140, 0.45);
   color: #86a893;
   text-decoration: line-through;
   text-decoration-color: rgba(134, 168, 147, 0.5);
-}
-.btab i {
-  border-radius: 0;
 }
 .kb {
   border-radius: 0;
@@ -1613,14 +1325,8 @@ section.on > .chip b {
     font-size: 15px;
   }
   .lede,
-  .hero p {
+  .hero > div > p {
     font-size: 15px;
-  }
-  .gauges {
-    gap: 7px;
-  }
-  .r3-col {
-    height: 64px;
   }
   .card .media,
   .card.d .media {
@@ -1633,13 +1339,9 @@ section.on > .chip b {
   .reg-lane {
     border-left: none;
   }
-  .mem > .mrow:nth-child(4) {
-    margin: 0;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .panel::after,
-  .lat::after,
   .card::after,
   .qa::after,
   .ice-res::after,

@@ -3,8 +3,7 @@
    four lanes; the scalar loop runs six instructions per lane.
    init() receives the page's shared context from page/main.js. */
 export default function init({ $, once, sleep, esc, C, SITE }) {
-  let FIELDS = C.now.fields,
-    DATA = [C.now.learning, C.now.building, C.now.shipping]; // lane 0..3 of each register
+  let DATA = [C.now.learning, C.now.building, C.now.shipping]; // lane 0..3 of each register
   const M64 = (1n << 64n) - 1n;
   const qword = (s) => {
     const b = (s + "        ").slice(0, 8);
@@ -23,10 +22,6 @@ export default function init({ $, once, sleep, esc, C, SITE }) {
   function loadLanes() {
     VALS = [DATA[0].map(qword), DATA[1].map(qword)];
     VALS.push(VALS[0].map((v, i) => (v + VALS[1][i]) & M64));
-    $("#ruler").innerHTML = ORDER.map(
-      (i) =>
-        `<span><b>lane ${i} · ${esc(FIELDS[i])}</b><em>${i * 64 + 63}:${i * 64}</em></span>`,
-    ).join("");
     bars.forEach((bar, r) => {
       bar.innerHTML = ORDER.map(
         (i) =>
@@ -128,8 +123,6 @@ export default function init({ $, once, sleep, esc, C, SITE }) {
       count();
       await sleep(450);
       fire(lanes(2), false);
-      $("#cycles").innerHTML =
-        "<b>4</b> instructions retired · 4 lanes per add";
     } else {
       for (let i = 0; i < 4 && alive(); i++) {
         pcTo(0);
@@ -180,8 +173,7 @@ export default function init({ $, once, sleep, esc, C, SITE }) {
   );
   drawAsm();
   SITE.simd = {
-    load(fields, learning, building, shipping) {
-      FIELDS = fields;
+    load(learning, building, shipping) {
       DATA = [learning, building, shipping];
       runId++;
       loadLanes();

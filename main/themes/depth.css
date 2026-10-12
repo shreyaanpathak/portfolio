@@ -1421,19 +1421,7 @@ section.on > .chip b {
 }
 .bank-h b {
   font: 800 17px/1 var(--stencil);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--paint);
-}
-.bank-h #dAddr {
-  color: rgba(114, 242, 166, 0.75);
-}
-.bank-h .live {
-  color: var(--phos);
-}
-.bank-h .live::before {
-  background: var(--phos);
-  box-shadow: 0 0 8px var(--phos);
 }
 #dram {
   background: #010603;
@@ -1444,108 +1432,10 @@ section.on > .chip b {
     0 0 0 9px rgba(255, 255, 255, 0.06),
     0 0 0 10px #000;
 }
-.bank-f {
-  padding-top: 18px;
-}
-.bank-f div {
+/* the hint under the monitor, clear of its bezel and in line with the name over it */
+.bank .bank-hint {
+  padding: 18px 8px 2px 12px;
   color: #758083;
-}
-.bank-f b {
-  color: #e9eeef;
-}
-
-/* ---------- latency: four pressure gauges and an oscilloscope ---------- */
-.lat {
-  border-radius: 6px;
-  border: 1px solid #000;
-  background:
-    var(--bolts),
-    var(--tx-dirt) 10% 80%/460px,
-    var(--steel-plate);
-  background-color: #0d1113;
-  padding: 16px 18px 14px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    inset 0 0 40px rgba(0, 0, 0, 0.5),
-    0 22px 44px -24px #000;
-}
-.lat-h {
-  padding: 0 4px;
-}
-.gauges {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-}
-.gauge {
-  text-align: center;
-  font-family: var(--mono);
-}
-.gauge svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.65));
-}
-.gauge b {
-  display: block;
-  margin-top: 5px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.gauge .needle {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
-  transition: transform 0.7s cubic-bezier(0.3, 1.45, 0.55, 1);
-}
-.gauge .gl {
-  font:
-    600 9px "IBM Plex Mono",
-    monospace;
-  text-anchor: middle;
-}
-.gauge .gu {
-  font:
-    500 6.5px "IBM Plex Mono",
-    monospace;
-  fill: #525a5d;
-  text-anchor: middle;
-  letter-spacing: 0.1em;
-}
-.strip {
-  position: relative;
-  margin-top: 12px;
-  padding: 6px;
-  border-radius: 8px;
-  background: #141819;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 0 0 1px #000;
-}
-.strip::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border-radius: 6px/8px;
-  pointer-events: none;
-  background:
-    var(--tx-smudge) 60% 0/300px,
-    var(--scan),
-    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.6));
-}
-#spark {
-  height: 50px;
-  margin-top: 0;
-  border-radius: 6px/8px;
-  background: #010603;
-}
-.lat-f {
-  margin-top: 8px;
-  padding: 0 4px;
 }
 
 /* ---------- SIMD: the listing on a green CRT, registers as pipes with sight glasses, the ALUs as valve wheels ---------- */
@@ -1606,9 +1496,6 @@ section.on > .chip b {
   background: rgba(114, 242, 166, 0.13);
   color: #eafff1;
   box-shadow: inset 3px 0 var(--phos);
-}
-.ruler .cells span {
-  color: #6f787b;
 }
 .regrow .bar {
   position: relative;
@@ -1889,8 +1776,6 @@ section.on > .chip b {
 }
 .card h3 {
   font: 800 32px/1 var(--stencil);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: #e6ebed;
   text-shadow: 0 0 1px rgba(230, 235, 237, 0.4);
 }
@@ -1956,18 +1841,13 @@ section.on > .chip b {
 .ice-slot {
   border-radius: 3px;
   border-color: rgba(205, 215, 219, 0.2);
-  color: rgba(205, 215, 219, 0.38);
 }
 .ice-lvl {
   right: 1.8%;
-  color: rgba(220, 231, 234, 0.5);
 }
 .ice-lvl b {
   font: 800 clamp(13px, 1.5vw, 19px)/1 var(--stencil);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: rgba(220, 231, 234, 0.75);
-  margin-bottom: 3px;
 }
 .ice-blk {
   border-radius: 3px;
@@ -2009,32 +1889,15 @@ section.on > .chip b {
   background-color: rgba(var(--acc-rgb), 0.16);
   box-shadow: 0 0 24px rgba(var(--acc-rgb), 0.45);
 }
-.ice-cap {
-  color: rgba(212, 224, 228, 0.55);
-}
-.ice-blk.bin .ice-cap {
-  top: -18px;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
 .ice-bkt {
   border-radius: 2px;
   border: 2px solid #3f484b;
-  color: #e9eeef;
-  text-shadow:
-    0 1px 2px #000,
-    0 0 4px #000;
   background:
     repeating-linear-gradient(90deg, #2b3235 0 2px, #060809 2px 5px), #060809;
 }
 .ice-bkt.probe {
   border-color: var(--accent);
   background: repeating-linear-gradient(90deg, #495c6a 0 2px, #111920 2px 5px);
-}
-.ice-null {
-  color: rgba(212, 224, 228, 0.5);
 }
 .bubble {
   border-color: rgba(194, 218, 226, 0.32);
@@ -2066,15 +1929,10 @@ section.on > .chip b {
 .rec .lsn {
   font: 800 22px/1.1 var(--stencil);
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: rgba(220, 231, 234, 0.6);
   text-shadow:
     0 0 1px rgba(220, 231, 234, 0.45),
     0 0 8px rgba(220, 231, 234, 0.14);
-}
-.rec .lsn b {
-  font-weight: 800;
-  color: rgba(187, 216, 228, 0.9);
 }
 .rec .title {
   margin: 6px 0 3px;
@@ -2125,21 +1983,17 @@ section.on > .chip b {
     0 3px 6px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
-.rec.ckpt .lsn {
-  color: #30383b;
-  text-shadow: none;
-}
-.rec.ckpt .lsn b {
-  color: #a3392a;
-}
 .rec.ckpt .title {
   color: #181c1e;
 }
 .rec.ckpt .d {
   color: #424a4e;
 }
+.rec.ckpt .pubs li {
+  color: #30383b;
+}
 
-/* ---------- writing: a maintenance map of the tunnels, bolted to the wall, over a junction console ---------- */
+/* ---------- writing: a maintenance map of the tunnels, bolted to the wall ---------- */
 .graph {
   background:
     linear-gradient(rgba(174, 198, 206, 0.035) 1px, transparent 1px) 0 0/40px
@@ -2172,7 +2026,6 @@ section.on > .chip b {
   font-family: var(--stencil);
   font-weight: 800;
   font-size: 18px;
-  letter-spacing: 0.2em;
   fill: rgba(220, 231, 234, 0.16);
 }
 .gn i {
@@ -2215,63 +2068,10 @@ section.on > .chip b {
   border-left-color: rgba(0, 0, 0, 0.8);
   box-shadow: inset 1px 0 rgba(255, 255, 255, 0.04);
 }
-.tier,
 .hits li {
   border-color: rgba(189, 206, 211, 0.13);
   background: rgba(0, 0, 0, 0.25);
   border-radius: 4px;
-}
-.mem {
-  background: linear-gradient(180deg, rgba(4, 7, 8, 0.6), rgba(4, 7, 8, 0.35));
-  border-top: 1px solid #000;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-.mem-h span:first-child {
-  color: rgba(114, 242, 166, 0.6);
-}
-.cpu-out {
-  position: relative;
-  border: none;
-  border-radius: 8px/10px;
-  background: radial-gradient(120% 140% at 50% 40%, #04140a, #010603);
-  color: rgba(140, 248, 185, 0.88);
-  text-shadow: 0 0 6px rgba(80, 240, 140, 0.35);
-  box-shadow:
-    0 0 0 5px #181c1e,
-    0 0 0 6px #000,
-    inset 0 0 18px rgba(0, 0, 0, 0.9);
-}
-.cpu-out b {
-  color: #d8ffe6;
-}
-.cpu-out::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    var(--tx-smudge) 30% 0/360px,
-    var(--scan);
-}
-.pq {
-  border-color: #000;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 4px;
-}
-.pq i {
-  border-radius: 50%;
-  background: #1a2023;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8);
-}
-.slot {
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.28);
-}
-.sec-b {
-  border-color: rgba(189, 206, 211, 0.12);
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.3);
 }
 
 /* ---------- FAQ: the operator's transmission log; the KV blocks are storage lockers ---------- */
@@ -2390,11 +2190,6 @@ section.on > .chip b {
     linear-gradient(180deg, rgba(17, 25, 29, 0.62), rgba(9, 14, 16, 0.84)),
     var(--tx-plate) center/220px;
   background-color: #10181c;
-}
-.kvstat div {
-  border-color: rgba(189, 206, 211, 0.13);
-  background: rgba(0, 0, 0, 0.28);
-  border-radius: 4px;
 }
 
 /* ---------- contact: a caged hardline phone ---------- */
@@ -2567,12 +2362,6 @@ section.on > .chip b {
   .hatch {
     transform: scale(0.8);
     transform-origin: 50% 100%;
-  }
-  .gauges {
-    gap: 6px;
-  }
-  .gauge b {
-    font-size: 10.5px;
   }
   .card.d .media {
     margin: 12px 12px 0;

@@ -2,8 +2,8 @@
    pinpoint lights, molten gold burning to white where it's hottest, dark umber in the gaps. Things are dark at the
    core and outlined in light. This world is the reward for letting Smith in; it is applied the moment he's gone.
    source.css is its look. This script sets the hooks the page is built with (window.SKIN, see
-   docs/superpowers/specs/theme-contract.md): the DRAM bank as gold code that cools to embers, the latency panel as
-   four light columns, the photos burned into gold, the cistern as a tower of light, the WAL, DiskANN and the phone.
+   docs/superpowers/specs/theme-contract.md): the DRAM bank as gold code that cools to embers, the photos burned into
+   gold, the cistern as a tower of light, DiskANN and the phone.
    What runs after the page is built lives in source/: the Machine City behind the page (city*.js), the bus as a
    braid of light and the lanes as nerves (lanes.js), the ambient life of the page (glow.js) and the Matrix effects
    seen in gold (fx.js). Colour: #060302 and umber, molten gold #FFC24A, white-hot #FFF6DD only for things carrying
@@ -13,8 +13,7 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const GOLD = "#FFC24A",
     HOT = "#FFF6DD",
-    EMBER = "#FF8A2A",
-    RED = "#D8361C";
+    EMBER = "#FF8A2A";
   const GL = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789Z:.=*+-<>";
   // seeded randomness, so the tower and the backdrops are the same on every visit
   const seeded = (s) => () => {
@@ -31,9 +30,7 @@
   SKIN.copy = {
     "#skills h2": "Skills, stored in a <em>tower of light.</em>",
     "#skills .lede":
-      "Every key hashes to one block in the broad base of the tower. If that block is full it gets two choices higher up and takes the emptier bin. Only when both are full does it climb to the chained lists at the tip of the spire.",
-    "#iceRes p":
-      "Every lookup starts at the base and climbs only as high as it has to.",
+      "Each skill hashes to a slot in the tower's broad base; only collisions climb higher.",
   };
 
   /* ---------- DRAM: the name in gold code, cooling from gold to ember to dark; the refresh is a white-hot sweep ---------- */
@@ -145,7 +142,7 @@
       g.addColorStop(0.5, "rgba(255,246,221,.42)");
       g.addColorStop(1, "rgba(255,246,221,0)");
       c.fillStyle = g;
-      c.fillRect(gut - 7, sy - 6, cols * cell + 7, 12);
+      c.fillRect(gut, sy - 6, cols * cell, 12);
     }
     c.globalCompositeOperation = "source-over";
   }
@@ -171,94 +168,10 @@
     levels: 12,
     fps: 30,
     ink: {
-      addr: "rgba(168,140,94,.62)",
-      hi: HOT,
-      rule: "rgba(255,194,74,.2)",
       cross: "rgba(255,194,74,.06)",
       sweep: "255,246,221",
       line: HOT,
     },
-    labels: {
-      refreshing: "refreshing",
-      leaking: "cooling",
-      idle: "waiting for the bus",
-      ref: "REF row",
-      wr: "WR row",
-    },
-  };
-
-  /* ---------- latency: four columns of light, each a flare as high as its value ---------- */
-  SKIN.gauges = {
-    colors: [HOT, GOLD, EMBER, RED],
-    make(name, color) {
-      const el = document.createElement("div");
-      el.className = "gauge sx-flare";
-      el.style.setProperty("--c", color);
-      el.innerHTML = `<div class="col"><i class="beam"></i><i class="star"></i></div><span>${name}</span><b>…</b>`;
-      return el;
-    },
-    set(el, v, mx, text) {
-      el.style.setProperty(
-        "--f",
-        Math.max(0.04, Math.min(1, v / mx)).toFixed(3),
-      );
-      el.querySelector("b").textContent = text;
-    },
-  };
-  // the strip under them: frame times as a filament of light; p95 an ember line, p99 spikes flare white
-  SKIN.spark = (sc, w, h, st) => {
-    const { recent, p95, p99, mx, total } = st,
-      pen = w - 8,
-      bw = pen / 120;
-    sc.strokeStyle = "rgba(255,194,74,.08)";
-    sc.lineWidth = 1;
-    sc.beginPath();
-    for (let x = pen - ((total * bw) % 12); x > 0; x -= 12) {
-      sc.moveTo(Math.round(x) + 0.5, 0);
-      sc.lineTo(Math.round(x) + 0.5, h);
-    }
-    sc.stroke();
-    const yOf = (v) => h - 4 - Math.min(1, v / mx) * (h - 8);
-    if (st.count) {
-      sc.setLineDash([2, 4]);
-      sc.strokeStyle = "rgba(255,138,42,.55)";
-      sc.beginPath();
-      sc.moveTo(0, Math.round(yOf(p95)) + 0.5);
-      sc.lineTo(w, Math.round(yOf(p95)) + 0.5);
-      sc.stroke();
-      sc.setLineDash([]);
-    }
-    if (!recent.length) return;
-    const xOf = (i) => pen - (recent.length - 1 - i) * bw;
-    sc.lineJoin = "round";
-    sc.beginPath();
-    recent.forEach((v, i) =>
-      i ? sc.lineTo(xOf(i), yOf(v)) : sc.moveTo(xOf(i), yOf(v)),
-    );
-    sc.strokeStyle = "rgba(255,170,60,.22)";
-    sc.lineWidth = 4;
-    sc.stroke();
-    sc.strokeStyle = GOLD;
-    sc.lineWidth = 1.2;
-    sc.stroke();
-    recent.forEach((v, i) => {
-      if (v < p99) return;
-      const x = xOf(i),
-        y = yOf(v);
-      sc.fillStyle = "rgba(255,246,221,.35)";
-      sc.fillRect(x - 4, y - 0.5, 8, 1);
-      sc.fillRect(x - 0.5, y - 4, 1, 8);
-      sc.fillStyle = HOT;
-      sc.fillRect(x - 1, y - 1, 2, 2);
-    });
-    const py = yOf(recent[recent.length - 1]);
-    sc.shadowColor = GOLD;
-    sc.shadowBlur = 8;
-    sc.fillStyle = HOT;
-    sc.beginPath();
-    sc.arc(pen, py, 2, 0, Math.PI * 2);
-    sc.fill();
-    sc.shadowBlur = 0;
   };
 
   /* ---------- photos: burned into gold. Black, umber, gold and white, with the edges burning brightest ---------- */
@@ -495,23 +408,11 @@
       <path d="${chains}" stroke="${GOLD}" stroke-width="6" opacity=".25" filter="url(#sxBloom)"/><path d="${chains}" stroke="${GOLD}" stroke-width="1.6"/>${knots}
       <circle cx="505" cy="4" r="26" fill="url(#sxTip)"/><path d="M505 -26V34M475 4H535" stroke="${HOT}" stroke-width=".9" opacity=".8"/>
       <circle cx="${gate[0]}" cy="${f1(gate[1])}" r="20" fill="url(#sxKnot)"/><circle cx="${gate[0]}" cy="${f1(gate[1])}" r="2.6" fill="${HOT}"/>
-      <text x="24" y="704" font-family="IBM Plex Mono, monospace" font-size="12" fill="rgba(168,140,94,.8)">ground: every lookup starts at the gate</text>
     </g></svg>`;
   }
   SKIN.cistern = towerArt;
   SKIN.cisternBubbles = false;
-  SKIN.levels = {
-    l1: ["Level 1", "the base · 5 blocks × 4 slots"],
-    l2: ["Level 2", "the middle · two choices, emptier bin"],
-    l3: ["Level 3", "the spire · chained keys, rare"],
-  };
-
-  /* ---------- the WAL: nodes lighting up along a filament ---------- */
-  SKIN.wal = {
-    sync: "fsync · burned in",
-    title: (n) =>
-      `${n} records burned in. The rest of the log lives on LinkedIn.`,
-  };
+  SKIN.levels = { l1: "The base", l2: "The middle", l3: "The spire" };
 
   /* ---------- DiskANN: a web of gold filaments, gently curved like living tendrils ---------- */
   SKIN.ann = {
@@ -572,7 +473,7 @@
 
   /* ---------- after the page is built: the chips' cross-burst, the panels' rims, the chains' light ---------- */
   const RIMS =
-    "main .panel, main .lat, main .card, main .rec.ckpt, main .qa, main .ice-stage";
+    "main .panel, main .card, main .rec.ckpt, main .qa, main .ice-stage";
   const XB =
     '<i class="sx-xb" aria-hidden="true"><svg viewBox="-60 -40 120 80"><path d="M0 0C-12 -6 -26 -18 -52 -20M0 0C-14 -1 -32 2 -56 -4M0 0C-12 6 -28 16 -50 24M0 0C12 -6 26 -18 52 -20M0 0C14 -1 32 2 56 -4M0 0C12 6 28 16 50 24"/></svg></i>';
   // each rim's spark starts somewhere different on its way round

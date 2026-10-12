@@ -278,7 +278,7 @@
       floor.appendChild(r);
       setTimeout(() => r.remove(), 1800);
     }
-    const LEDGES = ".panel, .lat, .card, .rec.ckpt, .ice-stage";
+    const LEDGES = ".panel, .card, .rec.ckpt, .ice-stage";
     function ledge() {
       return pick(
         [...document.querySelectorAll(LEDGES)].filter((el) => {

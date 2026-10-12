@@ -27,17 +27,10 @@
   SKIN.copy = {
     "#skills h2": "Skills, stored <em>three levels down.</em>",
     "#skills .lede":
-      "Every key hashes to one block on the dock, the wide level at the top. If that block is full it gets two choices in the city below and takes the emptier bin. Only when both are full does it go all the way down, to the chains in the core.",
-    "#iceRes p":
-      "Every lookup starts at the dock and goes only as deep as it has to.",
+      "Each skill hashes to a block on the dock; only collisions go further down.",
   };
-  SKIN.levels = {
-    l1: ["The dock", "level 1 · 5 blocks × 4 slots"],
-    l2: ["The city", "level 2 · two choices, emptier bin"],
-    l3: ["The core", "level 3 · chained buckets, rare"],
-  };
+  SKIN.levels = { l1: "The dock", l2: "The city", l3: "The core" };
   SKIN.cisternBubbles = false;
-  SKIN.wal = { sync: "logged · fsync ok", ckpt: "CHECKPOINT" };
 
   /* ---------- DRAM: a board of sodium indicator lamps; the refresh is the core's light ---------- */
   function bulbs(cell, dpr, L) {
@@ -181,142 +174,11 @@
     fps: 30,
     font: '700 {px}px "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif',
     ink: {
-      addr: "rgba(230,162,60,.5)",
       hi: "#FFE3B8",
-      rule: "rgba(230,162,60,.16)",
       cross: "rgba(255,196,120,.07)",
       sweep: "205,226,255",
       line: "#EEF6FF",
     },
-    labels: {
-      refreshing: "core refresh",
-      leaking: "draining",
-      idle: "waiting for the core",
-      ref: "REF row",
-      wr: "WR row",
-    },
-  };
-
-  /* ---------- latency: brass pressure gauges over a strip-chart recorder ---------- */
-  const polar = (a, r) => [
-    (50 + r * Math.sin((a * Math.PI) / 180)).toFixed(2),
-    (50 - r * Math.cos((a * Math.PI) / 180)).toFixed(2),
-  ];
-  SKIN.gauges = {
-    colors: ["#B39A5A", "#E6A23C", "#D2702C", "#B8402A"],
-    make(name, col, i) {
-      let ticks = "";
-      for (let k = 0; k <= 24; k++) {
-        const a = -120 + k * 10,
-          major = k % 4 === 0,
-          [x1, y1] = polar(a, major ? 31 : 34.5),
-          [x2, y2] = polar(a, 38.5);
-        ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2A2016" stroke-width="${major ? 1.6 : 0.7}"/>`;
-      }
-      const [ax, ay] = polar(40, 36.5),
-        [bx, by] = polar(120, 36.5);
-      const el = document.createElement("div");
-      el.className = "gauge";
-      el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
-          <linearGradient id="lcBz${i}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#D9B979"/><stop offset=".35" stop-color="#8A6A3A"/><stop offset=".7" stop-color="#4A3720"/><stop offset="1" stop-color="#1E160D"/></linearGradient>
-          <radialGradient id="lcFc${i}" cx=".42" cy=".36" r=".72"><stop offset="0" stop-color="#E9DDBF"/><stop offset=".7" stop-color="#C7B48C"/><stop offset="1" stop-color="#8C7652"/></radialGradient></defs>
-        <circle cx="50" cy="50" r="49" fill="url(#lcBz${i})"/><circle cx="50" cy="50" r="44.2" fill="#100C08"/><circle cx="50" cy="50" r="42.6" fill="url(#lcFc${i})"/>
-        <g fill="#1E160D"><circle cx="50" cy="3.6" r="1.3"/><circle cx="50" cy="96.4" r="1.3"/><circle cx="3.6" cy="50" r="1.3"/><circle cx="96.4" cy="50" r="1.3"/></g>
-        <path d="M${ax} ${ay}A36.5 36.5 0 0 1 ${bx} ${by}" fill="none" stroke="${col}" stroke-width="4.2"/>${ticks}
-        <text class="gu" x="50" y="33">MS</text><text class="gl" x="50" y="72" fill="#2A2016">${name}</text>
-        <g class="needle" style="transform:rotate(-120deg)"><path d="M50 58L48.3 50L50 14L51.7 50Z" fill="#17110B"/><path d="M50 14L51.1 24L48.9 24Z" fill="${col}"/></g>
-        <circle cx="50" cy="50" r="4.8" fill="url(#lcBz${i})"/><circle cx="50" cy="50" r="1.5" fill="#1E160D"/>
-        <path d="M17 38A35 35 0 0 1 64 15A39 39 0 0 0 17 38Z" fill="#FFF6E4" opacity=".22"/>
-        <path d="M70 80A34 34 0 0 1 38 84" fill="none" stroke="rgba(60,40,20,.25)" stroke-width="6"/>
-      </svg><b>…</b>`;
-      return el;
-    },
-    set(el, v, mx, text) {
-      el.querySelector("b").textContent = text;
-      el.querySelector(".needle").style.transform =
-        `rotate(${(-120 + 240 * Math.min(1, v / mx)).toFixed(1)}deg)`;
-    },
-  };
-  // a strip-chart recorder: aged paper scrolling under an ink pen, a rust line at p95, spikes stamped red
-  SKIN.spark = function chart(sc, w, h, st) {
-    const { recent, p95, mx, total } = st,
-      pen = w - 14,
-      bw = (pen - 4) / 120;
-    const pg = sc.createLinearGradient(0, 0, 0, h);
-    pg.addColorStop(0, "#B4A27F");
-    pg.addColorStop(0.5, "#C4B28C");
-    pg.addColorStop(1, "#A79572");
-    sc.fillStyle = pg;
-    sc.fillRect(0, 0, w, h);
-    const off = (total * bw) % 10; // the paper moves on one division every few frames
-    sc.strokeStyle = "rgba(150,62,38,.22)";
-    sc.lineWidth = 0.5;
-    sc.beginPath();
-    for (let x = pen - off; x > 0; x -= 10) {
-      sc.moveTo(x, 0);
-      sc.lineTo(x, h);
-    }
-    for (let k = 1; k < 5; k++) {
-      sc.moveTo(0, (k * h) / 5);
-      sc.lineTo(w, (k * h) / 5);
-    }
-    sc.stroke();
-    sc.strokeStyle = "rgba(150,62,38,.4)";
-    sc.lineWidth = 0.8;
-    sc.beginPath();
-    for (let x = pen - ((total * bw) % 50); x > 0; x -= 50) {
-      sc.moveTo(x, 0);
-      sc.lineTo(x, h);
-    }
-    sc.stroke();
-    const yOf = (v) => h - 4 - Math.min(1, v / mx) * (h - 8);
-    if (st.count) {
-      sc.setLineDash([4, 3]);
-      sc.strokeStyle = "rgba(168,52,30,.85)";
-      sc.lineWidth = 1;
-      sc.beginPath();
-      sc.moveTo(0, yOf(p95));
-      sc.lineTo(pen, yOf(p95));
-      sc.stroke();
-      sc.setLineDash([]);
-    }
-    if (recent.length) {
-      const xOf = (i) => pen - (recent.length - 1 - i) * bw;
-      sc.strokeStyle = "#24170E";
-      sc.lineWidth = 1.25;
-      sc.lineJoin = "round";
-      sc.beginPath();
-      recent.forEach((v, i) =>
-        i ? sc.lineTo(xOf(i), yOf(v)) : sc.moveTo(xOf(i), yOf(v)),
-      );
-      sc.stroke();
-      sc.fillStyle = "#A8341E";
-      recent.forEach((v, i) => {
-        if (v >= st.p99) {
-          sc.beginPath();
-          sc.arc(xOf(i), yOf(v), 1.7, 0, Math.PI * 2);
-          sc.fill();
-        }
-      });
-      const py = yOf(recent[recent.length - 1]); // the pen arm
-      sc.strokeStyle = "#3B2C1A";
-      sc.lineWidth = 1.2;
-      sc.beginPath();
-      sc.moveTo(w, py - 6);
-      sc.lineTo(pen + 1, py);
-      sc.stroke();
-      sc.fillStyle = "#14100A";
-      sc.beginPath();
-      sc.arc(pen, py, 1.6, 0, Math.PI * 2);
-      sc.fill();
-    }
-    const sh = sc.createLinearGradient(0, 0, w, 0);
-    sh.addColorStop(0, "rgba(30,20,10,.55)");
-    sh.addColorStop(0.12, "rgba(30,20,10,0)");
-    sh.addColorStop(0.9, "rgba(30,20,10,0)");
-    sh.addColorStop(1, "rgba(30,20,10,.4)");
-    sc.fillStyle = sh;
-    sc.fillRect(0, 0, w, h);
   };
 
   /* ---------- skills: a cross-section of the city, three levels underground ---------- */
@@ -456,7 +318,6 @@
     <path d="M0 62.6H1000" stroke="rgba(255,214,160,.2)"/><path d="M0 81.4H1000" stroke="#000" stroke-width="1.4"/>
     <g fill="#0E0B08">${rivets}</g>
     <g>${hangers}</g><g>${links}</g>
-    <text x="24" y="112" class="note">the dock: your lookup starts here</text>
   </svg>`;
   };
 
@@ -509,7 +370,6 @@
       <circle class="ind" cx="122" cy="40" r="3.4"/>
       <g>${[0, 1, 2].map((k) => `<rect x="${64 + k * 20}" y="76" width="14" height="22" rx="2" fill="#16120E" stroke="#050403"/><rect x="${67 + k * 20}" y="${k === 1 ? 79 : 86}" width="8" height="9" rx="1.4" fill="#8E7A5C"/>`).join("")}</g>
       <rect x="62" y="108" width="60" height="16" rx="1.5" fill="#E2D6BC"/><text x="92" y="120" text-anchor="middle" font-family="'Big Shoulders Stencil Display', 'IBM Plex Sans Condensed', sans-serif" font-weight="800" font-size="11" letter-spacing="1.4" fill="#1B140C">GATE 3</text>
-      <text x="92" y="146" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="6.5" letter-spacing="1.2" fill="rgba(233,223,201,.55)">DOCK COMMS</text>
       <g fill="#100D0A"><rect x="40" y="48" width="14" height="10" rx="2"/><rect x="40" y="128" width="14" height="10" rx="2"/></g>
       <path class="cord-rest" d="M24 142c-5 5 5 7 0 12c-5 5 5 7 0 12c-5 5 5 7 2 12c6 2 22-2 32-22" fill="none" stroke="#0C0A08" stroke-width="3.2" stroke-linecap="round"/>
       <path class="cord-up" d="M30 128c-9 9 9 13-1 20c-9 7 9 11-1 18c-6 5 12 8 26-10" fill="none" stroke="#0C0A08" stroke-width="3.2" stroke-linecap="round"/>

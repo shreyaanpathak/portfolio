@@ -113,18 +113,9 @@ function swarm(cv, { count, shape, scale = 0.42, reduce }) {
 export function mount({ reduce }) {
   const dem = document.querySelector(".city-dem canvas");
   if (dem) {
-    const s = swarm(dem, { count: 2600, shape: "face", scale: 0.4, reduce }),
-      st = document.querySelector(".city-dem .st");
+    const s = swarm(dem, { count: 2600, shape: "face", scale: 0.4, reduce });
     document.getElementById("faqList")?.addEventListener("click", (e) => {
-      if (!e.target.closest("button.q")) return;
-      s.stir(1);
-      if (st) {
-        st.textContent = "answering";
-        clearTimeout(st._t);
-        st._t = setTimeout(() => {
-          st.textContent = "listening";
-        }, 2600);
-      }
+      if (e.target.closest("button.q")) s.stir(1);
     });
   }
   const ph = document.querySelector("#phone .city-swarm");

@@ -33,7 +33,6 @@ export function mount() {
     simdLanes,
     versions,
     doors,
-    labels,
     busMarks,
     annMeasure,
     floors,
@@ -66,7 +65,7 @@ function tv(cls = "") {
   el.className = "wr-tv " + cls;
   el.setAttribute("aria-hidden", "true");
   el.innerHTML =
-    '<div class="wr-scr"><canvas></canvas></div><div class="wr-cap"><span class="wr-t"></span><span class="wr-r"></span></div><i class="wr-led"></i>';
+    '<div class="wr-scr"><canvas></canvas></div><i class="wr-led"></i>';
   const cam = CAMS[TVS.length % CAMS.length];
   const t = {
     el,
@@ -76,7 +75,6 @@ function tv(cls = "") {
     seen: false,
     own: null,
   };
-  el.querySelector(".wr-t").textContent = tagOf(visitor());
   TVS.push(t);
   return t;
 }
@@ -95,17 +93,6 @@ export function show(t, f, flick = false) {
   if (f.kind === "char" && !f.cam) f = Object.assign({ cam: t.cam }, f);
   t.frame = f;
   t.el.classList.toggle("wr-nosig", f.kind === "snow");
-  const cap = t.el.querySelector(".wr-r");
-  cap.textContent =
-    f.kind === "char"
-      ? f.reaction === "you"
-        ? "observing"
-        : f.reaction
-      : f.kind === "bars"
-        ? "test card"
-        : f.kind === "card"
-          ? "record"
-          : "no signal";
   if (!flick || reduce) return paint(t.cv, f);
   t.el.classList.remove("wr-flick");
   void t.el.offsetWidth;
@@ -167,8 +154,6 @@ function heroRow() {
     seenIO.observe(t.el);
   }
   col.append(row, bank);
-  const h = bank.querySelector(".bank-h b");
-  if (h) h.textContent = "DRAM bank 0 · anomaly " + tagOf(visitor());
 }
 
 /* ---------- SIMD: four monitors side by side, one per lane ---------- */
@@ -181,7 +166,7 @@ function simdLanes() {
   box.innerHTML = [3, 2, 1, 0]
     .map(
       (l) =>
-        `<div class="wr-lmon" data-l="${l}"><div class="wr-scr"></div><span class="wr-cap">lane ${l}</span></div>`,
+        `<div class="wr-lmon" data-l="${l}"><div class="wr-scr"></div><i class="wr-led"></i></div>`,
     )
     .join("");
   rf.prepend(box);
@@ -189,13 +174,9 @@ function simdLanes() {
     const bars = [...rf.querySelectorAll(".regrow .bar")];
     if (!bars.length) return;
     const lanes = [...bars[0].children],
-      last = bars[bars.length - 1],
-      ruler = rf.querySelector(".ruler");
-    const top =
-      ruler && ruler.offsetHeight
-        ? within(ruler, rf).y - 10
-        : within(bars[0], rf).y - 12;
-    const bottom = within(last, rf).y + last.offsetHeight + 12;
+      last = bars[bars.length - 1];
+    const top = within(bars[0], rf).y - 12,
+      bottom = within(last, rf).y + last.offsetHeight + 12;
     box.querySelectorAll(".wr-lmon").forEach((m, i) => {
       const lane = lanes[i];
       if (!lane) return;
@@ -213,26 +194,14 @@ function simdLanes() {
   document.fonts.ready.then(place);
 }
 
-/* ---------- WAL: each record a version, on its own captioned monitor ---------- */
+/* ---------- WAL: each record a version, its year on its own monitor ---------- */
 function versions() {
   const wal = $("#wal");
   if (!wal) return;
   const dress = () =>
     wal.querySelectorAll(".rec .lsn").forEach((l) => {
       if (l.querySelector(".wr-yr")) return;
-      const text = [...l.childNodes]
-        .filter((n) => n.nodeType === 3)
-        .map((n) => n.textContent)
-        .join("")
-        .replace(/^\s*·\s*/, "")
-        .trim();
-      [...l.childNodes].forEach((n) => {
-        if (n.nodeType === 3) n.remove();
-      });
-      l.insertAdjacentHTML(
-        "beforeend",
-        `<span class="wr-yr">${esc(text)}</span><i class="wr-glass"></i>`,
-      );
+      l.innerHTML = `<span class="wr-yr">${esc(l.textContent.trim())}</span><i class="wr-glass"></i>`;
     });
   dress();
   new MutationObserver(dress).observe(wal, { childList: true });
@@ -247,31 +216,13 @@ function doors() {
     phone = $("#phone");
   const st = document.createElement("div");
   st.className = "wr-doors";
-  st.innerHTML = `<div class="wr-door l"><div class="wr-leaf"><i class="wr-panel"></i><i class="wr-handle"></i></div><span class="wr-door-n">the left door</span></div>
+  st.innerHTML = `<div class="wr-door l"><div class="wr-leaf"><i class="wr-panel"></i><i class="wr-handle"></i></div></div>
     <div class="wr-mount"><i class="wr-arm"></i></div>
-    <div class="wr-door r"><div class="wr-leaf"><i class="wr-panel"></i><i class="wr-handle"></i></div><span class="wr-door-n">the right door</span></div>`;
+    <div class="wr-door r"><div class="wr-leaf"><i class="wr-panel"></i><i class="wr-handle"></i></div></div>`;
   wrap.appendChild(st);
   if (phone) st.querySelector(".wr-mount").prepend(phone);
   if (mail) st.querySelector(".wr-door.l").appendChild(mail);
   if (cv) st.querySelector(".wr-door.r").appendChild(cv);
-}
-
-/* ---------- captions: Plex Mono on the bezels ---------- */
-function labels() {
-  const v = visitor(),
-    tg = tagOf(v);
-  const sim = $("#simd .asm-h span");
-  if (sim) sim.textContent = "program · version 6";
-  const res = $("#iceRes");
-  if (res) res.dataset.cap = `lookup monitor · anomaly ${tg}`;
-  const mem = $("#mem");
-  if (mem)
-    mem.querySelectorAll(".mrow").forEach((r, i) => {
-      r.dataset.cap =
-        ["monitor 1 · cpu", "monitor 2 · ram", "monitor 3 · ssd"][i] || "";
-    });
-  const pool = $(".pool");
-  if (pool) pool.dataset.cap = "version 6 · " + tg;
 }
 
 /* ---------- the bus: a seam drawn like a blueprint, the lanes dimensioned ---------- */
@@ -368,7 +319,7 @@ function annMeasure() {
 // the dark masses near the floor leave a soft, darker reflection in it (mirrored: as far below the floor's edge as
 // they stand above it, fading); the doors leave pale ones
 const STANDING =
-  ".wr-hcol .bank, .lat .gauges, .lat .strip, .simd-ctl .btn, .card .media, .ice-stage, #iceRes, .rec .lsn, .rec.ckpt, .ann, .pool, .kvstat > div, .qa, .wr-door, .wr-bank .wr-tv, .faq-wrap .intro .btn, .wr-lmon";
+  ".wr-hcol .bank, .simd-ctl .btn, .card .media, .ice-stage, #iceRes, .rec .lsn, .rec.ckpt .btn, .ann, .pool, .qa, .wr-door, .wr-bank .wr-tv, .faq-wrap .intro .btn, .wr-lmon";
 function floors() {
   secs().forEach((sec) => {
     if (!sec.querySelector(":scope > .wr-floor"))
@@ -434,9 +385,7 @@ function reflect(sec) {
     const at = Math.max(0, gap * 1.4),
       h = Math.min(el.offsetHeight * 0.8, fh - at);
     if (h < 10) return;
-    const pale = el.matches(
-      ".wr-door, .ice-stage, .qa:not(.open), .kvstat > div",
-    );
+    const pale = el.matches(".wr-door, .ice-stage, .qa:not(.open)");
     html += `<i class="wr-refl${pale ? " pale" : ""}" style="left:${p.x}px;width:${el.offsetWidth}px;top:${at.toFixed(0)}px;height:${h.toFixed(0)}px;--a:${Math.max(0.3, 1 - gap / 160).toFixed(2)}"></i>`;
   });
   box.innerHTML = html;

@@ -22,18 +22,14 @@ export const tagOf = (v) =>
 export const SCREENS = [
   ".wr-tv .wr-scr",
   "#dram",
-  ".wr-g-scr",
-  "#spark",
   ".card .media",
   ".rec .lsn",
   ".asm",
   ".wr-lmon .wr-scr",
   "#iceRes",
-  ".mrow .cpu-out",
   ".kb",
   ".qa.open .a",
   ".chip .die",
-  ".wr-phone-scr",
 ].join(", ");
 // the screens at least partly on screen now, big enough to matter
 export function onScreen(sel = SCREENS, minW = 34, minH = 26) {

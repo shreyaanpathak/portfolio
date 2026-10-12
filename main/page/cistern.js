@@ -19,16 +19,11 @@ export default function init({
   const SKILLS = C.skills,
     CI = C.cistern,
     LV = Object.assign(
-      {
-        l1: ["Level 1", "front yard · 5 blocks × 4 slots"],
-        l2: ["Level 2", "backyard · two choices, emptier bin"],
-        l3: ["Level 3", "chained buckets · rare"],
-      },
+      { l1: "Front yard", l2: "Backyard", l3: "Chained buckets" },
       SKIN.levels || {},
-    );
+    ); // (each level's name, beside it)
   const L1 = {
-    name: LV.l1[0],
-    sub: LV.l1[1],
+    name: LV.l1,
     x0: 250,
     x1: 756,
     y0: 196,
@@ -37,8 +32,7 @@ export default function init({
     blocks: CI.l1,
   };
   const L2 = {
-    name: LV.l2[0],
-    sub: LV.l2[1],
+    name: LV.l2,
     x0: 360,
     x1: 650,
     y0: 414,
@@ -47,8 +41,7 @@ export default function init({
     blocks: CI.l2,
   };
   const L3 = {
-    name: LV.l3[0],
-    sub: LV.l3[1],
+    name: LV.l3,
     xs: [445, 505, 565],
     y: 540,
     chainY: 592,
@@ -159,7 +152,6 @@ export default function init({
     <rect x="0" y="64" width="1000" height="16" fill="url(#cSteel)"/><rect x="0" y="64" width="1000" height="16" fill="#060A0E" opacity=".62"/>
     <path d="M0 64.6H1000M0 79.4H1000" stroke="rgba(0,0,0,.7)" stroke-width="1.2"/><path d="M0 65.8H1000" stroke="rgba(210,230,250,.18)"/>${rivets}
     <g>${hangers}</g><g>${chainLines}</g>
-    <text x="24" y="136" font-family="IBM Plex Mono, monospace" font-size="12" fill="rgba(205,225,240,.55)">surface: your lookup starts here</text>
   </svg>`;
   // the backdrop is the theme's (SKIN.cistern draws its own 1000 x 720 frame around the same levels); the keys, cages,
   // bins and chains on top of it are the page's
@@ -199,16 +191,11 @@ export default function init({
       "ice-lvl",
       0,
       (lv.y0 + lv.y1) / 2 - 14,
-      `<b>${lv.name}</b>${lv.sub}`,
+      `<b>${lv.name}</b>`,
     ).style.left = "auto";
     lv.blocks.forEach((keys, bi) => {
       const bx = lv.x0 + bi * w;
-      const b = add(
-        "ice-blk " + (li ? "bin" : "cage"),
-        bx + 5,
-        lv.y0,
-        `<span class="ice-cap">${li ? "bin" : "block"} ${bi} · ${keys.length}/${lv.cap}</span>`,
-      );
+      const b = add("ice-blk " + (li ? "bin" : "cage"), bx + 5, lv.y0, "");
       b.style.width = px(w - 10);
       b.style.height = py(lv.y1 - lv.y0);
       store.push(b);
@@ -218,7 +205,7 @@ export default function init({
         const y = lv.y0 + 10 + step * (s + 0.5),
           k = keys[s];
         if (!k) {
-          add("ice-slot", bx + w / 2, y, "empty");
+          add("ice-slot", bx + w / 2, y, ""); // (a free slot: an empty outline)
           continue;
         }
         const ch = add("ice-chip", bx + w / 2, y, k, "button");
@@ -228,11 +215,10 @@ export default function init({
       }
     });
   });
-  add("ice-lvl", 0, L3.chainY - 14, `<b>${L3.name}</b>${L3.sub}`).style.left =
-    "auto";
+  add("ice-lvl", 0, L3.chainY - 14, `<b>${L3.name}</b>`).style.left = "auto";
   L3.buckets.forEach((keys, b) => {
     const x = L3.xs[b];
-    bkts.push(add("ice-bkt", x, L3.y, keys.length ? `b${b}` : `b${b} ∅`));
+    bkts.push(add("ice-bkt", x, L3.y, "")); // (a bucket's head: the grate its chain hangs from)
     center.b.push([x, L3.y]);
     keys.forEach((k, j) => {
       const ch = add("ice-chip", x, L3.chainY + j * L3.gap, k, "button");
@@ -242,16 +228,16 @@ export default function init({
     });
     nulls.push(
       keys.length
-        ? add("ice-null", x, L3.chainY + keys.length * L3.gap - 8, "∅")
+        ? add("ice-null", x, L3.chainY + keys.length * L3.gap - 8, "")
         : bkts[b],
-    );
+    ); // (the chain's end: a dot)
   });
   const ping = add("ping", 505, 110, "", "i");
   $("#iceList").innerHTML =
     [L1, L2]
       .map(
         (lv) =>
-          `<div><h4>${lv.name}, ${lv.sub}</h4><div class="row">${lv.blocks
+          `<div><h4>${lv.name}</h4><div class="row">${lv.blocks
             .flat()
             .map(
               (k) =>
@@ -260,7 +246,7 @@ export default function init({
             .join("")}</div></div>`,
       )
       .join("") +
-    `<div><h4>${L3.name}, ${L3.sub}</h4>${L3.buckets.map((ch, b) => `<div class="row" style="margin-top:6px">b${b} → ${ch.map((k) => `<button type="button" class="ice-chip" data-k="${k}">${k}</button> →`).join(" ")} ∅</div>`).join("")}</div>`;
+    `<div><h4>${L3.name}</h4>${L3.buckets.map((ch) => `<div class="row" style="margin-top:6px">${ch.map((k) => `<button type="button" class="ice-chip" data-k="${k}">${k}</button>`).join("")}</div>`).join("")}</div>`;
   $("#iceChips").innerHTML = CI.try
     .map((k) => `<button type="button" data-k="${k}">${k}</button>`)
     .join("");
@@ -308,61 +294,27 @@ export default function init({
       lvl = w ? w.level : 4;
     const home = w && lvl === 1 ? w.block : (HOME[k] ?? [0, 1, 3][h % 3]);
     const [c1, c2] = CHOICE[k] || [h % 3, ((h % 3) + 1 + ((h >>> 5) % 2)) % 3];
-    const steps = []; // [where the ping goes, element, class, path label, label style]
-    steps.push([
-      center.l1[home],
-      blk1[home],
-      lvl === 1 ? "probe" : "checked",
-      `block ${home}`,
-      lvl === 1 ? "ok" : "x",
-    ]);
+    const steps = []; // [where the ping goes, element, class]
+    steps.push([center.l1[home], blk1[home], lvl === 1 ? "probe" : "checked"]);
     if (lvl >= 2) {
-      steps.push([
-        center.l2[c1],
-        blk2[c1],
-        "checked",
-        `bin ${c1}`,
-        lvl === 2 && w.bin === c1 ? "" : "x",
-      ]);
-      steps.push([
-        center.l2[c2],
-        blk2[c2],
-        "checked",
-        `bin ${c2}`,
-        lvl === 2 && w.bin === c2 ? "" : "x",
-      ]);
-      if (lvl === 2)
-        steps.push([
-          center.l2[w.bin],
-          blk2[w.bin],
-          "probe",
-          `bin ${w.bin}`,
-          "ok",
-        ]);
+      steps.push([center.l2[c1], blk2[c1], "checked"]);
+      steps.push([center.l2[c2], blk2[c2], "checked"]);
+      if (lvl === 2) steps.push([center.l2[w.bin], blk2[w.bin], "probe"]);
     }
     if (lvl >= 3) {
       const b = w ? w.bucket : h % 3,
         keys = L3.buckets[b];
-      steps.push([center.b[b], bkts[b], "probe", `b${b}`, ""]);
+      steps.push([center.b[b], bkts[b], "probe"]);
       for (let j = 0; j < keys.length; j++) {
-        const el = ice.querySelector(`.ice-chip[data-k="${keys[j]}"]`),
-          hit = keys[j] === k;
-        steps.push([
-          [L3.xs[b], L3.chainY + j * L3.gap],
-          el,
-          "walk",
-          keys[j],
-          hit ? "ok" : "x",
-        ]);
-        if (hit) break;
+        const el = ice.querySelector(`.ice-chip[data-k="${keys[j]}"]`);
+        steps.push([[L3.xs[b], L3.chainY + j * L3.gap], el, "walk"]);
+        if (keys[j] === k) break;
       }
       if (!w)
         steps.push([
           [L3.xs[b], keys.length ? L3.chainY + keys.length * L3.gap - 8 : L3.y],
           nulls[b],
           "probe",
-          "∅",
-          "x",
         ]);
     }
     const know = w
@@ -375,22 +327,17 @@ export default function init({
       `Block ${home} and bins ${c1} and ${c2} were all full, so it was chained into level 3. Rare by design.`,
       "Checked its block, both bins and the whole chain.",
     ][lvl];
-    const path = [];
     const drawRes = (done) =>
-      (res.innerHTML =
-        `<div class="path">surface ${path.map(([t, c]) => `→ <b class="${c}">${esc(t)}</b>`).join(" ")}</div>` +
-        (done
-          ? know +
-            `<p>${w ? esc(SKILLS[k] || "") + " " : `“${esc(k)}” isn't stored. `}<span style="color:var(--muted)">${why}</span></p>`
-          : `<div class="know">Sinking…</div><p>&nbsp;</p>`));
+      (res.innerHTML = done
+        ? know +
+          `<p>${w ? esc(SKILLS[k] || "") + " " : `“${esc(k)}” isn't stored. `}<span style="color:var(--muted)">${why}</span></p>`
+        : `<div class="know">Sinking…</div><p>&nbsp;</p>`);
     pingAt = [505, 110];
     drawRes(false);
-    for (const [at, el, cls, label, style] of steps) {
+    for (const [at, el, cls] of steps) {
       await moveTo(at);
       if (id !== lookId) return;
       if (el) el.classList.add(cls);
-      path.push([label, style]);
-      drawRes(false);
       await sleep(lvl === 1 ? 60 : 220);
       if (id !== lookId) return;
     }

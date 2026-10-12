@@ -16,7 +16,6 @@ window.PORTFOLIO = {
       cls: "a",
       seed: "gpu-memory-llm-training",
       name: "Saving GPU memory",
-      kind: "research",
       body: "Designing ways to save GPU memory during large-scale distributed LLM training, working directly with CUDA and NCCL.",
       stack: ["CUDA", "NCCL", "C++"],
     },
@@ -24,7 +23,6 @@ window.PORTFOLIO = {
       cls: "b",
       seed: "profiling-kernel-drivers",
       name: "Profiling the kernel",
-      kind: "research",
       body: "Profiling multi-threaded programs and kernel drivers across a distributed system, with weekly standups alongside professors and a group of five.",
       stack: ["Linux", "perf", "MPI"],
     },
@@ -32,7 +30,6 @@ window.PORTFOLIO = {
       cls: "c",
       seed: "sql-write-ahead-log",
       name: "A write-ahead log",
-      kind: "research",
       body: "A write-ahead logging algorithm for a lightweight SQL database management system, so every commit survives a crash.",
       stack: ["C++", "SQL"],
     },
@@ -40,7 +37,6 @@ window.PORTFOLIO = {
       cls: "d",
       seed: "redis-network-caching",
       name: "Redis, redesigned",
-      kind: "research",
       body: "A system that redesigns Redis and network caching, built on TCP/IP in C and Python.",
       stack: ["C", "Python", "TCP/IP"],
     },
@@ -48,7 +44,6 @@ window.PORTFOLIO = {
 
   // right now: what each SIMD lane holds (learning + building = shipping)
   now: {
-    fields: ["caching", "LLM memory", "databases", "systems"],
     learning: [
       "B-epsilon trees",
       "NCCL and CUDA",
@@ -173,9 +168,9 @@ window.PORTFOLIO = {
   // what the writing graph holds (DiskANN): papers, research and work, placed on a 1000 x 656 map
   writing: {
     clusters: [
-      ["DATABASES", 40, 44],
-      ["MACHINE LEARNING", 760, 44],
-      ["SYSTEMS", 520, 636],
+      ["Databases", 40, 44],
+      ["Machine learning", 760, 44],
+      ["Systems", 520, 636],
     ],
     nodes: [
       {

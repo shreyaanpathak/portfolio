@@ -211,7 +211,6 @@ const PAGE_CSS = [
   "nav",
   "bus",
   "hero",
-  "latency",
   "simd",
   "projects",
   "cistern",

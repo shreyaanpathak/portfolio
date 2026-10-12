@@ -39,16 +39,16 @@ contact`. Each gets, from `page/bus.js`: `svg.traces` (four lanes `.tr`, signals
 packet passes has `.hit`. The bus is `.bus` (left gutter, `--busx`), the packet `#busPkt.bus-pkt > span`. Under
 1200px the bus is hidden and `.mbus` (top strip) shows instead.
 
-| Section    | Component | Key DOM                                                                                                                                                                                                         |
-| ---------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| hero       | DRAM bank | `figure.panel.bank > .bank-h, canvas#dram, .bank-f`; latency `aside.lat > .gauges > .gauge, canvas#spark`                                                                                                       |
-| now        | SIMD      | `#simd.panel.simd > .asm .l(.pc), .rf > .regrow > .bar > .reg-lane(.full,.fire)`, `.alu(.fire)`                                                                                                                 |
-| projects   | cards     | `#bento.bento > article.card.(a                                                                                                                                                                                 | b   | c   | d) > .media > img, .body > .kind, h3, p, .meta span` |
-| skills     | cistern   | `#ice.ice-stage` (backdrop svg + `.ice-blk.cage/.bin`, `.ice-chip(.found)`, `.ice-bkt`, `.ice-null`, `.ice-lvl`, `.bubble`), `#iceRes`, `#iceForm`                                                              |
-| experience | WAL       | `#wal.wal > .rec(.in) > .lsn b, .title, .d, .sync`; `.rec.ckpt` (checkpoint, `.pubs`)                                                                                                                           |
-| writing    | DiskANN   | `.ann > form.q, .graph > svg#gsvg (.tun, .edge(.hot), .hop, .cl-label), .gn(.entry/.seen/.visited/.result)`, `aside .tier, .hits li`, `.mem .mrow, .cpu-out, .pq i(.cmp), .slot(.full), .sec-b(.reading/.done)` |
-| faq        | KV cache  | `.pool > .blocks > .kb(.sys/.used/.read/.write/.hit/.evict)`, `.kvstat`, `#faqList .qa(.open) > button.q, .a .txt .tk, .badge, .btab`                                                                           |
-| contact    | phone     | `.exit .callid`, `button#phone.phone(.answered)` (svg inside), `#mail`, `#copy`, `.links`                                                                                                                       |
+| Section    | Component | Key DOM                                                                                                                                            |
+| ---------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| hero       | DRAM bank | `figure.panel.bank > .bank-h b, canvas#dram, p.bank-hint`                                                                                          |
+| now        | SIMD      | `#simd.panel.simd > .asm .l(.pc), .rf > .regrow > .bar > .reg-lane(.full,.fire)`, `.alurow > .lead, .alu(.fire)`                                   |
+| projects   | cards     | `#bento.bento > article.card.(a                                                                                                                    | b   | c   | d) > .media > img, .body > h3, p, .meta span` |
+| skills     | cistern   | `#ice.ice-stage` (backdrop svg + `.ice-blk.cage/.bin`, `.ice-chip(.found)`, `.ice-bkt`, `.ice-null`, `.ice-lvl`, `.bubble`), `#iceRes`, `#iceForm` |
+| experience | WAL       | `#wal.wal > .rec(.in) > .lsn (the year), .title, .d`; `.rec.ckpt` (checkpoint, `.pubs`)                                                            |
+| writing    | DiskANN   | `.ann > form.q, .graph > svg#gsvg (.tun, .edge(.hot), .hop, .cl-label), .gn(.entry/.seen/.visited/.result)`, `aside .side-h, .hits li`             |
+| faq        | KV cache  | `.pool > .blocks > .kb(.sys/.used/.read/.write/.hit/.evict) > .kh .own, .kt`, `#faqList .qa(.open) > button.q, .a .txt .tk, .badge (an eviction)`  |
+| contact    | phone     | `.exit .callid`, `button#phone.phone(.answered)` (svg inside), `#mail`, `#copy`, `.links`                                                          |
 
 Nav: `.nav > .wrap > .brand, ul a, .nav-r > #themeSwitch .th-btn/.th-menu, #conBtn.con-btn, .btn-primary`. Résumé
 links carry `.gold-link` (they must stay gold during Smith's takeover; don't hide them).
@@ -70,22 +70,19 @@ window.SKIN = {
     cells(cell, dpr, L){ /* return {cv, S, s}: a sprite strip of L+2 frames, each S x S css px (S = cell*2), s = device px.
                             frames 0..L-1: a lit cell, dim to bright; frame L: a dead (leaked) cell; L+1: an empty socket */ },
     glass(gc, W, H){},             // paint the static front layer (scanlines, reflections...)
-    ink:{addr, hi, rule, cross, sweep:'r,g,b', line},   // gutter text, highlights, the refresh sweep
+    ink:{cross, sweep:'r,g,b', line},   // the cursor's crosshair, the refresh sweep
     blend:'lighter', levels:12, fps:30, font:'700 {px}px "IBM Plex Sans"',
-    labels:{refreshing, leaking, idle, ref, wr},        // the header's words
     over(c, st){},                 // your own paint each frame, between the cells and the glass (st: W H gut cell cols rows TOP row refreshing ptr bits charge t)
   },
-  gauges:{colors:['#..','#..','#..','#..'], make(name, color, i){ return el; }, set(el, v, max, text, i){}},   // the four percentiles
-  spark(ctx, w, h, st){},          // the strip under the gauges; st: {recent:[ms], p50, p95, p99, mx, total, count}
   card(p, i){ return '<html for .media>'; },   // replace a project's photo
   photo(img){},                    // treat a project's photo once loaded (img is CORS-enabled: you may draw it to a canvas)
   cistern({L1, L2, L3, chain, w1}){ return '<svg viewBox="0 0 1000 720" ...>'; },   // the skills backdrop (levels at the same coordinates)
   cisternBubbles:false,            // no rising bubbles (they're water)
-  levels:{l1:['Level 1','...'], l2:[...], l3:[...]},   // the level captions
-  wal:{sync:'fsync ok', lsn:n => 'LSN 0001', ckpt:'CHECKPOINT', title:n => '...', d:'...', more:'Read the rest of the log'},
+  levels:{l1:'Front yard', l2:'Backyard', l3:'Chained buckets'},   // each level's name
+  wal:{d:'...', more:'Read the rest of the log'},   // the checkpoint: the line before the papers, and its button
   ann:{curve(a, b){ return 'svg path d'; }, backdrop:'<svg markup inside the 1000x656 graph>'},
   sysPrompt:['<s>', ...],          // the KV pool's shared prompt tokens
-  sound:{bed:'amb_depth', vol:.5, enter:'hatch', hum:true},   // your ambience, its level, your arrival, the data's hum under it (page/sound.js)
+  sound:{bed:'amb_depth', vol:.5, enter:'hatch', music:'oracle_cookies', hum:true},   // your ambience, its level, your arrival, your track of the score, the Matrix's ambience under it (page/sound.js)
   phone(btn){ btn.innerHTML = '<svg>...</svg>'; },     // the contact phone's art (.answered is toggled on click)
   built(SITE){},                   // after every component is built (SITE: below)
   mount(){},                       // after the page and the Matrix layer: dressing, ambience, your own events
@@ -97,9 +94,9 @@ window.SKIN = {
 ```
 
 `window.SITE` (after `page/main.js`): `content`, `skin`, `placeBus()`, `sections`, `dram.{write(words), refresh(),
-rebuild()}`, `lat.label(name, v, n)`, `simd.{load(fields, learning, building, shipping), run()}`, `projects.draw(list)`,
+rebuild()}`, `simd.{load(learning, building, shipping), run()}`, `projects.draw(list)`,
 `cistern.lookup(key)`, `wal.draw(records)`, `writing.{search(q), rename(fn)}`, `faq.{set(list), open(i)}`,
-`callLine(seconds)` (assign it), `reveal(el)`.
+`callLine()` (assign it: the line once the phone's picked up), `reveal(el)`.
 
 ### The Matrix effects (`SKIN.fx`)
 

@@ -863,6 +863,28 @@ with sync_playwright() as p:
         pr = R['press']; check(pr['his'] >= 5 and pr['blocked'] >= 3 and not pr['out'], f"you punching nonstop for 20 s: he covers up, gets his own blows in, and isn't finished ({pr})", fails)
         check(a['d'] <= 1.5, f"in the air he closes 6 m within 1.5 s (down to {a['d']:.2f} m)", fails)
         check(not errs, f'ai: no errors {errs[:2]}', fails); pg.close()
+    if want('crowdduel'):
+        # the one on one's rules in the crowd too, on whichever of them you're on: his Open plate showing on that one
+        # (and its key pulsing), the duel moving to the next when he changes; and V said at the start of the one on one
+        b = chrome(p); pg, errs = film(b, '&chapter=2')
+        pg.evaluate("() => { window.__hints = []; new MutationObserver(() => { const h = document.querySelector('.fx-hint.on, .ff-hint.on'); if (h) window.__hints.push(h.textContent); }).observe(document.body, {subtree:true, attributes:true, childList:true, characterData:true}); }")
+        pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running", timeout=150000)
+        time.sleep(12)
+        hints = pg.evaluate("() => [...new Set(window.__hints)]")
+        check(any('V ' in h or h.startswith('V') for h in hints), f'crowdduel: the one on one says V switches the view ({hints})', fails)
+        r = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = (ms) => new Promise(r => setTimeout(r, ms));
+          F.ai.stop(); F.him.fighter.alive = false; F.him.body.root.visible = false; y.hp = 1e3;
+          y.crowd = true; F.brawl.enter(2, y.pos); await wait(1500);
+          const t = y.target; if (!t) return {target:null};
+          F.duel.hear('open', {from:y.id, to:t.id}); await wait(100);
+          const r = {target:t.id, on:F.duel.on, plateOn:!!t.exposed, opening:!!F.duel.opening, foe:F.duel.foe && F.duel.foe.id};
+          const other = F.brawl.standing.find(f => f !== t);
+          if (other) { t.hp = 0; t.out = true; await wait(600); r.next = y.target && y.target.id; r.moved = !!y.target && F.duel.foe && F.duel.foe.id === y.target.id && y.target !== t; r.oldPlate = !!t.exposed; }   // (him beaten: the brawl puts you on the next)
+          return r; }""")
+        check(r.get('on') and r.get('foe') == r.get('target'), f'crowdduel: in the crowd, the duel is on, on the one you are fighting ({r})', fails)
+        check(r.get('plateOn') and r.get('opening'), f'crowdduel: your Open landing on him puts a gold plate on him ({r})', fails)
+        check(r.get('moved') and not r.get('oldPlate'), f'crowdduel: on to the next, the duel goes with you and the old plate goes ({r})', fails)
+        check(not errs, f'crowdduel: no errors {errs[:2]}', fails); b.close()
     if want('cine'):
         import time
         DUR = {'walk': 4, 'face': 3, 'orbit': 3, 'replay': 1.2, 'follow': 2.5, 'hole': 2.5, 'crane': 3, 'over': 2.5, 'fixed': 2}

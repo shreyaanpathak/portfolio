@@ -1009,3 +1009,5 @@ Every message from this discussion, as you wrote it.
 > also the backspace/deletion should also have the sound of the typewrite and then in the chaotic rabbit scene there should be more glitch and error sound effects for every single glitch
 
 > in the smith fight, the lamp post he uses to fight should be the one actually on the street. Also can you check how the group attack one works
+
+> Ok can you add first person to the group fight also I can't see all the original 1v1 mechanics against the squall

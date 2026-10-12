@@ -1,5 +1,8 @@
-/* THE FIGHT, the duel: one on one (the crowd fights as it always has), your side of it. The words are the fight's
-   lexicon's (docs/fight-lexicon.md).
+/* THE FIGHT, the duel: your side of a fight of your own, against the real Smith one on one, or in the brawl against
+   whichever of the crowd you're on (aim). The words are the fight's lexicon's (docs/fight-lexicon.md). In the crowd
+   the plates, the Open, the chain, the punishment and the combo are the same; the damage tuning below (his double
+   health, your light Snaps, your slow plain moves, one in three of his getting through) stays the real one's, so a
+   crowd still falls at a crowd's pace.
    - His ordinary blows: the auto block takes them for you, but every DUEL.every'th lands (one in three), unless you've
      landed DUEL.reset of yours (two) since his last attack began: then the count starts over.
    - Snaps (your click): light (you.snapDamage). After DUEL.openSnaps of them (1 or 2, at random) your click is the Open
@@ -13,8 +16,10 @@
      are guarded like the rest (him.longGuarded: the auto block takes them too).
    - Bullet time (film.js, when your focus is full): its combo, DUEL.combo keys of W, A, S, D and Click, each one's move
      landing in turn, the last sending him stumbling back. A pause does nothing; a wrong key ends it.
-     createDuel({you, him, combat, ai, hud, moves, rand, onTaken}) -> {on, hear(type, e), press(action) -> taken,
-       update(), opening, combo, taking, tough, startCombo(), stopCombo(), comboOver}
+     createDuel({you, him, combat, ai, hud, moves, rand, onTaken}) -> {on, aim(him, ai, crowd), foe, hear(type, e),
+       press(action) -> taken, update(), opening, combo, taking, tough, startCombo(), stopCombo(), comboOver}
+       aim(him, ai, crowd): the Smith it's on now and his AI (crowd: one of the brawl's); a plate on the last one goes.
+       foe: the fighter it's on.
        taking: a plate's key pressed, its blow on the way.
        onTaken(opening): a plate of his taken (its key landed strong), as it closes. press: true if the press was taken
        by the duel (no move of its own). opening: the plate showing, or null. combo: you're in bullet time's combo.
@@ -50,6 +55,7 @@ export function createDuel({
   onTaken = () => {},
 }) {
   let on = false,
+    crowd = false,
     landed = 0,
     combo = null,
     comboOver = false,
@@ -102,6 +108,19 @@ export function createDuel({
     comboOver = true;
     you.plainOff = false;
   }
+  // its rules on the fighters, or off them: the plates and the Open on whoever it's on, the damage tuning only one on one
+  function apply() {
+    const one = on && !crowd;
+    him.openingsOnly = on;
+    const a = A();
+    if (a) a.every = one ? DUEL.every : 0;
+    you.openSnaps = on ? DUEL.openSnaps : null;
+    you.openAt = null; // (the Open sooner: combat.js)
+    you.plain = one ? PLAIN : null;
+    you.snapDamage = one ? SNAP_DAMAGE : null;
+    him.armor = one ? ARMOR * tough : 1;
+    him.longGuarded = one; // (combat.js)
+  }
   return {
     get opening() {
       return on && !combo ? shown() : null;
@@ -113,20 +132,27 @@ export function createDuel({
       v = !!v;
       if (v === on) return;
       on = v;
-      him.openingsOnly = on;
-      const a = A();
-      if (a) a.every = on ? DUEL.every : 0;
-      you.openSnaps = on ? DUEL.openSnaps : null;
-      you.openAt = null; // (the Open sooner, one on one: combat.js)
-      you.plain = on ? PLAIN : null;
-      you.snapDamage = on ? SNAP_DAMAGE : null;
-      him.armor = on ? ARMOR * tough : 1;
-      him.longGuarded = on; // (combat.js)
+      apply();
       if (!on) {
         close();
         comboEnd(null);
         hud.combo(null);
       }
+    },
+    get foe() {
+      return him;
+    },
+    aim(h, a, inCrowd = false) {
+      if (h === him && !!inCrowd === crowd) return;
+      close();
+      him.openingsOnly = false;
+      him.armor = 1;
+      him.longGuarded = false; // (the last one, as he was)
+      him = h;
+      ai = a;
+      crowd = !!inCrowd;
+      landed = 0;
+      apply();
     },
     hear(type, e) {
       if (!on) return;
@@ -214,7 +240,7 @@ export function createDuel({
     // how much tougher his bar is than in the squall (chapters/health.js: after the brawl)
     set tough(k) {
       tough = k;
-      if (on) him.armor = ARMOR * tough;
+      if (on && !crowd) him.armor = ARMOR * tough;
     },
     get taking() {
       return !!(on && him.exposed && him.exposed.taking);

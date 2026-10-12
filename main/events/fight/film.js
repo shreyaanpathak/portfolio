@@ -360,7 +360,10 @@ export async function start({ name = "stranger", from } = {}) {
         him: f,
         you: you.fighter,
         moves,
-        on: (type, e) => events.push({ type, ...e, t: ft }),
+        on: (type, e) => {
+          events.push({ type, ...e, t: ft });
+          if (type === "punish") sayPunish(e.why);
+        },
       }),
   });
 
@@ -643,7 +646,7 @@ export async function start({ name = "stranger", from } = {}) {
     ) {
       taunting = rt + TAUNT_AFTER;
       him.fighter.down = 1e9; // (down: he stays there till you taunt him)
-    } else if (type === "state" && e.f === him.fighter.id) {
+    } else if (type === "state" && e.f === foe.fighter.id) {
       if (e.from === you.fighter.id) special();
       const n = "st_" + e.name;
       shown[n] = (shown[n] || 0) + 1;
@@ -652,7 +655,7 @@ export async function start({ name = "stranger", from } = {}) {
         stateHint = true;
       } // the strong next, said three times at most
     } else if (type === "open") {
-      const g = e.to === him.fighter.id ? him : null;
+      const g = e.to === foe.fighter.id ? foe : null;
       if (g) rings.ring(g.body.chest(V()), { size: 1.1, life: 0.45 });
       H.flash(0.18, 220);
       if (!broken) {
@@ -686,7 +689,7 @@ export async function start({ name = "stranger", from } = {}) {
   const BROKEN = { for: 1.5, pace: 0.3, gold: 0xffcf5a };
   function guardBroken(e) {
     if (broken && broken.at === combat.clock.t) return; // (a guard break is heard twice: as itself and as a block)
-    const p = e.point || him.body.chest(V());
+    const p = e.point || foe.body.chest(V());
     gold++;
     FX.ring(p, {
       size: 3.2,
@@ -735,7 +738,7 @@ export async function start({ name = "stranger", from } = {}) {
     SND.play("slow_in");
     rings.ring(
       V()
-        .addVectors(you.body.chest(V()), him.body.chest(V()))
+        .addVectors(you.body.chest(V()), foe.body.chest(V()))
         .multiplyScalar(0.5),
       RING,
     ); // (the matrix ring, between you)
@@ -757,7 +760,7 @@ export async function start({ name = "stranger", from } = {}) {
     ripple = Math.max(0, ripple - real / SPECIAL.ripple);
     U.uWarp.value = ripple * 0.8 * (reduce ? 0.3 : 1);
     U.uWarpT.value += real;
-    const p = him.body.chest(tmp).project(camera);
+    const p = foe.body.chest(tmp).project(camera);
     U.uWarpC.value.set((p.x + 1) / 2, (p.y + 1) / 2);
     if (p.z > 1 || ripple <= 0) U.uWarp.value = 0;
   }
@@ -890,7 +893,7 @@ export async function start({ name = "stranger", from } = {}) {
     if (type === "hit" && e.from === you.fighter.id) {
       const taken = duel.taking;
       show(taken ? "gold" : "hit", e.move);
-      if (!taken) FX.codeBurst(e.point || him.body.chest(V()));
+      if (!taken) FX.codeBurst(e.point || foe.body.chest(V()));
     } // (a plate taken: gold, its pop the gold code; else green, with green code)
     else if (type === "whiff" && e.f === you.fighter.id) show("miss", e.move);
     else if (type === "block" && e.from === you.fighter.id && !e.broken)
@@ -898,11 +901,19 @@ export async function start({ name = "stranger", from } = {}) {
     else if (type === "block" && e.to === you.fighter.id && e.name)
       show("block", e.name);
   }
-  // the duel and the beat, one on one: the duel's rules on (duel.js), the automatic blocks as they are for the crowd;
-  // the beat where the music is
+  // the duel and the beat: the duel's rules on (duel.js) in a fight of your own, on him one on one, and in the brawl on
+  // whichever of them you're on (foe: his fighter, body and AI); the beat where the music is
+  let foe = him;
   function stepDuel() {
-    const one = running && ctx.free && !you.fighter.crowd && !cine.active,
-      yf = you.fighter;
+    const yf = you.fighter,
+      mine = yf.crowd ? brawl.himOf(yf.target) : him;
+    if (mine && mine !== foe) foe = mine;
+    duel.aim(foe.fighter, foe === him ? ai : foe.ai, foe !== him);
+    const one =
+      running &&
+      ctx.free &&
+      !cine.active &&
+      (!yf.crowd || (!!mine && !mine.fighter.out));
     if (!one && stateHint) {
       stateHint = false;
       controls.hide();
@@ -917,7 +928,7 @@ export async function start({ name = "stranger", from } = {}) {
   // his opening (the duel's): on him, the key that takes it on a gold plate, glowing (fx.js's badge)
   function stepOpening(real) {
     const open = duel.opening,
-      b = open && him.body.bones[open.bone];
+      b = open && foe.body.bones[open.bone];
     if (!b) {
       FX.badge(null);
       return null;

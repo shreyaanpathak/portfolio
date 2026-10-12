@@ -487,8 +487,16 @@ export const squall = {
     const { you, him, V, combat, FX, rings } = c,
       yf = you.fighter,
       hf = him.fighter;
-    let next = 1;
+    let next = 1,
+      viewIn = 6;
     c.hint("punch");
+    const viewHint = c.tick((dt) => {
+      viewIn -= dt;
+      if (viewIn <= 0) {
+        c.hint("view");
+        viewHint();
+      }
+    }); // (once the punch hint has had its time: V, your own eyes or behind you)
     c.tick((dt) => {
       next -= dt;
       if (next <= 0) {

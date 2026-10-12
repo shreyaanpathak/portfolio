@@ -6,7 +6,7 @@
    last bay is the tunnel mouth with the payphone; walk on into the tunnel and you come out at platform 01 again.
    MOBIL is LIMBO rearranged.
    This file is the hooks the page builds with (window.SKIN, see docs/superpowers/specs/theme-contract.md): the
-   departures board, the depth below the platform, the train log, the line map, the payphone.
+   departures board, the arrivals board, the depth below the platform, the train log, the line map, the payphone.
    The rest are modules in themes/mobil/, loaded by mount(): scene.js (the station behind the page), station.js (the
    poster, the tunnel mouth, the lamps), cork.js (the cork boards behind the components), rail.js (walking sideways),
    limbo.js (the station repeating, MOBIL reading LIMBO), lrv.js and trolley.js (the trolley), train.js (the train on
@@ -18,6 +18,11 @@
   const SKIN = (window.SKIN = window.SKIN || {});
   SKIN.id = "mobil";
   SKIN.sound = { bed: "amb_clock", vol: 0.5, hum: false }; // (only a clock ticking, and the trains: page/sound.js, mobil/trolley.js)
+  const esc = (s) =>
+    String(s).replace(
+      /[<>&"]/g,
+      (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
+    );
   const rr = (b, x, y, w, h, r) => {
     b.beginPath();
     b.moveTo(x + r, y);
@@ -32,10 +37,29 @@
   SKIN.copy = {
     "#skills h2": "Skills, kept <em>below the platform.</em>",
     "#skills .lede":
-      "Each skill hashes to a bay on the platform; only collisions go down to the track.",
+      "Every key hashes to one bay on the platform. If that bay is full it gets two choices down on the track bed and takes the emptier siding. Only when both are full does it sink into the dark alcoves under the lip.",
     "#experience .lede":
       "Kept like a train log: every stop is written down before the train departs for the next.",
-    ".bank-h b": "Departures",
+    ".bank-h b": "Departures · DRAM bank 0",
+    ".lat-h > span:first-child": '<i class="dot"></i>Arrivals · frame time',
+    "#mem .mem-h span:first-child": "Platforms and depots, this query",
+    "#mem > .mrow:nth-of-type(2) .th":
+      "<b>Signal box</b><small>CPU · ~1 ns · distance math</small>",
+    "#mem > .mrow:nth-of-type(3) .th":
+      "<b>Platforms</b><small>RAM · ~100 ns · PQ codes + buffer</small>",
+    "#mem > .mrow:nth-of-type(4) .th":
+      "<b>Depots</b><small>SSD · ~100 µs · one 4 KB sector per node</small>",
+  };
+  // the years in the log read as departure times (2019 leaves at 20:19)
+  SKIN.content = (C) => {
+    C.wal = C.wal.map((r) =>
+      Object.assign({}, r, {
+        yr: /^\d{4}$/.test(r.yr)
+          ? r.yr.slice(0, 2) + ":" + r.yr.slice(2)
+          : r.yr,
+      }),
+    );
+    return C;
   };
 
   /* ---------- DRAM: a departures board hung from the ceiling; every bit is a small lit tile ---------- */
@@ -126,10 +150,19 @@
       gc.fillRect(0, 0, W, H);
     },
     ink: {
+      addr: "rgba(190,255,215,.42)",
       hi: "#F2FFF6",
+      rule: "rgba(190,255,215,.12)",
       cross: "rgba(190,255,215,.05)",
       sweep: "214,255,228",
       line: "#F4FFF7",
+    },
+    labels: {
+      refreshing: "tubes striking",
+      leaking: "dimming",
+      idle: "waiting for the train",
+      ref: "REF row",
+      wr: "WR row",
     },
     // a refresh is a row of tubes striking: the rows just behind the sweep stutter before they hold
     over(c, st) {
@@ -140,8 +173,79 @@
         if (Math.random() < 0.6 * (1 - (row - y) / 7))
           c.fillRect(gut, TOP + y * cell, cols * cell, cell);
       if (Math.random() < 0.28)
-        c.fillRect(gut, TOP + row * cell - 1, cols * cell, 3);
+        c.fillRect(gut - 7, TOP + row * cell - 1, cols * cell + 7, 3);
     },
+  };
+
+  /* ---------- latency: an arrivals board. p50 16.7 ms · ON TIME; slower trains are DELAYED; a spike CANCELLED ---------- */
+  const status = (v) =>
+    !v
+      ? ["BOARDING", ""]
+      : v <= 17.6
+        ? ["ON TIME", "ok"]
+        : v <= 34
+          ? ["DELAYED", "late"]
+          : ["CANCELLED", "off"];
+  SKIN.gauges = {
+    colors: ["#A4F7C8", "#EFE6B2", "#F4C49A", "#FF7D6E"],
+    make(name, color) {
+      const el = document.createElement("div");
+      el.className = "gauge mb-arr";
+      el.style.setProperty("--c", color);
+      el.innerHTML = `<span class="pl">${esc(name)}</span><b>…</b><em>…</em>`;
+      return el;
+    },
+    set(el, v, mx, text) {
+      el.querySelector("b").textContent = text;
+      const [w, k] = status(v),
+        em = el.querySelector("em");
+      if (em.textContent !== w) {
+        em.textContent = w;
+        el.dataset.st = k;
+      }
+    },
+  };
+  // under the board: the last 120 arrivals as ticks along a line; the dashed red line is the p95 timetable
+  SKIN.spark = (sc, w, h, st) => {
+    const { recent, mx } = st,
+      pen = w - 10,
+      bw = pen / 120,
+      base = h - 7;
+    sc.fillStyle = "rgba(190,255,215,.16)";
+    for (let x = pen - ((st.total * bw) % 12); x > 0; x -= 12)
+      sc.fillRect(x, base + 2, 1, 3);
+    sc.fillStyle = "rgba(190,255,215,.3)";
+    sc.fillRect(0, base + 1, w, 1);
+    const yOf = (v) => base - Math.min(1, v / mx) * (base - 4);
+    if (st.count) {
+      sc.setLineDash([3, 3]);
+      sc.strokeStyle = "rgba(255,112,96,.6)";
+      sc.lineWidth = 1;
+      sc.beginPath();
+      sc.moveTo(0, yOf(st.p95) + 0.5);
+      sc.lineTo(w, yOf(st.p95) + 0.5);
+      sc.stroke();
+      sc.setLineDash([]);
+    }
+    recent.forEach((v, i) => {
+      const x = pen - (recent.length - 1 - i) * bw,
+        y = yOf(v);
+      sc.fillStyle =
+        v >= st.p99 && v > 20
+          ? "#FF6F5E"
+          : v > 17.6
+            ? "rgba(239,230,178,.8)"
+            : "rgba(170,255,205,.72)";
+      sc.fillRect(x, y, Math.max(1, bw - 0.7), base - y);
+    });
+    if (recent.length) {
+      const y = yOf(recent[recent.length - 1]);
+      sc.fillStyle = "#F4FFF7";
+      sc.shadowColor = "rgba(190,255,220,.9)";
+      sc.shadowBlur = 8;
+      sc.fillRect(pen + 2, y - 1, 5, 2);
+      sc.shadowBlur = 0;
+    }
   };
 
   /* ---------- projects: adverts behind glass. The photos are printed in two inks, station green on paper ---------- */
@@ -180,7 +284,11 @@
   /* ---------- skills: the depth below the platform. Level 1 the platform's bays, level 2 the track bed's sidings,
      level 3 the dark alcoves under the lip (the cut ground around them hatched, like a section drawing) ---------- */
   SKIN.cisternBubbles = false;
-  SKIN.levels = { l1: "Platform", l2: "Track bed", l3: "Under the lip" };
+  SKIN.levels = {
+    l1: ["Platform", "level 1 · 5 bays × 4 seats"],
+    l2: ["Track bed", "level 2 · two choices, the emptier siding"],
+    l3: ["Under the lip", "level 3 · the dark alcoves · rare"],
+  };
   SKIN.cistern = ({ L1, L3, chain, w1 }) => {
     const T = "themes/mobil/tex/";
     let pillars = "",
@@ -244,11 +352,19 @@
     <path d="M150 150V392M850 150V392M320 392V505M690 392V505M410 505V700M600 505V700" stroke="#000" stroke-opacity=".55" stroke-width="3"/>
     <path d="M0 150.5H150M850 150.5H1000M150 392.5H320M690 392.5H850M320 505.5H410M600 505.5H690M410 699.5H600" stroke="#4E5F55" stroke-width="2"/>
     <g class="cp-chain">${chains}</g>
+    <text x="24" y="136" class="cp-cap">platform: your lookup starts here</text>
   </svg>`;
   };
 
-  /* ---------- experience: a train log ---------- */
-  SKIN.wal = { d: "Three published papers ride with it:" };
+  /* ---------- experience: a train log. Stops for LSNs, departure times for years, "departed" once it's durable ---------- */
+  SKIN.wal = {
+    sync: "departed",
+    lsn: (n) => "STOP " + String(n).padStart(4, "0"),
+    ckpt: "END OF THE LINE",
+    title: (n) => `${n} stops logged. The line runs on, on LinkedIn.`,
+    d: "Three published papers ride with it:",
+    more: "Read the rest of the log",
+  };
 
   /* ---------- writing: a line map. Black lines, only 0, 45 and 90 degrees, rounded at the bends ---------- */
   function octo(a, b) {
@@ -292,7 +408,7 @@
     curve: octo,
     backdrop: `<defs><pattern id="amGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#0E1A14" stroke-opacity=".05"/></pattern></defs>
     <rect width="1000" height="656" fill="#F3F7F1"/><rect width="1000" height="656" fill="url(#amGrid)"/>
-    <path d="M-20 300C140 280 220 330 340 322S560 250 660 300S860 430 1020 410" fill="none" stroke="#D3E6DE" stroke-width="44"/>`,
+    <path d="M-20 300C140 280 220 330 340 322S560 250 660 300S860 430 1020 410" fill="none" stroke="#D3E6DE" stroke-width="44"/>    <g class="am-key"><rect x="842" y="590" width="140" height="48" fill="#fff" stroke="#0E1A14" stroke-width="1.4"/><text x="854" y="609">LINE MAP</text><text x="854" y="627" class="s">writing · one hop, one read</text></g>`,
   };
 
   // the KV pool's shared prompt, as the booth says it
@@ -343,7 +459,7 @@
     </svg>`;
   };
 
-  /* ---------- after the page is built: the bus's chips are the stations' plaques ---------- */
+  /* ---------- after the page is built: the plaques, the timetable's platforms, the board's header row ---------- */
   SKIN.built = (SITE) => {
     try {
       SITE.sections.forEach((sec) => {
@@ -353,6 +469,15 @@
         b.innerHTML = '<span class="mb-name">MOBIL</span> AVE';
         sm.textContent = `${sec.dataset.chip} · ${sec.dataset.name}`;
       });
+      document.querySelectorAll("#mBeam .slot small").forEach((el, j) => {
+        el.textContent = "platform " + j;
+      });
+      const g = document.getElementById("gauges");
+      if (g && !g.querySelector(".mb-arr-h"))
+        g.insertAdjacentHTML(
+          "afterbegin",
+          '<div class="mb-arr-h" aria-hidden="true"><span>line</span><span>due</span><span>status</span></div>',
+        );
     } catch (e) {
       console.error("mobil: built() failed", e);
     }

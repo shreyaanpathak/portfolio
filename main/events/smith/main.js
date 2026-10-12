@@ -225,8 +225,8 @@ function spread() {
   let last = performance.now(),
     saveAt = 0,
     helping = false;
-  const hint = document.querySelector(".bank-hint"), // (the line under the hero's bank: he says it there)
-    hintWas = hint ? hint.innerHTML : "";
+  const latLine = document.querySelector(".lat-h > span:first-child"),
+    latWas = latLine ? latLine.innerHTML : "";
   const watching = () =>
     [...document.querySelectorAll("main > section.sm-copy")].some((s) => {
       const r = s.getBoundingClientRect();
@@ -242,10 +242,12 @@ function spread() {
     const next = ORDER.find((id) => !takenHere().includes(id));
     if (!next) return;
     const fast = watching();
-    if (hint && fast !== helping) {
+    if (latLine && fast !== helping) {
       helping = fast;
-      hint.dataset.smKeep = "";
-      hint.innerHTML = fast ? "You’re helping me." : hintWas;
+      latLine.dataset.smKeep = "";
+      latLine.innerHTML = fast
+        ? '<i class="dot"></i>you’re helping me'
+        : latWas;
     }
     const clock = (v.clock || 0) + dt * (fast ? 3 : 1),
       need = v.next || gap();

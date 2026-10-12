@@ -345,6 +345,7 @@ html.mx-seeing footer {
     600 13px "IBM Plex Mono",
     ui-monospace,
     monospace;
+  letter-spacing: 0.24em;
   color: #ff5f5f;
   background: rgba(2, 6, 3, 0.92);
   border: 1px solid rgba(255, 95, 95, 0.45);
@@ -385,6 +386,7 @@ html.mx-aim * {
     600 11px "IBM Plex Mono",
     ui-monospace,
     monospace;
+  letter-spacing: 0.18em;
   color: #ff5a48;
   background: rgba(10, 2, 2, 0.78);
   border: 1px solid rgba(255, 42, 42, 0.45);
@@ -448,11 +450,6 @@ html.mx-aim * {
   box-shadow: 0 0 8px #9fd0ff;
 }
 /* you're dead: red, then black, the signal lost; then you wake at the top */
-@keyframes mxBlink {
-  50% {
-    opacity: 0.35;
-  }
-}
 .mx-death {
   position: fixed;
   inset: 0;
@@ -494,9 +491,20 @@ html.mx-aim * {
     600 28px "IBM Plex Mono",
     ui-monospace,
     monospace;
+  letter-spacing: 0.3em;
   color: #ff2a2a;
   text-shadow: 0 0 18px rgba(255, 30, 20, 0.7);
   animation: mxTear 0.45s steps(1) 2 0.8s;
+}
+.mx-death em {
+  font-style: normal;
+  color: #5c6b74;
+  animation: mxBlink 1s steps(1) infinite;
+}
+@keyframes mxBlink {
+  50% {
+    opacity: 0.35;
+  }
 }
 /* its scan: a fan of red light from its eyes sweeping down the screen and back */
 .mx-scan {
@@ -1032,6 +1040,9 @@ html.mx-aim * {
   left: 10px;
   right: 10px;
   bottom: 3px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   font:
     500 10px/1.4 "IBM Plex Mono",
     ui-monospace,

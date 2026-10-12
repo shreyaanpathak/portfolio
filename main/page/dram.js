@@ -1,8 +1,9 @@
-/* DRAM BANK: the name (or, once there's one in shared/data.js, the photo) stored as memory cells. Charge leaks, a refresh sweeps down the rows when a burst from the bus arrives, and the cursor is a
+/* DRAM BANK: the name (or, once there's one in shared/data.js, the photo) stored as memory cells, with row addresses
+   in the gutter. Charge leaks, a refresh sweeps down the rows when a burst from the bus arrives, and the cursor is a
    write head: what it writes outside the picture lights only faintly, and fades back to the picture in 3 s. By default it's one of the
    operator's green CRTs; a theme can swap the cells (SKIN.dram.cells), the glass, the inks and the words.
    init() receives the page's shared context from page/main.js. */
-export default function init({ $, reduce, C, SKIN, SITE }) {
+export default function init({ $, reduce, hx, C, SKIN, SITE }) {
   // Phosphor dots, pre-drawn: L brightness levels of a lit cell (two cells wide, for the bloom), then a dead cell
   // (charge gone, a faint afterglow) and an empty socket. Painting is then one drawImage per cell.
   function phosphor(cell, dpr, L) {
@@ -77,9 +78,19 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
       fps: 30,
       font: '700 {px}px "IBM Plex Sans", system-ui, sans-serif',
       ink: {
+        addr: "rgba(114,242,166,.5)",
+        hi: "#E2FFEC",
+        rule: "rgba(114,242,166,.14)",
         cross: "rgba(114,242,166,.06)",
         sweep: "114,242,166",
         line: "#B8FFD2",
+      },
+      labels: {
+        refreshing: "refreshing",
+        leaking: "leaking",
+        idle: "waiting for the bus",
+        ref: "REF row",
+        wr: "WR row",
       },
       over: null, // over(c, state): a theme's own paint each frame, between the cells and the glass
     },
@@ -89,6 +100,9 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
     DRAM.ink = Object.assign(
       {},
       {
+        addr: "rgba(114,242,166,.5)",
+        hi: "#E2FFEC",
+        rule: "rgba(114,242,166,.14)",
         cross: "rgba(114,242,166,.06)",
         sweep: "114,242,166",
         line: "#B8FFD2",
@@ -111,6 +125,7 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
       sweep = 0,
       last = 0,
       ptr = null,
+      tick = 0,
       refreshing = false,
       sheet = null,
       base = null,
@@ -128,9 +143,11 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
     const refill = (a, b) => {
       for (let i = a; i < b; i++) if (bits[i]) charge[i] = 1;
     }; // (the picture's cells in a span, charged again)
+    const liveTag = $(".bank-h .live");
     const TOP = 10,
       L = DRAM.levels,
       ink = DRAM.ink; // L: brightness levels of a lit cell
+    const addr = (y) => "0x" + hx((y * cols) >> 3, 4); // byte address of the first cell in row y
     const bulb = (ctx, l, x, y) =>
       ctx.drawImage(
         sheet.cv,
@@ -213,7 +230,7 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
       cv.height = H * dpr;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       cell = W < 480 ? 7 : 9;
-      gut = 8; // (the cells' left edge: the same margin as on the right)
+      gut = W < 480 ? 48 : 62;
       cols = Math.floor((W - gut - 8) / cell);
       rows = Math.floor((H - TOP * 2) / cell);
       const n = cols * rows;
@@ -227,13 +244,15 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
         leak[i] = 0.02 + Math.random() ** 3 * 0.2;
       }
       if (sweep >= rows) sweep = 0;
-      // the panel itself never changes: a socket for every cell
+      // the panel itself never changes: the rule beside the gutter and a socket for every cell
       sheet = DRAM.cells(cell, dpr, L);
       base = document.createElement("canvas");
       base.width = cv.width;
       base.height = cv.height;
       const bc = base.getContext("2d");
       bc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bc.fillStyle = ink.rule;
+      bc.fillRect(gut - 7, TOP, 1, rows * cell);
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) bulb(bc, L + 1, x, y);
       glass = document.createElement("canvas");
@@ -247,10 +266,20 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
     function paint() {
       c.clearRect(0, 0, W, H);
       c.drawImage(base, 0, 0, W, H);
+      let live = 0,
+        lost = 0;
       const row = Math.floor(sweep);
       const pr = ptr ? Math.floor((ptr.y - TOP) / cell) : -1,
         pc = ptr ? Math.floor((ptr.x - gut) / cell) : -1;
       const inGrid = pr >= 0 && pr < rows && pc >= 0 && pc < cols;
+      // the address gutter: every sixth row
+      c.font = `${W < 480 ? 9 : 10}px "IBM Plex Mono", ui-monospace, monospace`;
+      c.textBaseline = "middle";
+      for (let y = 0; y < rows; y += 6) {
+        if (Math.abs(y - row) < 3 || (inGrid && Math.abs(y - pr) < 3)) continue;
+        c.fillStyle = ink.addr;
+        c.fillText(addr(y), 8, TOP + y * cell + cell / 2);
+      }
       if (inGrid) {
         c.fillStyle = ink.cross;
         c.fillRect(gut, TOP + pr * cell, cols * cell, cell);
@@ -260,15 +289,20 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) {
           const i = y * cols + x;
-          if (held(i) && charge[i] <= 0.3) bulb(c, L, x, y);
+          if (held(i) && charge[i] <= 0.3) {
+            lost++;
+            bulb(c, L, x, y);
+          }
         }
       c.globalCompositeOperation = DRAM.blend;
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) {
           const i = y * cols + x,
             q = charge[i];
-          if (held(i) && q > 0.3)
+          if (held(i) && q > 0.3) {
+            live++;
             bulb(c, Math.min(L - 1, (((q - 0.3) / 0.7) * L) | 0), x, y);
+          }
         }
       c.globalCompositeOperation = "source-over";
       if (!reduce && refreshing) {
@@ -280,7 +314,13 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
         c.fillStyle = g;
         c.fillRect(gut, sy - 44, W - gut, 44);
         c.fillStyle = ink.line;
-        c.fillRect(gut, sy, W - gut, 1.5);
+        c.fillRect(gut - 7, sy, W - gut + 7, 1.5);
+        c.fillStyle = ink.hi;
+        c.fillText(addr(row), 8, sy);
+      }
+      if (inGrid) {
+        c.fillStyle = ink.hi;
+        c.fillText(addr(pr), 8, TOP + pr * cell + cell / 2);
       }
       if (DRAM.over)
         DRAM.over(c, {
@@ -300,6 +340,18 @@ export default function init({ $, reduce, C, SKIN, SITE }) {
           t: performance.now(),
         });
       c.drawImage(glass, 0, 0, W, H);
+      if (tick++ % 3 === 0) {
+        const lb = DRAM.labels;
+        $("#dRow").textContent = addr(row);
+        $("#dLive").textContent = live;
+        $("#dLost").textContent = lost;
+        $("#dAddr").textContent = inGrid
+          ? `${lb.wr} ${addr(pr)} col 0x${hx(pc, 2)}`
+          : refreshing
+            ? `${lb.ref} ${addr(row)}`
+            : lb.idle;
+        liveTag.textContent = refreshing ? lb.refreshing : lb.leaking;
+      }
     }
     function frame(t) {
       requestAnimationFrame(frame);

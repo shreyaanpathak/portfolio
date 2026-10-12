@@ -125,6 +125,7 @@
   color: #f2f7f4;
 }
 .nc-x {
+  margin-left: auto;
   display: grid;
   place-items: center;
   width: 34px;
@@ -342,6 +343,7 @@
   font:
     600 11px "IBM Plex Mono",
     monospace;
+  letter-spacing: 0.34em;
   fill: rgba(205, 235, 215, 0.38);
 }
 .nc-realm.limbo {
@@ -497,6 +499,23 @@
   stroke: rgba(205, 235, 215, 0.22);
   stroke-width: 1;
 }
+.nc-coord {
+  font:
+    9px "IBM Plex Mono",
+    monospace;
+  fill: rgba(205, 235, 215, 0.3);
+}
+.nc-scale {
+  stroke: rgba(220, 200, 180, 0.35);
+  stroke-width: 1;
+}
+.nc-depth {
+  font:
+    9.5px "IBM Plex Mono",
+    monospace;
+  fill: rgba(220, 200, 180, 0.42);
+  letter-spacing: 0.06em;
+}
 .nc-cap {
   font:
     italic 400 11px "IBM Plex Sans",
@@ -641,12 +660,16 @@
 }
 .nc-label small {
   font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: color-mix(in srgb, var(--c) 70%, #999);
 }
 .nc-place:not(.open) .nc-label b {
   font:
     500 10.5px "IBM Plex Mono",
     monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: rgba(200, 210, 205, 0.5);
 }
 .nc-place:hover .nc-badge,
@@ -740,11 +763,10 @@
   gap: 2px;
   min-width: 0;
 }
-.nc-kind:empty {
-  display: none;
-}
 .nc-kind {
   font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: color-mix(in srgb, var(--c) 75%, #aaa);
 }
 .nc-name {
@@ -780,6 +802,8 @@
   font-style: normal;
   margin-right: 6px;
   font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: #6e8278;
 }
 .nc-act {
@@ -920,7 +944,9 @@
   .nc-realm {
     font-size: 16px;
   }
-  .nc-cap {
+  .nc-cap,
+  .nc-coord,
+  .nc-depth {
     display: none;
   }
   .nc-foot {
@@ -1010,6 +1036,7 @@
 }
 .nc-place.infected .nc-label small {
   color: #3e8a57;
+  letter-spacing: 0.22em;
 }
 /* an urgent call: the header beats red */
 .nav-chart.urgent .nc-op {

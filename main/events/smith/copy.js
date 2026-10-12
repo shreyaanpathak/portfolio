@@ -66,6 +66,36 @@ const name = () =>
   (window.MATRIX && window.MATRIX.me && window.MATRIX.me().name) || "stranger";
 const today = () => new Date().toISOString().slice(0, 10);
 const C = () => site().content || window.PORTFOLIO;
+// a heartbeat that flatlines, instead of the frame times
+function heartbeat(c, w, h, st) {
+  c.strokeStyle = "rgba(90,170,110,.16)";
+  c.lineWidth = 0.6;
+  c.beginPath();
+  for (let x = 12; x < w; x += 12) {
+    c.moveTo(x, 0);
+    c.lineTo(x, h);
+  }
+  c.stroke();
+  const t = performance.now() / 1000,
+    mid = h * 0.55,
+    flat = Math.min(1, (st.total % 600) / 420);
+  c.strokeStyle = "#8FCF9F";
+  c.lineWidth = 1.3;
+  c.shadowColor = "rgba(120,220,150,.7)";
+  c.shadowBlur = 4;
+  c.beginPath();
+  for (let x = 0; x <= w; x += 2) {
+    const ph = ((x / w) * 3 - t * 0.6) % 1,
+      beat =
+        (1 - flat) *
+        (ph > 0.4 && ph < 0.44 ? -1 : ph > 0.44 && ph < 0.48 ? 1.4 : 0);
+    const y = mid - beat * h * 0.35;
+    if (x) c.lineTo(x, y);
+    else c.moveTo(x, y);
+  }
+  c.stroke();
+  c.shadowBlur = 0;
+}
 // a rain-soaked silhouette in sunglasses, for a project's photo
 function silhouette(cv) {
   const r = cv.getBoundingClientRect(),
@@ -108,6 +138,8 @@ const COPY = {
       act = (window.STATE && window.STATE.story.load().smith.act) || 2;
     if (S.dram)
       S.dram.write(act >= 4 ? ["SMITH", "SMITH", "SMITH"] : ["SMITH"]);
+    if (S.lat) S.lat.label = () => "me";
+    S.spark = heartbeat;
   },
   now() {
     const S = site();
@@ -213,6 +245,8 @@ const UNDO = {
   hero() {
     const S = site();
     if (S.dram) S.dram.write(C().name.toUpperCase().split(" "));
+    if (S.lat) S.lat.label = (n, v, k) => (k ? v.toFixed(1) + " ms" : "…");
+    S.spark = null;
   },
   now() {
     const S = site(),

@@ -7,7 +7,7 @@ import { awaken } from "./crack.js";
 import { followRabbit } from "./rabbit.js";
 
 let knocks = [];
-export function deny(text = "Locked") {
+export function deny(text = "ACCESS DENIED") {
   const d = document.createElement("div");
   d.className = "mx-deny";
   d.setAttribute("role", "status");

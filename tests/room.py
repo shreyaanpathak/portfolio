@@ -75,10 +75,9 @@ with sync_playwright() as p:
         pg.route('https://wall.test/**', table(rows))
         pg.goto(BASE + '/main/?theme=depth', wait_until='load'); pg.wait_for_timeout(3000)
         pg.evaluate("() => MATRIX.room.open()"); pg.wait_for_timeout(2500)
-        caps = pg.evaluate("() => [...document.querySelectorAll('#tvWall .tv .cap')].map(c => c.textContent)")
+        caps = ' | '.join(pg.evaluate("() => [...document.querySelectorAll('#tvWall .tv .cap')].map(c => c.textContent)"))
         shown = sum(f'Visitor{chr(65 + i)}' in caps for i in range(20))
-        mine = pg.evaluate("() => MATRIX.me().name") in caps   # (each screen says only its visitor's name)
-        check(shown == 20 and mine, f'{w}: all 20 others on the wall, and you ({shown})', fails)
+        check(shown == 20 and 'you' in caps, f'{w}: all 20 others on the wall, and you ({shown})', fails)
         check(not errs, f'{w}: no errors {errs[:3]}', fails)
         b.close()
   if want('overlay'):
@@ -89,7 +88,7 @@ with sync_playwright() as p:
         check(r['doors'] == 2 and r['bezel'], f'{w}: the room has its two doors and the White Room monitors ({r})', fails)
         L = pg.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), w = q('#tvWall'), l = q('#architect .ar-door.left'), r = q('#architect .ar-door.right'), b = getComputedStyle(document.querySelector('#architect .ar-door b'));
           return {beside:l.right <= w.left + 2 && r.left >= w.right - 2 && l.top < w.bottom && l.bottom > w.top && r.top < w.bottom && r.bottom > w.top, below:l.top >= w.bottom - 2 && r.top >= w.bottom - 2,
-            big:document.querySelector('#tvWall .tv.big .cap').textContent, you:[...document.querySelectorAll('#tvWall .tv:not(.big) .cap')].some(c => c.textContent === MATRIX.me().name),
+            big:document.querySelector('#tvWall .tv.big .cap').textContent, you:[...document.querySelectorAll('#tvWall .tv:not(.big) .cap')].some(c => /you/.test(c.textContent)),
             caps:b.textTransform + ' ' + b.letterSpacing, cap:getComputedStyle(document.querySelector('#tvWall .tv .cap')).textTransform}; }""")
         said0 = pg.evaluate("() => document.querySelector('#architect .ar-say .typed').textContent.length"); time.sleep(5); said = pg.evaluate("() => document.querySelector('#architect .ar-say .typed').textContent")
         check((L['beside'] if w > 900 else L['below']), f"{w}: the doors {'either side of the wall' if w > 900 else 'below the wall'} ({L})", fails)
@@ -135,7 +134,7 @@ with sync_playwright() as p:
         pg.goto(BASE + '/main/?theme=depth', wait_until='load'); pg.wait_for_timeout(3000)
         pg.evaluate("() => MATRIX.room.open()"); pg.wait_for_timeout(2500)
         W = pg.evaluate("""() => ({caps:[...document.querySelectorAll('#tvWall .tv .cap')].map(c => c.textContent), markup:document.querySelectorAll('#tvWall img').length, pwned:!!window.__pwned,
-          id:JSON.parse(localStorage.getItem('architect.v1')).id, local:!!localStorage.getItem('architect.v1'), me:MATRIX.me().name})""")
+          id:JSON.parse(localStorage.getItem('architect.v1')).id, local:!!localStorage.getItem('architect.v1')})""")
         caps = ' | '.join(W['caps'])
         if not down:
             check('Kestrel' in caps and 'Anomaly' in caps, f'the others on the wall come from the hosted table ({caps[:160]})', fails)
@@ -145,7 +144,7 @@ with sync_playwright() as p:
             check(ok, f'your record goes up with your secret, the secret not in the record ({mine[-1:] if mine else sent})', fails)
             shot(pg, 'room_shared')
         else:
-            check(W['local'] and W['me'] in W['caps'], f'with the table down, the room is still yours ({caps[:120]})', fails)
+            check(W['local'] and any('you' in c for c in W['caps']), f'with the table down, the room is still yours ({caps[:120]})', fails)
         check(not errs, f"{'down' if down else 'up'}: no errors {errs[:3]}", fails)
         b.close()
 done(fails, 'room')

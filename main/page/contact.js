@@ -42,11 +42,12 @@ export default function init({ $, C, SKIN, SITE }) {
   mail.href = "mailto:" + C.email;
   if (SKIN.phone) SKIN.phone(phone);
   ringing(phone);
-  let answered = false;
+  let callT = null;
   phone.addEventListener("click", () => {
-    if (answered) {
+    if (callT) {
       // hang up: the handset goes back on its hook and it rings again
-      answered = false;
+      clearInterval(callT);
+      callT = null;
       sfx.play("hangup", { vol: 0.6 });
       phone.classList.remove("answered");
       phone.setAttribute("aria-label", "Answer the call");
@@ -60,10 +61,16 @@ export default function init({ $, C, SKIN, SITE }) {
     sfx.play("pickup", { vol: 0.8 }); // the handset comes off the hook
     callId.classList.add("on");
     mail.classList.add("call");
-    answered = true;
-    callId.querySelector("span").textContent = SITE.callLine
-      ? SITE.callLine()
-      : "Connected. Say hi below.";
+    let s = 0;
+    const show = () =>
+      (callId.querySelector("span").textContent = SITE.callLine
+        ? SITE.callLine(s)
+        : `Connected ${String((s / 60) | 0).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}. Say hi below.`);
+    show();
+    callT = setInterval(() => {
+      s++;
+      show();
+    }, 1000);
   });
   $("#copy").addEventListener("click", async () => {
     const o = $("#copied");

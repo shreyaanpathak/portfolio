@@ -6,7 +6,7 @@
    denser, brighter code (room303.css, room303/scenes.js). The Matrix effects are re-skinned and the world adds three
    of its own: bullets, agents and the flex (room303/fx.js).
    This file runs before the page is built, so it holds what the page needs while it builds: the glyphs, the glyph
-   textures the CSS uses, the DRAM cells, and thin hooks that hand the rest to the modules.
+   textures the CSS uses, the DRAM cells, the latency columns, and thin hooks that hand the rest to the modules.
    Everything in here is drawn at runtime; there are no image assets. */
 (() => {
   const SKIN = (window.SKIN = window.SKIN || {});
@@ -285,9 +285,19 @@
     levels: 12,
     fps: 30,
     ink: {
+      addr: "rgba(61,255,124,.42)",
+      hi: "#EFFFF4",
+      rule: "rgba(61,255,124,.16)",
       cross: "rgba(61,255,124,.06)",
       sweep: "120,255,165",
       line: "#E9FFF0",
+    },
+    labels: {
+      refreshing: "refresh stream",
+      leaking: "decaying",
+      idle: "waiting for the bus",
+      ref: "REF row",
+      wr: "WR row",
     },
     // lit cells: each brightness level is a different glyph, so a leaking cell flickers through code as it fades;
     // the dead cell and the empty socket are blank (over() draws them into the mass)
@@ -321,7 +331,21 @@
     },
   };
   function dramMass(c, st) {
-    const { gut, cell, cols, rows, TOP, row, refreshing, bits, charge, t } = st,
+    const {
+        W,
+        H,
+        gut,
+        cell,
+        cols,
+        rows,
+        TOP,
+        row,
+        refreshing,
+        ptr,
+        bits,
+        charge,
+        t,
+      } = st,
       n = cols * rows;
     const key = cell + ":" + dpr();
     if (massKey !== key) {
@@ -398,7 +422,73 @@
           );
       }
     }
+    // the address gutter, again, in this world's type
+    c.clearRect(0, 0, gut - 8, H);
+    const pr = ptr ? Math.floor((ptr.y - TOP) / cell) : -1,
+      pc = ptr ? Math.floor((ptr.x - gut) / cell) : -1,
+      inGrid = pr >= 0 && pr < rows && pc >= 0 && pc < cols;
+    const addr = (y) =>
+      "0x" + ((y * cols) >> 3).toString(16).toUpperCase().padStart(4, "0");
+    c.font = `${W < 480 ? 9 : 10}px "JetBrains Mono", ui-monospace, monospace`;
+    c.textBaseline = "middle";
+    c.textAlign = "left";
+    for (let y = 0; y < rows; y += 6) {
+      if (Math.abs(y - row) < 3 || (inGrid && Math.abs(y - pr) < 3)) continue;
+      c.fillStyle = SKIN.dram.ink.addr;
+      c.fillText(addr(y), 8, TOP + y * cell + cell / 2);
+    }
+    c.fillStyle = SKIN.dram.ink.hi;
+    if (refreshing && !reduce) c.fillText(addr(row), 8, TOP + row * cell);
+    if (inGrid) c.fillText(addr(pr), 8, TOP + pr * cell + cell / 2);
   }
+
+  /* ---------- latency: four columns of falling code whose heights are the values ---------- */
+  SKIN.gauges = {
+    colors: ["#3DFF7C", "#8CFFB0", "#C8FFD9", "#F2FFF6"],
+    make(name, color) {
+      const el = document.createElement("div");
+      el.className = "gauge r3-gz";
+      el.style.setProperty("--c", color);
+      el.innerHTML = `<div class="r3-col"><i class="r3-fill"></i></div><span class="r3-nm">${name}</span><b>…</b>`;
+      return el;
+    },
+    set(el, v, mx, text) {
+      el.style.setProperty(
+        "--h",
+        (Math.max(0.04, Math.min(1, v / mx)) * 100).toFixed(1) + "%",
+      );
+      el.querySelector("b").textContent = text;
+    },
+  };
+  // the strip under them: the last frames as a row of short streams, the p95 line as dim dashes
+  SKIN.spark = (c, w, h, st) => {
+    const { recent, mx, p95, p99, total } = st,
+      step = 7,
+      cell = 6.6,
+      n = Math.floor((w - 2) / step),
+      vals = recent.slice(-n);
+    c.font = `${cell}px ${R3.KANA}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    vals.forEach((v, i) => {
+      const x = w - (vals.length - i) * step + step / 2,
+        k = Math.max(1, Math.round((Math.min(1, v / mx) * (h - 2)) / cell));
+      for (let j = 0; j < k; j++) {
+        const head = j === k - 1;
+        c.fillStyle = head
+          ? v >= p99
+            ? "#FFFFFF"
+            : "#C8FFD9"
+          : rgba(0.35 + (0.3 * j) / k, (0.3 + (0.55 * j) / k).toFixed(2));
+        glyph(c, GL[(i * 7 + j * 13 + total) & 63], x, h - cell / 2 - j * cell);
+      }
+    });
+    if (st.count) {
+      const y = Math.round(h - Math.min(1, p95 / mx) * h) + 0.5;
+      c.fillStyle = "rgba(184,255,208,.3)";
+      for (let x = 1; x < w; x += 6) c.fillRect(x, y, 3, 1);
+    }
+  };
 
   /* ---------- hooks the modules fill in (scenes.js): photos, the cistern, the phone ---------- */
   R3.photos = [];
@@ -412,6 +502,7 @@
   SKIN.phone = (btn) => {
     btn.innerHTML = '<canvas class="r3-phone" aria-hidden="true"></canvas>';
   };
+  SKIN.wal = { sync: "fsync ok · still" };
   SKIN.sysPrompt = [
     "<s>",
     "You",

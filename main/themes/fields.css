@@ -248,6 +248,7 @@ h2 em {
 .kicker {
   font-family: var(--stamp);
   font-size: 13px;
+  letter-spacing: 0.2em;
   color: var(--ember);
 }
 .kicker::before {
@@ -307,6 +308,7 @@ h2 em {
 
 /* ---------- every panel is a pod's glass ---------- */
 .panel,
+.lat,
 .qa,
 .card,
 .rec.ckpt {
@@ -569,20 +571,12 @@ section.on > .chip .led {
   -webkit-mask: linear-gradient(180deg, #000 40%, transparent);
   mask: linear-gradient(180deg, #000 40%, transparent);
 }
-/* its label (RING 03 · 0X00CAD) sits close to the wider drone, small enough to fit beside the trunk, and hides where
-   the trunk is too near the screen's left edge for it */
 .bus-pkt span {
-  right: calc(100% + 6px);
   font-family: var(--stamp);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(255, 170, 150, 0.8);
-}
-@media (max-width: 1425px) {
-  .bus-pkt span {
-    display: none;
-  }
 }
 .mbus {
   background: rgba(9, 3, 5, 0.88);
@@ -600,16 +594,21 @@ section.on > .chip .led {
   color: var(--ember);
 }
 
-/* ---------- hero: the pod field (DRAM) ---------- */
+/* ---------- hero: the pod field (DRAM) and the power meter (latency) ---------- */
 .bank-h,
-.bank-hint {
+.bank-f div {
   font-family: var(--stamp);
-}
-.bank-h {
   letter-spacing: 0.06em;
 }
 .bank-h b {
   color: var(--text);
+}
+.bank-h .live {
+  color: var(--ember);
+}
+.bank-h .live::before {
+  background: var(--ember);
+  box-shadow: 0 0 8px var(--pod);
 }
 #dram {
   background: #050103;
@@ -617,6 +616,75 @@ section.on > .chip .led {
   box-shadow:
     inset 0 0 0 1px #000,
     inset 0 0 40px rgba(0, 0, 0, 0.8);
+}
+.bank-f b {
+  color: var(--core);
+}
+.lat {
+  font-family: var(--stamp);
+}
+.lat-h {
+  color: var(--text-2);
+  letter-spacing: 0.06em;
+}
+.lat-h .dot {
+  background: var(--ember);
+  box-shadow: 0 0 8px var(--pod);
+}
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.gauge.fl-meter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--stamp);
+}
+.fl-meter svg {
+  display: block;
+  width: 38px;
+  height: auto;
+  overflow: visible;
+}
+.fl-meter .fl-lvl {
+  transition: transform 0.6s var(--ease);
+}
+.fl-meter.hot svg {
+  filter: drop-shadow(0 0 8px rgba(255, 70, 40, 0.7));
+}
+.fl-mn {
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.gauge.fl-meter b {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.strip {
+  position: relative;
+  margin-top: 12px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #0a0305;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 120, 96, 0.12),
+    0 0 0 2px #030102;
+}
+#spark {
+  margin-top: 0;
+  height: 40px;
+}
+.lat-f {
+  color: var(--muted);
 }
 
 /* ---------- now: four pod columns drained in one instruction ---------- */
@@ -816,6 +884,11 @@ section.on > .chip .led {
 .card h3 {
   color: var(--text);
 }
+.card .kind {
+  font-family: var(--stamp);
+  letter-spacing: 0.16em;
+  color: var(--ember);
+}
 .card .meta span {
   font-family: var(--stamp);
   letter-spacing: 0.06em;
@@ -824,6 +897,14 @@ section.on > .chip .led {
 }
 
 /* ---------- skills: the tower in cross-section, fog instead of water ---------- */
+.ice-res .path b {
+  border-color: rgba(255, 120, 96, 0.26);
+}
+.ice-res .path b.ok {
+  background: var(--pod);
+  border-color: var(--pod);
+  color: #1a0204;
+}
 .ice-res .know.hit {
   color: var(--ember);
 }
@@ -851,9 +932,11 @@ section.on > .chip .led {
 }
 .ice-slot {
   border-color: rgba(255, 150, 128, 0.2);
+  color: rgba(255, 170, 150, 0.4);
 }
 .ice-lvl {
   font-family: var(--stamp);
+  color: rgba(255, 170, 150, 0.62);
 }
 .ice-lvl b {
   color: var(--core);
@@ -861,6 +944,10 @@ section.on > .chip .led {
 .ice-blk {
   border-color: rgba(255, 150, 128, 0.2);
   border-radius: 14px;
+}
+.ice-cap {
+  font-family: var(--stamp);
+  color: rgba(255, 170, 150, 0.5);
 }
 .ice-blk.checked {
   border-color: rgba(255, 150, 128, 0.55);
@@ -874,12 +961,19 @@ section.on > .chip .led {
 .ice-bkt {
   border-color: rgba(255, 150, 128, 0.4);
   background: rgba(10, 3, 5, 0.85);
+  color: rgba(255, 190, 170, 0.75);
   border-radius: 8px;
 }
 .ice-bkt.probe {
   border-color: var(--ember);
   background: rgba(240, 64, 44, 0.3);
   box-shadow: 0 0 16px rgba(240, 64, 44, 0.6);
+}
+.ice-null {
+  color: rgba(255, 170, 150, 0.45);
+}
+.ice-null.probe {
+  text-shadow: 0 0 10px var(--ember);
 }
 .ping {
   background: var(--core);
@@ -979,6 +1073,19 @@ section.fl-on .fl-pulse {
   font-family: var(--stamp);
   letter-spacing: 0.08em;
 }
+.rec .lsn b {
+  color: var(--ember);
+}
+.rec .sync {
+  font-family: var(--stamp);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.rec .sync::before {
+  background: var(--ember);
+  box-shadow: 0 0 6px var(--pod);
+}
 .rec.ckpt::before {
   left: -32px;
   top: 24px;
@@ -993,6 +1100,9 @@ section.fl-on .fl-pulse {
   box-shadow:
     0 0 0 1px rgba(255, 140, 118, 0.35),
     0 0 20px rgba(255, 70, 40, 0.8);
+}
+.rec.ckpt .lsn {
+  color: var(--text-2);
 }
 .pubs {
   list-style: none;
@@ -1045,6 +1155,9 @@ section.fl-on .fl-pulse {
   background: rgba(8, 3, 5, 0.82);
   color: var(--text-2);
 }
+.gn.entry span::after {
+  color: var(--ember);
+}
 .gn.seen i {
   border-color: var(--ember);
 }
@@ -1055,22 +1168,84 @@ section.fl-on .fl-pulse {
     0 0 0 2px #040102,
     0 0 18px rgba(255, 60, 30, 0.8);
 }
+.gn .read {
+  color: var(--core);
+  background: rgba(240, 64, 44, 0.2);
+  border-color: rgba(255, 120, 80, 0.45);
+}
 .ann aside {
   border-left-color: rgba(0, 0, 0, 0.8);
 }
-.hits li {
+.tier,
+.hits li,
+.cpu-out,
+.pq {
   border-color: rgba(255, 120, 96, 0.16);
   background: rgba(8, 3, 5, 0.45);
+}
+.tier b,
+.cpu-out b {
+  color: var(--ember);
 }
 .hits li:first-child {
   border-color: rgba(255, 110, 70, 0.45);
 }
 .side-h,
+.mem-h,
 .hits .k {
   font-family: var(--stamp);
+  letter-spacing: 0.14em;
+}
+.mem {
+  border-top-color: rgba(0, 0, 0, 0.8);
+  background: rgba(5, 1, 3, 0.35);
+}
+.pq i {
+  border-radius: 50%/42%;
+  background: rgba(120, 30, 24, 0.35);
+}
+.pq i.cmp {
+  background: radial-gradient(circle at 50% 65%, #ffb08a, #e0322a 60%);
+  box-shadow: 0 0 8px rgba(255, 60, 30, 0.7);
+}
+.slot {
+  border-color: rgba(255, 120, 96, 0.22);
+  border-radius: 12px;
+}
+.slot.full {
+  border-color: rgba(255, 110, 70, 0.5);
+  background: rgba(240, 64, 44, 0.14);
+}
+/* silos for the SSD's sectors */
+.sec-b {
+  border-color: rgba(255, 120, 96, 0.18);
+  border-radius: 10px 10px 3px 3px;
+  background: linear-gradient(
+    180deg,
+    rgba(40, 14, 16, 0.6),
+    rgba(10, 3, 5, 0.6)
+  );
+}
+.sec-b.reading {
+  background: linear-gradient(180deg, #ff7a4a, #c8281e);
+  border-color: var(--ember);
+  color: #1a0204;
+}
+.sec-b.done {
+  border-color: rgba(255, 110, 70, 0.5);
+}
+.pkt {
+  background: var(--core);
+  box-shadow:
+    0 0 0 5px rgba(240, 64, 44, 0.28),
+    0 0 14px var(--ember);
 }
 
 /* ---------- FAQ: a rack of pods; tokens fill them red, eviction drains one dark ---------- */
+.pool-h {
+  font-family: var(--stamp);
+  letter-spacing: 0.06em;
+}
 .blocks {
   gap: 6px;
 }
@@ -1140,6 +1315,11 @@ section.fl-on .fl-pulse {
 .kb.evict .kt div {
   color: rgba(160, 150, 170, 0.5);
 }
+.kvstat div {
+  border-color: rgba(255, 120, 96, 0.16);
+  background: rgba(8, 3, 5, 0.45);
+  font-family: var(--stamp);
+}
 .qa {
   border-radius: 20px;
 }
@@ -1161,9 +1341,18 @@ section.fl-on .fl-pulse {
   font-family: var(--stamp);
   border-color: rgba(255, 120, 96, 0.26);
 }
+.badge.hit {
+  border-color: rgba(255, 110, 70, 0.55);
+  color: var(--ember);
+  background: rgba(240, 64, 44, 0.14);
+}
 .badge.gone {
   border-color: rgba(170, 160, 190, 0.4);
   color: var(--bad);
+}
+.btab i {
+  border-color: rgba(255, 110, 70, 0.45);
+  color: var(--ember);
 }
 
 /* ---------- contact: Unplug. The socket at the back of the neck ---------- */
@@ -1172,6 +1361,8 @@ section.fl-on .fl-pulse {
 }
 .callid {
   font-family: var(--stamp);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .callid i {
   background: var(--pod);
@@ -1405,6 +1596,7 @@ footer {
 .chip .die,
 .kb.used,
 .reg-lane.full,
+.fl-meter .fl-lvl,
 .rec::before {
   transition:
     filter 0.25s,
@@ -1470,6 +1662,9 @@ footer {
   .phone {
     width: 120px;
     height: 148px;
+  }
+  .gauges {
+    gap: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

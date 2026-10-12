@@ -4,8 +4,8 @@
    the screens. Clinical pure white walls and light grey seams; charcoal bezels are the only large dark masses; every
    screen is grayscale with a warm sepia cast; Neo black is the single accent; Matrix green appears only in code.
    This script runs before the page is built and leaves the world's hooks in window.SKIN (white.css is the look):
-     - the components' drawings: DRAM pixels on a CRT, the cistern as a plaster scale model on the floor, the WAL as
-       versions, DiskANN as a blueprint, the phone on a small monitor
+     - the components' drawings: DRAM pixels on a CRT, four latency monitors and a sepia oscilloscope, the cistern as
+       a plaster scale model on the floor, the WAL as versions, DiskANN as a blueprint, the phone on a small monitor
      - the copy: the WAL in versions, the FAQ in the Architect's voice
      - the Matrix effects, re-skinned (the code itself stays green) and two new events, Echo and Observed
    The rest lives in modules loaded on demand: white/screens.js (the character and the screens), white/room.js (the
@@ -13,9 +13,22 @@
 (() => {
   const SKIN = (window.SKIN = window.SKIN || {});
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = (s) =>
+    String(s).replace(
+      /[<>&"]/g,
+      (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c],
+    );
   const rand = (a, b) => a + Math.random() * (b - a);
   SKIN.id = "white";
   SKIN.sound = { bed: "amb_white", vol: 0.3, hum: false }; // (only white noise: page/sound.js)
+
+  // the screens' sepia: bright, mid and dim warm greys (also in white.css as --sep, --sep-2, --sep-3)
+  const SEP = {
+    hi: "#F2EBDC",
+    mid: "#CDBFA3",
+    lo: "#8C826F",
+    rgb: "242,235,220",
+  };
 
   // a tile of warm static, made once: CSS uses it for every screen that snaps to static (--wr-noise)
   try {
@@ -62,11 +75,13 @@
   SKIN.copy = {
     "#skills h2": "Skills, as a <em>scale model.</em>",
     "#skills .lede":
-      "Each skill hashes to a slot just under the floor; only collisions sink deeper into the reflection.",
+      "Every key hashes to one block in the wide front yard. If that block is full it gets two choices in the backyard and takes the emptier bin. Only when both are full does it sink to the chained lists at the very bottom. Only the tip of the model stands above the floor; the levels are in its reflection.",
     "#skills .kicker": "Iceberg hashing",
     "#experience h2": "Experience, in <em>versions.</em>",
     "#experience .lede":
       "Each version of the system was written in full and made durable before the next one began. Nothing is overwritten. The record only grows.",
+    "#walReplay":
+      '<i class="ph ph-arrow-counter-clockwise"></i> Replay the versions',
     "#contact h2": "Choose a <em>door.</em>",
     "#callId span": "Incoming call",
   };
@@ -207,7 +222,7 @@
       g.addColorStop(0, "rgba(255,250,240,.22)");
       g.addColorStop(1, "rgba(255,250,240,0)");
       c.fillStyle = g;
-      c.fillRect(gut, sy, W - gut, 10);
+      c.fillRect(gut - 7, sy, W - gut + 7, 10);
     }
   }
   SKIN.dram = {
@@ -219,10 +234,99 @@
     fps: 30,
     font: '600 {px}px "IBM Plex Sans", system-ui, sans-serif',
     ink: {
+      addr: "rgba(205,191,163,.42)",
+      hi: SEP.hi,
+      rule: "rgba(205,191,163,.14)",
       cross: "rgba(242,235,220,.05)",
-      sweep: "242,235,220", // the screens' sepia (--sep-rgb in white.css)
+      sweep: SEP.rgb,
       line: "rgba(255,250,240,.9)",
     },
+    labels: {
+      refreshing: "vertical sweep",
+      leaking: "decaying",
+      idle: "observing",
+      ref: "SWEEP",
+      wr: "WRITE",
+    },
+  };
+
+  /* ---------- latency: four small monitors with large numerals, and a sepia oscilloscope ---------- */
+  const GAUGE_CAP = ["median", "tail", "far tail", "worst"];
+  SKIN.gauges = {
+    colors: ["#F2EBDC", "#E3D6BC", "#D3C29F", "#C3AD84"],
+    make(name, color, i) {
+      const el = document.createElement("div");
+      el.className = "gauge wr-g";
+      el.style.setProperty("--gc", color);
+      el.innerHTML = `<div class="wr-g-scr"><span class="wr-g-n">${esc(name)}</span><b>…</b><i class="wr-g-bar"><s></s></i></div><span class="wr-g-cap"><i></i>${GAUGE_CAP[i] || ""}</span>`;
+      return el;
+    },
+    set(el, v, mx, text) {
+      const m = /^(-?[\d.]+)\s*([a-zµ]*)$/i.exec(String(text));
+      el.querySelector("b").innerHTML = m
+        ? `${m[1]}<small>${esc(m[2])}</small>`
+        : esc(text);
+      el.querySelector(".wr-g-bar s").style.transform =
+        `scaleX(${Math.max(0.02, Math.min(1, v / mx)).toFixed(3)})`;
+    },
+  };
+  SKIN.spark = function scope(sc, w, h, st) {
+    const { recent, p95, mx, total } = st,
+      pen = w - 8,
+      bw = pen / 120;
+    sc.fillStyle = "#151412";
+    sc.fillRect(0, 0, w, h);
+    sc.strokeStyle = "rgba(242,235,220,.07)";
+    sc.lineWidth = 1;
+    sc.beginPath();
+    for (let x = pen - ((total * bw) % 16); x > 0; x -= 16) {
+      sc.moveTo(x + 0.5, 0);
+      sc.lineTo(x + 0.5, h);
+    }
+    for (let k = 1; k < 4; k++) {
+      sc.moveTo(0, Math.round((k * h) / 4) + 0.5);
+      sc.lineTo(w, Math.round((k * h) / 4) + 0.5);
+    }
+    sc.stroke();
+    const yOf = (v) => h - 4 - Math.min(1, v / mx) * (h - 8);
+    if (st.count) {
+      sc.setLineDash([2, 3]);
+      sc.strokeStyle = "rgba(205,191,163,.45)";
+      sc.beginPath();
+      sc.moveTo(0, yOf(p95));
+      sc.lineTo(w, yOf(p95));
+      sc.stroke();
+      sc.setLineDash([]);
+    }
+    if (!recent.length) return;
+    const xOf = (i) => pen - (recent.length - 1 - i) * bw;
+    sc.strokeStyle = SEP.hi;
+    sc.lineWidth = 1.1;
+    sc.lineJoin = "round";
+    sc.shadowColor = "rgba(255,236,200,.75)";
+    sc.shadowBlur = 4;
+    sc.beginPath();
+    recent.forEach((v, i) =>
+      i ? sc.lineTo(xOf(i), yOf(v)) : sc.moveTo(xOf(i), yOf(v)),
+    );
+    sc.stroke();
+    sc.shadowBlur = 0;
+    sc.fillStyle = "#FFF6E6";
+    recent.forEach((v, i) => {
+      if (v >= st.p99) {
+        sc.fillRect(xOf(i) - 1.5, yOf(v) - 1.5, 3, 3);
+      }
+    });
+    const py0 = yOf(recent[recent.length - 1]);
+    sc.fillStyle = "#FFFBF2";
+    sc.shadowColor = "#FFE9C4";
+    sc.shadowBlur = 8;
+    sc.beginPath();
+    sc.arc(pen, py0, 1.8, 0, Math.PI * 2);
+    sc.fill();
+    sc.shadowBlur = 0;
+    sc.fillStyle = "rgba(0,0,0,.22)";
+    for (let y = 0; y < h; y += 3) sc.fillRect(0, y, w, 1);
   };
 
   /* ---------- projects: photos in sepia, through the screen's scanlines (white.css) ---------- */
@@ -235,6 +339,11 @@
   // reflection, the rest of the model: the wide level 1 band of blocks, the narrower level 2 bins, the sump of level 3
   // with its chains. The page lays its cages, bins, keys and chains over the same coordinates.
   SKIN.cisternBubbles = false;
+  SKIN.levels = {
+    l1: ["Level 1", "front yard · 5 blocks × 4 slots"],
+    l2: ["Level 2", "backyard · two choices, emptier bin"],
+    l3: ["Level 3", "chained buckets · rare"],
+  };
   SKIN.cistern = function model({ L1, L2, L3, chain }) {
     const f = (v) => v.toFixed(1);
     // the tip: an irregular faceted peak, lit evenly from the room, the faces told apart by soft greys
@@ -375,11 +484,20 @@
       <path d="M0 150.5H1000" stroke="rgba(13,15,14,.16)"/><path d="M0 152H1000" stroke="rgba(255,255,255,.9)"/>
       <g>${tip}</g>
       <path d="M150 714H850" stroke="rgba(13,15,14,.25)" stroke-width=".7"/>${ticks}
+      <text x="24" y="30" class="wr-svg-cap">scale model · 1 : 100</text>
+      <text x="24" y="136" class="wr-svg-cap">the floor: every lookup starts at the surface</text>
+      <text x="24" y="176" class="wr-svg-cap dim">in the reflection</text>
+      <text x="500" y="708" text-anchor="middle" class="wr-svg-cap dim">700 units</text>
     </svg>`;
   };
 
   /* ---------- WAL: versions of the system ---------- */
   SKIN.wal = {
+    sync: "sealed · durable",
+    lsn: (n) =>
+      `<span class="wr-v">version</span><span class="wr-vn">${n}</span>`,
+    ckpt: "being written",
+    title: () => "The seventh version is being written.",
     d: "Six versions are sealed. Three published papers are recorded in them:",
     more: "Read the rest of the record",
   };
@@ -405,7 +523,10 @@
           <pattern id="wrBp5" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="rgba(13,15,14,.08)" stroke-width=".7"/></pattern></defs>
         <rect width="1000" height="656" fill="url(#wrBp)"/><rect width="1000" height="656" fill="url(#wrBp5)"/>
         <g class="wr-ruler" stroke="rgba(13,15,14,.35)" stroke-width=".7">${ruler}</g><g class="wr-ruler-n">${nums}</g>
-        <path d="${crop}" fill="none" stroke="rgba(13,15,14,.5)" stroke-width=".9"/>`;
+        <path d="${crop}" fill="none" stroke="rgba(13,15,14,.5)" stroke-width=".9"/>
+        <g class="wr-tb"><rect x="22" y="602" width="196" height="40" fill="rgba(255,255,255,.7)" stroke="rgba(13,15,14,.4)" stroke-width=".8"/>
+          <path d="M22 618H218M150 602V642" stroke="rgba(13,15,14,.3)" stroke-width=".6"/>
+          <text x="28" y="613">DRAWING 06 · RETRIEVAL GRAPH</text><text x="28" y="635">SCALE 1:1 · UNITS: HOPS</text><text x="156" y="635">REV 6</text></g>`;
     })(),
   };
 
@@ -430,10 +551,11 @@
           })
           .join("")}</g>
         <g class="wr-ph-hs"><path d="M72 84c0-9 6-12 12-12h52c6 0 12 3 12 12c0 4-3 6-6 6h-6c-3 0-4-2-4-5v-2H88v2c0 3-1 5-4 5h-6c-3 0-6-2-6-6z" fill="url(#wrPhBody)"/><path d="M80 75h60" stroke="rgba(255,255,255,.35)" stroke-width="1.2" stroke-linecap="round"/></g>
+        <text class="wr-ph-t ring" x="110" y="39" text-anchor="middle" letter-spacing="2.6">INCOMING</text><text class="wr-ph-t open" x="110" y="39" text-anchor="middle" letter-spacing="2.6">LINE OPEN</text>
       </g>
       <rect x="14" y="12" width="192" height="136" rx="16" fill="url(#wrPhScan)"/>
       <path d="M22 22q50-12 120-6" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8" stroke-linecap="round"/>
-      <text class="wr-ph-cap" x="188" y="165" text-anchor="end">Answer</text><circle class="wr-ph-led" cx="200" cy="162" r="2.6"/>
+      <text class="wr-ph-cap" x="20" y="165" letter-spacing="1.4">LINE 1</text><text class="wr-ph-cap" x="188" y="165" text-anchor="end" letter-spacing="1.4">ANSWER</text><circle class="wr-ph-led" cx="200" cy="162" r="2.6"/>
     </svg>`;
   };
 
@@ -580,7 +702,8 @@
     (SITE.sections || []).forEach((s, i) => {
       s.dataset.depth = "bay " + String(i + 1).padStart(2, "0");
     });
-    SITE.callLine = () => "Line open. The left door is yours.";
+    SITE.callLine = (s) =>
+      `Line open ${String((s / 60) | 0).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}. The left door is yours.`;
   };
   SKIN.mount = function mount() {
     if (window.top !== window) return; // the intro reads this page in a hidden frame

@@ -8,6 +8,8 @@ import {
   rand,
   pick,
   wait,
+  visitor,
+  tagOf,
   paint,
   onScreen,
   SCREENS,
@@ -251,8 +253,18 @@ export function channelTiles(mask) {
 export async function echo() {
   const screens = onScreen(SCREENS, 30, 22).filter((e) => !e.closest(".chip"));
   if (screens.length < 3) return;
+  const v = visitor(),
+    tg = tagOf(v),
+    stamp = "FRAME " + String(Date.now() % 10000).padStart(4, "0");
   room.react("recognition", 4200);
-  const ovs = screens.map((el) => cover(el, "wr-echo", "<canvas></canvas>"));
+  const ovs = screens.map((el) => {
+    const o = cover(
+      el,
+      "wr-echo",
+      `<canvas></canvas><span>${stamp} · ${tg}</span>`,
+    );
+    return o;
+  });
   await frameNext();
   ovs.forEach((o) =>
     paint(o.querySelector("canvas"), {
@@ -293,12 +305,20 @@ const cursorDist = (el) => {
 };
 export async function observed() {
   const r = room.reaction() === "you" ? "curiosity" : room.reaction();
-  const near = onScreen(".card .media, .rec .lsn, #iceRes, .asm", 60, 40)
+  const near = onScreen(
+    ".card .media, .rec .lsn, #iceRes, .wr-g-scr, .asm",
+    60,
+    40,
+  )
     .sort((a, b) => cursorDist(a) - cursorDist(b))
     .slice(0, 3);
   room.react(r, 3600);
   const ovs = near.map((el) =>
-    cover(el, "wr-echo wr-obs", "<canvas></canvas>"),
+    cover(
+      el,
+      "wr-echo wr-obs",
+      `<canvas></canvas><span>${r === "you" ? "observing" : r} · ${tagOf(visitor())}</span>`,
+    ),
   );
   await frameNext();
   ovs.forEach((o, i) => {

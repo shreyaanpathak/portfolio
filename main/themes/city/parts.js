@@ -32,7 +32,8 @@ function spire(g) {
     ${ribs}${lights}<rect y="560" width="1000" height="160" fill="url(#csFurnace)"/>
     <rect y="120" width="1000" height="70" fill="url(#csCloud)" class="cs-cloud"/>
     <path d="M500 18L496 -10M500 18L470 60M500 18L530 60" stroke="rgba(220,226,255,.6)" stroke-width="1.2" fill="none" class="cs-arc"/>
-    <g class="cs-hooks">${hooks}</g></svg>`;
+    <g class="cs-hooks">${hooks}</g>
+    <text x="24" y="150" class="cs-cap">cloud layer: your lookup starts here</text></svg>`;
 }
 
 // a bolt from the section's tower (its chip) into the component, when the bus delivers

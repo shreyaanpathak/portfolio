@@ -12,7 +12,7 @@ export function create({ CITY, sky, reduce }) {
   const root = document.documentElement;
   async function lightning() {
     if (reduce || !sky) return;
-    const shadows = [...document.querySelectorAll(".panel, .bank, .card")]
+    const shadows = [...document.querySelectorAll(".panel, .bank, .lat, .card")]
       .filter((e) => {
         const r = e.getBoundingClientRect();
         return r.bottom > 0 && r.top < innerHeight;

@@ -145,12 +145,12 @@ function label(ctl) {
     requestAnimationFrame(follow);
   })();
 }
-// under the nav: scanning while it looks for you, then the ten seconds of its attack as a red bar draining
+// under the nav: LOCKING ON while it scans you, then the ten seconds of its attack as a red bar draining
 function threat(ctl) {
   const el = document.createElement("div");
   el.className = "mx-threat";
   el.setAttribute("role", "status");
-  el.innerHTML = "<b>Sentinel</b><i><s></s></i><span>Scanning</span>";
+  el.innerHTML = "<b>SENTINEL</b><i><s></s></i><span>LOCK</span>";
   document.body.appendChild(el);
   const bar = el.querySelector("s"),
     num = el.querySelector("span"),
@@ -161,14 +161,16 @@ function threat(ctl) {
       stunned = !ctl.dying && ctl.stunned();
     bar.style.transform = `scaleX(${(r / ATTACK).toFixed(3)})`;
     num.textContent = ctl.dying
-      ? "Down"
+      ? "DOWN"
       : stunned
-        ? "Stunned"
+        ? "STUNNED"
         : hud.lost
-          ? "No match"
-          : hud.attacking && !hud.searching
-            ? (r / 1000).toFixed(1)
-            : "Scanning";
+          ? "NO MATCH"
+          : hud.searching
+            ? "SEARCH"
+            : hud.attacking
+              ? (r / 1000).toFixed(1)
+              : "LOCK";
     el.classList.toggle("lost", !!hud.lost && !ctl.dying);
     el.classList.toggle(
       "locking",
@@ -276,7 +278,7 @@ async function attack(ctl, hud) {
   if (ctl.dying) ctl.el.style.zIndex = "";
   return !ctl.dying;
 }
-// you're dead: everything floods red, then black; you wake at the top of the page
+// you're dead: everything floods red, then black; the signal's lost; you wake at the top of the page
 async function youDie(ctl) {
   const v = me();
   v.deaths = (v.deaths || 0) + 1;
@@ -284,7 +286,8 @@ async function youDie(ctl) {
   const d = document.createElement("div");
   d.className = "mx-death";
   d.setAttribute("role", "alert");
-  d.innerHTML = "<p><b>A Sentinel found you.</b></p>";
+  d.innerHTML =
+    "<p><b>SIGNAL LOST</b><span>A Sentinel found you.</span><em>reconnecting at the top of the line…</em></p>";
   document.body.appendChild(d);
   await wait(30);
   d.classList.add("on");

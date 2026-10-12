@@ -9,16 +9,24 @@ function build(open) {
   g.className = "lc-gate" + (open ? " open" : "");
   g.setAttribute("aria-hidden", "true");
   g.innerHTML = `<div class="lc-gate-h l"><b>GATE</b><i class="lc-bolt"></i><i class="lc-bolt b2"></i></div><div class="lc-gate-h r"><b>3</b><i class="lc-bolt"></i><i class="lc-bolt b2"></i></div>
-    <div class="lc-gate-beacon"><i></i></div>`;
+    <div class="lc-gate-beacon"><i></i></div><div class="lc-gate-msg"></div>`;
   document.body.appendChild(g);
   return g;
+}
+async function say(g, text) {
+  const m = g.querySelector(".lc-gate-msg");
+  for (let i = 1; i <= text.length; i++) {
+    m.textContent = text.slice(0, i);
+    await wait(18);
+  }
 }
 export async function arrive(api) {
   const g = build(false);
   api.uncover(); // the page is behind the gate now
   await wait(60);
   g.classList.add("on");
-  await wait(660); // the beacon turns a moment while the gate is shut
+  await say(g, "dock clearance granted");
+  await wait(260);
   g.classList.add("unlock"); // the locking bolts draw back
   await wait(380);
   g.classList.add("open"); // and the halves part
@@ -33,5 +41,6 @@ export async function leave() {
   g.classList.remove("open");
   await wait(900);
   g.classList.remove("unlock");
-  await wait(460); // shut behind you
+  await say(g, "gate sealed");
+  await wait(260);
 }

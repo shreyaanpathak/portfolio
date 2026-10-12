@@ -13,7 +13,8 @@ export function loop() {
   run.className = "mb-runout";
   run.innerHTML = `<svg class="mb-bore" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${bore()}</svg>
     <i class="mb-far" aria-hidden="true"><b><span class="mb-name">MOBIL</span> AVE</b></i>
-    <p class="mb-eol"><span>End of the line.</span><a href="#top" class="mb-back">Back to the top</a></p>`;
+    <p class="mb-eol"><span>End of the line.</span> This line runs in a loop: the tunnel comes out at the top of the same platform.
+    <a href="#top" class="mb-back">Walk through to the top</a></p>`;
   const foot = document.querySelector("body > footer");
   (foot || document.querySelector("main")).after(run);
   const far = run.querySelector(".mb-far");

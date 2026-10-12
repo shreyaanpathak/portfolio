@@ -1,12 +1,15 @@
-// THE PAGE'S LIFE (the Source). Panels carry a spark of light round their rims while they're on screen; FAQ answers
-// stream in as gold code before they settle into ivory; the cistern's words become the tower's; a search on the
-// writing graph hops as a spark of white light; answering the phone floods the screen with light from it.
+// THE PAGE'S LIFE (the Source). Mono labels flicker into gold code for a moment, the way the résumé's glyphs do;
+// panels carry a spark of light round their rims while they're on screen; FAQ answers stream in as gold code before
+// they settle into ivory; the cistern's words become the tower's; a search on the writing graph hops as a spark of
+// white light; answering the phone floods the screen with light from it.
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SCR = "01ZXV=*+<>:#%$&@"; // ASCII only: in Plex Mono every one is as wide as the letter it replaces
 const rs = () => SCR[(Math.random() * SCR.length) | 0];
 
 export default function glow(SKIN) {
-  [seen, towerWords, faqCode, hops, phone].forEach((fn) => {
+  const parts = [seen, towerWords, faqCode, hops, phone];
+  if (!reduce) parts.push(flicker);
+  parts.forEach((fn) => {
     try {
       fn(SKIN);
     } catch (e) {
@@ -40,6 +43,56 @@ function seen(SKIN) {
   document.querySelectorAll("main > section").forEach((s) => io.observe(s));
 }
 
+/* ---------- mono labels flicker into gold code, then decode back ---------- */
+const LABELS =
+  ".chip b, main .kicker, .rec .lsn b, .bank-h b, .lat-h > span:first-child, .asm-h > span:first-child, .side-h, .pool-h b, .card .kind, .kh > span:first-child, .sec-b b, .sx-flare > span, .cl-label, .ice-lvl b, .ice-cap, .tier small, .mem-h > span:first-child, .regrow .nm small";
+function flick(el) {
+  const t = el.textContent,
+    n = t.length;
+  if (!t.trim() || el._fl) return;
+  el._fl = 1;
+  el.classList.add("sx-code");
+  const code = (k) =>
+    [...t].map((c, i) => (i < k || c === " " ? c : rs())).join("");
+  let k = -3;
+  const per = Math.max(1, Math.ceil(n / 6));
+  (function step() {
+    if (!el.isConnected) {
+      el._fl = 0;
+      return;
+    }
+    if (k >= n) {
+      el.textContent = t;
+      el.classList.remove("sx-code");
+      el._fl = 0;
+      return;
+    }
+    el.textContent = code(Math.max(0, k));
+    k += k < 0 ? 1 : per;
+    setTimeout(step, 46);
+  })();
+}
+function flicker() {
+  const tick = () => {
+    setTimeout(tick, 650 + Math.random() * 900);
+    if (document.hidden || (window.SOURCE && window.SOURCE.quiet)) return;
+    const vis = [...document.querySelectorAll(LABELS)].filter((el) => {
+      if (
+        el.children.length ||
+        el._fl ||
+        el.closest(".mx-truth, .mx-swap, .room")
+      )
+        return false;
+      const r = el.getBoundingClientRect();
+      return r.width && r.bottom > 70 && r.top < innerHeight;
+    });
+    if (vis.length) flick(vis[(Math.random() * vis.length) | 0]);
+  };
+  setTimeout(tick, 1200);
+  window.SOURCE.fire.flicker = (sel) =>
+    flick(document.querySelector(sel || ".chip b"));
+}
+
 /* ---------- FAQ: each new token arrives as gold code and settles into ivory ---------- */
 function faqCode() {
   const list = document.getElementById("faqList");
@@ -60,6 +113,7 @@ function faqCode() {
 
 /* ---------- skills: the lookup climbs the tower instead of sinking ---------- */
 const WORDS = [
+  [/^surface\b/, "base"],
   [/Not in the cistern yet\./, "Not in the tower yet."],
   [/Sinking…/, "Climbing…"],
 ];

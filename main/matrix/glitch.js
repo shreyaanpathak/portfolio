@@ -4,7 +4,7 @@ import { glyphSheet, rainField, hiDPI } from "./code.js";
 import { over, onScreen } from "./dom.js";
 
 export const SMALL =
-  "h3, .rec .title, .reg-lane, .ice-chip, .chips button, .nav ul a, .card .meta span, .bank-hint, .hits li, .kb, .asm .l, .qa button.q, .btn, .ice-res .know";
+  "h3, .rec .title, .reg-lane, .tier, .kvstat > div, .ice-chip, .chips button, .nav ul a, .card .meta span, .bank-f > div, .hits li, .kb, .sec-b, .slot, .asm .l, .qa button.q, .btn, .ice-res .know, .gauge";
 
 // el: what glitches (a small part on screen by default); mode: 'tear' or 'code' (random by default)
 export async function glitch({

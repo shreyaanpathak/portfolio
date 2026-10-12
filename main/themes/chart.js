@@ -47,43 +47,52 @@
     ["smith", "mobil"],
     ["city", "source"],
   ];
-  // what each place is like: where it is, and what's dangerous there
+  // what each place is like: where it is, what's dangerous there, how well the signal carries
   const META = {
     fields: {
       where: "surface · tower 07, ring 03",
       danger: "harvesters · Sentinels",
+      signal: "strong",
     },
     depth: {
       where: "0.4 km down · the sewer lines",
       danger: "Sentinels patrol, but can’t see you",
+      signal: "broadcast depth",
     },
     lastcity: {
       where: "2.1 km down · gate 3",
       danger: "quiet, for now",
+      signal: "clear",
     },
     city: {
       where: "surface · past the storm wall",
       danger: "everything here is a machine",
+      signal: "storm noise",
     },
     room303: {
       where: "the Matrix · heart of the city, floor 3",
       danger: "agents",
+      signal: "code",
     },
     white: {
       where: "the Matrix · above everything",
       danger: "none. you are expected",
+      signal: "perfect",
     },
     mobil: {
       where: "limbo · between the worlds",
       danger: "the train decides",
+      signal: "none",
     },
     smith: {
       where: "the Matrix · everywhere, eventually",
       danger: "him",
+      signal: "his",
     },
     source: {
       where: "the machines’ mainframe",
       danger: "none",
+      signal: "gold",
     },
   };
   // each place's mark, drawn on a 24 px grid
@@ -196,26 +205,41 @@
       <rect y="300" width="1000" height="320" fill="url(#ncRock)"/>${strata}
       <ellipse cx="200" cy="380" rx="200" ry="56" fill="url(#ncRed)"/><ellipse cx="810" cy="360" rx="210" ry="80" fill="url(#ncStorm)"/>
       <ellipse cx="455" cy="470" rx="190" ry="44" fill="url(#ncCold)"/><ellipse cx="640" cy="572" rx="220" ry="56" fill="url(#ncWarm)"/>
-      <path d="M0 410H1000" class="nc-ground"/><text x="500" y="402" class="nc-realm surface" text-anchor="middle">Surface</text>
+      <path d="M0 410H1000" class="nc-ground"/><text x="500" y="402" class="nc-realm surface" text-anchor="middle">SURFACE</text>
       <g class="nc-art">${pods}${spires}${arches}<path d="M570 616a70 40 0 0 1 140 0" class="nc-dome"/></g>
       <rect y="284" width="1000" height="32" fill="url(#ncLimbo)"/><path d="M0 300H1000" class="nc-limbo"/>
-      <text x="24" y="40" class="nc-realm">The Matrix</text><text x="24" y="291" class="nc-realm limbo">Limbo</text><text x="24" y="552" class="nc-realm">The real world</text>
+      <text x="24" y="40" class="nc-realm">THE MATRIX</text><text x="24" y="291" class="nc-realm limbo">LIMBO</text><text x="24" y="552" class="nc-realm">THE REAL WORLD</text>
       ${detail()}
       <g class="nc-routes">${ROUTES.map(([a, b]) => `<path d="${curve(a, b)}" data-r="${a}-${b}"/>`).join("")}</g>
       <g class="nc-lit"></g></svg>`;
   }
-  // the chart's finer detail: edge ticks, a caption for each region, ships running the tunnels, Sentinels patrolling
-  // near the Fields, lightning in the storm over 01
+  // the chart's finer detail: edge ticks with coordinates, a depth scale down the real world, a caption for each
+  // region, ships running the tunnels, Sentinels patrolling near the Fields, lightning in the storm over 01
   function detail() {
     let ticks = "";
     for (let x = 50; x < 1000; x += 50)
-      ticks += `<path d="M${x} 0v${x % 200 ? 5 : 10}M${x} 620v-${x % 200 ? 5 : 10}" class="nc-tick"/>`;
+      ticks +=
+        `<path d="M${x} 0v${x % 200 ? 5 : 10}M${x} 620v-${x % 200 ? 5 : 10}" class="nc-tick"/>` +
+        (x % 200
+          ? ""
+          : `<text x="${x + 3}" y="18" class="nc-coord">${(x / 10).toFixed(0)}°</text>`);
     for (let y = 50; y < 620; y += 50)
       ticks += `<path d="M0 ${y}h${y % 200 ? 5 : 10}M1000 ${y}h-${y % 200 ? 5 : 10}" class="nc-tick"/>`;
+    const scale = [
+      [410, "0 m"],
+      [458, "0.4 km"],
+      [548, "2.1 km"],
+    ]
+      .map(
+        ([y, t]) =>
+          `<path d="M958 ${y}h14" class="nc-scale"/><text x="954" y="${y + 3}" class="nc-depth" text-anchor="end">${t}</text>`,
+      )
+      .join("");
     const caps = [
       [200, 432, "the power plant"],
       [455, 512, "sewer lines"],
       [640, 604, "the dock"],
+      [810, 296, "the storm wall"],
       [200, 168, "heart of the city"],
       [800, 182, "the mainframe"],
     ]
@@ -240,7 +264,7 @@
           `<g class="nc-sent"><circle r="2.4"/><animateMotion dur="8s" begin="-${d}s" repeatCount="indefinite" rotate="auto" path="${patrol}"/></g>`,
       )
       .join("");
-    return `<g class="nc-detail">${ticks}${caps}<path d="${tunnel}" class="nc-tunnel"/>${ships}${sentinels}
+    return `<g class="nc-detail">${ticks}${scale}${caps}<path d="${tunnel}" class="nc-tunnel"/>${ships}${sentinels}
       <path d="M842 262l-14 22 10 2-16 28" class="nc-bolt"/><path d="M770 250l8 16-6 2 10 18" class="nc-bolt b2"/></g>`;
   }
   const badge = (id, found) =>
@@ -295,7 +319,7 @@
         const [x, y] = AT[t.id] || [500, 300],
           found = v.unlocked.includes(t.id);
         return `<button type="button" class="nc-place${found ? " open" : ""}${t.id === here ? " here" : ""}${found && infected(t.id) ? " infected" : ""}" data-id="${t.id}" style="left:${x / 10}%;top:${y / 6.2}%;--c:${t.color}"
-        aria-label="${esc(found ? t.name + ", " + t.place : t.word + ", signal unknown")}${t.id === here ? ", you are here" : ""}">${badge(t.id, found)}<span class="nc-label">${found ? `<b>${esc(t.name)}</b>${t.id === here ? "<small>You are here</small>" : infected(t.id) ? "<small>Smith's</small>" : ""}` : "<b>Signal unknown</b>"}</span></button>`;
+        aria-label="${esc(found ? t.name + ", " + t.place : t.word + ", signal unknown")}${t.id === here ? ", you are here" : ""}">${badge(t.id, found)}<span class="nc-label">${found ? `<b>${esc(t.name)}</b>${t.id === here ? "<small>you are here</small>" : infected(t.id) ? "<small>Smith</small>" : ""}` : "<b>signal unknown</b>"}</span></button>`;
       })
       .join("");
     dlg.querySelectorAll(".nc-place").forEach((b) => {
@@ -319,10 +343,10 @@
     dlg.querySelector(".nc-tile").innerHTML = badge(id, found);
     const legs = sel ? path(T.current, id) : [];
     dlg.querySelector(".nc-kind").textContent = here
-      ? ""
+      ? "you are here"
       : !found
-        ? "No signal"
-        : `Destination · ${legs.length} ${legs.length === 1 ? "jump" : "jumps"}${
+        ? "no signal"
+        : `destination · ${legs.length} ${legs.length === 1 ? "jump" : "jumps"}${
             legs.length > 1
               ? " · via " +
                 legs
@@ -333,7 +357,7 @@
           }`;
     dlg.querySelector(".nc-name").textContent = found
       ? t.name
-      : `${t.word[0].toUpperCase() + t.word.slice(1)} · signal unknown`; // (its colour: all there is to know of it)
+      : `${t.word[0].toUpperCase() + t.word.slice(1)} · signal unknown`;
     dlg.querySelector(".nc-desc").textContent = here
       ? `${t.place[0].toUpperCase() + t.place.slice(1)}.`
       : found
@@ -341,7 +365,7 @@
         : t.hint;
     const m = META[id] || {};
     dlg.querySelector(".nc-meta").innerHTML = found
-      ? `<span><i>Location</i>${esc(m.where || "")}</span><span><i>Danger</i>${esc(m.danger || "")}</span>`
+      ? `<span><i>location</i>${esc(m.where || "")}</span><span><i>danger</i>${esc(m.danger || "")}</span><span><i>signal</i>${esc(m.signal || "")}</span>`
       : "";
     dlg.querySelector(".nc-go").disabled = !sel;
     light(sel);

@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="page/nav.css" />
     <link rel="stylesheet" href="page/bus.css" />
     <link rel="stylesheet" href="page/hero.css" />
+    <link rel="stylesheet" href="page/latency.css" />
     <link rel="stylesheet" href="page/simd.css" />
     <link rel="stylesheet" href="page/projects.css" />
     <link rel="stylesheet" href="page/cistern.css" />
@@ -167,18 +168,41 @@
                 >Résumé</a
               >
             </div>
+            <!-- LATENCY DASHBOARD: measured live in this tab -->
+            <aside
+              class="lat rv"
+              id="lat"
+              aria-label="Live latency, measured in this tab"
+            >
+              <div class="lat-h">
+                <span><i class="dot"></i>latency, live</span
+                ><span>this tab</span>
+              </div>
+              <div class="gauges" id="gauges"></div>
+              <div class="strip">
+                <canvas id="spark" aria-hidden="true"></canvas>
+              </div>
+              <div class="lat-f">
+                <span id="reqLine">requests …</span
+                ><span id="fN">0 frames</span>
+              </div>
+            </aside>
           </div>
           <figure class="panel bank rv">
             <div class="bank-h">
-              <b>DRAM bank 0</b>
+              <b>DRAM bank 0</b><span id="dAddr">REF 0x0000</span
+              ><span class="live">refreshing</span>
             </div>
             <canvas
               id="dram"
               role="img"
-              aria-label="The name Shreyaan Pathak stored as memory cells. Cells slowly lose charge until a refresh sweeps over them. Move the cursor to write cells."
+              aria-label="The name Shreyaan Pathak stored as memory cells with row addresses. Cells slowly lose charge until a refresh sweeps over them. Move the cursor to write cells."
             ></canvas>
-            <div class="bank-hint">
-              Move the cursor over the name to write to it.
+            <div class="bank-f">
+              <div><b id="dRow">0x0000</b>refresh address</div>
+              <div><b id="dLive">0</b>bits holding</div>
+              <div><b id="dLost">0</b>bits leaking</div>
+              <div><b>64 ms</b>refresh period</div>
             </div>
           </figure>
         </div>
@@ -275,8 +299,10 @@
           <span class="kicker rv">Iceberg hashing</span>
           <h2 class="rv">Skills, sunk in a <em>cistern.</em></h2>
           <p class="lede rv">
-            Each skill hashes to a slot near the surface; only collisions sink
-            deeper.
+            Every key hashes to one block in the wide front yard. If that block
+            is full it gets two choices in the backyard and takes the emptier
+            bin. Only when both are full does it sink to the chained lists at
+            the very bottom.
           </p>
           <div class="ice-top">
             <form class="rv" id="iceForm" novalidate>
@@ -297,7 +323,12 @@
               aria-live="polite"
               data-intro-fragment
             >
-              <p>Pick a skill, or type one.</p>
+              <div class="path">pick a skill, or type one</div>
+              <div class="know">Where does it live?</div>
+              <p>
+                Every lookup starts at the surface and sinks only as deep as it
+                has to.
+              </p>
             </div>
           </div>
           <div class="ice-stage rv" id="ice"></div>
@@ -321,6 +352,14 @@
               Written like a write-ahead log: every record is made durable
               before the next one goes in.
             </p>
+            <button
+              class="btn btn-ghost rv"
+              id="walReplay"
+              type="button"
+              style="margin-top: 22px"
+            >
+              <i class="ph ph-arrow-counter-clockwise"></i> Replay the log
+            </button>
           </div>
           <div class="wal" id="wal"></div>
         </div>
@@ -340,8 +379,8 @@
             Writing, found the way <em>DiskANN</em> finds vectors.
           </h2>
           <p class="lede rv">
-            Search my writing the way DiskANN searches vectors: one disk read
-            per hop.
+            The graph lives on the SSD. Only compressed vectors sit in RAM, so
+            each hop costs one disk read, and the CPU decides where to hop next.
           </p>
           <div class="panel ann rv">
             <form class="q" id="annForm">
@@ -364,9 +403,53 @@
               ></svg>
             </div>
             <aside>
+              <div class="tiers">
+                <div class="tier">
+                  <span>Hops<small>one SSD read each</small></span
+                  ><b id="aHops">0</b>
+                </div>
+                <div class="tier">
+                  <span>Compared in RAM<small>compressed vectors</small></span
+                  ><b id="aCmp">0</b>
+                </div>
+                <div class="tier">
+                  <span>Query latency<small>mostly disk</small></span
+                  ><b id="aLat">0 µs</b>
+                </div>
+              </div>
               <div class="side-h">Closest matches</div>
               <ol class="hits" id="hits"></ol>
             </aside>
+            <div class="mem" id="mem">
+              <div class="mem-h">
+                <span>Memory hierarchy, this query</span
+                ><span id="mStep">idle</span>
+              </div>
+              <div class="mrow">
+                <div class="th">
+                  <b>CPU</b><small>~1 ns · distance math</small>
+                </div>
+                <div class="cpu-out" id="mCpu">Waiting for a query.</div>
+              </div>
+              <div class="mrow">
+                <div class="th">
+                  <b>RAM</b><small>~100 ns · PQ codes + buffer</small>
+                </div>
+                <div class="ramrow">
+                  <div class="pq" id="mPq">
+                    <small>PQ codes, all 13 nodes, always resident</small>
+                  </div>
+                  <div class="beam" id="mBeam"></div>
+                </div>
+              </div>
+              <div class="mrow">
+                <div class="th">
+                  <b>SSD</b><small>~100 µs · one 4 KB sector per node</small>
+                </div>
+                <div class="sectors" id="mSsd"></div>
+              </div>
+              <i class="pkt" id="pkt"></i>
+            </div>
           </div>
         </div>
       </section>
@@ -385,11 +468,23 @@
             <span class="kicker rv">PagedAttention</span>
             <h2 class="rv">Questions, answered once.</h2>
             <p class="lede rv">
-              Each answer is decoded into a shared cache; the least recently
-              used one is evicted.
+              Opening a question prefills the prompt in one pass, then decodes
+              the answer token by token. Keys and values live in small fixed
+              blocks scattered through memory, the prompt's blocks are shared by
+              every answer, and the least recently used answer is evicted when
+              the pool fills.
             </p>
             <div class="panel pool rv">
+              <div class="pool-h">
+                <span><b>KV block pool</b> · 24 blocks × 4 tokens</span
+                ><span id="kFreeH">24 free</span>
+              </div>
               <div class="blocks" id="blocks"></div>
+            </div>
+            <div class="kvstat rv">
+              <div><b id="kHit">0</b>cache hits</div>
+              <div><b id="kTok">0</b>tokens reused</div>
+              <div><b id="kEv">0</b>evictions</div>
             </div>
           </div>
           <div class="faq" id="faqList"></div>
@@ -577,7 +672,7 @@
               ><i class="ph ph-linkedin-logo"></i> LinkedIn</a
             >
             <a href="../resume/" class="gold-link"
-              ><i class="ph ph-file-text"></i> Résumé</a
+              ><i class="ph ph-file-text"></i> Résumé, in gold code</a
             >
           </div>
         </div>
@@ -593,7 +688,7 @@
       aria-label="The Architect's room"
       hidden
     >
-      <button class="room-x" id="roomX" type="button">Leave the room</button>
+      <button class="room-x" id="roomX" type="button">leave the room</button>
       <div class="wrap">
         <h2>The Architect's room.</h2>
         <p class="lede">

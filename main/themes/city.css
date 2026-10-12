@@ -132,6 +132,7 @@ footer {
 
 /* panels: dark wet metal, a segmented edge, a cold rim of storm light along the top */
 .panel,
+.lat,
 .card,
 .qa,
 .rec.ckpt,
@@ -159,6 +160,7 @@ footer {
     inset 0 -30px 60px -40px rgba(0, 0, 0, 0.9);
 }
 .panel::before,
+.lat::before,
 .card::before,
 .rec.ckpt::before,
 .qa::before {
@@ -174,6 +176,7 @@ footer {
 }
 /* a sheen of wet metal running down from the rim */
 .panel::after,
+.lat::after,
 .card::after {
   content: "";
   position: absolute;
@@ -189,6 +192,7 @@ footer {
     );
 }
 html.city-lit .panel,
+html.city-lit .lat,
 html.city-lit .card {
   box-shadow:
     inset 0 0 0 1px rgba(201, 211, 255, 0.45),
@@ -200,7 +204,8 @@ html.city-dim .card {
   filter: brightness(0.8);
 }
 html.city-out .panel,
-html.city-out .card {
+html.city-out .card,
+html.city-out .lat {
   filter: brightness(0.55);
 }
 
@@ -410,8 +415,17 @@ section.on > .chip .led {
 }
 
 /* the hero: the DRAM bank as the human fields */
-.bank-h b {
+.bank-h b,
+.bank-h #dAddr {
   font-family: var(--mono);
+}
+.bank-h .live,
+.bank-h #dAddr {
+  color: #c9d3ff;
+}
+.bank-h .live::before {
+  background: #c9d3ff;
+  box-shadow: 0 0 8px #c9d3ff;
 }
 #dram {
   background: radial-gradient(120% 90% at 50% 30%, #120f36, #05040f 70%);
@@ -422,6 +436,87 @@ section.on > .chip .led {
   background: linear-gradient(90deg, #9aa8ff, #e8ecff);
   -webkit-background-clip: text;
   background-clip: text;
+}
+
+/* latency: four energy pylons, the strip a strike log */
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.gauge.pylon {
+  text-align: center;
+  font-family: var(--mono);
+}
+.gauge.pylon svg {
+  display: block;
+  width: 100%;
+  max-width: 64px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.py-leg,
+.py-brace,
+.py-arm {
+  fill: none;
+  stroke: rgba(150, 160, 230, 0.5);
+  stroke-width: 1.1;
+}
+.py-brace {
+  stroke: rgba(150, 160, 230, 0.25);
+  stroke-width: 0.7;
+}
+.py-ins rect {
+  fill: #2c2472;
+}
+.py-tube {
+  fill: rgba(5, 4, 15, 0.9);
+  stroke: rgba(160, 165, 255, 0.4);
+  stroke-width: 0.8;
+}
+.py-lvl {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.py-arc {
+  fill: none;
+  stroke: #f4f6ff;
+  stroke-width: 0.9;
+  opacity: 0;
+}
+.py-cap {
+  fill: #c9d3ff;
+}
+.gauge.pylon.hot .py-arc {
+  animation: cityZap 0.6s steps(1) infinite;
+  opacity: 1;
+}
+.gauge.pylon.hot .py-cap {
+  fill: #fff;
+  filter: drop-shadow(0 0 4px #c9d3ff);
+}
+.py-n {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gauge.pylon b {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+#spark {
+  height: 46px;
+  background: rgba(5, 4, 15, 0.8);
+  border-radius: 0;
 }
 
 /* SIMD: four spires, a bolt forking into all four */
@@ -502,6 +597,12 @@ section.on > .chip .led {
   );
   animation: cityZap 0.5s steps(1);
 }
+.card .kind {
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #9aa8ff;
+}
 .card .meta span {
   border-radius: 0;
   border-color: rgba(160, 165, 255, 0.3);
@@ -532,6 +633,10 @@ section.on > .chip .led {
 }
 .cs-arc {
   animation: cityZap 3s steps(1) infinite;
+}
+.cs-cap {
+  font: 12px var(--mono);
+  fill: rgba(201, 211, 255, 0.6);
 }
 .ice-stage .link {
   fill: none;
@@ -567,12 +672,15 @@ section.on > .chip .led {
   border-radius: 0;
   border-color: rgba(255, 140, 90, 0.5);
   background: rgba(30, 10, 8, 0.85);
+  color: #ffd0b8;
 }
 .ice-lvl b {
   font-family: var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
-/* experience: lit floors climbing a tower's flank, a strike grounding into each */
+/* experience: lit floors climbing a tower's flank, fsync a strike grounding into each */
 .wal::before {
   left: 5px;
   width: 3px;
@@ -602,6 +710,13 @@ section.on > .chip .led {
 .rec .lsn {
   font-family: var(--mono);
   letter-spacing: 0.1em;
+}
+.rec .lsn b {
+  color: #c9d3ff;
+}
+.rec .sync::before {
+  background: #c9d3ff;
+  box-shadow: 0 0 6px #c9d3ff;
 }
 .rec.ckpt {
   padding: 26px 24px;
@@ -651,10 +766,23 @@ section.on > .chip .led {
 .gn span {
   background: rgba(5, 4, 15, 0.85);
 }
-.hits li {
+.tier,
+.hits li,
+.slot,
+.sec-b,
+.pq,
+.cpu-out {
   border-radius: 0;
   border-color: rgba(160, 165, 255, 0.16);
   background: rgba(5, 4, 15, 0.55);
+}
+.tier b,
+.cpu-out b {
+  color: #c9d3ff;
+}
+.sec-b.reading {
+  background: #c9d3ff;
+  color: #05040f;
 }
 
 /* FAQ: the Deus Ex Machina above the questions, the KV blocks as swarm clusters */
@@ -680,6 +808,21 @@ section.on > .chip .led {
   width: 100%;
   height: 100%;
   display: block;
+}
+.city-dem figcaption {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(201, 211, 255, 0.55);
+}
+.city-dem .st {
+  color: #c9d3ff;
 }
 .kb {
   border-radius: 0;

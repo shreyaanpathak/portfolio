@@ -1,7 +1,7 @@
 /* MOBIL AVE: the look. The station from the third film, limbo between the Matrix and the machine world, drawn behind
    the page (mobil/scene.js): mint tile, strip lights, square pillars, the track bed, the near edge. Each section's
    content stands on a pane of frosted glass; on a wide screen the sections are bays you walk along sideways
-   (mobil/rail.js). The boards (departures, the signal box) are the dark things on the platform; the end of
+   (mobil/rail.js). The boards (departures, arrivals, the signal box) are the dark things on the platform; the end of
    the page is the tunnel mouth, dark and wet. Colour: mint (#CFEFE4), white enamel and black lettering, station green
    (#1E5E44) for the accent, the trolley's Green Line green (#00843D). mobil.js and mobil/*.js build what this styles. */
 :root {
@@ -71,6 +71,7 @@ h2 em {
 }
 .kicker {
   color: var(--accent);
+  letter-spacing: 0.16em;
 }
 .kicker::before {
   background: var(--accent);
@@ -572,7 +573,7 @@ section.on > .chip b,
     0 14px 26px -18px rgba(0, 0, 0, 0.55);
 }
 
-/* ---------- hero: the departures board hung from the ceiling ---------- */
+/* ---------- hero: the departures board hung from the ceiling, the arrivals board under the title ---------- */
 .bank {
   background: #121c17;
   border: 2px solid #050806;
@@ -597,19 +598,107 @@ section.on > .chip b,
   right: 18%;
 }
 .bank-h,
-.bank-h b {
+.bank-h b,
+.bank-h #dAddr {
   color: #9fcdb3;
+}
+.bank-h .live {
+  color: #cff7de;
+}
+.bank-h .live::before {
+  background: #cff7de;
+  box-shadow: 0 0 8px #a4f7c8;
 }
 #dram {
   background: radial-gradient(120% 100% at 50% 40%, #0e1a14, #050a07 80%);
   border-radius: 2px;
 }
-.bank-hint {
+.bank-f div {
   color: #6f9a84;
+}
+.bank-f b {
+  color: #e4fbec;
 }
 .hero > div:first-child {
   position: relative;
   z-index: 1;
+}
+/* the arrivals board: line · due · status, a row per percentile */
+.lat {
+  background: #121c17;
+  border: 2px solid #050806;
+  border-radius: 3px;
+  color: #cfe9da;
+  box-shadow:
+    inset 0 1px 0 rgba(200, 255, 225, 0.12),
+    0 20px 30px -20px rgba(0, 0, 0, 0.8);
+}
+.lat-h {
+  color: #9fcdb3;
+}
+.lat-h .dot {
+  background: #a4f7c8;
+  box-shadow: 0 0 8px #a4f7c8;
+}
+.lat-f {
+  color: #6f9a84;
+}
+#spark {
+  background: #050a07;
+  border-radius: 2px;
+}
+.gauges {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+.mb-arr-h,
+.gauge.mb-arr {
+  display: grid;
+  grid-template-columns: 52px 1fr 92px;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 8px;
+}
+.mb-arr-h {
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6f9a84;
+  border-bottom: 1px solid rgba(160, 220, 190, 0.14);
+}
+.gauge.mb-arr {
+  background: rgba(160, 220, 190, 0.04);
+  border-radius: 2px;
+}
+.gauge.mb-arr .pl {
+  font-weight: 600;
+  color: var(--c);
+}
+.gauge.mb-arr b {
+  font-weight: 500;
+  color: #f2fff6;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 6px rgba(190, 255, 215, 0.5);
+}
+.gauge.mb-arr em {
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #a4f7c8;
+  text-align: right;
+}
+.gauge.mb-arr[data-st="late"] em {
+  color: #efe6b2;
+}
+.gauge.mb-arr[data-st="off"] em {
+  color: #ff7d6e;
+  animation: mbBlink 1s steps(1) infinite;
+}
+@keyframes mbBlink {
+  50% {
+    opacity: 0.25;
+  }
 }
 
 /* ---------- SIMD: the signal box ---------- */
@@ -682,6 +771,12 @@ section.on > .chip b,
     0 0 40px 4px var(--tube-glow),
     0 20px 30px -20px rgba(0, 0, 0, 0.6);
 }
+.card .kind {
+  color: var(--accent);
+  font-family: var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
 .card .meta span {
   border-color: rgba(14, 26, 20, 0.3);
   border-radius: 2px;
@@ -700,6 +795,11 @@ section.on > .chip b,
   letter-spacing: 0.12em;
   text-anchor: middle;
   fill: #0e1a14;
+}
+.cp-cap {
+  font: 600 13px var(--mono);
+  letter-spacing: 0.06em;
+  fill: rgba(14, 26, 20, 0.62);
 }
 .cp-chain .link,
 .ice-stage .link {
@@ -737,10 +837,18 @@ section.on > .chip b,
 .ice-bkt {
   background: #0a120e;
   border-color: #2e3a33;
+  color: #cfe9da;
   border-radius: 2px;
 }
 .ice-lvl b {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ice-lvl b {
   color: #e4fbec;
+}
+.ice-lvl small {
+  color: #8fb3a0;
 }
 
 /* ---------- experience: the train log, stops on a line ---------- */
@@ -769,6 +877,12 @@ section.on > .chip b,
   font-family: var(--mono);
   letter-spacing: 0.12em;
   color: var(--text-2);
+}
+.rec .lsn b {
+  color: var(--accent);
+}
+.rec .sync::before {
+  background: var(--accent);
 }
 .rec.ckpt {
   padding: 24px;
@@ -837,13 +951,37 @@ section.on > .chip b,
   color: #0e1a14;
   font-weight: 600;
 }
+.am-key text {
+  font: 600 10px var(--mono);
+  letter-spacing: 0.12em;
+  fill: #0e1a14;
+}
+.am-key text.s {
+  font-weight: 400;
+  font-size: 7px;
+  letter-spacing: 0;
+  fill: #3b4f44;
+}
 .ann aside {
   border-left-color: rgba(14, 26, 20, 0.3);
 }
-.hits li {
+.tier,
+.hits li,
+.slot,
+.sec-b,
+.pq,
+.cpu-out {
   background: #fbfdfb;
   border-color: rgba(14, 26, 20, 0.22);
   border-radius: 2px;
+}
+.tier b,
+.cpu-out b {
+  color: var(--accent);
+}
+.sec-b.reading {
+  background: var(--accent);
+  color: #f2fff6;
 }
 
 /* ---------- FAQ: the information booth; the KV pool is a panel of wall tiles ---------- */
@@ -980,6 +1118,19 @@ section.on > .chip b,
     0 0 10px 2px rgba(255, 60, 40, 0.85),
     0 0 40px 10px rgba(255, 60, 40, 0.25);
 }
+.mb-warn {
+  display: inline-block;
+  margin-bottom: 22px;
+  padding: 6px 14px;
+  background: #f6faf7;
+  border: 2px solid #0e1a14;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #b8402e;
+}
 .exit-top {
   position: relative;
 }
@@ -1023,11 +1174,6 @@ section.on > .chip b,
 .phone .ind {
   fill: #ff4a36;
   animation: mbBlink 0.8s steps(1) infinite;
-}
-@keyframes mbBlink {
-  50% {
-    opacity: 0.25;
-  }
 }
 .phone .handset {
   transform-box: fill-box;
@@ -1186,6 +1332,8 @@ footer a {
   display: block;
   margin-bottom: 4px;
   font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: #cfe9da;
 }
 .mb-eol a {
@@ -1621,7 +1769,7 @@ html.mb-rail main .kicker {
 html.mb-rail .mb-plaque {
   margin-bottom: 16px;
 }
-/* hero: a smaller title, the departures board beside it */
+/* hero: a smaller title, the arrivals board under it, the departures board beside */
 html.mb-rail #hero .hero {
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: 40px;
@@ -1634,6 +1782,9 @@ html.mb-rail .hero p {
   font-size: 17px;
 }
 html.mb-rail .hero .ctas {
+  margin-top: 22px;
+}
+html.mb-rail .lat {
   margin-top: 22px;
 }
 html.mb-rail #dram {
@@ -1744,10 +1895,10 @@ html.mb-rail .rec.ckpt > :not(.pubs) {
 }
 html.mb-rail .rec.ckpt .pubs {
   grid-column: 2;
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 4;
   margin: 0;
 }
-/* writing: the heading on the left; the map beside its hits */
+/* writing: the heading on the left; the map beside its hits, the memory panel compact under them */
 html.mb-rail #writing > .wrap {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
@@ -1764,6 +1915,13 @@ html.mb-rail #writing .ann {
 }
 html.mb-rail #writing .ann .q {
   padding: 12px 16px;
+}
+html.mb-rail #writing .mem {
+  padding: 12px 18px;
+  gap: 6px;
+}
+html.mb-rail #writing .mrow {
+  min-height: 0;
 }
 /* FAQ: the words, the KV pool, the questions, side by side */
 html.mb-rail #faq > .wrap {
@@ -1788,6 +1946,9 @@ html.mb-rail #faq .intro > .pool {
   grid-column: 2;
   grid-row: 1 / 5;
   margin-top: 0;
+}
+html.mb-rail #faq .intro > .kvstat {
+  grid-row: 4;
 }
 html.mb-rail #faq .intro > .lede {
   font-size: 15px;
@@ -1958,6 +2119,11 @@ html.mb-rail main > .mb-limbo-bay {
     width: 112px;
     height: 160px;
   }
+  .mb-arr-h,
+  .gauge.mb-arr {
+    grid-template-columns: 44px 1fr 84px;
+    gap: 6px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .mb-tube.flick,
@@ -1965,7 +2131,8 @@ html.mb-rail main > .mb-limbo-bay {
   html.mb-back .mb-tube,
   .phone .ind,
   .phone .handset,
-  .phone .waves path {
+  .phone .waves path,
+  .gauge.mb-arr[data-st="off"] em {
     animation: none;
   }
 }

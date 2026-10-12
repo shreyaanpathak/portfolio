@@ -14,8 +14,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- glitch: a brownout ---------- */
 const SMALL =
-  "h3, .rec .title, .reg-lane, .ice-chip, .chips button, .card .meta span, .hits li, .kb, .asm .l, .qa button.q, .btn, .ice-res .know, .lc-lamp";
-const BIG = ".panel, .card, .qa, .rec.ckpt";
+  "h3, .rec .title, .reg-lane, .tier, .kvstat > div, .ice-chip, .chips button, .card .meta span, .bank-f > div, .hits li, .kb, .sec-b, .slot, .asm .l, .qa button.q, .btn, .ice-res .know, .gauge, .lc-lamp";
+const BIG = ".panel, .card, .lat, .qa, .rec.ckpt";
 export async function brownout(api) {
   const big = Math.random() < 0.3;
   const el = pick(

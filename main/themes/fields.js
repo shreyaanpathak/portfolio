@@ -2,9 +2,9 @@
    portfolio is the machines' infrastructure, quietly powered by the people sealed inside it. Scrolling down is the
    descent of tower 07, from the storm at its crown to the feed cables at its base: each section is one ring.
    This file sets the hooks the page needs while it is being built (window.SKIN, see
-   docs/superpowers/specs/theme-contract.md): the copy, the pod field (DRAM), the pods in the tower wall (projects), the
-   tower in cross-section (skills), the WAL's words, the Machine City seen from above (writing), the socket at the back
-   of the neck (contact), and the pods and veins inside every chip.
+   docs/superpowers/specs/theme-contract.md): the copy, the pod field (DRAM), the power-draw meters, the pods in the
+   tower wall (projects), the tower in cross-section (skills), the WAL's words, the Machine City seen from above
+   (writing), the socket at the back of the neck (contact), and the pods and veins inside every chip.
    What runs once the page is up lives in themes/fields/: world.js (the backdrop, the rings, fog, cables, the lights a
    Sentinel dims) and fx.js (the Matrix effects in this world and its own events: lightning, the harvest, a Sentinel
    sweeping a ring). fields.css is the look.
@@ -70,20 +70,33 @@
   /* ---------- the words ---------- */
   SKIN.copy = {
     ".bank-h b": "Pod field 07",
+    ".bank-f > div:nth-child(1)": '<b id="dRow">0x0000</b>harvest row',
+    ".bank-f > div:nth-child(2)": '<b id="dLive">0</b>pods holding',
+    ".bank-f > div:nth-child(3)": '<b id="dLost">0</b>pods fading',
+    ".bank-f > div:nth-child(4)": "<b>64 ms</b>harvest period",
+    ".lat-h":
+      '<span><i class="dot"></i>power draw, live</span><span>this tab</span>',
     "#now .lede":
       "One vpaddq drains four 64-bit pods in a single instruction and pulls their energy into one conduit. Each lane is a field I work in: what I'm learning plus what I'm building is what I ship. Lane 0 is what I'm on right now. The hex is the real bytes and the real sum.",
     "#projects .kicker": "Research",
     "#skills h2": "Skills, grown in a <em>pod tower.</em>",
     "#skills .lede":
-      "Each skill hashes to a rack in the upper ring; only collisions sink deeper.",
+      "Every key hashes to one rack in the wide upper ring. If that rack is full it gets two choices in the ring below and takes the emptier one. Only when both are full does it sink to the chained feeds in the core.",
     "#experience h2": "Experience, sealed in order.",
     "#experience .lede":
       "Written like a write-ahead log: every record is sealed onto the feed before the next one goes in.",
     "#writing .lede":
-      "Search my writing the way DiskANN searches vectors: one disk read per hop between towers.",
+      "The graph lives in the silos. Only compressed vectors sit in RAM, so each hop between towers costs one disk read, and the CPU decides where to hop next.",
     "#faq .lede":
-      "Each answer is decoded into a shared rack of pods; the least recently used one is drained.",
+      "Opening a question prefills the prompt in one pass, then decodes the answer token by token. Keys and values fill small pods scattered through the rack, the prompt's pods are shared by every answer, and the least recently used answer is drained when the rack is full.",
+    ".pool-h":
+      '<span><b>KV pod rack</b> · 24 pods × 4 tokens</span><span id="kFreeH">24 free</span>',
+    ".kvstat":
+      '<div><b id="kHit">0</b>cache hits</div><div><b id="kTok">0</b>tokens reused</div><div><b id="kEv">0</b>pods drained</div>',
+    "#mem .mem-h":
+      '<span>Grid console, this query</span><span id="mStep">idle</span>',
     "#contact h2": "Unplug.",
+    "#callId": "<i></i><span>Feed attached</span>",
   };
 
   /* ---------- DRAM: a pod field. Each cell a tiny pod; the lit ones spell the name ---------- */
@@ -312,10 +325,138 @@
     levels: 12,
     fps: 30,
     ink: {
+      addr: "rgba(255,128,96,.42)",
+      hi: "#FFE4DA",
+      rule: "rgba(255,90,60,.16)",
       cross: "rgba(255,80,50,.05)",
       sweep: "255,92,56",
       line: "#FFB39A",
     },
+    labels: {
+      refreshing: "harvesting",
+      leaking: "fading",
+      idle: "waiting for the harvest",
+      ref: "HARVEST row",
+      wr: "CLAW row",
+    },
+  };
+
+  /* ---------- latency: power draw. Four pods filling with energy, and the draw as an energy waveform ---------- */
+  SKIN.gauges = {
+    colors: ["#C24A3A", "#E0322A", "#FF5A2E", "#FFC7B4"],
+    make(name, col, i) {
+      const el = document.createElement("div");
+      el.className = "gauge fl-meter";
+      let ticks = "";
+      for (let k = 0; k <= 10; k++) {
+        const y = 84 - k * 7.2;
+        ticks += `<line x1="${k % 5 ? 33 : 31}" y1="${f1(y)}" x2="36" y2="${f1(y)}"/>`;
+      }
+      el.innerHTML = `<svg viewBox="0 0 40 96" aria-hidden="true"><defs><clipPath id="flm${i}"><rect x="7" y="8" width="20" height="80" rx="10"/></clipPath>
+          <linearGradient id="flmg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset=".5" stop-color="#B42A20"/><stop offset="1" stop-color="#4A0D12"/></linearGradient></defs>
+        <rect x="5" y="6" width="24" height="84" rx="12" fill="#07050B" stroke="#000" stroke-width="1.4"/>
+        <g clip-path="url(#flm${i})"><rect x="7" y="8" width="20" height="80" fill="#12080E"/>
+          <g class="fl-lvl"><rect x="7" y="8" width="20" height="80" fill="url(#flmg${i})"/><rect x="7" y="8" width="20" height="1.6" fill="#FFE2D6" opacity=".85"/></g>
+          <path d="M12 46c-2-4 1-8 5-8s6 3 5 7c3 2 4 6 3 11-1 4-4 6-7 6-4 0-7-3-7-7 0-4 1-7 1-9z" fill="#000" opacity=".38"/>
+          <rect x="9" y="10" width="3" height="70" rx="1.5" fill="#fff" opacity=".1"/></g>
+        <rect x="5.5" y="6.5" width="23" height="83" rx="11.5" fill="none" stroke="rgba(255,190,170,.18)"/>
+        <g stroke="rgba(255,160,130,.45)" stroke-width=".8">${ticks}</g>
+        <rect x="11" y="1" width="12" height="5" rx="1" fill="#1A1422"/><rect x="15.5" y="-6" width="3" height="7" fill="#0A070E"/>
+      </svg><span class="fl-mn">${name}</span><b>…</b>`;
+      return el;
+    },
+    set(el, v, mx, text) {
+      el.querySelector("b").textContent = text;
+      const q = Math.max(0.03, Math.min(1, v / mx));
+      el.querySelector(".fl-lvl").style.transform =
+        `translateY(${f1((1 - q) * 80)}px)`;
+      el.classList.toggle("hot", q > 0.8);
+    },
+  };
+  // the draw over the last frames as an energy waveform: a carrier oscillating inside an envelope as tall as each frame
+  SKIN.spark = (c, w, h, st) => {
+    const { recent, p95, p99, mx, total } = st,
+      mid = h / 2,
+      pen = w - 6,
+      bw = pen / 120;
+    c.strokeStyle = "rgba(255,120,90,.08)";
+    c.lineWidth = 0.6;
+    c.beginPath();
+    for (let x = pen - ((total * bw) % 14); x > 0; x -= 14) {
+      c.moveTo(x, 0);
+      c.lineTo(x, h);
+    }
+    c.moveTo(0, mid);
+    c.lineTo(w, mid);
+    c.stroke();
+    if (!recent.length) return;
+    const amp = (v) => Math.max(0.06, Math.min(1, v / mx)) * (h / 2 - 3),
+      xOf = (i) => pen - (recent.length - 1 - i) * bw;
+    if (st.count) {
+      const a = amp(p95);
+      c.setLineDash([2, 3]);
+      c.strokeStyle = "rgba(255,200,180,.32)";
+      c.lineWidth = 0.8;
+      c.beginPath();
+      c.moveTo(0, mid - a);
+      c.lineTo(w, mid - a);
+      c.moveTo(0, mid + a);
+      c.lineTo(w, mid + a);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    // the envelope
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "rgba(224,50,42,.05)");
+    g.addColorStop(0.5, "rgba(255,90,46,.32)");
+    g.addColorStop(1, "rgba(224,50,42,.05)");
+    c.fillStyle = g;
+    c.beginPath();
+    recent.forEach((v, i) => {
+      const x = xOf(i),
+        a = amp(v);
+      if (i) c.lineTo(x, mid - a);
+      else c.moveTo(x, mid - a);
+    });
+    for (let i = recent.length - 1; i >= 0; i--)
+      c.lineTo(xOf(i), mid + amp(recent[i]));
+    c.closePath();
+    c.fill();
+    // the carrier
+    c.strokeStyle = "#FF7A52";
+    c.lineWidth = 1.2;
+    c.shadowColor = "rgba(255,70,40,.9)";
+    c.shadowBlur = 6;
+    c.beginPath();
+    recent.forEach((v, i) => {
+      const x = xOf(i),
+        y = mid + Math.sin((total - recent.length + i) * 1.3) * amp(v);
+      if (i) c.lineTo(x, y);
+      else c.moveTo(x, y);
+    });
+    c.stroke();
+    c.shadowBlur = 0;
+    c.fillStyle = "#FFE0D4";
+    recent.forEach((v, i) => {
+      if (v >= p99) {
+        c.beginPath();
+        c.arc(xOf(i), mid - amp(v), 1.4, 0, Math.PI * 2);
+        c.fill();
+      }
+    });
+    c.fillStyle = "#FFF1EA";
+    c.shadowColor = "#FF6A40";
+    c.shadowBlur = 8;
+    c.beginPath();
+    c.arc(
+      pen,
+      mid + Math.sin(total * 1.3) * amp(recent[recent.length - 1]),
+      1.8,
+      0,
+      Math.PI * 2,
+    );
+    c.fill();
+    c.shadowBlur = 0;
   };
 
   /* ---------- projects: pods set into the tower wall, the photo behind curved red-lit glass ---------- */
@@ -479,16 +620,25 @@
       <g opacity=".9">${ribs}</g>
       <ellipse cx="505" cy="14" rx="130" ry="44" fill="url(#flIntake)"/><rect x="424" y="0" width="162" height="22" fill="#030206"/>${grate}
       <g>${hang}</g><g>${core}</g>
-      <text x="24" y="136" font-family="'Share Tech Mono', monospace" font-size="13" letter-spacing="1.5" fill="rgba(255,190,170,.5)">CROWN</text>
+      <text x="24" y="136" font-family="'Share Tech Mono', monospace" font-size="13" letter-spacing="1.5" fill="rgba(255,190,170,.5)">CROWN · YOUR LOOKUP STARTS HERE</text>
       <text x="24" y="712" font-family="'Share Tech Mono', monospace" font-size="11" letter-spacing="1.5" fill="rgba(255,190,170,.32)">FEED TRUNK · TOWER 07</text>
     </svg>`;
   }
   SKIN.cistern = cistern;
-  SKIN.levels = { l1: "Ring 1", l2: "Ring 2", l3: "Core" };
+  SKIN.levels = {
+    l1: ["Ring 1", "upper ring · 5 racks × 4 pods"],
+    l2: ["Ring 2", "two choices · the emptier rack"],
+    l3: ["Core", "chained feeds · rare"],
+  };
 
-  /* ---------- experience: one feed cable, each record a pod sealed onto it; the last is the manifest ---------- */
+  /* ---------- experience: one feed cable, each record a pod sealed onto it; the checkpoint is the manifest ---------- */
   SKIN.wal = {
-    d: "Three published papers are filed there too:",
+    sync: "sealed",
+    lsn: (n) => "LSN " + String(n).padStart(4, "0"),
+    ckpt: "MANIFEST",
+    title: (n) =>
+      `${n} pods sealed onto the feed. The rest of the manifest is on LinkedIn.`,
+    d: "Three published papers are filed in it too:",
     more: "Read the full manifest",
   };
 
@@ -662,18 +812,22 @@
     } catch (e) {
       console.error("fields: chips", e);
     }
-    SITE.callLine = () => "Unplugged. You're awake. Say hi below.";
-    // contact.js names the phone's two states for a handset; here, it's a cable
-    const phone = document.getElementById("phone");
+    const two = (n) => String(n).padStart(2, "0");
+    SITE.callLine = (s) =>
+      `Unplugged ${two((s / 60) | 0)}:${two(s % 60)}. You're awake. Say hi below.`;
+    // contact.js puts the ringing words back when the cable goes back in; here, it's the feed reattaching
+    const phone = document.getElementById("phone"),
+      callId = document.getElementById("callId");
     if (phone)
-      phone.addEventListener("click", () =>
+      phone.addEventListener("click", () => {
+        const out = phone.classList.contains("answered");
         phone.setAttribute(
           "aria-label",
-          phone.classList.contains("answered")
-            ? "Plug the cable back in"
-            : "Pull the cable out",
-        ),
-      );
+          out ? "Plug the cable back in" : "Pull the cable out",
+        );
+        if (!out && callId)
+          callId.querySelector("span").textContent = "Feed attached";
+      });
   };
 
   /* ---------- once the page and the Matrix layer are up: the world itself, and its effects ---------- */

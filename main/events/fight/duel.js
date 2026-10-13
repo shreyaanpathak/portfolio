@@ -1,10 +1,11 @@
 /* THE FIGHT, the duel: your side of a fight of your own, against the real Smith one on one, or in the brawl against
    whichever of the crowd you're on (aim). The words are the fight's lexicon's (docs/fight-lexicon.md). In the crowd
-   the plates, the Open, the chain, the punishment and the combo are the same; the damage tuning below (his double
-   health, your light Snaps, your slow plain moves, one in three of his getting through) stays the real one's, so a
-   crowd still falls at a crowd's pace.
+   the plates, the Open, the chain, the punishment, the combo and the auto block's one in three (each one of them
+   counted on his own) are the same; the damage tuning below (his double health, your light Snaps, your slow plain
+   moves) stays the real one's, so a crowd still falls at a crowd's pace.
    - His ordinary blows: the auto block takes them for you, but every DUEL.every'th lands (one in three), unless you've
-     landed DUEL.reset of yours (two) since his last attack began: then the count starts over.
+     landed DUEL.reset of yours (two) since his last attack began: then the count starts over. In the crowd too, each
+     one's blows counted on their own (blocks.js).
    - Snaps (your click): light (you.snapDamage). After DUEL.openSnaps of them (1 or 2, at random) your click is the Open
      strike (combat.js), and landed, it gives an Open plate: a gold plate on him, any key, at random.
    - A gold plate (him.exposed): its key, pressed while it shows (DUEL.openFor; in the crowd crowdOpenFor), takes it: whatever you're doing is cut
@@ -122,7 +123,7 @@ export function createDuel({
     const one = on && !crowd;
     him.openingsOnly = on;
     const a = A();
-    if (a) a.every = one ? DUEL.every : 0;
+    if (a) a.every = on ? DUEL.every : 0; // (the crowd too: each one's own count)
     you.openSnaps = on ? DUEL.openSnaps : null;
     you.openAt = null; // (the Open sooner: combat.js)
     you.plain = one ? PLAIN : null;
@@ -179,7 +180,7 @@ export function createDuel({
       }
       // yours landing (or met by his guard): two of them since his last attack, and the one-in-three starts over
       if ((type === "hit" || type === "block") && mine) {
-        if (++landed >= DUEL.reset && A()) A().count = 0;
+        if (++landed >= DUEL.reset && A()) A().reset(him.id);
       }
       // a plate taken (strong: him into its state): the next, half the time (the chain plate)
       if (

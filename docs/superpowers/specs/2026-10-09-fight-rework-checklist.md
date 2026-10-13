@@ -1027,3 +1027,11 @@ Every message from this discussion, as you wrote it.
 > make him start slower then progressively get faster in different stages, i dont care if it lands on the beat or not. In the spinning in the air one, their legs are always pointed down towards the ground and spinning, they should have like full gyroscopic rotation not just vertical full access to (41,253 square degrees) rotation. Also make his punishes do more damage
 
 > smith will be always facing you, but the script can rotate freely over the whole sphere. They shouldn't be aligned always with their feet pointing towards the ground. It should feel like you are spinning not rotating.
+
+> make punish do 4x damage. Also why is there slow mo triggering before an opening plate
+
+> Also why doesn't the auto block block in the group fight. It should be you get hit every x right now but it should be counted for each individual smith not a collective as the group
+
+> Can you get rid of the drop to half speed for 0.3 seconds, I don't want any slow-mo when the plate appears, after you pressed it its ok if there is a slow-mo
+
+> no the brief freeze on the open's hit is good

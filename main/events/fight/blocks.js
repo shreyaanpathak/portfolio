@@ -4,8 +4,10 @@
        close: the knee and the elbow)
      makeBlocks({moves, rand}) -> {pick(blow) -> name}
        blow: {kind (a blowOf kind, or 'long'), side: 'L' | 'R' (his hand or foot that's coming)}
-     makeAutoBlock({moves, rand, chance}) -> what combat.js reads off a fighter (f.autoBlock): {chance, roll(),
-       pick(def, hit) -> name}
+     makeAutoBlock({moves, rand, chance}) -> what combat.js reads off a fighter (f.autoBlock): {chance, every,
+       roll(by), reset(by), pick(def, hit) -> name}
+       every (the duel's): set, each attacker's every'th blow lands instead, counted for him alone (by: his id);
+       reset(by): his count starts over (all of them, by left out).
    The pick is truly random: a style at random of those with a block for this kind of blow, then one of its blocks
    at random (nothing about the fight weighs on it, and the same block may come twice running). A block is made for
    one arm: a blow at your other side gets its mirror (_m). Seeded (`rand`), so a fight replays the same. */
@@ -47,14 +49,16 @@ export function makeAutoBlock({ moves, rand = Math.random, chance = 0.8 }) {
     chance,
     rand,
     every: 0,
-    count: 0, // (every: set, the every'th lands instead, counted (the duel's); count: since the last that did)
-    roll() {
+    counts: new Map(), // (each attacker's blows since the last of his that landed)
+    roll(by) {
       if (!this.every) return rand() < this.chance;
-      if (++this.count >= this.every) {
-        this.count = 0;
-        return false;
-      }
-      return true;
+      const n = (this.counts.get(by) || 0) + 1;
+      this.counts.set(by, n >= this.every ? 0 : n);
+      return n < this.every;
+    },
+    reset(by) {
+      if (by === undefined) this.counts.clear();
+      else this.counts.delete(by);
     },
     pick(d, h) {
       return B.pick({

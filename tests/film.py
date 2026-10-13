@@ -622,7 +622,7 @@ with sync_playwright() as p:
         squall(pg)
         r = pg.evaluate(PUNISH)
         check(len(r['moves']) >= 10 and r['flashy'] >= len(r['moves']) * .6, f"punish: his punishments are mostly his flashy moves ({r['flashy']} of {len(r['moves'])}: {r['moves']})", fails)
-        check(r['per'] and min(r['per']) >= .085, f"punish: his punishments do twice the damage of the same blows thrown plainly (damage a force {r['per']}, plainly .045)", fails)
+        check(r['per'] and min(r['per']) >= .17, f"punish: his punishments do four times the damage of the same blows thrown plainly (damage a force {r['per']}, plainly .045)", fails)
         check(not errs, f'punish: no errors {errs[:2]}', fails); pg.close()
     if want('sound'):
         # the sound: every clip in main/sound/ loads and decodes (all but the worlds' ambiences); in the squall the rain plays, a blow plays its hit
@@ -914,6 +914,24 @@ with sync_playwright() as p:
         fast, slow = pg.evaluate(RATE)
         check(slow * 1.12 <= fast <= slow * 1.55, f'rate: in the building his attacks come about 1.3 times as often as his first ({fast:.2f} a second, against {slow:.2f}: {fast / slow:.2f} times)', fails)
         check(not errs, f'rate: no errors {errs[:2]}', fails); pg.close()
+    if want('openslow'):
+        # the Open landing: his plate at once, and no slow motion with it (the freeze of the blow landing, and that's
+        # all); taking the plate, the slow motion's its own
+        pg, errs = film(b, '&chapter=2'); squall(pg)
+        OPEN = """async (guard) => { const F = window.__film, y = F.you.fighter, h = F.him.fighter, C = F.combat, wait = ms => new Promise(r => setTimeout(r, ms));
+          y.hp = 1e3; F.ai.hold = true; const iv = setInterval(() => { y.focus = 0; }, 50); await wait(1500);
+          for (let i = 0; i < 4; i++) {
+            h.pos.set(y.pos.x + Math.sin(y.yaw) * 1.1, h.pos.y, y.pos.z + Math.cos(y.yaw) * 1.1); if (guard) F.combat.act(h, 'guard_on');
+            y.snaps = 5; y.openAt = 1; const n = F.events.length; F.input('punch');
+            const t0 = performance.now(); while (performance.now() - t0 < 1500 && !F.events.slice(n).some(e => e.type === 'open')) await new Promise(r => requestAnimationFrame(r));
+            if (!F.events.slice(n).some(e => e.type === 'open')) { await wait(1500); continue; }
+            const plate = F.fx.plateShown || !!F.duel.opening; await wait(160);   // (past the blow's freeze)
+            const c0 = C.clock.t, r0 = performance.now(); await wait(600); const pace = (C.clock.t - c0) / ((performance.now() - r0) / 1000);
+            clearInterval(iv); F.ai.hold = false; return {plate, pace:+pace.toFixed(2), guard}; }
+          clearInterval(iv); F.ai.hold = false; return {plate:false, pace:null, guard}; }"""
+        r = pg.evaluate(OPEN, False)
+        check(r['plate'] and r['pace'] is not None and r['pace'] >= .9, f"openslow: the Open landing: his plate at once, and the fight at full speed with it ({r})", fails)
+        check(not errs, f'openslow: no errors {errs[:2]}', fails); pg.close()
     if want('crowdduel'):
         # the one on one's rules in the crowd too, on whichever of them you're on: his Open plate showing on that one
         # (and its key pulsing), the duel moving to the next when he changes; and V said at the start of the one on one
@@ -952,11 +970,14 @@ with sync_playwright() as p:
           const px = Math.round(S.scale.y / (2 * d * Math.tan(cam.fov * Math.PI / 360)) * innerHeight), over = !S.material.depthTest;
           const o = F.brawl.standing.find(f => f !== t);
           const stay = []; for (let i = 0; i < 8; i++) { o.pos.set(y.pos.x + 0.6, 0, y.pos.z); t.pos.set(y.pos.x, 0, y.pos.z - 4); await wait(60); stay.push(y.target === t); }
-          return {target:t.id, mine:heard[t.id], others, long, stayed:stay.every(Boolean), plate:!!F.duel.opening, px, d:+d.toFixed(1), over}; }""")
+          const A = y.autoBlock, two = F.brawl.standing.slice(0, 2).map(f => f.id), every = A.every;
+          const rolls = [0, 1, 0, 1, 0, 1].map(i => A.roll(two[i]));   // (each one's blows counted on their own)
+          return {target:t.id, mine:heard[t.id], others, long, stayed:stay.every(Boolean), plate:!!F.duel.opening, px, d:+d.toFixed(1), over, every, rolls}; }""")
         check(r.get('mine', 0) >= 2 and r.get('others') and all(n == 0 for n in r['others']), f'crowdduel: only the one you are on answers your miss and your wind up ({r})', fails)
         check(r.get('long') == 1.2, f'crowdduel: a plate in the crowd shows 1.2 s ({r})', fails)
         check(r.get('stayed') and r.get('plate'), f'crowdduel: a plate on him keeps you on him, another nearer or not ({r})', fails)
         check(r.get('px', 0) >= 120 and r.get('over'), f'crowdduel: seen from behind you, the plate is as big on screen as from your own eyes, and drawn over the bodies ({r})', fails)
+        check(r.get('every') == 3 and r.get('rolls') == [True, True, True, True, False, False], f'crowdduel: in the crowd your block takes all but one in three of each one of them, each counted on his own ({r})', fails)
         check(not errs, f'crowdduel: no errors {errs[:2]}', fails); b.close()
     if want('cine'):
         import time

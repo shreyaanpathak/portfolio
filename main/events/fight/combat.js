@@ -78,7 +78,7 @@ export const RULES = {
   focusGain: { parry: 0.25, dodge: 0.2, hit: 0.05 },
   focusSpend: 0.12, // (resume: how long time takes to come back up to speed after a hit-stop)
   damage: { you: 0.045, smith: 0.022 },
-  punish: 2,
+  punish: 4,
   snapDamage: 0.5,
   gravity: 18,
   jump: 6.8,
@@ -1196,7 +1196,7 @@ export function makeCombat({
       g.down <= 0 &&
       g.thrown <= 0 &&
       !(g.heldBy && g.heldBy.length) &&
-      A.roll()
+      A.roll(f.id)
     ) {
       const name = A.pick(f.move, h, f, g);
       if (name && def(name)) {

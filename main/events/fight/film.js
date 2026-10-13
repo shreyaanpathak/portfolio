@@ -653,7 +653,7 @@ export async function start({ name = "stranger", from } = {}) {
       taunting = rt + TAUNT_AFTER;
       him.fighter.down = 1e9; // (down: he stays there till you taunt him)
     } else if (type === "state" && e.f === foe.fighter.id) {
-      if (e.from === you.fighter.id) special();
+      if (e.from === you.fighter.id && e.name !== "open") special(); // (the Open's plate: no slow motion with it)
       const n = "st_" + e.name;
       shown[n] = (shown[n] || 0) + 1;
       if (shown[n] <= 3) {
@@ -663,11 +663,7 @@ export async function start({ name = "stranger", from } = {}) {
     } else if (type === "open") {
       const g = e.to === foe.fighter.id ? foe : null;
       if (g) rings.ring(g.body.chest(V()), { size: 1.1, life: 0.45 });
-      H.flash(0.18, 220);
-      if (!broken) {
-        slow(0.5, 10);
-        setTimeout(() => slow(1, 4), reduce ? 150 : 300);
-      } // (a guard broken has its own slowdown, after the stagger)
+      H.flash(0.18, 220); // (no slow motion: his plate shows at once, the fight at its speed; only the blow's freeze)
     } else if (type === "perfect_dodge") {
       slow(0.3, 3);
       setTimeout(() => slow(1, 3), reduce ? 200 : 600);

@@ -11,8 +11,9 @@
      short and its strong move thrown at once (always landing: combat.js). Then, half the time (DUEL.follow), a chain
      plate: the key strong on the state you've put him in. While a plate shows, the wrong W, A, S or D, and he punishes
      you; one Snap is forgiven, two in a row, and he punishes you.
-   - His rate (DUEL.rate): one on one his attacks come twice as often (him.rate: his blows on the half beats too,
-     smith-ai.js), each blow at its own speed; in the crowd, or bullet time's combo (so it keeps its edge), at his own.
+   - His rate: one on one he's quickened (him.quick): his attacks come at his stage's rate (smith-ai.js's PROFILES:
+     slow at the start, quicker stage by stage), each blow at its own speed; in the crowd, or bullet time's combo (so
+     it keeps its edge), at his first.
    - Plain moves (W, A, S, D with no plate up, outside the combo): you.plain makes them slower and harder-hitting
      (combat.js). Smith takes half the damage he would (him.armor): double health. His flashy moves (moves.js's long)
      are guarded like the rest (him.longGuarded: the auto block takes them too).
@@ -39,7 +40,6 @@ export const DUEL = {
   takeFor: 1.5,
   combo: [3, 4],
   snapsAllowed: 1,
-  rate: 2,
 }; // (takeFor: s a plate's blow has to land once its key's pressed; crowdOpenFor: a plate's while in the crowd)
 // your plain moves, one on one: their pace (a share of their own) and their damage (times their own); Snaps' damage
 const PLAIN = { speed: 1 / 1.5, damage: 2 },
@@ -115,7 +115,7 @@ export function createDuel({
     combo = null;
     comboOver = true;
     you.plainOff = false;
-    quick(on && !crowd); // (out of bullet time: twice as often again)
+    quick(on && !crowd); // (out of bullet time: quickened again)
   }
   // its rules on the fighters, or off them: the plates and the Open on whoever it's on, the damage tuning only one on one
   function apply() {
@@ -131,9 +131,9 @@ export function createDuel({
     him.longGuarded = one; // (combat.js)
     quick(one);
   }
-  // his attacks' rate: DUEL.rate one on one, his own after
+  // his attacks at his stage's rate (smith-ai.js) one on one, at his first after
   function quick(on) {
-    him.rate = on ? DUEL.rate : 1;
+    him.quick = on;
   }
   return {
     get opening() {

@@ -5,7 +5,8 @@
                                         free(f) (can act now), busy(f) (mid-move), choice(f, action) -> {cat, pick}}
    choice(f, action): what a category press would throw now, decided ahead (a move at random); act(f, action, c) then
    throws that one. f.beatHit = {move, i}: of that move's blows, only blow i lands (his, timed to the beat).
-   His punishment (f.unblockable, smith-ai.js): his blows go through every block and guard.
+   His punishment (f.unblockable, smith-ai.js): his blows go through every block and guard, and do RULES.punish times
+   the damage.
    The heal: once RULES.heal.after of the other side's blows in a row haven't landed on you (blocked for you, met,
    guarded or missed: f.spared counts them), and you're fighting back (f.fought: one of yours has landed since one of
    theirs did), your health comes back at RULES.heal.rate a second, till one lands.
@@ -77,6 +78,7 @@ export const RULES = {
   focusGain: { parry: 0.25, dodge: 0.2, hit: 0.05 },
   focusSpend: 0.12, // (resume: how long time takes to come back up to speed after a hit-stop)
   damage: { you: 0.045, smith: 0.022 },
+  punish: 2,
   snapDamage: 0.5,
   gravity: 18,
   jump: 6.8,
@@ -1273,7 +1275,8 @@ export function makeCombat({
         (g.side !== "you" && f.move.does === "snap"
           ? (f.snapDamage ?? RULES.snapDamage)
           : 1) *
-        (f.plain && f.plainMove === f.move.name ? f.plain.damage : 1)) /
+        (f.plain && f.plainMove === f.move.name ? f.plain.damage : 1) *
+        (f.unblockable && g.side === "you" ? RULES.punish : 1)) /
       (g.armor || 1); // (one on one, duel.js: your plain moves harder, his health double)   // (your snaps are the setting up: the Open and your choices hurt him)
     g.hp -= dmg;
     g.spared = 0;

@@ -44,6 +44,7 @@ import { makeCrowd } from "./crowd.js";
 import { makeBrawl, CROWD } from "./brawl.js";
 import { makePole } from "./pole.js";
 import { makeOrbit } from "./orbit.js";
+import { makeGyro } from "./gyro.js";
 import { CHAPTERS as STREET } from "./chapters/street.js";
 import { CHAPTERS as AIR } from "./chapters/air.js";
 import { CHAPTERS as BUILDING } from "./chapters/building.js";
@@ -259,8 +260,11 @@ export async function start({ name = "stranger", from } = {}) {
   };
   addEventListener("resize", resize);
   resize();
-  const FX = makeFX(THREE, scene, { reduce }),
-    rings = makeCodeRing(THREE, scene);
+  // the fight's effects in a group of their own (the orbit's tumble turns them with the bodies: gyro.js)
+  const fxRoot = new THREE.Group();
+  scene.add(fxRoot);
+  const FX = makeFX(THREE, fxRoot, { reduce }),
+    rings = makeCodeRing(THREE, fxRoot);
   const Z0 = -26,
     G = gpu(renderer);
   const crowd = makeCrowd(THREE, scene, smithG, {
@@ -280,6 +284,7 @@ export async function start({ name = "stranger", from } = {}) {
   let ai = null,
     brawl = null,
     orbit = null,
+    gyro = null,
     duel = null,
     ctx = null,
     ft = 0,
@@ -346,7 +351,8 @@ export async function start({ name = "stranger", from } = {}) {
   you.lock(him.fighter);
   const cine = makeCine(THREE, camera, { reduce, you, controls });
   const pole = makePole(THREE, scene);
-  orbit = makeOrbit({ combat, a: you.fighter, b: him.fighter }); // (an exchange in the air: the chapters turn it on)   // (the lamp post you tear out of the road in the brawl)
+  orbit = makeOrbit({ combat, a: you.fighter, b: him.fighter }); // (an exchange in the air: the chapters turn it on)
+  gyro = makeGyro(THREE, { reduce }); // (the orbit tumbling every way up: the air turns it on)   // (the lamp post you tear out of the road in the brawl)
   // the brawl's Smiths (chapter 2's crowd): their bodies, their AIs, the director's turns
   brawl = makeBrawl(THREE, scene, smithG, moves, combat, crowd, {
     look: (out) => you.eye(out),
@@ -1080,6 +1086,7 @@ export async function start({ name = "stranger", from } = {}) {
     brawl,
     pole,
     orbit,
+    gyro,
     cine,
     controls,
     H,
@@ -1236,6 +1243,7 @@ export async function start({ name = "stranger", from } = {}) {
       you.hold(null);
       orbit.on = false;
       orbit.fall = 0;
+      gyro.reset();
       him.fighter.alive = true;
       him.body.root.visible = true;
       Object.assign(you.fighter, {
@@ -1333,6 +1341,7 @@ export async function start({ name = "stranger", from } = {}) {
         ai.update(dt);
         brawl.think(dt);
         orbit.update(dt);
+        gyro.update(dt);
         if (ctx.free) you.update(dt, real);
         lap("think");
         combat.update(dt, real);
@@ -1435,7 +1444,9 @@ export async function start({ name = "stranger", from } = {}) {
     if (sky) sky.tint(ST.flash());
     lap("street"); // (the sky's night over the storm's fog)
     stepSound();
+    gyro.apply([you.body.root, him.body.root, fxRoot, camera], orbit.centre); // (the orbit's tumble: the fight's frame turned against the world, for the drawing only)
     post.render();
+    gyro.restore();
     lap("render");
     PROF.cpu += (performance.now() - t0 - PROF.cpu) * 0.05;
     requestAnimationFrame(frame);
@@ -1672,6 +1683,7 @@ export async function start({ name = "stranger", from } = {}) {
     duel,
     combat,
     cine,
+    gyro,
     controls,
     ST,
     U,

@@ -1021,3 +1021,9 @@ Every message from this discussion, as you wrote it.
 > also in 3d person the gold plate is not easy to see
 
 > make his attack rate 2x faster his attacks back to 1x
+
+> it should be like 1.5x as often now after seeing
+
+> make him start slower then progressively get faster in different stages, i dont care if it lands on the beat or not. In the spinning in the air one, their legs are always pointed down towards the ground and spinning, they should have like full gyroscopic rotation not just vertical full access to (41,253 square degrees) rotation. Also make his punishes do more damage
+
+> smith will be always facing you, but the script can rotate freely over the whole sphere. They shouldn't be aligned always with their feet pointing towards the ground. It should feel like you are spinning not rotating.

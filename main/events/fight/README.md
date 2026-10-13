@@ -25,7 +25,7 @@ seconds of its clip.
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `combat.js`    | The rules, with no drawing: moves, chains, hits, blocks, throws, states, pressure and the clears, the heal, bullet time, hit-stops; `on(type, e)` hears every event.                                                         |
 | `duel.js`      | The one on one, your side: the automatic block and the one blow in three that gets through, Snaps and the Open, the gold plates and their keys, plain moves, bullet time's combo.                                            |
-| `beat.js`      | The beat every exchange runs to, on the fight's clock: his blows land on it; locked to the music's beat map once it's loaded (`main/sound/music/`).                                                                          |
+| `beat.js`      | The beat every exchange runs to, on the fight's clock: his blows land on it (quickened, one on one, at his stage's rate, they no longer wait for it); locked to the music's beat map once it's loaded (`main/sound/music/`). |
 | `moves.js`     | Every move as a clip on the shared skeleton: the motion capture (`main/models/moves.glb`) with its hits found, and the hand-keyed moves baked from `body.js`'s posing language; each move's def (hits, chain, travel, tell). |
 | `styles.js`    | The kung fu styles' 33 attacks, each in its category (Snap, Open, Drive, Turn, Lift, Floor), hand-keyed with his reaction to each.                                                                                           |
 | `reactions.js` | His reaction to each attack of yours that lands (a jab snaps his head, a sweep takes his legs), mirrored for the other side.                                                                                                 |
@@ -35,6 +35,7 @@ seconds of its clip.
 | `smith-ai.js`  | His side: tells, combinations, reading and punishing you, how he fights in each chapter, and the chapters' scripts.                                                                                                          |
 | `director.js`  | In the brawl, which Smiths may attack now: two turns at a time, never from behind.                                                                                                                                           |
 | `orbit.js`     | The exchange in the air: the two of you locked in an orbit round a shared centre whose plane keeps turning; the fall down the tower face.                                                                                    |
+| `gyro.js`      | The orbit tumbling every way up: the fight's own frame (both bodies, its effects, your view) turned round the orbit's centre against the world, over the whole sphere, for the drawing only; upright again when it ends.     |
 
 ## Bodies
 

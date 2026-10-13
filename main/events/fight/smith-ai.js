@@ -25,8 +25,10 @@
    His loop on you: he chooses as you do (him.cats): when his long attack has opened you, or his choice has left you
    off balance, spun round or in the air, he follows at once with the strong next (Drive, Turn, Lift, Floor),
    unless you dodge out of it.
-   rate (him.rate, set by the duel: 2 one on one): his blows land on the half beats too, so his attacks come that much
-   more often (each blow at its own speed).
+   rate (each profile's: one on one, him.quick set by the duel): how many times as often as his first (the squall's,
+   1) his attacks come, each blow at its own speed: slow at the start, quicker stage by stage. Quickened, a blow no
+   longer waits for its beat: what the beat would have had him hold, he holds that much shorter (never less than
+   MIN_TOLD before its window).
    hold (set by the brawl's director): he's waiting his turn: no attack of his own, kept 3 to 5 m off, circling (he
    still guards, and finishes a combination he's begun). */
 import { RULES, MOVE_SET } from "./combat.js";
@@ -57,12 +59,14 @@ const CHOICE = {
 };
 const FOLLOW = { open: "drive", off: "turn", spun: "lift", air: "floor" };
 
+// rate: how many times as often as his first his attacks come, one on one (the squall 1, then quicker stage by stage);
 // tell: seconds he holds the tell before the move starts (the move's own wind-up comes on top); block: his chance to
 // guard a blow, at the start of the fight and at its end; heavy: to guard a heavy blow; interrupt: to cut your wind-up short; combo: blows in a combination; gap: seconds between them;
 // range: how close he gets before a punch (kicks reach a little further; his blows on the beat land from up to 0.3 m
 // past their reach, so he stands off: never hugging); walk, lunge, dash: m/s
 export const PROFILES = {
   squall: {
+    rate: 1,
     tell: 0.16,
     block: [0.3, 0.4],
     heavy: 0.65,
@@ -96,6 +100,7 @@ export const PROFILES = {
     },
   },
   air: {
+    rate: 1.15,
     tell: 0.14,
     block: [0.5, 0.6],
     heavy: 0.6,
@@ -127,6 +132,7 @@ export const PROFILES = {
     },
   },
   building: {
+    rate: 1.3,
     tell: 0.18,
     block: [0.4, 0.55],
     heavy: 0.55,
@@ -158,6 +164,7 @@ export const PROFILES = {
     },
   },
   sky: {
+    rate: 1.45,
     tell: 0.15,
     block: [0.45, 0.6],
     heavy: 0.55,
@@ -189,6 +196,7 @@ export const PROFILES = {
   },
   // the brawl's Smiths: ordinary ones, quick to come in, slow to guard
   brawl: {
+    rate: 1,
     tell: 0.16,
     block: [0.15, 0.25],
     heavy: 0.4,
@@ -219,6 +227,7 @@ export const PROFILES = {
     },
   },
   crater: {
+    rate: 1.6,
     tell: 0.06,
     block: [0.2, 0.3],
     heavy: 0.3,
@@ -363,6 +372,7 @@ export function makeSmithAI({
   };
   const blockChance = () =>
     P.block[0] + (P.block[1] - P.block[0]) * Math.min(1, age / 120);
+  const rate = () => (him.quick ? P.rate || 1 : 1); // (his stage's, one on one: the duel quickens him)
   const can = () =>
     !off &&
     him.down <= 0 &&
@@ -439,8 +449,18 @@ export function makeSmithAI({
           ((d.speed || 1) * (him.attackSpeed || 1))
         : 0; // (fight seconds from the strike to its blow's window opening)
     const told = long ? least : Math.max(least, MIN_TOLD - opens); // (every blow told at least MIN_TOLD before its window opens)
-    plan.strikeAt =
-      beatAfter(combat.clock.t, told + plan.lead, him.rate || 1) - plan.lead;
+    plan.strikeAt = beatAfter(combat.clock.t, told + plan.lead) - plan.lead;
+    const k = rate();
+    if (k > 1) {
+      // quickened: off the beat, the whole of it (held, then thrown to its last blow) 1/k as long, held at least `told`
+      const waited = plan.strikeAt - combat.clock.t,
+        last = d && d.hits && d.hits.length ? d.hits[d.hits.length - 1].t1 : 0,
+        thrown =
+          (last - (long && m ? m.from : 0)) /
+          ((d && d.speed ? d.speed : 1) * (him.attackSpeed || 1));
+      plan.strikeAt =
+        combat.clock.t + Math.max(told, (waited + thrown) / k - thrown);
+    }
     plan.dur = plan.strikeAt - combat.clock.t;
     plan.beatHit = m && d ? { move: d.name, i: d.hits.indexOf(m.h) } : null; // (of a move with more than one blow, the one on the beat)
     // the tell: what the beat leaves over, he holds (squared up, settling in) before the strike
@@ -658,11 +678,10 @@ export function makeSmithAI({
           (!combat.free(him) && !punishing())
         )
           return; // (his punishment: at once, whatever your blows have him in)
-        if (combat.clock.t > plan.strikeAt + 0.03) {
-          plan.strikeAt =
-            beatAfter(combat.clock.t, plan.lead, him.rate || 1) - plan.lead;
+        if (combat.clock.t > plan.strikeAt + 0.03 && rate() <= 1) {
+          plan.strikeAt = beatAfter(combat.clock.t, plan.lead) - plan.lead;
           return;
-        } // (held up past it: the beat after)
+        } // (held up past it: the beat after; quickened, no beat to wait for: thrown now)
         if (him.tell && him.tell.feint) {
           plan.feint = false;
           plan.dur = P.tell;

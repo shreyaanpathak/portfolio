@@ -39,6 +39,7 @@ export const air = {
       if (e.from === yf.id && ++n === 2) c.hint("kick");
     });
     c.orbit.on = true; // (in the air: the two of you turning round each other)
+    c.gyro.on = true; // (and tumbling every way up: gyro.js)
     c.tick((dt) => {
       next -= dt;
       if (next <= 0) {
@@ -48,6 +49,7 @@ export const air = {
     });
     await c.wear(markOf(4));
     c.orbit.on = false;
+    c.gyro.on = false; // (upright again before the fall)
     c.free = false;
     c.ai.stop();
     if (yf.guard) combat.act(yf, "guard_off");
@@ -55,6 +57,7 @@ export const air = {
       () => yf.down <= 0 && yf.thrown <= 0 && hf.down <= 0 && hf.thrown <= 0,
       { timeout: 4 },
     );
+    await c.until(() => !c.gyro.active, { timeout: 3 });
     combat.clock.focus = false;
     combat.clock.focusBy = null;
     c.U.uSlow.value = 0;

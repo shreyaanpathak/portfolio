@@ -130,9 +130,13 @@ def squall(pg):
     # the squall under way
     pg.wait_for_function("() => window.__film.chapter === 2 && window.__film.running && !window.__film.cine.active", timeout=150000)
 
-def film(b, q='', reduce=False):
+# the page's Math.random, put in before anything takes it: window.__rand, when set, answers for it
+RIGGED = "(() => { const r0 = Math.random; window.__rand = null; Math.random = () => window.__rand ? window.__rand() : r0(); })()"
+
+def film(b, q='', reduce=False, rigged=False):
     import time
     pg, errs = tab(b, 'Failed to load', w=1280, h=800, reduced_motion='reduce' if reduce else 'no-preference')
+    if rigged: pg.add_init_script(RIGGED)
     pg.goto(BASE + '/main/events/fight/play.html?' + q.lstrip('&'), wait_until='load')
     pg.wait_for_function('() => window.__film && window.__film.ready', timeout=240000)   # (a chapter with a set to build, on the integrated chip, takes two minutes)
     pg.mouse.move(640, 400); time.sleep(.2)
@@ -263,16 +267,19 @@ DUEL = r"""async (snapMs) => {
 # landing, stumble: he staggered back, over: bullet time ended}
 COMBO = r"""async (mode) => {
   const F = window.__film, y = F.you.fighter, h = F.him.fighter, frame = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
-  const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3; await wait(500); const n = F.events.length; y.focus = 1;
-  let shown = [], keys = 0, t0 = performance.now(), keyAt = 0, wrong = false, put = 0, seen = false; const pops = new Set();
+  const KEY = {W:'drive', A:'turn', S:'floor', D:'lift', Click:'punch'}; y.hp = 1e3; await wait(500); const n = F.events.length;
+  if (mode === 'floor') window.__rand = () => .7; y.focus = 1;   // (floor: every key S, its last a takedown: the page's random is RIGGED's)
+  let shown = [], keys = 0, t0 = performance.now(), keyAt = 0, wrong = false, put = 0, seen = false, pace = null; const pops = new Set();
   while (performance.now() - t0 < 9000){ await frame(); const cb = document.querySelector('.fx-combo.on'), big = cb && cb.firstChild.textContent; if (cb) seen = true; if (big && shown[shown.length - 1] !== big) shown.push(big); if (cb) keys = Math.max(keys, cb.lastChild.children.length);
     cb && cb.querySelectorAll('.ghost').forEach(g => pops.add(g.classList.contains('good') ? 'good' : 'bad'));
+    if (seen) window.__rand = null;
+    if (seen && pace === null) pace = h.attackSpeed;   // (his blows' speed in bullet time)
     if (seen && !F.bullet.on && performance.now() - t0 > 1500) break;
     if (big && performance.now() > keyAt){ keyAt = performance.now() + 200; const other = KEY[big] === 'drive' ? 'turn' : 'drive';
-      if (mode === 'good' || put === 0){ F.input(KEY[big]); put++; } else if (!wrong){ wrong = true; F.input(other); } } }
-  await wait(600); const E = F.events.slice(n);
-  return {shown, keys, pops:[...pops], mine:E.filter(e => (e.type === 'hit' || e.type === 'throw') && e.from === y.id).length,   // (Floor's takedowns land as throws)
-    stumble:E.some(e => e.type === 'start' && e.f === h.id && e.move === 'stagger_back'), over:!F.bullet.on,
+      if (mode !== 'bad' || put === 0){ F.input(KEY[big]); put++; } else if (!wrong){ wrong = true; F.input(other); } } }
+  window.__rand = null; await wait(600); const E = F.events.slice(n);
+  return {shown, keys, pace, pops:[...pops], mine:E.filter(e => (e.type === 'hit' || e.type === 'throw') && e.from === y.id).length,   // (Floor's takedowns land as throws)
+    stumble:E.some(e => e.type === 'start' && e.f === h.id && e.move === 'stagger_back'), thrown:E.some(e => e.type === 'thrown' && e.f === h.id), over:!F.bullet.on,
     punished:E.some(e => e.type === 'punish')}; }"""
 
 # his punishments: 12 of them, one after another; the moves they were, and how many flashy
@@ -599,8 +606,11 @@ with sync_playwright() as p:
         squall(pg)
         good = pg.evaluate(COMBO, 'good'); pg.wait_for_timeout(4000); bad = pg.evaluate(COMBO, 'bad')
         check(3 <= good['keys'] <= 4 and 'good' in good['pops'], f"combo: bullet time brings a combo, a key at a time, each put in popping green ({good})", fails)
-        check(good['mine'] >= 2 and good['stumble'] and good['over'], f"combo: each key does its move into him, the last sends him stumbling back, and bullet time ends ({good})", fails)
+        check(good['mine'] >= 2 and (good['stumble'] or good['thrown']) and good['over'], f"combo: each key does its move into him, the last sends him stumbling back (or, a takedown, down), and bullet time ends ({good})", fails)
+        check(good['pace'] == 1, f"combo: in bullet time his blows are at their own speed, not twice it ({good})", fails)
         check('bad' in bad['pops'] and bad['over'] and not bad['stumble'], f"combo: a wrong key shakes red and ends bullet time ({bad})", fails)
+        pg.close(); pg, errs = film(b, '&chapter=2', rigged=True); squall(pg); fl = pg.evaluate(COMBO, 'floor')
+        check(set(fl['shown']) == {'S'} and (fl['thrown'] or fl['stumble']) and fl['over'], f"combo: every key S (takedowns or sweeps), it still ends: he's brought down or stumbles back, and bullet time ends ({fl})", fails)
         check(not errs, f'combo: no errors {errs[:2]}', fails); pg.close()
     if want('punish'):
         pg, errs = film(b, '&chapter=2')
@@ -872,16 +882,19 @@ with sync_playwright() as p:
         time.sleep(12)
         hints = pg.evaluate("() => [...new Set(window.__hints)]")
         check(any('V ' in h or h.startswith('V') for h in hints), f'crowdduel: the one on one says V switches the view ({hints})', fails)
+        sp = pg.evaluate("() => ({on:window.__film.duel.on, him:window.__film.him.fighter.attackSpeed})")
+        check(sp['on'] and sp['him'] == 2, f'crowdduel: one on one, his blows come twice as fast ({sp})', fails)
         r = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = (ms) => new Promise(r => setTimeout(r, ms));
           F.ai.stop(); F.him.fighter.alive = false; F.him.body.root.visible = false; y.hp = 1e3;
           y.crowd = true; F.brawl.enter(2, y.pos); await wait(1500);
           const t = y.target; if (!t) return {target:null};
           F.duel.hear('open', {from:y.id, to:t.id}); await wait(100);
-          const r = {target:t.id, on:F.duel.on, plateOn:!!t.exposed, opening:!!F.duel.opening, foe:F.duel.foe && F.duel.foe.id};
+          const r = {target:t.id, on:F.duel.on, plateOn:!!t.exposed, opening:!!F.duel.opening, foe:F.duel.foe && F.duel.foe.id, pace:[F.him.fighter.attackSpeed, t.attackSpeed]};
           const other = F.brawl.standing.find(f => f !== t);
           if (other) { t.hp = 0; t.out = true; await wait(600); r.next = y.target && y.target.id; r.moved = !!y.target && F.duel.foe && F.duel.foe.id === y.target.id && y.target !== t; r.oldPlate = !!t.exposed; }   // (him beaten: the brawl puts you on the next)
           return r; }""")
         check(r.get('on') and r.get('foe') == r.get('target'), f'crowdduel: in the crowd, the duel is on, on the one you are fighting ({r})', fails)
+        check(r.get('pace') == [1, 1], f'crowdduel: in the crowd, theirs and his own back at their pace ({r})', fails)
         check(r.get('plateOn') and r.get('opening'), f'crowdduel: your Open landing on him puts a gold plate on him ({r})', fails)
         check(r.get('moved') and not r.get('oldPlate'), f'crowdduel: on to the next, the duel goes with you and the old plate goes ({r})', fails)
         # fair in the crowd: only the one you're on answers your swings (a miss, a wind up); a plate on him keeps you on
@@ -892,14 +905,17 @@ with sync_playwright() as p:
           const heard = {}; F.brawl.standing.forEach(f => { const ai = F.brawl.himOf(f).ai, h = ai.hear; heard[f.id] = 0; ai.hear = (type, e) => { if (e.f === y.id && (type === 'whiff' || type === 'start')) heard[f.id]++; return h(type, e); }; });
           F.brawl.hear('whiff', {f:y.id, move:'jab'}); F.brawl.hear('start', {f:y.id, move:'heavy_wind'});
           const others = Object.entries(heard).filter(([id]) => id !== t.id).map(([, n]) => n);
-          F.duel.hear('open', {from:y.id, to:t.id}); await wait(50);
+          F.you.view('over'); F.duel.hear('open', {from:y.id, to:t.id}); await wait(150);
           const x = t.exposed, long = x ? +(x.until - x.from).toFixed(2) : null;
+          const S = F.fx.plateSprite, cam = F.ST.camera, d = S.position.distanceTo(cam.position);
+          const px = Math.round(S.scale.y / (2 * d * Math.tan(cam.fov * Math.PI / 360)) * innerHeight), over = !S.material.depthTest;
           const o = F.brawl.standing.find(f => f !== t);
           const stay = []; for (let i = 0; i < 8; i++) { o.pos.set(y.pos.x + 0.6, 0, y.pos.z); t.pos.set(y.pos.x, 0, y.pos.z - 4); await wait(60); stay.push(y.target === t); }
-          return {target:t.id, mine:heard[t.id], others, long, stayed:stay.every(Boolean), plate:!!F.duel.opening}; }""")
+          return {target:t.id, mine:heard[t.id], others, long, stayed:stay.every(Boolean), plate:!!F.duel.opening, px, d:+d.toFixed(1), over}; }""")
         check(r.get('mine', 0) >= 2 and r.get('others') and all(n == 0 for n in r['others']), f'crowdduel: only the one you are on answers your miss and your wind up ({r})', fails)
         check(r.get('long') == 1.2, f'crowdduel: a plate in the crowd shows 1.2 s ({r})', fails)
         check(r.get('stayed') and r.get('plate'), f'crowdduel: a plate on him keeps you on him, another nearer or not ({r})', fails)
+        check(r.get('px', 0) >= 120 and r.get('over'), f'crowdduel: seen from behind you, the plate is as big on screen as from your own eyes, and drawn over the bodies ({r})', fails)
         check(not errs, f'crowdduel: no errors {errs[:2]}', fails); b.close()
     if want('cine'):
         import time

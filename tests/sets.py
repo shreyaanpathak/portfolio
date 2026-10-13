@@ -1,7 +1,8 @@
 """The fight's sets (main/events/fight/sets/, physics.js), on the street:
     building: smashing someone into a wall knocks its blocks loose, and within 4 s they're at rest in the room (on the floor,
               or heaped against its walls, never outside it); a body
-              is kept inside the room (by the walls still standing) until a wall's been smashed, then it gets through;
+              is kept inside the room (by the walls still standing) until a wall's been smashed, then it gets through; with
+              the hole open, a body goes out through it, but one driven at the back wall across from it stays in the room;
     sky:      the clouds and the city below show when they're asked to;
     crater:   it opens (the road's hole round it), and 12 points round its rim lie on its edge;
     lamps:    a lamp torn out of the concrete flies, and comes down to rest;
@@ -25,6 +26,10 @@ REST = r"""() => { const B = window.SETS.building, P = window.SETS.physics, m = 
   B.blocks.forEach((b, i) => { if (!b.free) return; const y = m[i * 16 + 13]; lo = Math.min(lo, y); hi = Math.max(hi, y); n++; });
   let moving = 0; P.world.forEachRigidBody(x => { if (x.isDynamic() && !x.isSleeping()){ const v = x.linvel(); if (v.x * v.x + v.y * v.y + v.z * v.z > .04) moving++; } });
   return {n, lo:+lo.toFixed(2), hi:+hi.toFixed(2), moving, floorY:B.floorY}; }"""
+HOLE = r"""() => { const B = window.SETS.building, T = window.THREE, R = B.room, h = B.hole.at; B.open();
+  const back = new T.Vector3(R.outX + R.s * .3, B.floorY, h.z), out = new T.Vector3(R.inX - R.s * 1, B.floorY, h.z);
+  const kept = B.collide(back.clone(), .35), gone = B.collide(out.clone(), .35);
+  return {kept:+kept.x.toFixed(2), wall:+R.outX.toFixed(2), inside:B.inside(kept), out:Math.abs(gone.x - out.x) < .05}; }"""
 RIM = r"""() => { const C = window.SETS.crater, S = window.SETS, T = window.THREE; C.open();
   const pts = C.rim(12), off = pts.map(p => Math.abs(Math.hypot(p.x, p.z - S.Z0) - (C.r + .9)));
   return {n:pts.length, worst:Math.max(...off), shown:C.group.visible, hole:S.ST.road.mesh.material && true}; }"""
@@ -44,6 +49,8 @@ with sync_playwright() as p:
         r = pg.evaluate(REST)
         check(r['moving'] == 0 and r['lo'] > r['floorY'] - .1 and r['hi'] < r['floorY'] + 3.4, f"within 4 s the blocks are at rest in the room, on its floor or heaped against its walls ({r})", fails)
         shot(pg, 'sets_building_rest')
+        r = pg.evaluate(HOLE)
+        check(r['inside'] and r['out'], f"with the hole open, a body gets out through it, and one at the back wall across from it stays in the room ({r})", fails)
         pg.evaluate("() => { const B = window.SETS.building; B.open(); window.VIEW([2, 7, B.hole.at.z + 16], [B.hole.at.x, B.hole.at.y, B.hole.at.z]); }")
         time.sleep(1); shot(pg, 'sets_building_hole')
     if want('sky'):

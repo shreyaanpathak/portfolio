@@ -399,10 +399,12 @@ export function makeBuilding(THREE, scene, physics, { tower, HQ = true } = {}) {
       });
       return n;
     },
-    // a body kept in the room (out through the hole only), off the pillars, and off the walls still standing
+    // a body kept in the room (out through the hole only, on the street side: the back wall across from it is whole),
+    // off the pillars, and off the walls still standing
     collide(pos, r = 0.35) {
       const out = pos.clone();
       const throughHole =
+        (out.x - inX) * s < ROOM.w / 2 &&
         Math.abs(out.y - hole.at.y) < hole.r &&
         Math.abs(out.z - hole.at.z) < hole.r &&
         holeU.uHoleB.value.w > 0;

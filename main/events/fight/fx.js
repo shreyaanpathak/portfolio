@@ -5,7 +5,8 @@
        shards(at, n, normal), crater(at), dust(at), embers(at, n, color), ash(at, n), badge(at, key, word, dt), badgePop(), codeBurst(at), update(dt, cam), clear()}
    badge(at, key, word, dt, left): his opening, on him: the key that takes it on a gold plate, its word under it, its
    gold glow behind it and a gold circle round it, one piece, standing just off his body at that point (BADGE.off
-   toward you, BADGE.size across), pulsing; the circle drains as the opening runs out (left: 1 to 0); badge(null) hides
+   toward you, BADGE.size across; further than BADGE.near from your view, bigger with the distance, so seen from behind
+   you it's as big on screen as from your own eyes; drawn over the bodies), pulsing; the circle drains as the opening runs out (left: 1 to 0); badge(null) hides
    it. plateShown: whether it shows now (the tests read it).
    badgePop(): the opening taken: the badge, where it is, swells and fades at once (BADGE_POP), and gold code glyphs
    burst out of it across your view, flickering as they fall (GLYPH_BURST), acknowledging the key (call it before the badge is hidden; the next opening's badge shows meanwhile). */
@@ -547,7 +548,7 @@ export function makeFX(THREE, scene, { reduce = false } = {}) {
   }
 
   // his opening, on him (a sprite in the scene: it scales with him, catches the bloom, and his own limbs pass in front of it)
-  const BADGE = { size: 0.36, off: 0.2, pulse: 4, swell: 0.025 },
+  const BADGE = { size: 0.36, off: 0.2, pulse: 4, swell: 0.025, near: 1.5 },
     badgeTex = {}; // (pulse: rad/s; swell: how much it grows and shrinks)
   // the key on the badge, in its 256 px texture: its size and top, its corners' radius, its letter's and its word's
   // sizes (px); the glow round it fills the whole texture, so the key can shrink and the halo keep its size
@@ -595,6 +596,7 @@ export function makeFX(THREE, scene, { reduce = false } = {}) {
     new THREE.SpriteMaterial({
       transparent: true,
       depthWrite: false,
+      depthTest: false,
       fog: false,
     }),
   );
@@ -611,6 +613,7 @@ export function makeFX(THREE, scene, { reduce = false } = {}) {
       map: ringT,
       transparent: true,
       depthWrite: false,
+      depthTest: false,
       fog: false,
     }),
   );
@@ -623,6 +626,7 @@ export function makeFX(THREE, scene, { reduce = false } = {}) {
     new THREE.SpriteMaterial({
       transparent: true,
       depthWrite: false,
+      depthTest: false,
       fog: false,
     }),
   );
@@ -630,6 +634,7 @@ export function makeFX(THREE, scene, { reduce = false } = {}) {
   popS.renderOrder = 8;
   scene.add(popS);
   let badgeT = 0,
+    far = 1,
     eye = null,
     camQ = null,
     popT = -1;
@@ -734,7 +739,7 @@ export function makeFX(THREE, scene, { reduce = false } = {}) {
       return;
     }
     const grow = reduce ? 1 : 1 + (BADGE_POP.grow - 1) * (1 - (1 - u) ** 3);
-    popS.scale.setScalar(BADGE.size * grow);
+    popS.scale.setScalar(BADGE.size * far * grow);
     popS.material.opacity = (1 - u) ** 2;
   }
   // the gold circle round the badge: a faint track, and the time left of it bright, from the top, clockwise
@@ -777,17 +782,21 @@ export function makeFX(THREE, scene, { reduce = false } = {}) {
         badgeS.position.add(
           tmp.subVectors(eye, at).normalize().multiplyScalar(BADGE.off),
         ); // (just off his body, toward you)
-      badgeS.scale.setScalar(BADGE.size * k);
+      far = eye ? Math.max(1, badgeS.position.distanceTo(eye) / BADGE.near) : 1; // (from further off: as big on screen as from your own eyes)
+      badgeS.scale.setScalar(BADGE.size * k * far);
       badgeS.visible = true;
       left = Math.max(0, Math.min(1, left));
       if (Math.abs(left - ringLeft) > 0.01) drawRing(left);
       ringS.position.copy(badgeS.position);
-      ringS.scale.setScalar(BADGE.size * 0.62);
+      ringS.scale.setScalar(BADGE.size * 0.62 * far);
       ringS.visible = true;
     },
     get plateShown() {
       return badgeS.visible;
     },
+    get plateSprite() {
+      return badgeS;
+    }, // (the tests measure it)
     spray(at, dir, n = 120) {
       for (let i = 0; i < (reduce ? n / 3 : n); i++) {
         cone(dir, 0.85, v);

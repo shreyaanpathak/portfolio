@@ -11,11 +11,14 @@
      short and its strong move thrown at once (always landing: combat.js). Then, half the time (DUEL.follow), a chain
      plate: the key strong on the state you've put him in. While a plate shows, the wrong W, A, S or D, and he punishes
      you; one Snap is forgiven, two in a row, and he punishes you.
+   - His pace (DUEL.pace): one on one his blows play twice as fast (his tells as long as they were, so they're read
+     the same); a set piece, the crowd, or bullet time's combo (so it keeps its edge), at their own.
    - Plain moves (W, A, S, D with no plate up, outside the combo): you.plain makes them slower and harder-hitting
      (combat.js). Smith takes half the damage he would (him.armor): double health. His flashy moves (moves.js's long)
      are guarded like the rest (him.longGuarded: the auto block takes them too).
    - Bullet time (film.js, when your focus is full): its combo, DUEL.combo keys of W, A, S, D and Click, each one's move
-     landing in turn, the last sending him stumbling back. A pause does nothing; a wrong key ends it.
+     landing in turn, the last sending him stumbling back (a takedown: down already; missed: over all the same). A
+     pause does nothing; a wrong key ends it.
      createDuel({you, him, combat, ai, hud, moves, rand, onTaken}) -> {on, aim(him, ai, crowd), foe, hear(type, e),
        press(action) -> taken, update(), opening, combo, taking, tough, startCombo(), stopCombo(), comboOver}
        aim(him, ai, crowd): the Smith it's on now and his AI (crowd: one of the brawl's); a plate on the last one goes.
@@ -36,6 +39,7 @@ export const DUEL = {
   takeFor: 1.5,
   combo: [3, 4],
   snapsAllowed: 1,
+  pace: 2,
 }; // (takeFor: s a plate's blow has to land once its key's pressed; crowdOpenFor: a plate's while in the crowd)
 // your plain moves, one on one: their pace (a share of their own) and their damage (times their own); Snaps' damage
 const PLAIN = { speed: 1 / 1.5, damage: 2 },
@@ -97,8 +101,11 @@ export function createDuel({
     if (!combo || !combo.queue.length || swinging()) return;
     const a = combo.queue.shift();
     combat.cut(you);
+    combo.final = combo.finishing && !combo.queue.length; // (its last move: what ends it; a takedown's throw is heard as it starts)
     combat.act(you, a);
+    if (!combo) return;
     combo.playing = you.move && you.move.name;
+    if (combo.final) combo.last = combo.playing;
   }
   // the combo over: 'failed' (a wrong key: it shakes red), 'done' (its last landed: its pop already shown), or quietly
   function comboEnd(how) {
@@ -108,6 +115,7 @@ export function createDuel({
     combo = null;
     comboOver = true;
     you.plainOff = false;
+    pace(on && !crowd); // (out of bullet time: his twice as fast again)
   }
   // its rules on the fighters, or off them: the plates and the Open on whoever it's on, the damage tuning only one on one
   function apply() {
@@ -121,6 +129,17 @@ export function createDuel({
     you.snapDamage = one ? SNAP_DAMAGE : null;
     him.armor = one ? ARMOR * tough : 1;
     him.longGuarded = one; // (combat.js)
+    pace(one);
+  }
+  // his blows' speed: DUEL.pace times his own one on one, his own again after
+  function pace(fast) {
+    if (fast && him.ownSpeed === undefined) {
+      him.ownSpeed = him.attackSpeed;
+      him.attackSpeed = (him.ownSpeed || 1) * DUEL.pace;
+    } else if (!fast && him.ownSpeed !== undefined) {
+      him.attackSpeed = him.ownSpeed;
+      delete him.ownSpeed;
+    }
   }
   return {
     get opening() {
@@ -148,7 +167,8 @@ export function createDuel({
       close();
       him.openingsOnly = false;
       him.armor = 1;
-      him.longGuarded = false; // (the last one, as he was)
+      him.longGuarded = false;
+      pace(false); // (the last one, as he was)
       him = h;
       ai = a;
       crowd = !!inCrowd;
@@ -182,16 +202,13 @@ export function createDuel({
       // your Open strike landed: an Open plate, any key
       if (type === "open" && e.from === you.id && e.to === him.id && !combo)
         open(pick(CATS));
-      // the combo's last move landing: he staggers back, and it's over
-      if (
-        type === "hit" &&
-        mine &&
-        combo &&
-        combo.finishing &&
-        !combo.queue.length
-      ) {
-        comboEnd("done");
-        combat.start(him, "stagger_back");
+      // the combo's last move landing or met by his guard (he staggers back), or a takedown (he's down already): it's
+      // over (its last move over any other way: update())
+      if (combo && combo.final && (!combo.last || e.move === combo.last)) {
+        const struck = (type === "hit" || type === "block") && mine,
+          thrown = type === "throw" && mine;
+        if (struck || thrown) comboEnd("done");
+        if (struck) combat.start(him, "stagger_back");
       }
     },
     press(action) {
@@ -252,6 +269,7 @@ export function createDuel({
       close();
       comboOver = false;
       you.plainOff = true;
+      pace(false); // (bullet time: his blows at their own speed, so it keeps its edge)
       const n =
         DUEL.combo[0] +
         Math.floor(rand() * (DUEL.combo[1] - DUEL.combo[0] + 1));
@@ -261,6 +279,8 @@ export function createDuel({
         finishing: false,
         queue: [],
         playing: null,
+        final: false,
+        last: null,
       };
       hud.combo(combo.keys, 0);
       return true;
@@ -276,6 +296,12 @@ export function createDuel({
     update() {
       if (!on) return;
       if (combo) playNext();
+      if (
+        combo &&
+        combo.final &&
+        (!combo.last || !you.move || you.move.name !== combo.last)
+      )
+        comboEnd("done"); // (its last move over, missed, parried or cut short by his: over all the same)
       if (
         him.exposed &&
         him.exposed.taking &&

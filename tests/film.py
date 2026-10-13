@@ -884,6 +884,22 @@ with sync_playwright() as p:
         check(r.get('on') and r.get('foe') == r.get('target'), f'crowdduel: in the crowd, the duel is on, on the one you are fighting ({r})', fails)
         check(r.get('plateOn') and r.get('opening'), f'crowdduel: your Open landing on him puts a gold plate on him ({r})', fails)
         check(r.get('moved') and not r.get('oldPlate'), f'crowdduel: on to the next, the duel goes with you and the old plate goes ({r})', fails)
+        # fair in the crowd: only the one you're on answers your swings (a miss, a wind up); a plate on him keeps you on
+        # him, even with another much nearer, and shows a crowd's while (DUEL.crowdOpenFor)
+        r = pg.evaluate("""async () => { const F = window.__film, y = F.you.fighter, wait = (ms) => new Promise(r => setTimeout(r, ms));
+          F.brawl.clear(); await wait(100); F.brawl.enter(3, y.pos); await wait(1200);
+          const t = y.target; if (!t) return {target:null};
+          const heard = {}; F.brawl.standing.forEach(f => { const ai = F.brawl.himOf(f).ai, h = ai.hear; heard[f.id] = 0; ai.hear = (type, e) => { if (e.f === y.id && (type === 'whiff' || type === 'start')) heard[f.id]++; return h(type, e); }; });
+          F.brawl.hear('whiff', {f:y.id, move:'jab'}); F.brawl.hear('start', {f:y.id, move:'heavy_wind'});
+          const others = Object.entries(heard).filter(([id]) => id !== t.id).map(([, n]) => n);
+          F.duel.hear('open', {from:y.id, to:t.id}); await wait(50);
+          const x = t.exposed, long = x ? +(x.until - x.from).toFixed(2) : null;
+          const o = F.brawl.standing.find(f => f !== t);
+          const stay = []; for (let i = 0; i < 8; i++) { o.pos.set(y.pos.x + 0.6, 0, y.pos.z); t.pos.set(y.pos.x, 0, y.pos.z - 4); await wait(60); stay.push(y.target === t); }
+          return {target:t.id, mine:heard[t.id], others, long, stayed:stay.every(Boolean), plate:!!F.duel.opening}; }""")
+        check(r.get('mine', 0) >= 2 and r.get('others') and all(n == 0 for n in r['others']), f'crowdduel: only the one you are on answers your miss and your wind up ({r})', fails)
+        check(r.get('long') == 1.2, f'crowdduel: a plate in the crowd shows 1.2 s ({r})', fails)
+        check(r.get('stayed') and r.get('plate'), f'crowdduel: a plate on him keeps you on him, another nearer or not ({r})', fails)
         check(not errs, f'crowdduel: no errors {errs[:2]}', fails); b.close()
     if want('cine'):
         import time

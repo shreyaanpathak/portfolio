@@ -4,6 +4,8 @@
      makeBrawl(THREE, scene, smithGltf, moves, combat, crowd, {max, look, hp, you, ai, rand, turns}) ->
         {enter(n, at) -> [fighter], think(dt), update(dt), hear(type, e), aiOf(f), himOf(f), clear(), fighters, standing,
         bodies, director}
+   Only the one you're on answers your swings (a miss of yours countered, a wind up cut short, a blow guarded): the
+   rest wait their turns. A plate on him (duel.js) keeps you on him while it shows.
    enter(n, at): the n of the crowd nearest `at` step out (as many as there are bodies free). think(dt): before
    combat.update: who you're aiming at, the director's turns, their AIs. update(dt): after it, posing them, and laying
    the beaten down. hear: every combat event, for their AIs. clear(): all of them gone (a chapter starting again).
@@ -69,11 +71,14 @@ export function makeBrawl(
       !!(f.move && f.move.hits && f.move.hits.length && f.t < f.move.dur)
     );
   };
+  const plated = (f) =>
+    !!(f.exposed && (f.exposed.taking || combat.clock.t < f.exposed.until));
   function aim() {
     const up = live
       .map((h) => h.fighter)
       .filter((f) => !f.out && !f.skyward && f.down <= 0);
     if (!up.length) return (on = null);
+    if (on && up.includes(on) && plated(on)) return on; // (his plate showing: you stay on him)
     const attackers = up.filter(coming),
       best = (attackers.length ? attackers : up).reduce((a, b) =>
         near(a) <= near(b) ? a : b,
@@ -159,8 +164,12 @@ export function makeBrawl(
       return live.find((him) => him.fighter === f) || null;
     },
     hear(type, e) {
+      const swing =
+        !!you &&
+        e.f === you.fighter.id &&
+        (type === "start" || type === "whiff"); // (yours: for the one you're on)
       live.forEach((h) => {
-        if (h.ai) h.ai.hear(type, e);
+        if (h.ai && (!swing || h.fighter === on)) h.ai.hear(type, e);
       });
     },
     clear() {

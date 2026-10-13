@@ -7,7 +7,7 @@
      landed DUEL.reset of yours (two) since his last attack began: then the count starts over.
    - Snaps (your click): light (you.snapDamage). After DUEL.openSnaps of them (1 or 2, at random) your click is the Open
      strike (combat.js), and landed, it gives an Open plate: a gold plate on him, any key, at random.
-   - A gold plate (him.exposed): its key, pressed while it shows (DUEL.openFor), takes it: whatever you're doing is cut
+   - A gold plate (him.exposed): its key, pressed while it shows (DUEL.openFor; in the crowd crowdOpenFor), takes it: whatever you're doing is cut
      short and its strong move thrown at once (always landing: combat.js). Then, half the time (DUEL.follow), a chain
      plate: the key strong on the state you've put him in. While a plate shows, the wrong W, A, S or D, and he punishes
      you; one Snap is forgiven, two in a row, and he punishes you.
@@ -32,10 +32,11 @@ export const DUEL = {
   openSnaps: [1, 2],
   follow: 0.5,
   openFor: 0.8,
+  crowdOpenFor: 1.2,
   takeFor: 1.5,
   combo: [3, 4],
   snapsAllowed: 1,
-}; // (takeFor: s a plate's blow has to land once its key's pressed)
+}; // (takeFor: s a plate's blow has to land once its key's pressed; crowdOpenFor: a plate's while in the crowd)
 // your plain moves, one on one: their pace (a share of their own) and their damage (times their own); Snaps' damage
 const PLAIN = { speed: 1 / 1.5, damage: 2 },
   SNAP_DAMAGE = 0.25,
@@ -71,7 +72,7 @@ export function createDuel({
       cat,
       bone: boneFor(cat, rand),
       from: t,
-      until: t + DUEL.openFor,
+      until: t + (crowd ? DUEL.crowdOpenFor : DUEL.openFor),
     };
     plateSnaps = 0;
   }

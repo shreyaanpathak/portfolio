@@ -1011,3 +1011,11 @@ Every message from this discussion, as you wrote it.
 > in the smith fight, the lamp post he uses to fight should be the one actually on the street. Also can you check how the group attack one works
 
 > Ok can you add first person to the group fight also I can't see all the original 1v1 mechanics against the squall
+
+> ok the group one is way too hard, also I don't see the gold plate. Because if you hit wrong, everyone punishes you so you die instantly
+
+> I believe since everyone punishes back its 5x the damage
+
+> Actually its fine make it so that smith attacks twice as fast in the 1v1s. Also in the building scene Neo clips through the bottom of the building which makes it weird
+
+> also in 3d person the gold plate is not easy to see

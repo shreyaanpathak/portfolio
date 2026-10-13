@@ -25,6 +25,8 @@
    His loop on you: he chooses as you do (him.cats): when his long attack has opened you, or his choice has left you
    off balance, spun round or in the air, he follows at once with the strong next (Drive, Turn, Lift, Floor),
    unless you dodge out of it.
+   rate (him.rate, set by the duel: 2 one on one): his blows land on the half beats too, so his attacks come that much
+   more often (each blow at its own speed).
    hold (set by the brawl's director): he's waiting his turn: no attack of his own, kept 3 to 5 m off, circling (he
    still guards, and finishes a combination he's begun). */
 import { RULES, MOVE_SET } from "./combat.js";
@@ -437,7 +439,8 @@ export function makeSmithAI({
           ((d.speed || 1) * (him.attackSpeed || 1))
         : 0; // (fight seconds from the strike to its blow's window opening)
     const told = long ? least : Math.max(least, MIN_TOLD - opens); // (every blow told at least MIN_TOLD before its window opens)
-    plan.strikeAt = beatAfter(combat.clock.t, told + plan.lead) - plan.lead;
+    plan.strikeAt =
+      beatAfter(combat.clock.t, told + plan.lead, him.rate || 1) - plan.lead;
     plan.dur = plan.strikeAt - combat.clock.t;
     plan.beatHit = m && d ? { move: d.name, i: d.hits.indexOf(m.h) } : null; // (of a move with more than one blow, the one on the beat)
     // the tell: what the beat leaves over, he holds (squared up, settling in) before the strike
@@ -656,7 +659,8 @@ export function makeSmithAI({
         )
           return; // (his punishment: at once, whatever your blows have him in)
         if (combat.clock.t > plan.strikeAt + 0.03) {
-          plan.strikeAt = beatAfter(combat.clock.t, plan.lead) - plan.lead;
+          plan.strikeAt =
+            beatAfter(combat.clock.t, plan.lead, him.rate || 1) - plan.lead;
           return;
         } // (held up past it: the beat after)
         if (him.tell && him.tell.feint) {

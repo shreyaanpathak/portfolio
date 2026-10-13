@@ -11,8 +11,8 @@
      short and its strong move thrown at once (always landing: combat.js). Then, half the time (DUEL.follow), a chain
      plate: the key strong on the state you've put him in. While a plate shows, the wrong W, A, S or D, and he punishes
      you; one Snap is forgiven, two in a row, and he punishes you.
-   - His pace (DUEL.pace): one on one his blows play twice as fast (his tells as long as they were, so they're read
-     the same); a set piece, the crowd, or bullet time's combo (so it keeps its edge), at their own.
+   - His rate (DUEL.rate): one on one his attacks come twice as often (him.rate: his blows on the half beats too,
+     smith-ai.js), each blow at its own speed; in the crowd, or bullet time's combo (so it keeps its edge), at his own.
    - Plain moves (W, A, S, D with no plate up, outside the combo): you.plain makes them slower and harder-hitting
      (combat.js). Smith takes half the damage he would (him.armor): double health. His flashy moves (moves.js's long)
      are guarded like the rest (him.longGuarded: the auto block takes them too).
@@ -39,7 +39,7 @@ export const DUEL = {
   takeFor: 1.5,
   combo: [3, 4],
   snapsAllowed: 1,
-  pace: 2,
+  rate: 2,
 }; // (takeFor: s a plate's blow has to land once its key's pressed; crowdOpenFor: a plate's while in the crowd)
 // your plain moves, one on one: their pace (a share of their own) and their damage (times their own); Snaps' damage
 const PLAIN = { speed: 1 / 1.5, damage: 2 },
@@ -115,7 +115,7 @@ export function createDuel({
     combo = null;
     comboOver = true;
     you.plainOff = false;
-    pace(on && !crowd); // (out of bullet time: his twice as fast again)
+    quick(on && !crowd); // (out of bullet time: twice as often again)
   }
   // its rules on the fighters, or off them: the plates and the Open on whoever it's on, the damage tuning only one on one
   function apply() {
@@ -129,17 +129,11 @@ export function createDuel({
     you.snapDamage = one ? SNAP_DAMAGE : null;
     him.armor = one ? ARMOR * tough : 1;
     him.longGuarded = one; // (combat.js)
-    pace(one);
+    quick(one);
   }
-  // his blows' speed: DUEL.pace times his own one on one, his own again after
-  function pace(fast) {
-    if (fast && him.ownSpeed === undefined) {
-      him.ownSpeed = him.attackSpeed;
-      him.attackSpeed = (him.ownSpeed || 1) * DUEL.pace;
-    } else if (!fast && him.ownSpeed !== undefined) {
-      him.attackSpeed = him.ownSpeed;
-      delete him.ownSpeed;
-    }
+  // his attacks' rate: DUEL.rate one on one, his own after
+  function quick(on) {
+    him.rate = on ? DUEL.rate : 1;
   }
   return {
     get opening() {
@@ -168,7 +162,7 @@ export function createDuel({
       him.openingsOnly = false;
       him.armor = 1;
       him.longGuarded = false;
-      pace(false); // (the last one, as he was)
+      quick(false); // (the last one, as he was)
       him = h;
       ai = a;
       crowd = !!inCrowd;
@@ -269,7 +263,7 @@ export function createDuel({
       close();
       comboOver = false;
       you.plainOff = true;
-      pace(false); // (bullet time: his blows at their own speed, so it keeps its edge)
+      quick(false); // (bullet time: his attacks at his own rate, so it keeps its edge)
       const n =
         DUEL.combo[0] +
         Math.floor(rand() * (DUEL.combo[1] - DUEL.combo[0] + 1));

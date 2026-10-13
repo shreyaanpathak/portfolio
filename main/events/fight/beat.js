@@ -4,7 +4,8 @@
    period in BEAT.range (2 to 3 beats a second), so the rhythm keeps switching; a change is set a beat or more ahead
    (BEAT.ahead), on a beat, so what's planned to land on the old beats still does.
      BEAT = {period, range, every, ahead}   seconds (period: the first tempo's)
-     beatAfter(t, lead = 0) -> number   the time of the first beat at or after t + lead
+     beatAfter(t, lead = 0, div = 1) -> number   the time of the first beat at or after t + lead (div: each beat cut in
+                                       that many, the half beats too at 2)
      beatIndex(t) -> integer            which beat t is in, counted from the start
      resetTempo()                       back to the first tempo (a fight starting)
      stepTempo(t, rand)                 called each frame: when it's time, the next tempo, set a beat or more ahead
@@ -70,10 +71,14 @@ export function syncBeats(t, trackT) {
     d = want - MAP.shift;
   MAP.shift = Math.abs(d) > 0.25 ? want : MAP.shift + d * 0.2;
 } // (eased, but a jump taken at once)
-export const beatAfter = (t, lead = 0) => {
+export const beatAfter = (t, lead = 0, div = 1) => {
   const x = t + lead,
     b = around(x);
-  return b.prev >= x - 1e-9 ? b.prev : b.next;
+  if (b.prev >= x - 1e-9) return b.prev;
+  const step = (b.next - b.prev) / div;
+  for (let k = 1; k < div; k++)
+    if (b.prev + k * step >= x - 1e-9) return b.prev + k * step;
+  return b.next;
 };
 export const beatIndex = (t) => around(t).index;
 

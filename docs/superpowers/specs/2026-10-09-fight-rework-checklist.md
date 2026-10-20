@@ -1035,3 +1035,37 @@ Every message from this discussion, as you wrote it.
 > Can you get rid of the drop to half speed for 0.3 seconds, I don't want any slow-mo when the plate appears, after you pressed it its ok if there is a slow-mo
 
 > no the brief freeze on the open's hit is good
+
+> I am thinking of making the current fight mechanics not exactly but a little bit like chivalry inspired
+
+> Swing direction I don't want to add it so then the wind ups don't need to be changed either as long as you just time the parry its ok, because in chivalry you need to see the direction as well so that's why you need to have a longer wind up in chivalry, but for us you don/t need what do you think
+
+> ok so maybe in the 1v1 parts can you like make a prototype of it
+
+> this doesn't seem like the chivalry parry and block search up how it actually is
+
+> Yes and also every block it doesn't do the all the existing blocks we had, it only does the hand raise not the actual kung fu blocks that are in the game right now and doesn't show the block name on the side
+
+> ok add feints for smith to do to you and you can do as well.  Also brainstorm how we can add the other stamina cost items that you mentioned to the current version to make it fit well
+
+> Ok so feinting should cost a lot, this will also punish players who are button mashing, but can also stand as a guaranteed strong hit. Also how do you gain stamina because right now it is too fast, maybe we can change that
+
+> but there is a problem if attacking drains stamina and blocking drains stamina, how will he gain it back.
+
+> Make it so that there are like two arcs on each side which show the stamina instead of the bar. No but I don't want it too complicated for the loop where the user has to memorize it
+
+> Wait actually this makes sense but instead of a kick its any WASD
+
+> and the arc will be the same the style as the visor thing. Each blow stopped stamina taken should be the same as right now
+
+> Make the arcs thicker almost the stroke of the visor circle
+
+> no it doesn't have the fuzzy look like the visor's look
+
+> I think the thickness is a bit too much and also the crisp line might make it look better
+
+> the active part line is too thin
+
+> its a little bit too bright
+
+> in heart panel get rid of the text that says steady and the one that says, a beat every ... secs

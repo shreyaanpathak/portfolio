@@ -42,13 +42,8 @@ export const VITALS = {
   // the EKG's beat made this many times taller (an early beat, the heart startled)
   jolt: { s: 0.7, hr: 16, sys: 24, dia: 10, spo2: 3, brain: 2.4, ekg: 0.9 },
 };
-// what each readout says of its reading, from these values up (bpm; Hz, the brain's bands)
+// what the brain says of its reading, from these values up (Hz, its bands)
 const WORDS = {
-  heart: [
-    [150, "Pounding"],
-    [100, "Racing"],
-    [0, "Steady"],
-  ],
   brain: [
     [30, "Gamma waves"],
     [13, "Beta waves"],
@@ -154,7 +149,7 @@ const MARKUP =
     "heart",
     "Heart",
     "<span><i></i><time>00:00</time></span>",
-    `<div class="fx-v-row"><div class="fx-v-dial">${dialFace()}<em>72</em><small>bpm</small></div>${trace("heart")}</div>${footer}`,
+    `<div class="fx-v-row"><div class="fx-v-dial">${dialFace()}<em>72</em><small>bpm</small></div>${trace("heart")}</div>`,
   ) +
   "</div>" +
   panel(
@@ -266,7 +261,6 @@ export function makeVitals(root) {
     val: $(".fx-v-dial .val"),
     needle: $(".fx-v-dial .needle"),
     time: $("header time"),
-    heart: { word: part("heart", ".word"), more: part("heart", ".more") },
     brain: {
       panel: $(".fx-v-panel.brain"),
       val: part("brain", ".val"),
@@ -383,9 +377,6 @@ export function makeVitals(root) {
     );
     out.dial.classList.toggle("amber", hr >= amber && hr < red);
     out.dial.classList.toggle("red", hr >= red);
-    out.heart.word.textContent = wordFor("heart", hr);
-    out.heart.more.textContent =
-      "a beat every " + (60 / now.hr).toFixed(2) + " s";
     const hz = Math.round(now.hz);
     out.brain.val.textContent = hz + " Hz";
     out.brain.word.textContent = wordFor("brain", hz);

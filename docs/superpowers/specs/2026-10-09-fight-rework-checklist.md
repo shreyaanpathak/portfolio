@@ -1069,3 +1069,13 @@ Every message from this discussion, as you wrote it.
 > its a little bit too bright
 
 > in heart panel get rid of the text that says steady and the one that says, a beat every ... secs
+
+> no it should be random 1 to 5
+
+> what are the puts him down for moves
+
+> which are the ones in this that have long animations
+
+> why is the slam so long
+
+> just make it like the actual push or something because the setup the grab and lift don't even look good, and do the same for the rest

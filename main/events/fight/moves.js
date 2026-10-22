@@ -3059,6 +3059,24 @@ const LONG = new Set([
 // how far a move has carried its body by clip time t, in its own space ([dx, dz], forward +z): motion capture, its own
 // curve scaled; the rest, a distance (a strike steps in before it lands, most of the step at the start; anything else
 // eases in and out)
+// a move's travel over the ground, from `start` (clip seconds) on: from there, and its time from 0
+function cutRoot(root, start) {
+  if (!root) return null;
+  if (!start) return root;
+  let i = 0;
+  while (i < root.length - 2 && root[i + 1][0] <= start) i++;
+  const [t0, ...a] = root[i],
+    b = root[Math.min(i + 1, root.length - 1)],
+    u = b[0] > t0 ? Math.min(1, (start - t0) / (b[0] - t0)) : 1,
+    at = a.map((v, k) => v + (b[k + 1] - v) * u); // (where it is at the start)
+  return [
+    [0, 0, 0, 0],
+    ...root
+      .filter((r) => r[0] > start)
+      .map(([t, ...v]) => [t - start, ...v.map((x, k) => x - at[k])]),
+  ];
+}
+
 export function travelAt(d, t) {
   if (!d) return [0, 0];
   if (d.root) {
@@ -3095,7 +3113,8 @@ export function mainHit(d) {
 }
 
 // the motion capture: [clip name, kind, speed, travel scale, air]
-// name: [kind, speed, travel scale, in the air, {release: when a throw lets go, end: where the move ends (clip seconds),
+// name: [kind, speed, travel scale, in the air, {release: when a throw lets go, start, end: where the move starts and ends
+//   (clip seconds: a throw is its push only, no setup, no grab, no lift),
 //   strike: {limb, t, height}: its blow, where finding it by the furthest reach gets it wrong (clip seconds; a mirror's
 //   limb is the other side's)}]
 const MOCAP = {
@@ -3121,10 +3140,22 @@ const MOCAP = {
   combo_mt: ["combo", 1.4, 0.3],
   guard_mt: ["move", 1, 0],
   sweep: ["kick", 1.4, 0.3],
-  hip_throw: ["throw", 1.3, 0, false, { release: 2.3, end: 3 }],
-  takedown: ["throw", 1.3, 0.5, false, { release: 1.3, end: 2 }],
-  takedown_single: ["throw", 1.3, 0.3],
-  slam: ["throw", 1.2, 0],
+  hip_throw: [
+    "throw",
+    1.3,
+    0,
+    false,
+    { start: 0.35, release: 1.15, end: 1.45 },
+  ], // (folding him over the hip)
+  takedown: ["throw", 1.3, 0.5, false, { start: 0.3, release: 0.75, end: 1 }], // (the shoot)
+  takedown_single: [
+    "throw",
+    1.3,
+    0.3,
+    false,
+    { start: 0.9, release: 2, end: 2.3 },
+  ], // (the lunge and drive)
+  slam: ["throw", 1.2, 0, false, { start: 0.2, release: 0.7, end: 0.95 }], // (the thrust)
   stand_up: ["move", 1.2, 0],
   walk: ["move", 1, 0, false, { loop: true }],
   idle: ["move", 1, 0, false, { loop: true }],
@@ -3440,7 +3471,21 @@ export async function loadMoves(THREE, { you }) {
               anim,
               o.limbs ? { limbs: o.limbs, out: o.out ?? 0.2 } : {},
             );
-    const dur = Math.min(anim.duration, o.end ?? anim.duration),
+    const start = o.start || 0;
+    if (start) {
+      const cut = THREE.AnimationUtils.subclip(
+        anim,
+        anim.name,
+        Math.round(start * FPS),
+        Math.round((o.end ?? anim.duration) * FPS),
+        FPS,
+      );
+      clips[anim.name] = cut;
+    } // (a throw's push only: the clip from its start, its time from 0)
+    const clip = clips[anim.name] || anim,
+      dur = start
+        ? clip.duration
+        : Math.min(anim.duration, o.end ?? anim.duration),
       last = hits.length ? hits[hits.length - 1].t1 : dur * 0.5;
     const feet = hits.filter((h) => h.limb[0] === "f"),
       footHit =
@@ -3452,7 +3497,7 @@ export async function loadMoves(THREE, { you }) {
     clips[anim.name] =
       peak && peak.knee < peak.hip - 0.05
         ? chamber(THREE, scratch, anim, footHit)
-        : anim; // (every kick but the sweep chambers)
+        : clip; // (every kick but the sweep chambers)
     defs[anim.name] = {
       name: anim.name,
       kind,
@@ -3464,8 +3509,8 @@ export async function loadMoves(THREE, { you }) {
       hits,
       chain: [last, dur * 0.85],
       travel,
-      root: info[anim.name]?.root || null,
-      release: o.release,
+      root: cutRoot(info[anim.name]?.root, start),
+      release: o.release != null ? o.release - start : undefined,
       tell: hits.length ? [0, Math.max(0, hits[0].t0)] : null,
       air: !!air,
       mirrored: anim.name.endsWith("_m"),
